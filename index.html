@@ -517,7 +517,7 @@ function buildRoom(){
  var glEl=$('#gl'),hdrEl=$('#hdr'),stage=$('#stage');
  var renderer=new THREE.WebGLRenderer({canvas:glEl,antialias:true});
  var G;try{G=JSON.parse(localStorage.getItem('birthday-gfx'))}catch(e){}G=Object.assign({q:'med',res:'auto',an:'8',fps:'0',meter:0},G||{});
- var fm=document.createElement('div'),fc=0,ft=0;fm.id='fpsm';document.body.appendChild(fm);
+ var fpsEl=document.createElement('div'),fpsN=0,fpsT=0;fpsEl.id='fpsm';document.body.appendChild(fpsEl);
  function gfxPR(){var d=devicePixelRatio||1;return G.res==='auto'?Math.min(d,matchMedia('(pointer:coarse)').matches?1.5:2):Math.min(d*(+G.res),G.q==='ultra'?4:3)}
  renderer.setPixelRatio(gfxPR());
  var scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1030);scene.fog=new THREE.Fog(0x0b1030,14,70);
@@ -888,7 +888,7 @@ function buildRoom(){
  function applyAniso(){var a=Math.min(+G.an,renderer.capabilities.getMaxAnisotropy());scene.traverse(function(o){var m=o.material;if(!m)return;(Array.isArray(m)?m:[m]).forEach(function(mm){['map','emissiveMap'].forEach(function(k){var t=mm[k];if(t&&t.anisotropy!==a){t.anisotropy=a;t.needsUpdate=true}})})})}
  function setGfx(k,v){var r=G.res,an=G.an,q=G.q;if(k==='q')Object.assign(G,PRE[v]);else G[k]=k==='meter'?+v:v;
   try{localStorage.setItem('birthday-gfx',JSON.stringify(G))}catch(e){}
-  if(G.q!==q)lod(QI());if(G.res!==r||G.q!==q){renderer.setPixelRatio(gfxPR());resize()}if(G.an!==an||G.q!==q)applyAniso();fm.style.display=G.meter?'block':'none'}
+  if(G.q!==q)lod(QI());if(G.res!==r||G.q!==q){renderer.setPixelRatio(gfxPR());resize()}if(G.an!==an||G.q!==q)applyAniso();fpsEl.style.display=G.meter?'block':'none'}
  function seg(k,t,o){return'<div class="gp"><div class="lbl">'+t+'</div><div class="sg">'+o.map(function(x){return'<button class="'+(String(G[k])===x[0]?'on':'')+'" data-a="g:'+k+':'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'}
  function gfxPage(){var pr=renderer.getPixelRatio();return'<div class="lt"><div class="col">'+seg('q','Quality',[['low','Low'],['med','Medium'],['high','High'],['ultra','Ultra']])+seg('res','Render scale',[['auto','Auto'],['0.75','75%'],['1','100%'],['1.5','150%'],['2','200%']])+'</div><div class="col">'+seg('an','Texture sharpness',[['1','Off'],['2','2×'],['8','8×'],['16','16×']])+seg('fps','Frame rate',[['0','Max'],['60','60'],['30','30']])+'</div><div class="col">'+sw(G.meter,'g:meter:'+(G.meter?0:1),'FPS counter')+'<div class="lbl">Rendering '+Math.round(innerWidth*pr)+' × '+Math.round(innerHeight*pr)+' px</div><div class="lbl">High and Ultra add a detailed city view with traffic, sharper far textures and smoother edges.</div></div></div>'}
  function greet(d){var h=d.getHours();return h<5?'Still up? Sweet dreams soon.':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
@@ -939,7 +939,7 @@ function buildRoom(){
  var last=performance.now(),roll=0;
  function surface(){var p=camera.position;return p.x>4.2?'tile':Math.hypot(p.x,p.z-.3)<1.4?'rug':'wood'}
  function tick(now){
-  if(+G.fps&&now-last<1000/+G.fps-3){requestAnimationFrame(tick);return}if(G.meter){fc++;if(now-ft>500){fm.textContent=Math.round(fc*1000/(now-ft))+' FPS';fc=0;ft=now}}var dt=Math.min((now-last)/1000,.05),spd=0;last=now;
+  if(+G.fps&&now-last<1000/+G.fps-3){requestAnimationFrame(tick);return}if(G.meter){fpsN++;if(now-fpsT>500){fpsEl.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS';fpsN=0;fpsT=now}}var dt=Math.min((now-last)/1000,.05),spd=0;last=now;
   if(tw)twStep(now);
   else if(awake){
    var f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),yr=0;
@@ -1097,7 +1097,7 @@ function buildRoom(){
       goTo({x:2.05,y:EYE,z:2.35,yaw:1.15,pitch:0},1500,function(){awake=true;pvx=pvz=0;lastPh=Math.floor(headBob/Math.PI);
        hint.textContent='Drag to walk. Tap things nearby.';hint.style.opacity=1;setTimeout(function(){hint.style.opacity=0},5200)})})})})})}
 
- buildPops();lod(QI());applyAniso();fm.style.display=G.meter?'block':'none';requestAnimationFrame(tick);
+ buildPops();lod(QI());applyAniso();fpsEl.style.display=G.meter?'block':'none';requestAnimationFrame(tick);
  return{start:async function(state){
   if(state){KittyBridge.sync(state);if(state.st&&state.st.a)AU.setFmt(state.st.a.k)}
   awake=false;setLid(0);AU.init();
