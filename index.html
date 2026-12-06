@@ -560,7 +560,7 @@ function buildRoom(){
  var COL={warm:0xffe2b0,pink:0xffa8d2,lilac:0xc9b3ff,blue:0x9cc8ff,mint:0xa8ffd9,rainbow:0xffffff};
  var toastEl=$('#toast'),toastT=0,popsEl=$('#pops'),standBtn=$('#stand');
  function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){toastEl.classList.remove('on')},1900)}
- function M(c,o){var m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{}));m.onBeforeCompile=rtHook;if(m.bumpMap){m.userData.bm=m.bumpMap;m.userData.bs=m.bumpScale;m.bumpMap=null}return m}
+ function M(c,o){var m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{}));m.onBeforeCompile=rtHook;m.userData.rtH=1;if(m.bumpMap){m.userData.bm=m.bumpMap;m.userData.bs=m.bumpScale;m.bumpMap=null}return m}
  function bump(m,t,sc){m.userData.bm=t;m.userData.bs=sc;m.bumpScale=sc;m.bumpMap=null}
  function applyBump(){var u=false;scene.traverse(function(o){var m=o.material;if(!m||Array.isArray(m)||!m.userData.bm)return;var b=u?m.userData.bm:null;if(m.bumpMap!==b){m.bumpMap=b;m.bumpScale=m.userData.bs;m.needsUpdate=true}})}
  function glow(c){return new THREE.MeshBasicMaterial({color:c})}
@@ -1212,7 +1212,7 @@ void main(){vec2 d=(vUv-.5)*2.25;float r=length(d);if(r>1.03)discard;
   - the floor is a true mirror trace of the whole room (second view from under the floor), blurred by the plank grain + bump
   - every glossy surface (wood, metal, doors, frames, cake, balls...) reflects a live, parallax-correct (box-projected) trace of the room
   - glossy materials get lower roughness and keep their bump maps while ray tracing is on */
- var RTU={rtOn:{value:0},rtRefl:{value:null},rtTM:{value:new THREE.Matrix4()},rtReflOn:{value:0},rtPx:{value:new THREE.Vector2(1/512,1/512)},rtBlur:{value:2.2}};
+ var RTU={rtOn:{value:0},rtRefl:{value:null},rtTM:{value:new THREE.Matrix4()},rtReflOn:{value:0},rtPx:{value:new THREE.Vector2(1/512,1/512)},rtBlur:{value:2.2},rtGI:{value:0},rtGIlod:{value:5},rtAO:{value:0}};
  var RTDECL=`
 uniform float rtOn,rtReflOn,rtBlur;uniform sampler2D rtRefl;uniform mat4 rtTM;uniform vec2 rtPx;
 varying vec3 vRP;varying vec3 vRN;
@@ -1222,8 +1222,35 @@ vec3 rtBoxProj(vec3 rd){
  vec3 sg=vec3(rd.x<0.?-1.:1.,rd.y<0.?-1.:1.,rd.z<0.?-1.:1.);vec3 d=sg*max(abs(rd),vec3(1e-4));
  vec3 t1=(bmx-ro)/d,t2=(bmn-ro)/d;vec3 tm=max(t1,t2);float t=max(min(min(tm.x,tm.y),tm.z),0.);
  return normalize(ro+d*t-cc);}
+uniform float rtGI,rtGIlod,rtAO;
+float rtCornerAO(vec3 p,vec3 n){
+ vec3 bmn=vec3(-4.,0.,-4.),bmx=vec3(4.,3.2,4.);
+ if(any(lessThan(p,bmn-.06))||any(greaterThan(p,bmx+.06)))return 1.;
+ vec3 lo=max(p-bmn,vec3(0.)),hi=max(bmx-p,vec3(0.));
+ vec3 an=abs(n);
+ float o=exp(-lo.x*2.6)*(1.-an.x)+exp(-hi.x*2.6)*(1.-an.x)+exp(-lo.y*2.6)*(1.-an.y)+exp(-hi.y*2.6)*(1.-an.y)+exp(-lo.z*2.6)*(1.-an.z)+exp(-hi.z*2.6)*(1.-an.z);
+ return clamp(1.-o*.2,.35,1.);
+}
 `;
- var RTMAIN='';
+ /* bounce light: the blurred room cube map sampled along the surface normal = coloured light bleeding off the walls, TV and lamps; plus analytic corner occlusion */
+ var RTMAIN=`
+if(rtOn>.5){
+#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE)
+ if(rtGI>.001){
+  vec3 gwn=inverseTransformDirection(normal,viewMatrix);
+  vec3 gi=min(textureCubeLodEXT(envMap,vec3(flipEnvMap*gwn.x,gwn.yz),rtGIlod).rgb,vec3(.8));
+  bool rin=all(greaterThan(vRP,vec3(-4.06,-.06,-4.06)))&&all(lessThan(vRP,vec3(4.06,3.26,4.06)));
+  if(!rin)gi=vec3(.05,.08,.18);
+  reflectedLight.indirectDiffuse+=material.diffuseColor*gi*rtGI;
+ }
+#endif
+ if(rtAO>.001){
+  float rao=rtCornerAO(vRP,normalize(vRN));
+  reflectedLight.indirectDiffuse*=mix(1.,rao,rtAO);
+  reflectedLight.indirectSpecular*=mix(1.,rao,rtAO*.7);
+ }
+}
+`;
  var RTFLOOR=`
 if(rtOn>.5&&rtReflOn>.5){
  vec4 rcc=rtTM*vec4(vRP,1.);vec2 ru=rcc.xy/rcc.w;
@@ -1238,7 +1265,7 @@ if(rtOn>.5&&rtReflOn>.5){
  float fr=.2+.8*pow(1.-nv,4.);
  float ed=min(min(ru.x,1.-ru.x),min(ru.y,1.-ru.y));
  rs*=smoothstep(0.,.07,ed);
- reflectedLight.indirectSpecular+=min(rs*fr*mix(.55,1.,pl)*1.35,vec3(.8));
+ reflectedLight.indirectSpecular+=min(rs*fr*mix(.6,1.,pl)*1.7,vec3(.95));
 }
 `;
  function rtHook(sh){var k;for(k in RTU)sh.uniforms[k]=RTU[k];
@@ -1249,7 +1276,7 @@ if(rtOn>.5&&rtReflOn>.5){
   sh.fragmentShader=fs}
  function floorHook(sh){rtHook.call(this,sh);sh.fragmentShader=sh.fragmentShader.replace('#include <aomap_fragment>',RTFLOOR+'\n#include <aomap_fragment>')}
  (function(){var wo=wallM.onBeforeCompile;wallM.onBeforeCompile=function(sh){wo.call(this,sh);rtHook.call(this,sh)}})();
- var RTQ={sw:{cube:256,per:4,pl:.55,bl:2.6,ei:1.7,bf:.55,lc:192,lper:3,tvw:896,tvh:504,tvper:2},hw:{cube:512,per:2,pl:.9,bl:1.7,ei:2.4,bf:.85,lc:384,lper:2,tvw:1280,tvh:720,tvper:1}};
+ var RTQ={sw:{cube:256,per:4,pl:.55,bl:2.6,ei:1.7,bf:.55,lc:192,lper:3,tvw:896,tvh:504,tvper:2,gi:.3,ao:.8,bln:5,bth:.66,bkn:.4,bsc:.82,bst:.8},hw:{cube:512,per:2,pl:.9,bl:1.7,ei:2.4,bf:.85,lc:384,lper:2,tvw:1280,tvh:720,tvper:1,gi:.5,ao:1,bln:6,bth:.58,bkn:.5,bsc:.9,bst:1.05}};
  var reflRT=null,vcam=new THREE.PerspectiveCamera(),vN=new THREE.Vector3(0,1,0),vPl=new THREE.Plane(),vQ=new THREE.Vector4(),vCP=new THREE.Vector4(),vT=new THREE.Vector3(),vL=new THREE.Vector3(),vV=new THREE.Vector3(),vR=new THREE.Matrix4(),vSz=new THREE.Vector2(),vTM=new THREE.Matrix4(),
   cubeRT=null,cubeCam=null,cubeI=0,cubeSz=0,rtF=0,rtMats=[];
  function mkCube(sz){var i;if(cubeRT)cubeRT.forEach(function(r){r.dispose()});
@@ -1278,6 +1305,7 @@ if(rtOn>.5&&rtReflOn>.5){
  function rtPasses(){
   if(!G.rt){RTU.rtReflOn.value=0;BFU.bfOn.value=0;TVU.tvK.value=0;return}
   var Q=RTQ[G.rtm]||RTQ.sw;
+  RTU.rtGI.value=Q.gi;RTU.rtGIlod.value=Math.log2(Q.cube)-3;RTU.rtAO.value=Q.ao;shStep();
   try{if(!cubeRT||cubeSz!==Q.cube){mkCube(Q.cube);rtF=0}
    if(rtF++%Q.per===0)cubeStep();
    planarStep(Q)}catch(e){RTU.rtReflOn.value=0}
@@ -1285,21 +1313,101 @@ if(rtOn>.5&&rtReflOn>.5){
  function rtSurfaces(on){/* glossier, sharper surfaces + environment reflections while ray tracing is on */
   var seen=[],Q=RTQ[G.rtm]||RTQ.sw;rtMats=[];rtLoc=[];
   scene.traverse(function(o){var ms=o.material;if(!ms||o===skyMesh)return;
-   if(o.material===BSM)o.visible=!on;/* the painted blob shadows are replaced by real reflections */
+   if(o.material===BSM)o.visible=true;/* kept as soft contact occlusion under furniture */
+   rtShFlags(o,Array.isArray(ms)?ms[0]:ms,on);
    (Array.isArray(ms)?ms:[ms]).forEach(function(m){
     if(!m.isMeshStandardMaterial||seen.indexOf(m)>=0)return;seen.push(m);
     if(m.userData.r0==null)m.userData.r0=m.roughness;
     if(m.userData.rtLocal){m.roughness=on?m.userData.rtR:m.userData.r0;if(m.userData.opOn!=null)m.opacity=on?m.userData.opOn:m.userData.opOff;if(m.userData.mOn!=null)m.metalness=on?m.userData.mOn:m.userData.mOff;
      if(on){m.envMapIntensity=m.userData.eiL||1.6;rtLoc.push(m)}else if(m.envMap){m.envMap=null;m.needsUpdate=true}return}
-    var r0=m.userData.r0,gl=r0<.8&&!m.userData.noEnv;
-    if(on&&m.userData.rtBal)m.roughness=.4;else if(on&&m.userData.rtFloor)m.roughness=.3;
+    var r0=m.userData.r0,rh=!!m.userData.rtH&&!m.userData.rtBal,fl=!!m.userData.rtFloor,gl=r0<.8&&!m.userData.noEnv&&!fl,mt=rh&&!gl;
+    /* glossy = sharper + strong env; matte (walls, ceiling, rugs, paint) = satin sheen that reflects a little less; floor keeps its planar mirror */
+    if(on&&m.userData.rtBal)m.roughness=.4;else if(on&&fl)m.roughness=.3;
     else if(on&&gl)m.roughness=Math.max(.12,r0*.68);
+    else if(on&&mt)m.roughness=r0*.76;
     else m.roughness=r0;
-    if(on&&gl){m.envMapIntensity=Q.ei*(1.15-r0);rtMats.push(m)}
-    else if(m.userData.rtEnv){m.envMap=null;m.userData.rtEnv=0;m.needsUpdate=true}})});
+    if(on&&(gl||mt||fl)){m.envMapIntensity=fl?.03:(gl?Q.ei*(1.15-r0):Q.ei*.42);rtMats.push(m)}
+    else if(m.userData.rtEnv){m.envMap=null;m.userData.rtEnv=0}
+    m.needsUpdate=true})});
   if(!on)RTU.rtReflOn.value=0;
-  if(!on){BFU.bfOn.value=0;TVU.tvK.value=0}}
+  if(!on){BFU.bfOn.value=0;TVU.tvK.value=0}
+  rtShadows(on)}
  function rtFrame(){RTU.rtOn.value=G.rt?1:0}
+
+ /* ================= EXTREME RAY TRACING =================
+  - real soft shadows from the ceiling light, desk lamp, bedside lamp, TV glow, balcony moon-spot and a moonbeam that comes through the window (walls cast, so you get the window shape + frame on the floor/far wall)
+  - bounce light + colour bleeding on every surface, corner occlusion on floor / walls / ceiling
+  - HDR bloom: bright-pass -> 13-tap dual-filter mip chain -> additive tent upsample, so the whole room glows from lamps, TV, window and moon */
+ var SH={f:0,force:1,list:[]},moonB=new THREE.SpotLight(0xa8b8ff,1,26,.3,.25,0),moonL0=moonL.intensity,_bx=new THREE.Box3();
+ moonB.position.set(-.75,3.47,-14.35);moonB.target.position.set(0,1.8,-4);moonB.shadow.camera.near=6;/* aimed along the real moon direction through the window */
+ SH.list=[{l:pend,pt:1,sw:1,rad:2.4,b:-.0015,nb:.02},{l:dpl,pt:1,sw:1,rad:1.7,b:-.002,nb:.02},{l:nl,pt:1,sw:1,rad:1.7,b:-.002,nb:.02},{l:tl,pt:1,sw:0,rad:1.7,b:-.002,nb:.02},{l:mlight,pt:0,sw:1,rad:2,b:-.0008,nb:.04},{l:moonB,pt:0,sw:1,rad:3.5,b:-.0008,nb:.04,moon:1}];
+ function rtShFlags(o,m,on){
+  if(!o.isMesh||!m)return;
+  var std=!!m.isMeshStandardMaterial;o.receiveShadow=!!(on&&std);
+  if(!on||!std||o===floor||o===ceil||o===bfl||m.transparent||m===shadeM||m.opacity<1){o.castShadow=false;return}
+  _bx.setFromObject(o);/* only things inside the room / balcony cast (never the city) */
+  o.castShadow=!_bx.isEmpty()&&_bx.min.x>-4.6&&_bx.max.x<7.9&&_bx.min.z>-4.6&&_bx.max.z<4.6&&_bx.max.y<6.5&&_bx.min.y>-.7}
+ function rtShadows(on){
+  var hw=G.rtm==='hw';renderer.shadowMap.enabled=!!on;BSM.opacity=on?.55:1;
+  SH.list.forEach(function(s){var l=s.l,use=!!on&&(hw||!!s.sw),sd=l.shadow;
+   if(use){var res=s.pt?((hw&&l===pend)?1024:512):(s.moon?(hw?2048:1024):(hw?1024:512));
+    if(sd.mapSize.x!==res){sd.mapSize.set(res,res);if(sd.map){sd.map.dispose();sd.map=null}}
+    sd.bias=s.b;sd.normalBias=s.nb;sd.radius=s.rad;if(s.pt)sd.camera.near=.12;sd.autoUpdate=false;s.was=0}
+   l.castShadow=use});
+  if(on){if(!moonB.parent){scene.add(moonB);scene.add(moonB.target)}moonL.intensity=moonL0*.45}
+  else{if(moonB.parent){scene.remove(moonB);scene.remove(moonB.target)}moonL.intensity=moonL0;blFree()}
+  SH.f=0;SH.force=1}
+ function shStep(){/* shadow maps are staggered: each light refreshes every few frames, only while it is actually on */
+  var per=G.rtm==='hw'?2:4,f=SH.f++;
+  SH.list.forEach(function(s,i){var l=s.l;if(!l.castShadow)return;var live=!!s.moon||l.intensity>.01;
+   l.shadow.autoUpdate=false;l.shadow.needsUpdate=live&&(SH.force||!s.was||(f+i)%per===0);s.was=live});
+  SH.force=0}
+ var BLM={ok:1,mats:null,rt:null,mips:[],w:0,h:0,n:0,hdr:true,chk:0,dark:0,sc:new THREE.Scene(),cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),q:null};
+ var BLV='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+ var BLP='uniform sampler2D tS;uniform vec2 px;uniform float thr,knee;varying vec2 vUv;vec3 sm(vec2 u){return min(texture2D(tS,u).rgb,vec3(24.));}void main(){vec3 c=sm(vUv)*.4+(sm(vUv+px)+sm(vUv-px)+sm(vUv+vec2(px.x,-px.y))+sm(vUv+vec2(-px.x,px.y)))*.15;float br=max(c.r,max(c.g,c.b));float so=clamp(br-thr+knee,0.,2.*knee);so=so*so/(4.*knee+1e-4);float w=max(so,br-thr)/max(br,1e-4);gl_FragColor=vec4(c*w,1.);}';
+ var BLD='uniform sampler2D tS;uniform vec2 px;varying vec2 vUv;vec3 T(vec2 o){return texture2D(tS,vUv+o*px).rgb;}void main(){vec3 o=T(vec2(0.))*.125+(T(vec2(-2.,2.))+T(vec2(2.,2.))+T(vec2(-2.,-2.))+T(vec2(2.,-2.)))*.03125+(T(vec2(0.,2.))+T(vec2(-2.,0.))+T(vec2(2.,0.))+T(vec2(0.,-2.)))*.0625+(T(vec2(-1.,1.))+T(vec2(1.,1.))+T(vec2(-1.,-1.))+T(vec2(1.,-1.)))*.125;gl_FragColor=vec4(o,1.);}';
+ var BLU='uniform sampler2D tS;uniform vec2 px;uniform float wg;varying vec2 vUv;vec3 T(vec2 o){return texture2D(tS,vUv+o*px).rgb;}void main(){vec3 s=T(vec2(0.))*4.+(T(vec2(-1.,0.))+T(vec2(1.,0.))+T(vec2(0.,1.))+T(vec2(0.,-1.)))*2.+T(vec2(-1.,1.))+T(vec2(1.,1.))+T(vec2(-1.,-1.))+T(vec2(1.,-1.));gl_FragColor=vec4(s/16.,wg);}';
+ var BLC='uniform sampler2D tS,tB;uniform float str;varying vec2 vUv;float h3(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}void main(){vec3 s=texture2D(tS,vUv).rgb;vec3 b=texture2D(tB,vUv).rgb*vec3(1.,.965,.92);vec3 o=s+b*str*(1.-.6*min(s,vec3(1.)));o+=(h3(gl_FragCoord.xy)-.5)/255.;gl_FragColor=vec4(o,1.);}';
+ function blMat(fs,u,add){return new THREE.ShaderMaterial({uniforms:u,vertexShader:BLV,fragmentShader:fs,depthTest:false,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NoBlending})}
+ function blInit(){var ex=renderer.extensions;
+  if(!renderer.capabilities.isWebGL2){BLM.ok=0;return}
+  BLM.hdr=!!(ex.has('EXT_color_buffer_float')||ex.has('EXT_color_buffer_half_float'));
+  BLM.mats={pre:blMat(BLP,{tS:{value:null},px:{value:new THREE.Vector2()},thr:{value:.6},knee:{value:.5}}),
+   dn:blMat(BLD,{tS:{value:null},px:{value:new THREE.Vector2()}}),
+   up:blMat(BLU,{tS:{value:null},px:{value:new THREE.Vector2()},wg:{value:.8}},true),
+   cp:blMat(BLC,{tS:{value:null},tB:{value:null},str:{value:1}})};
+  BLM.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),BLM.mats.pre);BLM.q.frustumCulled=false;BLM.sc.add(BLM.q)}
+ function blFree(){var B=BLM;if(B.rt){B.rt.dispose();B.rt=null}B.mips.forEach(function(r){r.dispose()});B.mips=[];B.w=0}
+ function blAlloc(W,Hh,Q){var B=BLM,T=B.hdr?THREE.HalfFloatType:THREE.UnsignedByteType,i,w=W,h=Hh;blFree();
+  B.rt=new THREE.WebGLMultisampleRenderTarget(W,Hh,{type:T,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false});B.rt.samples=4;
+  for(i=0;i<Q.bln;i++){w=Math.max(4,w>>1);h=Math.max(4,h>>1);B.mips.push(new THREE.WebGLRenderTarget(w,h,{type:T,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false}))}
+  B.w=W;B.h=Hh;B.n=Q.bln}
+ function blPass(m,tgt){BLM.q.material=m;renderer.setRenderTarget(tgt);renderer.render(BLM.sc,BLM.cam)}
+ function blRender(){
+  var B=BLM,Q=RTQ[G.rtm]||RTQ.sw,gl=renderer.getContext(),ac=renderer.autoClear,i,j,n,P,D,U,C,s;
+  if(!B.mats)blInit();if(!B.ok)return false;
+  renderer.getDrawingBufferSize(vSz);var W=Math.max(32,Math.round(vSz.x)),Hh=Math.max(32,Math.round(vSz.y));
+  if(!B.rt||B.w!==W||B.h!==Hh||B.n!==Q.bln)blAlloc(W,Hh,Q);
+  if(B.chk===0){while(gl.getError()!==gl.NO_ERROR){}}
+  renderer.setRenderTarget(B.rt);renderer.render(scene,camera);
+  renderer.autoClear=false;
+  try{n=B.mips.length;
+   P=B.mats.pre;P.uniforms.tS.value=B.rt.texture;P.uniforms.px.value.set(1/W,1/Hh);P.uniforms.thr.value=Q.bth;P.uniforms.knee.value=Q.bkn;blPass(P,B.mips[0]);
+   for(i=1;i<n;i++){D=B.mats.dn;s=B.mips[i-1];D.uniforms.tS.value=s.texture;D.uniforms.px.value.set(1/s.width,1/s.height);blPass(D,B.mips[i])}
+   for(i=n-2;i>=0;i--){U=B.mats.up;s=B.mips[i+1];U.uniforms.tS.value=s.texture;U.uniforms.px.value.set(1/s.width,1/s.height);U.uniforms.wg.value=Q.bsc;blPass(U,B.mips[i])}
+   C=B.mats.cp;C.uniforms.tS.value=B.rt.texture;C.uniforms.tB.value=B.mips[0].texture;C.uniforms.str.value=Q.bst;blPass(C,null)}
+  finally{renderer.autoClear=ac}
+  if(B.chk<4){/* first frames: make sure the HDR chain really works on this GPU, otherwise fall back to 8-bit, then to no bloom */
+   B.chk++;var bad=gl.getError()!==gl.NO_ERROR;
+   if(!bad){var px=new Uint8Array(4),any=0,pts=[[.5,.5],[.3,.6],[.7,.4],[.5,.8],[.2,.3]];
+    for(j=0;j<pts.length;j++){gl.readPixels(Math.floor(W*pts[j][0]),Math.floor(Hh*pts[j][1]),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(px[0]+px[1]+px[2]>0)any=1}
+    if(!any)B.dark++;if(B.dark>=3)bad=true}
+   if(bad){blFree();B.dark=0;B.chk=0;if(B.hdr)B.hdr=false;else B.ok=0}}
+  return true}
+ function rtRender(){
+  if(G.rt&&BLM.ok){try{if(blRender())return}catch(e){BLM.ok=0;try{renderer.autoClear=true;renderer.setRenderTarget(null)}catch(x){}}}
+  renderer.render(scene,camera)}
+
  /* ---------- ray tracing extension: silver table mirror, local glossy reflections (glasses/cake/tableware), TV screen mirror ---------- */
  var BFU={bfRefl:{value:null},bfTM:{value:new THREE.Matrix4()},bfPx:{value:new THREE.Vector2(.001,.001)},bfOn:{value:0}};
  var TVU={tvRefl:{value:null},tvTM:{value:new THREE.Matrix4()},tvPx:{value:new THREE.Vector2(1/896,1/504)},tvK:{value:0}};
@@ -1527,7 +1635,7 @@ if(tvK>.001){
   camera.rotation.y=yaw;camera.rotation.x=pitch+Math.sin(headBob*2)*.004*Math.min(1,spd/1.5);camera.rotation.z=roll;
   AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);
   camera.updateMatrixWorld();if((popTick++&1)===0)showPops();tvStep(now);outGate();
-  if(!(echoOpen&&eEl.classList.contains('on'))){drsAdapt(rawDt,now);rtFrame();rtPasses();renderer.render(scene,camera);
+  if(!(echoOpen&&eEl.classList.contains('on'))){drsAdapt(rawDt,now);rtFrame();rtPasses();rtRender();
   if(pres){try{pres.draw()}catch(e){pres.ok=false}if(!pres.ok){pres=null;hdrEl.style.display='none'}}}
   requestAnimationFrame(tick)}
 
