@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Traffic car colors randomized:** each of the 38 traffic cars now gets a random paint from a 12-color palette (`CAR_PAINTS` in `src/bmw-m3.ts`) instead of all being teal. Paint is baked into vertex colors, so there is one cached geometry per color (not per car), still a single mesh and material per car.
 * **Cake replaced:** the two-tier Hello Kitty cake (wedges, "Happy Birthday" / "Zaina" text, topper, glow) is now a single round white cake with a pink fondant bow (two loops, knot, two draped pleated tails, sugar pearls) on a white pedestal cake stand. The 5 candles and tap-to-blow interaction are kept (candles sit on top behind the bow).
 * **Exposure stepped down on the cake and table:** cake, bow, pearls and stand use low `eiL` (0.6-0.9) instead of the default 1.6; table cloth `eiL` 2.3 -> 1.2, `mOn` .92 -> .65, `mOff` .55 -> .45; cake sparkle halos dimmed (max opacity .75 -> .5). The old emissive "Zaina" glow is gone.
 * **Audio tab removed:** the Home Hub Settings "Audio" page, the 8-channel output visualizer (`audPage()`, `meterTick()`, `#mtB0..7`) and the supporting analyser/meter code (`AU.meter()`, `AU.layout()`, per-channel analyser taps) were deleted.

@@ -23,7 +23,7 @@ ROADMAP
   * `src/setup.ts` (134.6 KB): Hardware/codec probing, onboarding state machine (`s0`–`s5`, `sv`), savegame resume prompt, and WebGPU bow shader (`#cv`, `#fx`).
   * `src/bridge.ts` (4.6 KB): `window.KittyBridge` state sync (`sessionStorage`) + WebGPU `rgba16float` HDR compositor (`#hdr`).
   * `src/room.ts` (317.5 KB): 3D scene graph, Web Audio synthesizer (`AU`), Ray/Path Tracing shader pipeline, Home Hub UI, YouTube/Piped TV player, tap-to-blow birthday cake, physics, and autosave.
-  * `src/bmw-m3.ts` (13.9 KB): Exports `createBmwM3(): THREE.Group` (single merged vertex-colored mesh).
+  * `src/bmw-m3.ts` (13.9 KB): Exports `createBmwM3(paintHex?): THREE.Group` (single merged vertex-colored mesh; paint is baked per color and cached per `paintHex`) and `CAR_PAINTS` (the palette). `makeTrafficCar()` in `room.ts` picks a random `CAR_PAINTS` entry per car, caching one template (with its halos) per color.
 
 ---
 

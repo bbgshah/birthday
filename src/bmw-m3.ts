@@ -28,7 +28,7 @@ const solid = (hex: number): Finish => {
   const color = new Color(hex);
   return () => color;
 };
-const teal = new Color(0x008f79);
+let teal = new Color(0x008f79);
 const sky = new Color(0x83cec9);
 const paint: Finish = (normal, height) => {
   const up = Math.max(0, normal.y);
@@ -309,16 +309,26 @@ function fascia(car: CarGeometry) {
   car.add(center, solid(0x70b5dc));
 }
 
-let geometry: BufferGeometry | undefined;
+const geometries = new Map<number, BufferGeometry>();
 const material = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
 
-export function createBmwM3() {
+// Paint colors the traffic cars are randomly picked from.
+export const CAR_PAINTS = [
+  0x008f79, 0xc4162a, 0xe9e9ec, 0x1a1c20, 0x9aa3ab, 0x1f4fb4,
+  0xe5b81c, 0xe0661a, 0x6a2fa0, 0x4a525a, 0x7a1220, 0x2f8f3e,
+];
+
+// One merged geometry per paint color (paint is baked into vertex colors); shared by all cars of that color.
+export function createBmwM3(hex = 0x008f79) {
+  let geometry = geometries.get(hex);
   if (!geometry) {
+    teal = new Color(hex);
     const car = new CarGeometry();
     shell(car);
     greenhouse(car);
     fascia(car);
     geometry = car.build();
+    geometries.set(hex, geometry);
   }
   const group = new Group();
   group.name = 'BMW M3';
