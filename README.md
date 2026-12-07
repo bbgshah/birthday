@@ -94,6 +94,9 @@ ROADMAP
    * **Fallback:** if the device exposes < 6 channels (most phones/laptops/headphones) Dolby still uses HRTF binaural on stereo. Browsers cannot emit a Dolby/Atmos bitstream or object metadata; this is discrete PCM channels only. `AU.layout()` → `{ mc, ch, hrtf }`; `route()` logs the chosen layout via `console.info("[audio] ...")`.
    * Output config (`route()`) can change after `init()` because `prepAudio()` runs before `startWakeUp()` calls `setFmt()`.
    * `visibilitychange` suspends/resumes the `AudioContext`.
+   * LFE: every voice sends a copy (`lf`, 0.5 × distance gain; non-positional sounds 0.5) through `lfeSum` → 110 Hz low-pass → channel 3. Main channels stay full-range (no bass management).
+   * Meter: `AU.meter()` returns 8 smoothed levels `[L,R,C,LFE,Lb,Rb,Ls,Rs]` (0..1) from per-channel `AnalyserNode`s (`an[]`, tapped after each channel compressor in `tap()`, or after `cp` in `tapSt()` for stereo); `AU.layout().act` says which channels exist (5.1 leaves `Lb/Rb` off). UI: Home Hub **Audio** page (`NAV` `aud`, `audPage()`, bars `#mtB0..7`, updated by `meterTick()` every 66 ms without re-rendering).
+   * `AU.keep()` is called from `tick()` while `echoOpen` so the `AudioContext` is resumed if the browser suspends/interrupts it while Settings is open (ambience/env keep running in Settings).
 1b. **Night ambience & traffic (`AU.amb(1)` in `start()`, `AU.env(...)` in `tick()` right after `AU.listen`):**
    * Signature: `AU.env(px, pz, outF, door, cars, carsE, dt)` (throttled to ~20 Hz). `outF` = 0 inside → 1 on balcony (from `tick()`), `door` = `L.door`.
    * Noise sources: 5 s looping white/pink/brown buffers (`bufW/bufP/bufB`), loop-crossfaded.
