@@ -40,7 +40,8 @@ ROADMAP
 4. `window.startWakeUp(state)` (`room.ts` → `setup.ts`): Bootstraps 3D world. `state` payload:
    `{ mode: number, st: { a: AudioObj, d: DisplayObj }, extOK: boolean|null, resume?: RoomSave, onWake?: (fadeMs: number) => void }`.
 5. `window.Room` (`room.ts`): Public API `{ state: L, screens: SCR, speaker: spk, scenes: Sc, onComputer: fn|null, refresh, setDoor, tv: TV, tvPlay, tvOpen }`.
-6. `window.setBirthdayNote(text)` (`room.ts`): Updates `NOTE_TEXT` and redraws the balcony note canvas texture (`noteT`).
+6. `window.BOW_IMG` (`setup.ts` -> `room.ts`): data-URI of the loading-screen bow (`IMG.bow`), used to build the cake's 3D upper bow.
+7. `window.setBirthdayNote(text)` (`room.ts`): Updates `NOTE_TEXT` and redraws the balcony note canvas texture (`noteT`).
 
 ### `localStorage` Keys & Schemas
 * `"birthday-save1"`: `{ v: 1, st: { a, d }, mode: number, room: { L: RoomState, x: number, z: number, yaw: number } | null }` — Saved every `2500ms` (when `awake && !sitting && !echoOpen`) and on `pagehide`/`visibilitychange`.
@@ -123,7 +124,8 @@ ROADMAP
    * `tap(cx, cy)` raycasts `inter[]`; if `distance <= userData.r`, executes `userData.f()`; out-of-range taps are silently ignored (no popup text).
    * `showPops()` projects `inter[]` bounding boxes to screen coordinates every other frame (`1 & popTick++`).
 5. **Cake & Candles (Inside IIFE after `skirt`):**
-   * Pink fondant bow cake on a white pedestal cake stand: one round white cake (`R = .17`, `H = .16`) in group `ck` at `(BX, TY + .09, BZ)`; the stand is a `lathe` profile (`standM`) at `(BX, TY, BZ)`. The `bow` subgroup is rotated `-PI/2` so the bow faces the balcony door (local `+z` = world `-x`). It holds two upright ribbon loops (`loopFn`), a torus knot, two pleated tails that drape over the cake edge and hug the side (`tailFn`), ~46 sugar pearls (`pearl()`), and 5 candles (`cands[]`) on the top behind the bow. Ribbon surfaces are built by `surf(fn, nu, nv)`.
+   * Bow cake on a white pedestal cake stand: one round white cake (`R = .17`, `H = .16`) in group `ck` at `(BX, TY + .09, BZ)`; the stand is a `lathe` profile (`standM`) at `(BX, TY, BZ)`. The `bow` subgroup is rotated `-PI/2` so the bow faces the balcony door (local `+z` = world `-x`). It holds two pleated tails that drape over the cake edge and hug the side (`tailFn`, built by `surf(fn, nu, nv)`), ~20 sugar pearls on the tails (`pearl()`), 4 candles (`cands[]`) on the front corners of the top, and the upper bow `ib`.
+   * Upper bow `ib` = the loading-screen bow image turned into a 3D relief: `ibBuild(img)` downsamples `window.BOW_IMG` (set in `setup.ts` from `IMG.bow`) to 128x128, builds a puffy front + mirrored back mesh from the alpha silhouette (chamfer distance -> rounded profile, dark crease pixels pressed in; max half-thickness `T = .028`), and textures it with the image itself (`alphaTest` cutout, `emissiveMap` = same image at `emissiveIntensity .35` so the original colors stay intact). The mesh is created empty/hidden at startup and filled when the image loads. Size/pose: `IBS` (plane size, `.39`), `IBL` (backward lean, `.5` rad), `ib.position`.
    * Per-frame animation lives in `cakeStepFn(dt, now)` (called from `tick()`): sky `starMat` uniforms, flame flicker, extinguish + smoke, and slow sparkle halos (`spk2[]`). There is no cake text, topper, or emissive glow anymore.
    * **Interaction:** a single raycast box (`"Birthday cake"`, range `2.4`) calls `blowOut()`. First tap sets `candlesLit = false`, staggers each candle's `die` timestamp (`70ms * index`) and plays `AU.chime()`. Later taps do nothing.
    * There is no microphone input, slice cutting, knife, plate, or eating logic, and no popup text.
@@ -151,8 +153,8 @@ ROADMAP
 * Internal helpers: `route()` (stereo vs 5.1/7.1 discrete), `buildMc()`, `vox()`, `calc()`. Public: `init`, `setFmt`, `out`, `keep`, `listen`, `env`, `amb`, `chime`, `click`, etc. No analyser taps (`tap`/`tapSt`), `layout()` or `meter()` exist anymore.
 
 ### Cake (`!function(){ ... }()` right after `var cakeStepFn=null`)
-* Materials: `sideM` / `topM` (cake), `bowM` (fondant), `pearlM`, `standM` (stand). All are `LM(...)` local-reflection materials; their `userData.eiL` (ray/path tracing env-map intensity, default `1.6`) is deliberately low (`0.6`-`0.9`) so the cake does not blow out under HDR / Path Tracing. The table cloth `clothM` (`eiL`, `mOn`, `mOff`) is tuned the same way.
-* Bow shape knobs: `LL` / `LT` / `LW` / `LA` (loop length / opening / width / tilt), `KY` (knot height), `ZK` (knot offset toward the front), `UT` / `TH0` / `TWID` (tail top run / sideways sweep / width).
+* Materials: `sideM` / `topM` (cake), `bowM` (tails), `ibM` (upper bow), `pearlM`, `standM` (stand). All are `LM(...)` local-reflection materials; their `userData.eiL` (ray/path tracing env-map intensity, default `1.6`) is deliberately low (`0.6`-`0.9`) so the cake does not blow out under HDR / Path Tracing. The table cloth `clothM` (`eiL`, `mOn`, `mOff`) is tuned the same way.
+* Bow knobs: `IBS` / `IBL` / `ib.position` (upper bow size / lean / placement), `T` inside `ibBuild` (relief thickness), `ZK` (where the tails start toward the front), `UT` / `TH0` / `TWID` (tail top run / sideways sweep / width).
 * Candles/flames: `cands[]`; halo sparkles: `spk2[]`; tap target `"Birthday cake"` calls `blowOut()`.
 
 ### Balcony furniture
