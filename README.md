@@ -22,7 +22,7 @@ ROADMAP
   * `src/main.ts` (335 B): Assigns `window.THREE = THREE`, then runs sequential `await import()` in strict dependency order: `./setup` → `./bridge` → `./room`.
   * `src/setup.ts` (134.6 KB): Hardware/codec probing, onboarding state machine (`s0`–`s5`, `sv`), savegame resume prompt, and WebGPU bow shader (`#cv`, `#fx`).
   * `src/bridge.ts` (4.6 KB): `window.KittyBridge` state sync (`sessionStorage`) + WebGPU `rgba16float` HDR compositor (`#hdr`).
-  * `src/room.ts` (324.1 KB): 3D scene graph, Web Audio synthesizer (`AU`), Ray/Path Tracing shader pipeline, Home Hub UI, YouTube/Piped TV player, Cake/Mic minigame, physics, and autosave.
+  * `src/room.ts` (317.5 KB): 3D scene graph, Web Audio synthesizer (`AU`), Ray/Path Tracing shader pipeline, Home Hub UI, YouTube/Piped TV player, tap-to-blow birthday cake, physics, and autosave.
   * `src/bmw-m3.ts` (13.9 KB): Exports `createBmwM3(): THREE.Group` (single merged vertex-colored mesh).
 
 ---
@@ -39,7 +39,7 @@ ROADMAP
 3. `window.prepAudio()` (`room.ts` → `setup.ts`): Calls `AU.init()` on user click (`#cCont`, `#cNew`, or `#next` on `#s4`) to unlock Web Audio `AudioContext`.
 4. `window.startWakeUp(state)` (`room.ts` → `setup.ts`): Bootstraps 3D world. `state` payload:
    `{ mode: number, st: { a: AudioObj, d: DisplayObj }, extOK: boolean|null, resume?: RoomSave, onWake?: (fadeMs: number) => void }`.
-5. `window.Room` (`room.ts`): Public API `{ state: L, screens: SCR, speaker: spk, scenes: Sc, onComputer: fn|null, onConsole: fn|null, refresh, setDoor, tv: TV, tvPlay, tvOpen }`.
+5. `window.Room` (`room.ts`): Public API `{ state: L, screens: SCR, speaker: spk, scenes: Sc, onComputer: fn|null, refresh, setDoor, tv: TV, tvPlay, tvOpen }`.
 6. `window.setBirthdayNote(text)` (`room.ts`): Updates `NOTE_TEXT` and redraws the balcony note canvas texture (`noteT`).
 
 ### `localStorage` Keys & Schemas
@@ -63,7 +63,7 @@ ROADMAP
 ### 3D Stage & Overlays (`#wake`, z-index 80)
 * `#stage`: Houses `#gl` (Three.js `WebGLRenderer`), `#hdr` (WebGPU HDR output canvas, z-index 1), `#tvl` (CSS3D container, z-index 2), `#black` (fade curtain, z-index 4), `#lids` (2D eyelid blink canvas, z-index 5).
 * `#pops` (z-index 6): Dynamic `.pop` markers (dot `.d` morphs into SVG icon `.g` when camera enters `0.85 * p.d`).
-* `#toast` (z-index 7): Pill notifications (`toast(msg)`, 1900ms timeout).
+* `#toast` (z-index 7): Pill notifications (`toast(msg)`, 1900ms timeout). Reserved for system/error notices only (Path Tracing light lock, HDR restart, TV playback errors). Object interactions never show toast text.
 * `#stand` (z-index 8): `"Stand up"` button shown when `sitting !== null` (`stand()`).
 * `#tvr` (z-index 85): Liquid Glass TV remote overlay (`tvOpen()` / `tvClose()`).
 * `#echo` (z-index 95): Rotated landscape iPad/Home Hub overlay (`openEcho()` / `closeEcho()`). Pages (`NAV`, `ePage`): `home`, `lights`, `dev`, `scn`, `gfx` (`gfxPage()`), `aud` (`audPage()`, 8-channel output meter). Page body is built in `render()`.
@@ -76,7 +76,7 @@ ROADMAP
 * **Bedroom Interior:** `x ∈ [-4, 4]`, `z ∈ [-4, 4]`.
   * Ceiling Light (`pg`): `(0, 3.2, 0)` | Rug: `(0, 0.011, 0.3)` | Window & Bench: `(0, *, -3.85)`
   * Desk Group (`dk`): `(-1, 0, 3.6)` (Desk lamp, Laptop, Speaker, Desk chair)
-  * TV Wall (`tg`): `(-3.72, 0, 0.5)` (TV screen `tvs`, PS5 console)
+  * TV Wall (`tg`): `(-3.72, 0, 0.5)` (TV screen `tvs`)
   * Bean Bags: `(-1.5, 0.22, -0.1)` & `(-1.45, 0.22, 1.05)`
   * Bed (`bedSpot`): `(3.2, *, 2.95)` | Nightstand (`bd`): `(1.95, 0, 3.4)` (Home Hub `ed`, Bedside lamp)
   * Photo Frame: `(1.15, 1.75, 3.985)` | Bookshelf: `(3.82, 0.95, 0.7)` | Balcony Light Switch: `(3.97, 1.3, -0.55)`
@@ -121,7 +121,17 @@ ROADMAP
    * **Static Batching (`optScene()`):** Deduplicates standard materials (`dedupeMats`), merges static meshes (`mergeByMat`), and batches sprite halos (`batchHalos`) at startup—skipping dynamic groups `[pg, dh, cg[0], cg[1]]`.
 4. **Interactive Raycasting & Proximity Popups:**
    * `hit(w,h,d, x,y,z, parent, name, maxRange, callback)` creates invisible raycast boxes in `inter[]`.
-   * `tap(cx, cy)` raycasts `inter[]`; if `distance <= userData.r`, executes `userData.f()`, else toasts `"Move closer..."`.
+   * `tap(cx, cy)` raycasts `inter[]`; if `distance <= userData.r`, executes `userData.f()`; out-of-range taps are silently ignored (no popup text).
    * `showPops()` projects `inter[]` bounding boxes to screen coordinates every other frame (`1 & popTick++`).
-5. **Cake, Mic & Slicing Minigame (Inside IIFE after `skirt`):**
-   * 8 slices (`NS = 8`, `secs[]`), 8 candles (`cands[]`), Hello Kitty topper (`kt`), knife (`kn`).
+5. **Cake & Candles (Inside IIFE after `skirt`):**
+   * 8 decorative wedges (`NS = 8`, built with `wedge()`), 8 candles (`cands[]`), Hello Kitty topper (`kt`), sparkles (`spk2[]`). Per-frame animation lives in `cakeStepFn(dt, now)` (called from `tick()`): flame flicker, extinguish + smoke, topper glow.
+   * **Interaction:** a single raycast box (`"Birthday cake"`, range `2.4`) calls `blowOut()`. First tap sets `candlesLit = false`, staggers each candle's `die` timestamp (`70ms * index`) and plays `AU.chime()`. Later taps do nothing.
+   * There is no microphone input, slice cutting, knife, plate, or eating logic, and no popup text.
+
+---
+
+## 5. Change Log
+
+* **Popup text removed:** all object-click toasts were deleted (Window, Photo frame, Bookshelf, Note, Laptop, Speaker, Balcony lights, "Drag to look around", "Move closer...", cake messages). Click targets that only existed to show text (Window, Photo frame, Bookshelf, Note) were removed along with their proximity markers. Speaker, balcony light, and laptop behavior is unchanged apart from the missing text.
+* **PS5 removed:** the console beside the TV wall (geometry, `"PS5"` raycast box and marker icon, `room:console` event, `Room.onConsole` hook) is gone. The `solids` collision box on the TV wall is unchanged.
+* **Cake simplified:** mic blow detection, cut/knife/slice/eat logic, and cut-face textures were removed. Tapping the cake now blows out all candles.
