@@ -44,8 +44,8 @@ ROADMAP
 
 ### `localStorage` Keys & Schemas
 * `"birthday-save1"`: `{ v: 1, st: { a, d }, mode: number, room: { L: RoomState, x: number, z: number, yaw: number } | null }` — Saved every `2500ms` (when `awake && !sitting && !echoOpen`) and on `pagehide`/`visibilitychange`.
-* `"birthday-gfx4"`: `{ q: "low"|"med"|"high"|"ultra", res: "auto"|"0.75"|"1"|"1.5"|"2", an: "1"|"2"|"8"|"16", fps: "0"|"30"|"60", meter: 0|1, drs: 0|1, rt: 0|1, rtm: "sw"|"hw", pt: 0|1, hdrx: 0|1 }`.
-* `"birthday-hdr-try"` & `"birthday-hdr-off"`: Boot-loop protection. If enabling `hdrx` crashes WebGL within 15s, next reload sets `"birthday-hdr-off"="1"` and disables `hdrx` and `pt`.
+* `"birthday-gfx4"`: `{ q: "low"|"med"|"high"|"ultra", res: "auto"|"0.75"|"1"|"1.5"|"2", an: "1"|"2"|"8"|"16", fps: "0"|"30"|"60", meter: 0|1, drs: 0|1, rt: 0|1, rtm: "sw"|"hw", pt: 0|1, hdrx: 0 }` (`hdrx` is a legacy key with no settings UI; forced to `0` on load).
+* `"birthday-hdr-try"` & `"birthday-hdr-off"`: Boot-loop protection. If enabling `pt` crashes WebGL within 15s, next reload sets `"birthday-hdr-off"="1"` and disables `pt`.
 
 ---
 
@@ -63,10 +63,10 @@ ROADMAP
 ### 3D Stage & Overlays (`#wake`, z-index 80)
 * `#stage`: Houses `#gl` (Three.js `WebGLRenderer`), `#hdr` (WebGPU HDR output canvas, z-index 1), `#tvl` (CSS3D container, z-index 2), `#black` (fade curtain, z-index 4), `#lids` (2D eyelid blink canvas, z-index 5).
 * `#pops` (z-index 6): Dynamic `.pop` markers (dot `.d` morphs into SVG icon `.g` when camera enters `0.85 * p.d`).
-* `#toast` (z-index 7): Pill notifications (`toast(msg)`, 1900ms timeout). Reserved for system/error notices only (Path Tracing light lock, HDR restart, TV playback errors). Object interactions never show toast text.
+* `#toast` (z-index 7): Pill notifications (`toast(msg)`, 1900ms timeout). Reserved for system/error notices only (Path Tracing light lock, TV playback errors). Object interactions never show toast text.
 * `#stand` (z-index 8): `"Stand up"` button shown when `sitting !== null` (`stand()`).
 * `#tvr` (z-index 85): Liquid Glass TV remote overlay (`tvOpen()` / `tvClose()`).
-* `#echo` (z-index 95): Rotated landscape iPad/Home Hub overlay (`openEcho()` / `closeEcho()`). Pages (`NAV`, `ePage`): `home`, `lights`, `dev`, `scn`, `gfx` (`gfxPage()`), `aud` (`audPage()`, 8-channel output meter). Page body is built in `render()`.
+* `#echo` (z-index 95): Rotated landscape iPad/Home Hub overlay (`openEcho()` / `closeEcho()`). Pages (`NAV`, `ePage`): `home`, `lights`, `dev`, `scn`, `gfx` (`gfxPage()`). Page body is built in `render()`.
 
 ---
 
@@ -92,11 +92,10 @@ ROADMAP
 1. **Procedural Audio (`AU` IIFE):**
    * Stereo path: `ac` (`AudioContext`) → `master` (`GainNode`, `0.95`) → `cp` (`DynamicsCompressorNode`) → `ac.destination`. Reverb bus: `send` (`0.5`) → `cv` (`ConvolverNode` 2s procedural IR) → `wet` (`0.26` if `surr`, else `0.18`) → `master`. Spatializer: `vox(pos, gain, roll?)` creates `PannerNode` (`panningModel = surr ? "HRTF" : "equalpower"`; `roll` overrides `rolloffFactor`, default `0.9`). `AU.listen()` updates listener position/orientation every frame in `tick()`.
    * **Dolby = real multichannel (`route()` / `buildMc()`):** `AU.setFmt(k)` (`k` ∈ `atmos|ddp|dd`, called from `start()`) sets `surr`; `route()` then checks `ac.destination.maxChannelCount`. If `>= 6` it sets `destination.channelCount = 6` (`dd`, or device max < 8) or `8` (`atmos`/`ddp`), `channelCountMode = "explicit"`, `channelInterpretation = "discrete"`, and builds `mcIn[0..N-1]` (per-channel mono gain → per-channel compressor → `ChannelMergerNode` → `mcOut` → destination). Channel order = Web Audio: 5.1 `L R C LFE SL SR`, 7.1 `L R C LFE BL BR SL SR`. In this mode `vox(pos)` creates a voice `{p, gs[], sg, lf}`: per-speaker gains from `calc()` (azimuth panning law `cos^3`, power-normalised, near-field blend < 0.7 m, same inverse distance model as `PannerNode`), reverb send `sg`, and LFE feed `lf` → `lfeSum` → 110 Hz low-pass → ch 3. Long-lived voices (`v.long`) are re-panned on listener movement (≤ ~30 Hz, in `listen()` and `env()`). Wet reverb is spread to L/R and delayed (17–37 ms) surround channels. Non-positional sounds go to front L/R. Short one-shots (`nz`/`tn`) call `rel()` on `onended` to free voices.
-   * **Fallback:** if the device exposes < 6 channels (most phones/laptops/headphones) Dolby still uses HRTF binaural on stereo. Browsers cannot emit a Dolby/Atmos bitstream or object metadata; this is discrete PCM channels only. `AU.layout()` → `{ mc, ch, hrtf, act[8] }`; `route()` logs the chosen layout via `console.info("[audio] ...")`.
+   * **Fallback:** if the device exposes < 6 channels (most phones/laptops/headphones) Dolby still uses HRTF binaural on stereo. Browsers cannot emit a Dolby/Atmos bitstream or object metadata; this is discrete PCM channels only. `route()` logs the chosen layout via `console.info("[audio] ...")`.
    * Output config (`route()`) can change after `init()` because `prepAudio()` runs before `startWakeUp()` calls `setFmt()`.
    * `visibilitychange` suspends/resumes the `AudioContext`.
    * LFE: every voice sends a copy (`lf`, 0.5 × distance gain; non-positional sounds 0.5) through `lfeSum` → 110 Hz low-pass → channel 3. Main channels stay full-range (no bass management).
-   * Meter: `AU.meter()` returns 8 smoothed levels `[L,R,C,LFE,Lb,Rb,Ls,Rs]` (0..1) from per-channel `AnalyserNode`s (`an[]`, tapped after each channel compressor in `tap()`, or after `cp` in `tapSt()` for stereo); `AU.layout().act` says which channels exist (5.1 leaves `Lb/Rb` off). UI: Home Hub **Audio** page (`NAV` `aud`, `audPage()`, bars `#mtB0..7`, updated by `meterTick()` every 66 ms without re-rendering).
    * `AU.keep()` is called from `tick()` while `echoOpen` so the `AudioContext` is resumed if the browser suspends/interrupts it while Settings is open (ambience/env keep running in Settings).
 1b. **Night ambience & traffic (`AU.amb(1)` in `start()`, `AU.env(...)` in `tick()` right after `AU.listen`):**
    * Signature: `AU.env(px, pz, outF, door, cars, carsE, dt)` (throttled to ~20 Hz). `outF` = 0 inside → 1 on balcony (from `tick()`), `door` = `L.door`.
@@ -124,14 +123,8 @@ ROADMAP
    * `tap(cx, cy)` raycasts `inter[]`; if `distance <= userData.r`, executes `userData.f()`; out-of-range taps are silently ignored (no popup text).
    * `showPops()` projects `inter[]` bounding boxes to screen coordinates every other frame (`1 & popTick++`).
 5. **Cake & Candles (Inside IIFE after `skirt`):**
-   * 8 decorative wedges (`NS = 8`, built with `wedge()`), 8 candles (`cands[]`), Hello Kitty topper (`kt`), sparkles (`spk2[]`). Per-frame animation lives in `cakeStepFn(dt, now)` (called from `tick()`): flame flicker, extinguish + smoke, topper glow.
+   * 8 decorative wedges (`NS = 8`, built with `wedge()`), 8 candles (`cands[]`), Hello Kitty topper (`kt`), sparkles (`spk2[]`). Per-frame animation lives in `cakeStepFn(dt, now)` (called from `tick()`): flame flicker, extinguish + smoke, topper glow, and the glowing/sparkling "Zaina" text (emissive map cycles 3 pre-rendered sparkle textures `zems[]`; brighter when `hdrK()`).
    * **Interaction:** a single raycast box (`"Birthday cake"`, range `2.4`) calls `blowOut()`. First tap sets `candlesLit = false`, staggers each candle's `die` timestamp (`70ms * index`) and plays `AU.chime()`. Later taps do nothing.
    * There is no microphone input, slice cutting, knife, plate, or eating logic, and no popup text.
 
 ---
-
-## 5. Change Log
-
-* **Popup text removed:** all object-click toasts were deleted (Window, Photo frame, Bookshelf, Note, Laptop, Speaker, Balcony lights, "Drag to look around", "Move closer...", cake messages). Click targets that only existed to show text (Window, Photo frame, Bookshelf, Note) were removed along with their proximity markers. Speaker, balcony light, and laptop behavior is unchanged apart from the missing text.
-* **PS5 removed:** the console beside the TV wall (geometry, `"PS5"` raycast box and marker icon, `room:console` event, `Room.onConsole` hook) is gone. The `solids` collision box on the TV wall is unchanged.
-* **Cake simplified:** mic blow detection, cut/knife/slice/eat logic, and cut-face textures were removed. Tapping the cake now blows out all candles.
