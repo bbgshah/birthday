@@ -128,3 +128,31 @@ ROADMAP
    * There is no microphone input, slice cutting, knife, plate, or eating logic, and no popup text.
 
 ---
+
+---
+
+## 5. Editing Guide & Code Anchors
+
+### How to edit efficiently
+* `src/room.ts` (~316 KB) is only ~164 lines; most lines are thousands of characters (minified-style from the single-HTML migration). **Never read it whole.** Search for a unique string (function name, UI label, state key) and do exact-string replacement on that fragment; assert the match count is 1 before replacing.
+* After editing `room.ts`, syntax-check it: copy to a `.mjs` file and run `node --check`. (`tsc` skips it because of `// @ts-nocheck`.)
+* Apply multi-file changes as one commit (GitHub git data API: blobs → tree → commit → update `refs/heads/main`). The push to `main` triggers the Pages deploy; never edit `dist/`.
+* Change history belongs in `changelogs.md`, not in this file.
+
+### Settings / Home Hub (`src/room.ts`)
+* Pages: `NAV` array (`home`, `lights`, `dev`, `scn`, `gfx`) → `render()` picks the page body → `gfxPage()` builds Graphics. There is no Audio page and no output-channel meter.
+* Helpers: `seg(key, title, options)` (button group), `sw(value, action, title, description, disabled)` (toggle), `rtSel()` (select titled "Ray / Path Tracing Mode", `data-sel="rtm"`, disabled unless `RTON()`).
+* Graphics page layout: presets/render scale → anisotropy/fps → toggles (Dynamic Resolution, FPS Counter, Ray Tracing, Path Tracing) → small-font Path Tracing note (bulleted RTX 40 / RX 7000 recommendation) → `rtSel()`. No descriptions sit under the mode selector.
+* Click handling is delegated on `eEl` via `data-a="g:<key>:<value>"` → `setGfx(k, v)`, which persists `G` to `localStorage["birthday-gfx4"]`.
+* `G` defaults are assigned right where `"birthday-gfx4"` is loaded. `G.hdrx` is a legacy key forced to `0` there; there is no HDR Lighting/Reflections setting. HDR still follows the onboarding display mode via `hdrK()` (`KittyBridge.settings.mode > 0`) and `hdrCfg()` for Path Tracing.
+
+### Audio (`AU` IIFE, starts at `var AU=function(){`)
+* Internal helpers: `route()` (stereo vs 5.1/7.1 discrete), `buildMc()`, `vox()`, `calc()`. Public: `init`, `setFmt`, `out`, `keep`, `listen`, `env`, `amb`, `chime`, `click`, etc. No analyser taps (`tap`/`tapSt`), `layout()` or `meter()` exist anymore.
+
+### Cake (`!function(){ ... }()` right after `var cakeStepFn=null`)
+* Canvases: `c1` (bottom tier side, "Happy Birthday"), `c2` (top tier side, "Zaina"). Shared helpers: `cv()`, `label()`, `tex()`, `FONT`.
+* "Zaina" glow: `zText(ctx, cx, isEmissive)` draws the outlined diffuse text and the glowing emissive text; `zSpk()` draws sparkle stars; `zems[0..2]` are three pre-rendered emissive textures with different sparkle placements. `sideM2` (top-tier material) uses `zems[0]`; `cakeStepFn` swaps `emissiveMap` every ~160 ms and twinkles `emissiveIntensity` (higher when `hdrK()`).
+* Candles/flames: `cands[]`; halo sparkles: `spk2[]`; tap target `"Birthday cake"` calls `blowOut()`.
+
+### Balcony furniture
+* `bchair(x, z, rotY, sitYaw)` builds each chair (wood material `cw`, grain texture `grainT`); chairs are bare wood with no seat cushions. Instances: `bchair(BX, BZ-.8, 0, Math.PI)` and `bchair(BX, BZ+.8, Math.PI, 0)`.
