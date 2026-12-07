@@ -123,7 +123,8 @@ ROADMAP
    * `tap(cx, cy)` raycasts `inter[]`; if `distance <= userData.r`, executes `userData.f()`; out-of-range taps are silently ignored (no popup text).
    * `showPops()` projects `inter[]` bounding boxes to screen coordinates every other frame (`1 & popTick++`).
 5. **Cake & Candles (Inside IIFE after `skirt`):**
-   * 8 decorative wedges (`NS = 8`, built with `wedge()`), 8 candles (`cands[]`), Hello Kitty topper (`kt`), sparkles (`spk2[]`). Per-frame animation lives in `cakeStepFn(dt, now)` (called from `tick()`): flame flicker, extinguish + smoke, topper glow, and the glowing/sparkling "Zaina" text (emissive map cycles 3 pre-rendered sparkle textures `zems[]`; brighter when `hdrK()`).
+   * Pink fondant bow cake on a white pedestal cake stand: one round white cake (`R = .17`, `H = .16`) in group `ck` at `(BX, TY + .09, BZ)`; the stand is a `lathe` profile (`standM`) at `(BX, TY, BZ)`. The `bow` subgroup is rotated `-PI/2` so the bow faces the balcony door (local `+z` = world `-x`). It holds two upright ribbon loops (`loopFn`), a torus knot, two pleated tails that drape over the cake edge and hug the side (`tailFn`), ~46 sugar pearls (`pearl()`), and 5 candles (`cands[]`) on the top behind the bow. Ribbon surfaces are built by `surf(fn, nu, nv)`.
+   * Per-frame animation lives in `cakeStepFn(dt, now)` (called from `tick()`): sky `starMat` uniforms, flame flicker, extinguish + smoke, and slow sparkle halos (`spk2[]`). There is no cake text, topper, or emissive glow anymore.
    * **Interaction:** a single raycast box (`"Birthday cake"`, range `2.4`) calls `blowOut()`. First tap sets `candlesLit = false`, staggers each candle's `die` timestamp (`70ms * index`) and plays `AU.chime()`. Later taps do nothing.
    * There is no microphone input, slice cutting, knife, plate, or eating logic, and no popup text.
 
@@ -150,8 +151,8 @@ ROADMAP
 * Internal helpers: `route()` (stereo vs 5.1/7.1 discrete), `buildMc()`, `vox()`, `calc()`. Public: `init`, `setFmt`, `out`, `keep`, `listen`, `env`, `amb`, `chime`, `click`, etc. No analyser taps (`tap`/`tapSt`), `layout()` or `meter()` exist anymore.
 
 ### Cake (`!function(){ ... }()` right after `var cakeStepFn=null`)
-* Canvases: `c1` (bottom tier side, "Happy Birthday"), `c2` (top tier side, "Zaina"). Shared helpers: `cv()`, `label()`, `tex()`, `FONT`.
-* "Zaina" glow: `zText(ctx, cx, isEmissive)` draws the outlined diffuse text and the glowing emissive text; `zSpk()` draws sparkle stars; `zems[0..2]` are three pre-rendered emissive textures with different sparkle placements. `sideM2` (top-tier material) uses `zems[0]`; `cakeStepFn` swaps `emissiveMap` every ~160 ms and twinkles `emissiveIntensity` (higher when `hdrK()`).
+* Materials: `sideM` / `topM` (cake), `bowM` (fondant), `pearlM`, `standM` (stand). All are `LM(...)` local-reflection materials; their `userData.eiL` (ray/path tracing env-map intensity, default `1.6`) is deliberately low (`0.6`-`0.9`) so the cake does not blow out under HDR / Path Tracing. The table cloth `clothM` (`eiL`, `mOn`, `mOff`) is tuned the same way.
+* Bow shape knobs: `LL` / `LT` / `LW` / `LA` (loop length / opening / width / tilt), `KY` (knot height), `ZK` (knot offset toward the front), `UT` / `TH0` / `TWID` (tail top run / sideways sweep / width).
 * Candles/flames: `cands[]`; halo sparkles: `spk2[]`; tap target `"Birthday cake"` calls `blowOut()`.
 
 ### Balcony furniture

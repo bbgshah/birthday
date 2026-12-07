@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+* **Cake replaced:** the two-tier Hello Kitty cake (wedges, "Happy Birthday" / "Zaina" text, topper, glow) is now a single round white cake with a pink fondant bow (two loops, knot, two draped pleated tails, sugar pearls) on a white pedestal cake stand. The 5 candles and tap-to-blow interaction are kept (candles sit on top behind the bow).
+* **Exposure stepped down on the cake and table:** cake, bow, pearls and stand use low `eiL` (0.6-0.9) instead of the default 1.6; table cloth `eiL` 2.3 -> 1.2, `mOn` .92 -> .65, `mOff` .55 -> .45; cake sparkle halos dimmed (max opacity .75 -> .5). The old emissive "Zaina" glow is gone.
 * **Audio tab removed:** the Home Hub Settings "Audio" page, the 8-channel output visualizer (`audPage()`, `meterTick()`, `#mtB0..7`) and the supporting analyser/meter code (`AU.meter()`, `AU.layout()`, per-channel analyser taps) were deleted.
 * **Graphics settings:** "Ray and Path Tracing Mode" renamed to "Ray / Path Tracing Mode"; all descriptions under the mode selector removed; the Path Tracing description now reads "Path Tracing simulates how light and reflections bounces off the room in real time. Path tracing is heavy, Recommend only for PC's with:" followed by dotted NVIDIA GeForce RTX 40 Series / AMD RADEON RX 7000 Series lines, in a smaller font.
 * **HDR Lighting and Reflections option removed** from Settings. The legacy `hdrx` key is forced to `0` on load.
