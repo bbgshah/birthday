@@ -5,13 +5,13 @@
 import "./windows.css";
 
 const PIN = "0201";
-const USER = "Birthday";
+const USER = "Zaina";
 const FILES = import.meta.glob("/desktop/*", { eager: true, query: "?url", import: "default" });
 const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
 const SW = 1280, SH = 800; // logical size of the OS screen (laptop screen is ~16:10)
 const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
 
-let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, lx = 0, ly = 0, fsOK = false, on = false, full = false;
+let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, lx = 0, ly = 0, fsOK = false, on = false, full = false;
 
 const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
 const q = (s) => root.querySelector(s);
@@ -89,6 +89,8 @@ function build() {
   q(".un").textContent = USER; q(".h1").textContent = "Hi, " + USER; q(".sn").textContent = USER;
   sm = q(".sm"); wl = q(".wl");
   document.body.appendChild(root);
+  msg = $('<div id="winmsg">Double-tap the screen to maximize it</div>');
+  document.body.appendChild(msg);
   window.addEventListener("resize", sync);
   document.addEventListener("fullscreenchange", onFs);
 
@@ -242,6 +244,7 @@ function place() {
     ok = w > 24; tiny = w < 170; root.style.transform = m;
   }
   root.classList.toggle("hid", !ok); root.classList.toggle("tiny", tiny);
+  msg.classList.toggle("on", ok && state !== "boot");
 }
 // Fullscreen view: fixed 800px logical height; rotated 90° when the viewport is portrait.
 function layoutFull() {
@@ -252,6 +255,7 @@ function layoutFull() {
 function setFull(f) {
   full = f;
   root.classList.toggle("fl", f); root.classList.toggle("scr", !f);
+  if (f) msg.classList.remove("on");
   root.classList.remove("hid", "tiny", "sw"); void root.offsetWidth; root.classList.add("sw");
   if (f) layoutFull(); else { root.style.width = ""; root.style.height = ""; place(); }
 }
@@ -313,13 +317,20 @@ function powerOn() {
 }
 function shut() {
   if (!on) return;
-  on = false; window.LAPF = null;
+  on = false; window.LAPF = null; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
   clr(); clearInterval(clockT); exitFull();
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
   root.classList.add("off");
 }
 
-// Off by default. Tapping the laptop (while seated) toggles power; the OS then runs on the 3D screen itself.
-window.addEventListener("room:computer", () => (on ? shut() : powerOn()));
+// Off by default. Tapping the laptop (while seated) toggles power, double-tapping maximizes; the OS then runs on the 3D screen itself.
+// A double-tap on the 3D laptop must maximize, not power-cycle: when on, a lone tap powers off after 350ms; a second tap in that window maximizes instead.
+window.addEventListener("room:computer", () => {
+  const now = Date.now();
+  if (!on) { powerOn(); lastOn = now; return; }
+  if (now - lastOn < 700) return;
+  if (pend) { clearTimeout(pend); pend = 0; return toggleFull(); }
+  pend = setTimeout(() => { pend = 0; shut(); }, 350);
+});
 window.WinOS = { open: powerOn, close: shut };

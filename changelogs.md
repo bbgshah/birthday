@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+* **Laptop double-tap fix:** double-tapping the 3D laptop no longer powers it off and on; a lone tap powers off after 350 ms, a second tap in that window maximizes the screen (`windows.ts`, `room:computer` handler).
+* **Closer laptop view:** the seated camera (`chairSpot`) moved closer (`z` 2.88 to 2.66) so the laptop screen is bigger.
+* **Laptop hint pill:** a top-left pill, same style as the phone one, says "Double-tap the screen to maximize it" while the laptop is on (`#winmsg`).
+* **User name:** the Windows user is now Zaina (was Birthday).
+* **Instructions page:** Laptop and Phone rows updated (laptop starts off, hint, double-tap maximize; phone maximizes face-on with the room at the sides).
+
 * **Laptop screen is the interface:** the Windows OS now runs on the 3D laptop screen itself. The laptop is off (black screen) by default; tapping it while seated powers it on or off, and Start > Shut down powers it off. When on, the whole OS is shown in landscape on the screen (mapped onto the 3D screen every frame via `window.LAP` / `window.LAPF`). Double-tapping the screen opens the fullscreen landscape view (rotated 90° on a portrait phone, with Fullscreen API + orientation lock where supported); double-tap again to go back. The OS renders on a fixed logical 1280x800 canvas with container units, so layout is identical on the laptop screen and in fullscreen.
 * **iPhone maximized view:** the maximized phone now shows the whole iPhone face-on and centred (screen, bezel and rounded body drawn by `#phfr`) with the room slightly dimmed and visible at the sides, instead of the screen filling the viewport.
 * **Windows fullscreen:** double-tapping an empty area of the laptop OS toggles fullscreen in landscape (Fullscreen API + orientation lock; in portrait without lock support the overlay is rotated 90°). Window dragging works in the rotated view.

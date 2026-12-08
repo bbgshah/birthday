@@ -221,9 +221,9 @@ export {};
     sec("Devices", [
       row("tv", "TV", "Opens the remote: search songs, play, pause, skip, mute and set the volume. The song and artwork show on the TV."),
       row("spk", "Speaker", "Switches the speaker’s glow on or off."),
-      row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to turn it on or off. It runs Windows on its own screen (PIN 0201); double-tap the screen for fullscreen landscape."),
+      row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to turn it on or off (it starts off). It runs Windows for Zaina on its own screen (PIN 0201); a hint at the top left says to double-tap the screen to maximize it into fullscreen landscape (rotated on a portrait phone). Double-tap again to go back."),
       row("hub", "Home Hub", "The panel on the bedside table: Home, Lights, Devices, Scenes and Graphics."),
-      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to fit it to yours, tap X to put it down. The lock screen has a music widget (same player as the TV) and a lights switch.")
+      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to maximize it: the whole iPhone shows face-on with a little of the room at the sides. Tap X to put it down. The lock screen has a music widget (same player as the TV) and a lights switch.")
     ]) +
     sec("Seats", [
       row("bed", "Bed", "Tap to sit and look around."),

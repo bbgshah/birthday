@@ -6,7 +6,7 @@ ROADMAP
 - `src/bridge.ts`: shared rendering and settings bridge.
 - `src/room.ts`: room, audio, and interaction logic.
 - `src/phone.ts`: bedside phone lock-screen UI.
-- `src/windows.ts` and `src/windows.css`: Windows OS running on the laptop's 3D screen (off by default; tap the laptop to power on). Boot, lock, PIN `0201`, welcome, desktop; files in `desktop/` are shown on the desktop; double-tap the screen = fullscreen landscape.
+- `src/windows.ts` and `src/windows.css`: Windows OS running on the laptop's 3D screen (off by default; tap the laptop to power on). Boot, lock, PIN `0201`, welcome, desktop (user name `Zaina`); files in `desktop/` are shown on the desktop; double-tap the screen = fullscreen landscape; a top-left hint pill (`#winmsg`, same style as the phone hint) says so while the laptop is on.
 
 # Technical Architecture & Wiring Roadmap (`birthday-experience`)
 
@@ -25,7 +25,7 @@ ROADMAP
   * `src/setup.ts` (134.6 KB): Hardware/codec probing, onboarding state machine (`s0`–`s5`, `sv`), savegame resume prompt, and WebGPU bow shader (`#cv`, `#fx`).
   * `src/bridge.ts` (4.6 KB): `window.KittyBridge` state sync (`sessionStorage`) + WebGPU `rgba16float` HDR compositor (`#hdr`).
   * `src/room.ts` (317.5 KB): 3D scene graph, Web Audio synthesizer (`AU`), Ray/Path Tracing shader pipeline, Home Hub UI, YouTube/Piped TV player, tap-to-blow birthday cake, physics, and autosave.
-  * `src/windows.ts` / `src/windows.css`: Listens for `window` event `room:computer` (laptop tap while seated) and toggles power. The `#win` element is a fixed 1280x800 logical screen with states `boot` > `lock` > `pin` (PIN `0201`) > `hi` > `dsk` via `data-s`. Powered on, it is pinned to the 3D laptop screen every frame: `room.ts` exposes `window.LAP.q()` (projected screen corners) and calls `window.LAPF()` from `tick()`; `windows.ts` maps the element onto them with a `matrix3d` homography (`hom()`/`place()`; class `scr`, `tiny` = too small to tap, `hid` = off-screen/back-facing). Double-tapping an empty area switches to class `fl`: fullscreen landscape via the Fullscreen API + orientation lock, fixed 800px logical height, rotated 90° when the viewport is portrait (`layoutFull()`). The laptop's own texture (`SClap`) is plain black. Layout uses container units (`cqw`/`cqh`). Wallpaper is drawn from the `mkWall` heart pattern. Desktop files come from `import.meta.glob("/desktop/*")`: add a file to `desktop/` and commit. `window.WinOS` = `{ open, close }`.
+  * `src/windows.ts` / `src/windows.css`: Listens for `window` event `room:computer` (laptop tap while seated) and toggles power. The `#win` element is a fixed 1280x800 logical screen with states `boot` > `lock` > `pin` (PIN `0201`) > `hi` > `dsk` via `data-s`. Powered on, it is pinned to the 3D laptop screen every frame: `room.ts` exposes `window.LAP.q()` (projected screen corners) and calls `window.LAPF()` from `tick()`; `windows.ts` maps the element onto them with a `matrix3d` homography (`hom()`/`place()`; class `scr`, `tiny` = too small to tap, `hid` = off-screen/back-facing). Double-tapping an empty area switches to class `fl`: fullscreen landscape via the Fullscreen API + orientation lock, fixed 800px logical height, rotated 90° when the viewport is portrait (`layoutFull()`). The laptop's own texture (`SClap`) is plain black. Layout uses container units (`cqw`/`cqh`). Wallpaper is drawn from the `mkWall` heart pattern. Desktop files come from `import.meta.glob("/desktop/*")`: add a file to `desktop/` and commit. The `room:computer` handler is debounced: when on, a lone tap shuts down after 350 ms, a second tap inside that window calls `toggleFull()` instead (so double-tapping the 3D laptop maximizes rather than power-cycling); taps within 700 ms of powering on are ignored. `#winmsg` is shown while the OS is on the 3D screen (`place()`), hidden in fullscreen and when off. `window.WinOS` = `{ open, close }`.
   * `src/bmw-m3.ts` (13.9 KB): Exports `createBmwM3(paintHex?): THREE.Group` (single merged vertex-colored mesh; paint is baked per color and cached per `paintHex`) and `CAR_PAINTS` (the palette). `makeTrafficCar()` in `room.ts` picks a random `CAR_PAINTS` entry per car, caching one template (with its halos) per color.
 
 ---
@@ -80,7 +80,7 @@ ROADMAP
 ### Coordinate Map (World Units = Meters, `EYE = 1.6`, Ceiling `H = 3.2`)
 * **Bedroom Interior:** `x ∈ [-4, 4]`, `z ∈ [-4, 4]`.
   * Ceiling Light (`pg`): `(0, 3.2, 0)` | Rug: `(0, 0.011, 0.3)` | Window & Bench: `(0, *, -3.85)`
-  * Desk Group (`dk`): `(-1, 0, 3.6)` (Desk lamp, Laptop, Speaker, Desk chair)
+  * Desk Group (`dk`): `(-1, 0, 3.6)` (Desk lamp, Laptop, Speaker, Desk chair; seated camera = `chairSpot` at `z: 2.66`, moved closer so the laptop screen is larger)
   * TV Wall (`tg`): `(-3.72, 0, 0.5)` (TV screen `tvs`)
   * Bean Bags: `(-1.5, 0.22, -0.1)` & `(-1.45, 0.22, 1.05)`
   * Bed (`bedSpot`): `(3.2, *, 2.95)` | Nightstand (`bd`): `(1.95, 0, 3.4)` (Home Hub `ed`, Bedside lamp)
