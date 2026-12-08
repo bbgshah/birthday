@@ -54,7 +54,7 @@ export {};
 #phscr.lit #phlk{opacity:1;filter:none;transform:none}
 #phscr.app #phlk{transform:scale(.93);filter:none;opacity:.55;transition:transform .5s,opacity .5s}
 #phsb{position:absolute;top:${U(13)};height:${U(37)};left:${U(62)};right:${U(40.1)};display:flex;align-items:center;justify-content:space-between}
-#phsb .car{margin-left:calc(-1*${U(8)});font-family:-apple-system,"SF Pro Text","SF Pro Display",BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:${U(17.5)};font-weight:600;letter-spacing:-.01em;color:#fff}
+#phsb .car{position:absolute;top:0;bottom:0;left:${U(-62)};width:${U(151.35)};display:flex;align-items:center;justify-content:center;font-family:-apple-system,"SF Pro Text","SF Pro Display",BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:${U(17.5)};font-weight:600;letter-spacing:-.01em;color:#fff}
 #phsb .r{display:flex;align-items:center;gap:${U(8.6)}}
 #phsb svg{display:block;height:${U(12.5)};width:auto}
 #phdate{position:absolute;top:${U(76)};left:0;right:0;text-align:center;font-size:${U(20)};line-height:${U(24)};font-weight:500;letter-spacing:.005em;color:rgba(255,232,238,.84)}
