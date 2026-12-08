@@ -330,7 +330,7 @@ export {};
 
   function tipEl(id,txt){var e=document.getElementById(id);if(!e){e=document.createElement("div");e.id=id;e.style.cssText="position:fixed;z-index:2147483000;left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 64px);max-width:min(72vw,320px);padding:10px 14px;border-radius:14px;background:rgba(20,20,24,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s";document.body.appendChild(e)}e.textContent=txt;return e}function tipOn(e,on){e.style.opacity=on?"1":"0";e.style.transform=on?"none":"translateY(-6px)"}
   var NTFK="birthday-ntf-opened2",ntfTip=null;function ntfSeen(){try{return!!localStorage.getItem(NTFK)}catch(e){return false}}
-  function ntfShow(on){if(on&&ntfSeen())on=false;if(!ntfTip&&!on)return;ntfTip=ntfTip||tipEl("tipntf","Tap the screen to see the instructions notification");tipOn(ntfTip,on)}
+  function ntfShow(on){if(on&&ntfSeen())on=false;if(!ntfTip&&!on)return;ntfTip=ntfTip||tipEl("tipntf","Click on the instructions notification.");tipOn(ntfTip,on)}
   // hint pill: closes after 5s without touching the phone, or with its X (then stays closed for the session)
   var msgOff = false, msgT = 0;
   function msgHide() { clearTimeout(msgT); msg.classList.remove("on"); }
