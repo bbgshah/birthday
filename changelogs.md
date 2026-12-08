@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+* **Cleanup:** removed the dead intro “Pick phone” pill (`#phpick` CSS/markup, `raise()`, `onPick`, `done`, `PhoneIntro.start`) from `phone.ts` and the unused `MOB` flag from `room.ts`; README API line updated. Scan found no other unreferenced functions, variables or CSS selectors.
+* **Optimization:** the check-phone popout and unread badge only touch the DOM when their visibility changes instead of every frame (`room.ts`).
 * **Hint order:** when the phone lights up with the notification unread, only “Click on the instructions notification.” shows; the double-tap maximize/minimize hint now appears 1 s after the notification is opened (and as before once it has been read) (`phone.ts`).
 * **Check-phone popout:** after getting up from the bed, a top-left popout with a red dot says “Check your phone for unread notifications” (hidden while the phone is held). When the notification is read the dot turns normal, the text changes to “No unread notifications”, and it fades out (`chkStep()`, `room.ts`).
 * **Bed Sit / Lay box animated:** pops up from below with a springy scale-in and shrinks back down with a quick fade on close (`bedPick()` / `bedHide()`, `room.ts`).
