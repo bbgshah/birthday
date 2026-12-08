@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Bed Sit / Lay box animated:** pops up from below with a springy scale-in and shrinks back down with a quick fade on close (`bedPick()` / `bedHide()`, `room.ts`).
 * **Audio screen text:** Atmos reads “7.1.4 Channel • 128 Objects” (no “+”); the Stereo and Dolby separators use a larger dot “•” instead of “·” (`setup.ts`, `index.html`).
 * **Dolby Digital Plus removed:** the audio list now offers Dolby Atmos (7.1.4 Channel + 128 Objects) and Dolby Digital (5.1); `ddp` is gone from `AO` (`setup.ts`) and `AU.setFmt` (`room.ts`). A saved DD+ choice is migrated to Atmos on load.
 * **Stereo card:** shows “2 Channel” beside the Lossless icon (`index.html`, `setup.ts`).
