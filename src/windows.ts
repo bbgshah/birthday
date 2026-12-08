@@ -11,7 +11,7 @@ const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5
 const SW = 1280, SH = 800; // logical size of the OS screen (laptop screen is ~16:10)
 const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
 
-let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, msgOff = false, msgEnd = 0, msgWas = false, lx = 0, ly = 0, fsOK = false, on = false, full = false;
+let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, msgOff = false, msgEnd = 0, msgWas = false, lx = 0, ly = 0, fsOK = false, on = false, full = false, lq = null;
 
 const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
 const q = (s) => root.querySelector(s);
@@ -68,6 +68,17 @@ function wallpaper() {
   return wallUrl;
 }
 
+// point-in-quad test for the projected laptop screen (taps outside it never count as taps on the laptop)
+function inQuad(x, y) {
+  if (!lq) return false;
+  let s = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = lq[i], b = lq[(i + 1) % 4], c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (c !== 0) { if (s && (c > 0) !== (s > 0)) return false; s = c; }
+  }
+  return true;
+}
+
 function build() {
   root = $(
     '<div id="win" class="off scr" data-s="boot">' +
@@ -104,7 +115,7 @@ function build() {
 
   root.addEventListener("click", (e) => {
     const t = e.target;
-    if (!t.closest(full ? "button, .sm, .x" : "button, .wnd, .sm")) {
+    if ((full || inQuad(e.clientX, e.clientY)) && !t.closest(full ? "button, .sm, .x" : "button, .wnd, .sm")) {
       const now = Date.now();
       if (now - lastTap < 350 && Math.hypot(e.clientX - lx, e.clientY - ly) < 40) { lastTap = 0; return toggleFull(); }
       lastTap = now; lx = e.clientX; ly = e.clientY;
@@ -244,6 +255,8 @@ function place() {
   if (!root || full) return;
   const q = window.LAP && window.LAP.q(), m = q && hom(q);
   let ok = !!m, tiny = true;
+  if (ok) { const W = innerWidth, H = innerHeight; ok = q.every((p) => Math.abs(p[0] - W / 2) < 2 * W && Math.abs(p[1] - H / 2) < 2 * H); }
+  lq = ok ? q : null;
   if (ok) {
     const w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
     ok = w > 24; tiny = w < 170; root.style.transform = m;
