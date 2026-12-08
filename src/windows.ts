@@ -328,7 +328,7 @@ function powerOn() {
   if (!root) build();
   if (on) return;
   on = true;
-  try { window.AU && AU.boot(); } catch (e) {}
+  try { window.AU && AU.boot({ x: 0, y: .95, z: 3.4 }); } catch (e) {}
   q(".wp").style.backgroundImage = "url(" + wallpaper() + ")";
   fillDesk(); reset(); tick();
   clockT = setInterval(tick, 1000);
@@ -341,7 +341,7 @@ function powerOn() {
 function shut() {
   if (!on) return;
   on = false;
-  try { window.AU && AU.shut(); } catch (e) {} window.LAPF = null; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
+  try { window.AU && AU.shut({ x: 0, y: .95, z: 3.4 }); } catch (e) {} window.LAPF = null; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
   clr(); clearInterval(clockT); exitFull();
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
