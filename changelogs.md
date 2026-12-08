@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+* **Stereo card:** shows “2 Channel” beside the Lossless icon (`index.html`, `setup.ts`).
+* **Multichannel audio:** with Dolby discrete output (6/8-ch PCM), non-positional sounds (phone notification, tea sip, sit, UI clicks) no longer go only to front L/R; they are spread over C, L/R and all surrounds plus LFE (`vox()`). Drawers and the laptop boot/shutdown now play from their real positions so the per-channel panner places them across all speakers (`room.ts`, `windows.ts`).
 * **No forced phone pick-up:** the wake-up intro no longer looks down at the phone or shows “Pick phone”; after looking around it goes straight to getting up (`sitUp()` → `getUp()`, `room.ts`). The phone stays on the bed and is picked up normally.
 * **Unread badge:** while the instructions notification is unread, an orange-red dot with “1 unread notification” floats above the phone on the bed (`nbStep()`); it clears when the notification is opened (`ntf:read` event from `phone.ts`).
 * **Sounds:** new synth cues in `AU` (now also `window.AU`): lamp on/off, TV on/off, laptop boot chime and shutdown (`windows.ts`), phone notification (when the phone lights up with an unread notification), drawer slide + bump (drawers were silent: they called the missing `window.AU`), tea sip, and a soft landing when sitting.
