@@ -8,5 +8,11 @@ await import('./setup');
 await import('./bridge');
 await import('./room');
 await import('./phone');
-await import('./windows');
 await import('./hdrui');
+
+// The laptop OS (windows.ts) is off by default: load it on the first laptop tap,
+// then replay that tap so the freshly registered handler powers the laptop on.
+window.addEventListener('room:computer', function first() {
+  window.removeEventListener('room:computer', first);
+  import('./windows').then(() => window.dispatchEvent(new CustomEvent('room:computer')));
+});

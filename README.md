@@ -14,6 +14,8 @@ ROADMAP
 
 > **Agent Instructions:** Read this file first to locate exact files, state keys, DOM IDs, and function anchors. Do **not** read `dist/` (auto-generated) or `src/bmw-m3.ts` unless specifically modifying traffic cars. When inspecting `src/room.ts`, read only the targeted subsystem section.
 
+> **Module split:** `src/audio.ts` (`AU` Web Audio engine, self-contained), `src/cake.ts` (`buildCake(ctx)`, returns `cakeStepFn`; called from `buildRoom` with the shared helpers it needs), `src/icons.ts` (`ICN` pop-marker SVGs) and `src/shaders.ts` (`RTDECL`/`RTMAIN`/`BLP`/`BLC` shader strings) were extracted from `room.ts`; the Audio and Cake anchors below now refer to those files. The rest of `buildRoom` shares ~95 mutable closure variables, so it is deliberately not split further. `src/windows.ts` is lazy-loaded by `main.ts` on the first `room:computer` event (the tap is replayed once it loads). The onboarding images are files in `public/img/ui/` (`IMG` in `setup.ts` holds paths, not data URIs).
+
 ---
 
 ## 1. Repository & Build Topology
