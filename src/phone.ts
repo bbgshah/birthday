@@ -329,8 +329,8 @@ export {};
   // hint pill: closes after 5s without touching the phone, or with its X (then stays closed for the session)
   var msgOff = false, msgT = 0;
   function msgHide() { clearTimeout(msgT); msg.classList.remove("on"); }
-  function msgShow() { if (msgOff || mode !== "hold") return; msg.classList.add("on"); clearTimeout(msgT); msgT = setTimeout(msgHide, 5000); }
-  function msgKeep() { if (msg.classList.contains("on")) { clearTimeout(msgT); msgT = setTimeout(msgHide, 5000); } }
+  function msgShow() { if (msgOff || mode !== "hold") return; msg.classList.add("on"); clearTimeout(msgT); msgT = setTimeout(msgHide, 6000); }
+  function msgKeep() { if (msg.classList.contains("on")) { clearTimeout(msgT); msgT = setTimeout(msgHide, 6000); } }
   $("#phmx").addEventListener("click", function () { msgOff = true; msgHide(); });
   ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(function (t) { $("#phmx").addEventListener(t, function (e) { e.stopPropagation(); }); });
   dev.addEventListener("pointerdown", msgKeep, true);
