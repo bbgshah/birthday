@@ -161,6 +161,7 @@ ROADMAP
 * One phone only: the 3D iPhone model `PHN.root` (rest pose `PHN.rp`/`PHN.rq` on the bed, held pose = camera offset `(.012,-.075,-.27)` + tilt `PHN.tl`, smoothed in `PHN.step`). `PHN.held` drives the pose. The intro (`sitUp()`) and the in-game `"Phone"` raycast target both raise this same model.
 * The lock-screen UI is DOM (`#ph` / `#phdev` / `#phscr`, 393x846 px) drawn on the model's screen: while `PhoneIntro.active()`, `PHN.step` projects the 4 screen corners (`PHN.lc`, `PHN.lz`) with `camera` and calls `PhoneIntro.place([TL,TR,BR,BL])`; `phone.ts` maps the element onto them with a `matrix3d` homography (`hom()`). No backdrop or separate popup.
 * `phone.ts` modes: `off` → `hold` (follows the 3D screen) → tap screen → `zoom` (corners lerp to the centred full-height rect `tgt()`) → `flat` (`#ph.fit`, plain CSS fullscreen; notification/app only work here) → X → `unzoom` → `down` (screen fades, `onDown` sets `PHN.held=0`).
+* Dynamic Island Now Playing: `room.ts` exposes `window.TVC` (`info()` → `{pl,title,by,art}|null`, `pp()`, `next()`, `prev()`). `phone.ts` polls it every 400 ms while the phone is up (`np()`): `#phisl.np` = compact (art + waveform) while TV music plays; long-press (450 ms) → `#phisl.exp` with prev / play-pause / next (stays open while paused; tap elsewhere on the screen collapses it).
 * API: `start(done, onPick, onDown)` (intro "Pick phone" pill), `open(onDown)` (in game), `close()`, `active()`, `place(q|null)`. The phone is put down automatically if the Home Hub or TV remote opens while it is held.
 
 ### Balcony furniture

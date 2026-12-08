@@ -23,7 +23,31 @@ export {};
 #phscr{--p:min(calc(100cqw/393),calc(100cqh/852));position:relative;width:100%;height:100%;overflow:hidden;border-radius:${ER}px;background:#000;container-type:size;transition:border-radius .45s}
 #ph.fit #phscr{border-radius:0}
 #phwp{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;background:radial-gradient(75% 38% at 88% 24%,rgba(214,140,156,.6),transparent 72%),radial-gradient(70% 30% at 6% 52%,rgba(150,58,86,.55),transparent 72%),radial-gradient(80% 32% at 92% 70%,rgba(226,160,176,.28),transparent 72%),radial-gradient(90% 40% at 30% 100%,rgba(30,6,16,.9),transparent 70%),linear-gradient(168deg,#7b3548 0%,#59213a 38%,#3a1424 72%,#240a16 100%)}
-#phisl{position:absolute;z-index:6;top:${U(11)};left:50%;width:${U(126)};height:${U(37)};margin-left:${U(-63)};border-radius:${U(20)};background:#000}
+#phisl{position:absolute;z-index:6;top:${U(11)};left:50%;width:${U(126)};height:${U(37)};margin-left:${U(-63)};border-radius:${U(20)};background:#000;overflow:hidden;color:#fff;-webkit-touch-callout:none;transition:width .5s cubic-bezier(.3,1.25,.5,1),height .5s cubic-bezier(.3,1.25,.5,1),margin-left .5s cubic-bezier(.3,1.25,.5,1),border-radius .5s}
+#phisl.np{width:${U(184)};margin-left:${U(-92)};cursor:pointer}
+#phisl.exp{width:${U(369)};margin-left:${U(-184.5)};height:${U(178)};border-radius:${U(46)}}
+#phisl .art{display:block;object-fit:cover;background:linear-gradient(135deg,#ff7eb6,#7a3a50)}
+#phisl .cmp{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 ${U(9)};opacity:0;transition:opacity .2s}
+#phisl.np:not(.exp) .cmp{opacity:1;transition-delay:.15s}
+#phisl .cmp .art{width:${U(24)};height:${U(24)};border-radius:${U(7)}}
+#phisl .wv{display:flex;align-items:center;gap:${U(2.4)};height:${U(18)}}
+#phisl .wv i{display:block;width:${U(3)};height:100%;border-radius:${U(2)};background:#ff8fc0;transform:scaleY(.3);transform-origin:50% 50%}
+#phisl.pl .wv i{animation:phwv .8s ease-in-out infinite alternate}
+#phisl.pl .wv i:nth-child(2){animation-delay:-.3s;animation-duration:.6s}#phisl.pl .wv i:nth-child(3){animation-delay:-.55s;animation-duration:.9s}#phisl.pl .wv i:nth-child(4){animation-delay:-.15s;animation-duration:.7s}
+@keyframes phwv{0%{transform:scaleY(.25)}100%{transform:scaleY(1)}}
+#phisl .ex{position:absolute;left:0;top:0;width:${U(369)};height:${U(178)};box-sizing:border-box;padding:${U(22)} ${U(24)};opacity:0;pointer-events:none;transition:opacity .15s}
+#phisl.exp .ex{opacity:1;pointer-events:auto;transition:opacity .3s .18s}
+#phisl .ex .top{display:flex;align-items:center;gap:${U(12)}}
+#phisl .ex .art{flex:none;width:${U(58)};height:${U(58)};border-radius:${U(13)}}
+#phisl .ex .mt{flex:1;min-width:0;line-height:1.25}
+#phisl .ex b,#phisl .ex span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phisl .ex b{font-size:${U(16)};font-weight:600}
+#phisl .ex span{font-size:${U(14)};opacity:.6}
+#phisl .ctl{display:flex;justify-content:center;align-items:center;gap:${U(46)};margin-top:${U(26)}}
+#phisl .ctl button{border:0;background:none;color:#fff;padding:${U(4)};display:flex;cursor:pointer;transition:transform .15s,opacity .15s}
+#phisl .ctl button:active{transform:scale(.86);opacity:.6}
+#phisl .ctl svg{width:${U(30)};height:${U(30)}}
+#phisl .ctl [data-c=pp] svg{width:${U(38)};height:${U(38)}}
 #phlk{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)};opacity:0;filter:blur(10px) brightness(.4);transform:scale(1.07);transition:opacity .9s cubic-bezier(.2,.8,.2,1),filter 1s cubic-bezier(.2,.8,.2,1),transform 1s cubic-bezier(.2,.8,.2,1);color:#fff}
 #phscr.lit #phwp{opacity:1}
 #phscr.lit #phlk{opacity:1;filter:none;transform:none}
@@ -63,7 +87,7 @@ export {};
   wrap.innerHTML =
     '<button id="phpick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg>Pick phone</button>' +
     '<div id="ph"><div id="phmsg">Tap the phone screen to fit it to your screen</div>' +
-    '<div id="phdev"><div id="phscr"><div id="phwp"></div><div id="phisl"></div><div id="phlk">' +
+    '<div id="phdev"><div id="phscr"><div id="phwp"></div><div id="phisl"><div class="cmp"><img class="art" alt=""><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ex"><div class="top"><img class="art" alt=""><div class="mt"><b></b><span></span></div><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-c="pp" aria-label="Play/Pause"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div></div><div id="phlk">' +
     '<div id="phsb"><span class="car">T-Mobile</span><div class="r"><span id="phsig"></span>' +
     '<svg viewBox="0 0 17 12" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M1.3 4.3a10.200 10.200 0 0 1 14.400 0"/><path d="M3.900 7a6.500 6.500 0 0 1 9.200 0"/><circle cx="8.500" cy="10.100" r="1.300" fill="#fff" stroke="none"/></svg>' +
     '<span id="phbat"></span></div></div>' +
@@ -83,6 +107,7 @@ export {};
 
   var $ = function (s) { return document.querySelector(s); };
   var pick = $("#phpick"), ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf");
+  var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   var tmr = 0, busy = false, done = null, onPick = null, onDown = null, mode = "off", pts = null, timers = [];
   // mode: off | hold (DOM follows the 3D screen) | zoom | flat (fullscreen) | unzoom | down
 
@@ -160,11 +185,35 @@ export {};
     app.style.width = r.width + "px"; app.style.height = r.height + "px"; app.style.borderRadius = (r.height / 2) + "px";
     setTimeout(function () { app.classList.remove("on"); busy = false; }, 480);
   }
+  // Now Playing in the Dynamic Island, fed by room.ts (window.TVC): compact while TV music plays,
+  // long-press to expand into controls (expanded stays open while paused until collapsed).
+  var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
+  function np() {
+    var t = null; try { t = window.TVC && TVC.info(); } catch (e) {}
+    var ex = isl.classList.contains("exp"), on = !!t && (t.pl || ex);
+    isl.classList.toggle("np", on); isl.classList.toggle("pl", !!(t && t.pl));
+    if (!t) { isl.classList.remove("exp"); return; }
+    var k = t.title + "|" + t.by + "|" + t.art + "|" + t.pl;
+    if (k === npK) return; npK = k;
+    isl.querySelectorAll(".art").forEach(function (im) { if (t.art) { if (im.getAttribute("src") !== t.art) im.src = t.art; } else im.removeAttribute("src"); });
+    isl.querySelector(".ex b").textContent = t.title || "Not Playing"; isl.querySelector(".ex span").textContent = t.by || "TV";
+    isl.querySelector("[data-c=pp]").innerHTML = t.pl ? PAUSE : PLAY;
+  }
+  function collapse() { isl.classList.remove("exp"); npK = ""; np(); }
+  isl.addEventListener("pointerdown", function () {
+    if (!isl.classList.contains("np") || isl.classList.contains("exp")) return;
+    lpFired = false; clearTimeout(lpT);
+    lpT = setTimeout(function () { lpFired = true; isl.classList.add("exp"); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }, 450);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { isl.addEventListener(n, function () { clearTimeout(lpT); }); });
+  isl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
   function show() {
     if (mode !== "off") return;
     timers.forEach(clearTimeout); timers = [];
     mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden";
     clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
+    npK = ""; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
     T(function () { scr.classList.add("lit"); }, 550);
@@ -208,7 +257,7 @@ export {};
     zoomOut(function () {
       mode = "down"; msg.classList.remove("on"); ph.classList.add("off"); // screen goes dark while the phone is lowered
       T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, 120);
-      T(function () { ph.classList.remove("on", "off"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); mode = "off"; }, 360);
+      T(function () { ph.classList.remove("on", "off"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); isl.classList.remove("exp", "np", "pl"); mode = "off"; }, 360);
       T(function () { var f = done; done = null; f && f(); }, 750);
     });
   }
@@ -219,6 +268,16 @@ export {};
   }
 
   scr.addEventListener("click", function (e) {
+    var c = e.target.closest ? e.target : e.target.parentElement;
+    if (lpFired) { lpFired = false; e.stopPropagation(); e.preventDefault(); return; } // click ending the long press
+    if (isl.classList.contains("exp")) {
+      e.stopPropagation(); e.preventDefault();
+      var b = c && c.closest("#phisl [data-c]");
+      if (b) { try { TVC[b.getAttribute("data-c")](); } catch (x) {} npK = ""; setTimeout(np, 60); }
+      else if (!(c && c.closest("#phisl"))) collapse();
+      return;
+    }
+    if (c && c.closest("#phisl.np") && mode === "flat") { e.stopPropagation(); return; } // short tap on the island: nothing
     if (e.target.closest && e.target.closest("#phx")) return;
     if (mode !== "flat") { e.stopPropagation(); e.preventDefault(); zoomIn(); }
   }, true);
