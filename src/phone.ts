@@ -1,6 +1,6 @@
 // @ts-nocheck
 export {};
-// Bedside phone: "Pick phone" popup (intro) or tapping the 3D phone (in game) raises room.ts' PHN model into a
+// Bedside phone: tapping the 3D phone on the bed raises room.ts' PHN model into a
 // holding pose. The iPhone lock-screen DOM is drawn ON that model's screen: room.ts projects the four screen
 // corners every frame (PhoneIntro.place) and this file maps the DOM onto them with a matrix3d homography.
 // The first tap on the screen zooms it from the hand to fill the browser; X zooms back and puts the phone down.
@@ -8,8 +8,6 @@ export {};
   var EW = 393, EH = 846, ER = 55; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
   var U = function (n) { return "calc(var(--p)*" + n + ")"; };
   var css = `
-#phpick{position:fixed;left:50%;bottom:calc(46px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px) scale(.85);z-index:110;opacity:0;pointer-events:none;border:0;padding:14px 26px 14px 20px;border-radius:999px;display:flex;align-items:center;gap:10px;color:#fff;font:600 17px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;background:rgba(58,58,64,.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.4);transition:opacity .45s,transform .55s cubic-bezier(.2,1.3,.4,1);cursor:pointer}
-#phpick.on{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
 #ph{position:fixed;inset:0;z-index:120;display:none;pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #ph.on{display:block}
 #ph.fit{pointer-events:auto}
@@ -165,7 +163,6 @@ export {};
 
   var wrap = document.createElement("div");
   wrap.innerHTML =
-    '<button id="phpick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg>Pick phone</button>' +
     '<div id="ph"><div id="phmsg"><span>Double-tap the phone screen to maximize / minimize it</span><button id="phmx" type="button" aria-label="Dismiss hint">×</button></div>' +
     '<div id="phdev"><div id="phscr"><div id="phwp"></div><div id="phisl"><div class="cmp"><img class="art" alt=""><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ex"><div class="top"><img class="art" alt=""><div class="mt"><b></b><span></span></div><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-c="pp" aria-label="Play/Pause"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div></div><div id="phlk">' +
     '<div id="phsb"><span class="car"></span><div class="r"><span id="phsig"></span>' +
@@ -294,7 +291,7 @@ export {};
   }
   wm.addEventListener("click", function (e) { if (e.target.closest("[data-s]")) { openSrch(); return; } var b = e.target.closest("[data-m]"); if (!b) return; try { TVC[b.getAttribute("data-m")](); } catch (x) {} wmK = ""; setTimeout(wg, 60); });
   wl.addEventListener("click", function () { try { LGT.set(!LGT.on()); } catch (x) {} setTimeout(function () { wg(); lightChk(); }, 60); });
-  var pick = $("#phpick"), ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf"), fr = document.createElement("div");
+  var ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf"), fr = document.createElement("div");
   fr.id = "phfr"; ph.insertBefore(fr, ph.firstChild);
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   // island width that fits between the carrier / clock on the left and the signal icons on the right (design px of the 393 wide screen)
@@ -325,7 +322,7 @@ export {};
   }
   isl.addEventListener("pointerdown", function () { if (isl.classList.contains("np") && !isl.classList.contains("exp")) isl.classList.add("prs"); });
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { isl.addEventListener(n, function () { isl.classList.remove("prs"); }); });
-  var tmr = 0, busy = false, done = null, onPick = null, onDown = null, mode = "off", pts = null, timers = [];
+  var tmr = 0, busy = false, onDown = null, mode = "off", pts = null, timers = [];
   // mode: off | hold (DOM follows the 3D screen) | zoom | flat (fullscreen) | unzoom | down
 
   function tipEl(id,txt){var e=document.getElementById(id);if(!e){e=document.createElement("div");e.id=id;e.style.cssText="position:fixed;z-index:2147483000;left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 64px);max-width:min(72vw,320px);padding:10px 14px;border-radius:14px;background:rgba(20,20,24,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s";document.body.appendChild(e)}e.textContent=txt;return e}function tipOn(e,on){e.style.opacity=on?"1":"0";e.style.transform=on?"none":"translateY(-6px)"}
@@ -524,13 +521,7 @@ export {};
       mode = "down"; msg.classList.remove("on"); ph.classList.add("off"); // screen goes dark while the phone is lowered
       T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, 120);
       T(function () { ph.classList.remove("on", "off"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, 360);
-      T(function () { var f = done; done = null; f && f(); }, 950);
     });
-  }
-  function raise() {
-    pick.classList.remove("on");
-    try { onPick && onPick(); } catch (e) {}
-    show();
   }
 
   scr.addEventListener("click", function (e) {
@@ -563,15 +554,12 @@ export {};
   $("#phclick").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") openIns(); });
   app.querySelector(".hb").addEventListener("click", closeApp);
   $("#phx").addEventListener("click", putDown);
-  pick.addEventListener("click", raise);
   addEventListener("resize", function () {
     fitIsl();
     if (mode === "flat") { var r = tgt(); frame(r, true); scr.style.borderRadius = ER * (r[1][0] - r[0][0]) / EW + "px"; dev.style.left = r[0][0] + "px"; dev.style.top = r[0][1] + "px"; dev.style.width = (r[1][0] - r[0][0]) + "px"; dev.style.height = (r[3][1] - r[0][1]) + "px"; }
   });
 
   window.PhoneIntro = {
-    // intro: show "Pick phone"; pk() raises the 3D phone, dn() lowers it, cb() continues the intro
-    start: function (cb, pk, dn) { done = cb; onPick = pk || null; onDown = dn || null; pick.classList.add("on"); },
     // in game: the 3D phone was just picked up; dn() is called when it should be put down
     open: function (dn) { if (mode === "off") { onDown = dn || null; show(); } },
     close: putDown,
