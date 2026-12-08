@@ -70,7 +70,7 @@ export {};
 #phbtn #phx{background:rgba(255,255,255,.16);cursor:pointer;transition:transform .15s,background .15s}
 #phbtn #phx:active{transform:scale(.92);background:rgba(255,255,255,.28)}
 #phbtn svg{display:block}
-#phhome{position:absolute;left:50%;bottom:${U(9)};width:${U(139)};height:${U(5)};margin-left:${U(-69.5)};border-radius:9px;background:rgba(255,255,255,.88)}
+#phhome{position:absolute;left:50%;bottom:${U(9)};width:${U(139)};height:${U(5)};margin-left:${U(-69.5)};border-radius:9px;background:rgba(255,255,255,.32)}
 #phwg{position:absolute;left:${U(16)};right:${U(16)};bottom:${U(140)};display:flex;gap:${U(10)}}
 #phwg .wd{flex:1;min-width:0;height:${U(84)};border-radius:${U(22)};padding:${U(12)} ${U(14)};box-sizing:border-box;background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);color:#fff;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:transform .18s,background .3s,color .3s}
 #phwm .wt{display:flex;align-items:center;gap:${U(9)}}
@@ -128,7 +128,7 @@ export {};
 #phins.on .pi-sec{animation:phup .6s cubic-bezier(.2,.8,.2,1) backwards}
 #phins.on .pi-sec:nth-child(4){animation-delay:.1s}#phins.on .pi-sec:nth-child(5){animation-delay:.16s}#phins.on .pi-sec:nth-child(6){animation-delay:.22s}#phins.on .pi-sec:nth-child(7){animation-delay:.28s}#phins.on .pi-sec:nth-child(8){animation-delay:.34s}
 @keyframes phup{from{opacity:0;transform:translateY(${U(14)})}}
-#phapp .hb{position:absolute;z-index:6;left:50%;bottom:${U(9)};width:${U(139)};height:${U(5)};margin-left:${U(-69.5)};border-radius:9px;background:#fff;opacity:.85;cursor:pointer}
+#phapp .hb{position:absolute;z-index:6;left:50%;bottom:${U(9)};width:${U(139)};height:${U(5)};margin-left:${U(-69.5)};border-radius:9px;background:rgba(255,255,255,.32);cursor:pointer}
 `;
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
