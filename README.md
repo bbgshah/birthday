@@ -71,7 +71,7 @@ ROADMAP
 * `#toast` (z-index 7): Pill notifications (`toast(msg)`, 1900ms timeout). Reserved for system/error notices only (Path Tracing light lock, TV playback errors). Object interactions never show toast text.
 * `#stand` (z-index 8): `"Stand up"` button shown when `sitting !== null` (`stand()`).
 * `#tvr` (z-index 85): Liquid Glass TV remote overlay (`tvOpen()` / `tvClose()`).
-* `#echo` (z-index 95): Rotated landscape iPad/Home Hub overlay (`openEcho()` / `closeEcho()`). Pages (`NAV`, `ePage`): `home`, `lights`, `dev`, `scn`, `gfx` (`gfxPage()`). Page body is built in `render()`.
+* `#echo` (z-index 95): Rotated landscape iPad/Home Hub overlay (`openEcho()` / `closeEcho()`). Pages (`NAV`, `ePage`): `home`, `lights`, `dev`, `scn`, `gfx` (`gfxPage()`). Page body is built in `render()`. The overlay frame `#edev` (36px) and screen `#escr` (31px) have large rounded corners; the 3D hub screen (`ep` on the bedside Home Hub) is a rounded plane built by `rrPlane(w,h,r)` with a rounded frame behind it.
 
 ---
 
@@ -80,7 +80,7 @@ ROADMAP
 ### Coordinate Map (World Units = Meters, `EYE = 1.6`, Ceiling `H = 3.2`)
 * **Bedroom Interior:** `x ∈ [-4, 4]`, `z ∈ [-4, 4]`.
   * Ceiling Light (`pg`): `(0, 3.2, 0)` | Rug: `(0, 0.011, 0.3)` | Window & Bench: `(0, *, -3.85)`
-  * Desk Group (`dk`): `(-1, 0, 3.6)` (Desk lamp, Laptop, Speaker, Desk chair; laptop has no keyboard, thin bezels, set ~8 cm toward the chair; seated camera = `chairSpot`, recomputed by `chairFit()` on sit and on resize so the laptop screen fills ~80% of the viewport height/width along its normal, room visible at the sides)
+  * Desk Group (`dk`): `(-1, 0, 3.6)` (Desk lamp, Laptop, Speaker, Desk chair; laptop has no keyboard (and no block in front of it), thin bezels, set ~8 cm toward the chair; seated camera = `chairSpot`, recomputed by `chairFit()` on sit and on resize so the laptop screen fills ~80% of the viewport height/width along its normal, room visible at the sides)
   * TV Wall (`tg`): `(-3.72, 0, 0.5)` (TV screen `tvs`, thin bezel)
   * Bean Bags: `(-1.5, 0.22, -0.1)` & `(-1.45, 0.22, 1.05)`
   * Bed (`bedSpot`): `(3.2, *, 2.95)` | Nightstand (`bd`): `(1.95, 0, 3.4)` (Home Hub `ed`, thin bezel; the `#edev` overlay frame matches it and has no camera dot; Bedside lamp)
@@ -167,6 +167,15 @@ ROADMAP
 * `phone.ts` modes: `off` → `hold` (follows the 3D screen) → double-tap a free area → `zoom` (the held phone is directly interactive) (corners lerp to the centred full-height rect `tgt()`) → `flat` (`#ph.fit`: the screen is shown face-on and centred, `tgt()` computes its rect, `#phfr` draws the whole iPhone body around it and dims the room slightly so a little background shows at the sides; notification/app only work here) → X → `unzoom` → `down` (screen fades, `onDown` sets `PHN.held=0`).
 * Dynamic Island Now Playing: `room.ts` exposes `window.LGT` (`on()`, `set(bool)`: ceiling/desk/bedside lights, used by the lock-screen Lights widget) and `window.TVC` (`info()` → `{pl,title,by,art}|null`, `pp()`, `next()`, `prev()`, `search(q)` → Promise of results, `play(item)`). `phone.ts` polls it every 400 ms while the phone is up (`np()`): `#phisl.np` = compact (art + waveform) while TV music plays; long-press (450 ms) → `#phisl.exp` with prev / play-pause / next (stays open while paused; tap elsewhere on the screen collapses it).
 * API: `start(done, onPick, onDown)` (intro "Pick phone" pill), `open(onDown)` (in game), `close()`, `active()`, `place(q|null)`. The phone is put down automatically if the Home Hub or TV remote opens while it is held.
+
+### Drawers (`DR` / `DRW` in `src/room.ts`)
+* `DR(parent,x,y,z,w,h,th,mat,handleLen,handleY,trayDepth,outDist)` (defined just above `buildDesk`) builds one drawer: a group `g` holding the front, a metal handle and an open tray behind it, plus a dark cavity plate fixed to the body so the opening reads as a hole. Meshes are not flagged `userData.st`, so `optScene` never merges them and they can move.
+* Used for the two desk drawers (`buildDesk`), the three TV-stand doors (`buildTV`) and the three window-bench doors (`buildBench`); all slide out along the parent's local `+z`.
+* Each drawer registers a tap target named `"Drawer"` (`hit(...)`, child of `g`, so it follows the drawer); `buildPops` skips that name so no pop markers appear. A tap toggles it: opening eases out with a slight overshoot (520 ms), closing eases in-out (420 ms). `window.DRW.step()` animates all drawers and is called every frame next to `PHN.step(now)` in the main loop.
+
+### Double-tap maximize / minimize
+* Laptop (`src/windows.ts`): double-tap toggles fullscreen landscape; while maximized a double-tap on any non-button area (including windows) minimizes. The top-left pill reads "Double-tap the screen to maximize / minimize it".
+* Phone (`src/phone.ts`): double-tap the phone screen maximizes it and double-tap again minimizes it; the Instructions page (`INS`) describes both and has a Furniture > Drawers row.
 
 ### Balcony furniture
 * `bchair(x, z, rotY, sitYaw)` builds each chair (wood material `cw`, grain texture `grainT`); chairs are bare wood with no seat cushions. Instances: `bchair(BX, BZ-.8, 0, Math.PI)` and `bchair(BX, BZ+.8, Math.PI, 0)`.

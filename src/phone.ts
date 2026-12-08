@@ -153,7 +153,7 @@ export {};
   var wrap = document.createElement("div");
   wrap.innerHTML =
     '<button id="phpick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg>Pick phone</button>' +
-    '<div id="ph"><div id="phmsg"><span>Double-tap the phone screen to fit it to your screen</span><button id="phmx" type="button" aria-label="Dismiss hint">×</button></div>' +
+    '<div id="ph"><div id="phmsg"><span>Double-tap the phone screen to maximize / minimize it</span><button id="phmx" type="button" aria-label="Dismiss hint">×</button></div>' +
     '<div id="phdev"><div id="phscr"><div id="phwp"></div><div id="phisl"><div class="cmp"><img class="art" alt=""><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ex"><div class="top"><img class="art" alt=""><div class="mt"><b></b><span></span></div><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-c="pp" aria-label="Play/Pause"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div></div><div id="phlk">' +
     '<div id="phsb"><span class="car">T-Mobile</span><div class="r"><span id="phsig"></span>' +
     '<svg viewBox="0 0 17 12" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M1.3 4.3a10.200 10.200 0 0 1 14.400 0"/><path d="M3.900 7a6.500 6.500 0 0 1 9.200 0"/><circle cx="8.500" cy="10.100" r="1.300" fill="#fff" stroke="none"/></svg>' +
@@ -191,6 +191,7 @@ export {};
     tv: '<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/>',
     bean: '<path d="M5 20c-1.6-6 1-12 7-12s8.6 6 7 12c-4 1.2-10 1.2-14 0z"/><path d="M9 8.3c.6-2.2 5.4-2.2 6 0"/>',
     cur: '<path d="M3 4h18"/><path d="M5 4c0 6 .3 10-2 16h5.5C7.4 14 7.6 10 8.4 4zM19 4c0 6-.3 10 2 16h-5.5c1.1-6 .9-10.1.1-16z"/>',
+    drawer: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 12h16"/><path d="M9.5 8.5h5M9.5 15.5h5"/>',
     bench: '<path d="M4 11V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/><path d="M3 14a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3H3z"/><path d="M5 17v3M19 17v3"/>',
     bed: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.4" r="1.8"/>',
     hub: '<path d="M5 15a7 7 0 0 1 14 0v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 14.5c1.5 1 4.5 1 6 0"/>',
@@ -222,9 +223,12 @@ export {};
     sec("Devices", [
       row("tv", "TV", "Opens the remote: search songs, play, pause, skip, mute and set the volume. The song and artwork show on the TV."),
       row("spk", "Speaker", "Switches the speaker’s glow on or off."),
-      row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to turn it on or off (it starts off). It runs Windows for Zaina on its own screen (PIN 0201); a hint at the top left says to double-tap the screen to maximize it into fullscreen landscape (rotated on a portrait phone). Double-tap again to go back."),
+      row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to turn it on or off (it starts off). It runs Windows for Zaina on its own screen (PIN 0201); a hint at the top left says to double-tap the screen to maximize / minimize it (fullscreen landscape, rotated on a portrait phone). Double-tap again to go back to the room."),
       row("hub", "Home Hub", "The panel on the bedside table: Home, Lights, Devices, Scenes and Graphics."),
-      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to maximize it: the whole iPhone shows face-on with a little of the room at the sides. Tap X to put it down. The lock screen has a music widget (same player as the TV) and a lights switch.")
+      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to maximize it: the whole iPhone shows face-on with a little of the room at the sides. Double-tap again to minimize it. Tap X to put it down. The lock screen has a music widget (same player as the TV) and a lights switch.")
+    ]) +
+    sec("Furniture", [
+      row("drawer", "Drawers", "Tap any drawer or cabinet door on the desk, the TV stand or the window bench to slide it out. Tap it again to close it.")
     ]) +
     sec("Seats", [
       row("bed", "Bed", "Tap to sit and look around."),

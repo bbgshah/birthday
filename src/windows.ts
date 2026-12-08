@@ -89,7 +89,7 @@ function build() {
   q(".un").textContent = USER; q(".h1").textContent = "Hi, " + USER; q(".sn").textContent = USER;
   sm = q(".sm"); wl = q(".wl");
   document.body.appendChild(root);
-  msg = $('<div id="winmsg"><span>Double-tap the screen to maximize it</span><button type="button" aria-label="Dismiss hint">\u00d7</button></div>');
+  msg = $('<div id="winmsg"><span>Double-tap the screen to maximize / minimize it</span><button type="button" aria-label="Dismiss hint">\u00d7</button></div>');
   document.body.appendChild(msg);
   const mx = msg.querySelector("button");
   mx.addEventListener("click", () => { msgOff = true; msg.classList.remove("on"); });
@@ -104,7 +104,7 @@ function build() {
 
   root.addEventListener("click", (e) => {
     const t = e.target;
-    if (!t.closest("button, .wnd, .sm")) {
+    if (!t.closest(full ? "button, .sm, .x" : "button, .wnd, .sm")) {
       const now = Date.now();
       if (now - lastTap < 350 && Math.hypot(e.clientX - lx, e.clientY - ly) < 40) { lastTap = 0; return toggleFull(); }
       lastTap = now; lx = e.clientX; ly = e.clientY;

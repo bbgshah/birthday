@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+* **Home Hub rounded:** the overlay frame (`#edev`) and screen (`#escr`) corners are much rounder (36px / 31px), and the 3D Home Hub screen is now a rounded plane (`rrPlane`) inside a rounder frame (`room.ts`, `style.css`).
+* **Laptop block removed:** the white block in front of the laptop on the desk is gone (`room.ts`).
+* **Interactive drawers:** every drawer and cabinet door (2 on the desk, 3 on the TV stand, 3 on the window bench) slides out on tap and back in on the next tap, with eased animation, a visible tray and a dark cavity behind (`DR` / `DRW` in `room.ts`; no pop markers for them).
+* **Double-tap maximize / minimize:** the laptop and phone hints now say "maximize / minimize"; while the laptop is maximized, double-tapping any non-button area (including windows) minimizes it (`windows.ts`, `phone.ts`).
+* **Instructions, README, changelog:** Instructions page has a Furniture > Drawers row and updated laptop/phone rows; README documents drawers, the rounded hub and double-tap behaviour.
+* **Cake and UI polish (earlier today):** procedural satin bow with a matching stick, "Zaina" written on the plate in the bow's red with a slight HDR tweak, pickable phone tap priority over the bed, and a round Liquid Glass "stand up" button tinted by the scene colours (`room.ts`, `style.css`, `index.html`).
 * **Thinner bezels and laptop changes:** laptop, TV and Home Hub screens are larger inside thinner frames; the laptop lost its keyboard and sits ~8 cm closer to the chair; the Home Hub overlay frame (`#edev`) is thinner and its camera dot was removed (`room.ts`, `style.css`).
 * **Seated laptop view:** `chairFit()` places the camera along the screen normal so the laptop screen fills ~80% of the viewport with the room at the sides, adapting to the aspect ratio and resizes (`room.ts`).
 * **Phone closer to the face:** the held iPhone now sits nearer the camera (offset `(.01,-.045,-.22)` to `(.008,-.035,-.18)`).
