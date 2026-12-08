@@ -1,4 +1,5 @@
 // @ts-nocheck
+export {};
 // Bedside phone intro: pick up phone -> iOS-style lock screen -> blank app.
 (function () {
   var css = `
