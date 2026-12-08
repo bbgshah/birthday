@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+* **Lock screen status bar shows the clock** at the left (17.5 pt semibold, as in the reference) instead of the carrier name (`phone.ts`).
+* **Drawers / cabinet doors use the table wood:** the desk drawers, TV-console doors and window-bench doors (all tap-to-open/close with the slide animation) now share the exact `woodM` material (same colour, grain texture and bump) as the tables, and the drawer trays use it too (`room.ts`).
 * **Dynamic Island / status bar matched 1:1 to the reference render:** island 90.3 x 35.1 pt (full pill) centred 13.6 pt from the top, clock left at 62 pt (17.5 pt semibold), signal / Wi-Fi / battery right-aligned 40.1 pt from the edge with 8.6 pt gaps and the measured icon sizes, battery drawn as a solid level fill; screen corner radius now 55 pt-equivalent (0.14 of screen width) on both the DOM screen and the 3D phone model (`phone.ts`, `room.ts`).
 * **Performance:** touch devices now default to Dynamic Resolution on and anisotropy 8 (saved settings win); shaders are pre-compiled before the first frame to avoid first-look stutter; the 3D scene stops rendering while the laptop OS is maximized (`room.ts`, `windows.ts`).
 * **Balcony railing aligned with the house:** the north railing run used to sit 0.3 m past the house corner, leaving a gap at the wall; it now lines up with the north wall plane (`z = -4.2`), and the slab (shorter by 0.3 m), planter, flower row, string lights and floor reflection plane moved with it (`room.ts`). The frosted glass was left untouched.

@@ -54,7 +54,7 @@ export {};
 #phscr.lit #phlk{opacity:1;filter:none;transform:none}
 #phscr.app #phlk{transform:scale(.93);filter:none;opacity:.55;transition:transform .5s,opacity .5s}
 #phsb{position:absolute;top:${U(13)};height:${U(37)};left:${U(62)};right:${U(40.1)};display:flex;align-items:center;justify-content:space-between}
-#phsb .car{font-size:${U(15)};font-weight:600;letter-spacing:-.01em;color:#fff}
+#phsb .car{font-size:${U(17.5)};font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#fff}
 #phsb .r{display:flex;align-items:center;gap:${U(8.6)}}
 #phsb svg{display:block;height:${U(12.5)};width:auto}
 #phdate{position:absolute;top:${U(76)};left:0;right:0;text-align:center;font-size:${U(20)};line-height:${U(24)};font-weight:500;letter-spacing:.005em;color:rgba(255,232,238,.84)}
@@ -155,7 +155,7 @@ export {};
     '<button id="phpick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg>Pick phone</button>' +
     '<div id="ph"><div id="phmsg"><span>Double-tap the phone screen to maximize / minimize it</span><button id="phmx" type="button" aria-label="Dismiss hint">×</button></div>' +
     '<div id="phdev"><div id="phscr"><div id="phwp"></div><div id="phisl"><div class="cmp"><img class="art" alt=""><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ex"><div class="top"><img class="art" alt=""><div class="mt"><b></b><span></span></div><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-c="pp" aria-label="Play/Pause"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div></div><div id="phlk">' +
-    '<div id="phsb"><span class="car">T-Mobile</span><div class="r"><span id="phsig"></span>' +
+    '<div id="phsb"><span class="car"></span><div class="r"><span id="phsig"></span>' +
     '<svg viewBox="0 0 18.3 13.6" style="width:calc(var(--p)*18.3);height:calc(var(--p)*13.6)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M1.09 4.94A11.4 11.4 0 0 1 17.21 4.94"/><path d="M4.06 7.91A7.2 7.2 0 0 1 14.24 7.91"/><path d="M9.15 13L6.46 10.31A3.8 3.8 0 0 1 11.84 10.31Z" fill="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>' +
     '<span id="phbat"></span></div></div>' +
     '<div id="phdate"></div><div id="phtime"></div>' +
@@ -306,7 +306,7 @@ export {};
   function clock() {
     var d = new Date(), h = d.getHours();
     var tm = (h12 ? "" + (h % 12 || 12) : p2(h)) + ":" + p2(d.getMinutes());
-    $("#phtime").textContent = tm; $("#phtm").textContent = tm;
+    $("#phtime").textContent = tm; $("#phtm").textContent = tm; $("#phsb .car").textContent = tm;
     var ds = D[d.getDay()] + ", " + d.getDate() + " " + M[d.getMonth()];
     $("#phdate").textContent = ds;
   }
