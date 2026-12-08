@@ -328,6 +328,9 @@ export {};
   var tmr = 0, busy = false, done = null, onPick = null, onDown = null, mode = "off", pts = null, timers = [];
   // mode: off | hold (DOM follows the 3D screen) | zoom | flat (fullscreen) | unzoom | down
 
+  function tipEl(id,txt){var e=document.getElementById(id);if(!e){e=document.createElement("div");e.id=id;e.style.cssText="position:fixed;z-index:60;left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 64px);max-width:min(72vw,320px);padding:10px 14px;border-radius:14px;background:rgba(20,20,24,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s";document.body.appendChild(e)}e.textContent=txt;return e}function tipOn(e,on){e.style.opacity=on?"1":"0";e.style.transform=on?"none":"translateY(-6px)"}
+  var NTFK="birthday-ntf-opened",ntfTip=null;function ntfSeen(){try{return!!localStorage.getItem(NTFK)}catch(e){return false}}
+  function ntfShow(on){if(on&&ntfSeen())on=false;if(!ntfTip&&!on)return;ntfTip=ntfTip||tipEl("tipntf","Open the instructions notification on the phone");tipOn(ntfTip,on)}
   // hint pill: closes after 5s without touching the phone, or with its X (then stays closed for the session)
   var msgOff = false, msgT = 0;
   function msgHide() { clearTimeout(msgT); msg.classList.remove("on"); }
@@ -432,7 +435,7 @@ export {};
     return "inset(" + r.top + "px " + (W - r.left - r.width) + "px " + (H - r.top - r.height) + "px " + r.left + "px round " + (r.height / 2) + "px)";
   }
   function openApp() {
-    if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns();
+    if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns(); try { localStorage.setItem(NTFK, "1"); } catch (e) {} ntfShow(false);
     app.style.transition = "none"; app.style.clipPath = ncp();
     app.classList.add("on"); app.offsetWidth; app.style.transition = "";
     scr.classList.add("app");
@@ -472,7 +475,7 @@ export {};
   function show() {
     if (mode !== "off") return;
     timers.forEach(clearTimeout); timers = [];
-    mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden";
+    mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden"; ntfShow(true);
     clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
     npK = ""; wmK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
@@ -516,7 +519,7 @@ export {};
   function putDown() {
     closeSrch();
     if (busy || (mode !== "hold" && mode !== "flat")) return;
-    app.classList.remove("on"); scr.classList.remove("app"); closeIns();
+    app.classList.remove("on"); scr.classList.remove("app"); closeIns(); ntfShow(false);
     zoomOut(function () {
       mode = "down"; msg.classList.remove("on"); ph.classList.add("off"); // screen goes dark while the phone is lowered
       T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, 120);
