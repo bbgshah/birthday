@@ -63,7 +63,7 @@ ROADMAP
 2. `caps = detect()`: Checks `ac-3`, `ec-3`, `dvh1.05.06`/`dvhe.05.06`, `(dynamic-range: high)`, `navigator.gpu`.
 3. `#sv` *(if `"birthday-save1"` exists)*: `#cCont` calls `resumeSave(SV)` (skips onboarding & wake-up animation, jumps straight to `#wake`); `#cNew` clears save and continues.
 4. `#s1` (`3800ms`): Hardware pipeline check spinner → `#s2` (`2300ms`): `"Preferences"` title with peeking bow (`#peek`).
-5. `#s3` (Audio): `#cSt` (Stereo 24-bit/48kHz) vs `#cDo` (`#selA` dropdown populated by `AO`: `atmos`, `dd`). Sets `st.a` & `#brand` logo.
+5. `#s3` (Audio): `#cSt` (Stereo 24-bit/48kHz) vs `#cDo` (`#selA` dropdown populated by `AO`: `atmos`, `dd`). If neither codec is supported, `#cPcm` (7.1 PCM, `k:"pcm"`) is shown instead; `route()` treats `pcm` as multichannel without HRTF. Sets `st.a` & `#brand` logo.
 6. `#s4` (Display): Calls `initGPU()` to render live WebGPU bow on `#cv` (fallback 2D canvas `#fb`). `#cSd` (SDR, `mode=0`) vs `#cHd` (`#selH` dropdown: `dv` `mode=2`, `hdr10` `mode=1`, `hlg` `mode=1`).
 7. `#s5` (`done()` → `trStep()` → `launch()`): Zooms bow onto full-screen WebGPU canvas `#fx` (z-index 90), calls `window.startWakeUp()`, and cross-fades `#fx` out once `room.ts` finishes loading.
 
