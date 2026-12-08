@@ -4,6 +4,7 @@
 
 * **Phone closer to the face:** the held iPhone now sits nearer the camera (offset `(.01,-.045,-.22)` to `(.008,-.035,-.18)`).
 * **Smoother phone pick up / put down:** `PHN.step` uses a time-based smootherstep (1250 ms up, 1100 ms down) from the pose where the animation starts, then exponential follow; double-tap zoom in/out slowed to 620/560 ms; screen wake, hint and intro hand-off timings pushed back to match (`room.ts`, `phone.ts`).
+* **Calmer intro look-around:** `sitUp()` now uses `goS()` (new): duration follows angular/linear distance at a constant slow speed, smootherstep easing (`goTo` takes an optional easing), and short pauses between glances; the phone-raise head tilt lasts 1400 ms to match the phone animation (`room.ts`).
 * **Dismissable hint pills:** the phone and laptop "double-tap" pills have an X and close themselves 5 s after the last touch on the device; the X keeps them closed for the session (`phone.ts`, `windows.ts`, `windows.css`).
 * **Laptop double-tap fix:** double-tapping the 3D laptop no longer powers it off and on; a lone tap powers off after 350 ms, a second tap in that window maximizes the screen (`windows.ts`, `room:computer` handler).
 * **Closer laptop view:** the seated camera (`chairSpot`) moved closer (`z` 2.88 to 2.66) so the laptop screen is bigger.
