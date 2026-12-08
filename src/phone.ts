@@ -5,7 +5,7 @@ export {};
 // corners every frame (PhoneIntro.place) and this file maps the DOM onto them with a matrix3d homography.
 // The first tap on the screen zooms it from the hand to fill the browser; X zooms back and puts the phone down.
 (function () {
-  var EW = 393, EH = 846, ER = 62; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
+  var EW = 393, EH = 846, ER = 55; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
   var U = function (n) { return "calc(var(--p)*" + n + ")"; };
   var css = `
 #phpick{position:fixed;left:50%;bottom:calc(46px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px) scale(.85);z-index:110;opacity:0;pointer-events:none;border:0;padding:14px 26px 14px 20px;border-radius:999px;display:flex;align-items:center;gap:10px;color:#fff;font:600 17px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;background:rgba(58,58,64,.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.4);transition:opacity .45s,transform .55s cubic-bezier(.2,1.3,.4,1);cursor:pointer}
@@ -24,7 +24,7 @@ export {};
 #phfr.on{opacity:1}
 #phscr{--p:min(calc(100cqw/393),calc(100cqh/852));position:relative;width:100%;height:100%;overflow:hidden;border-radius:${ER}px;background:#000;container-type:size;transition:border-radius .45s}
 #phwp{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;background:radial-gradient(75% 38% at 88% 24%,rgba(214,140,156,.6),transparent 72%),radial-gradient(70% 30% at 6% 52%,rgba(150,58,86,.55),transparent 72%),radial-gradient(80% 32% at 92% 70%,rgba(226,160,176,.28),transparent 72%),radial-gradient(90% 40% at 30% 100%,rgba(30,6,16,.9),transparent 70%),linear-gradient(168deg,#7b3548 0%,#59213a 38%,#3a1424 72%,#240a16 100%)}
-#phisl{position:absolute;z-index:6;top:${U(15.5)};left:50%;width:${U(96)};height:${U(28)};margin-left:${U(-48)};border-radius:${U(14)};background:#000;overflow:hidden;color:#fff;-webkit-touch-callout:none;transition:width .5s cubic-bezier(.3,1.25,.5,1),height .5s cubic-bezier(.3,1.25,.5,1),margin-left .5s cubic-bezier(.3,1.25,.5,1),border-radius .5s}
+#phisl{position:absolute;z-index:6;top:${U(13.6)};left:50%;width:${U(90.3)};height:${U(35.1)};margin-left:${U(-45.15)};border-radius:${U(17.55)};background:#000;overflow:hidden;color:#fff;-webkit-touch-callout:none;transition:width .5s cubic-bezier(.3,1.25,.5,1),height .5s cubic-bezier(.3,1.25,.5,1),margin-left .5s cubic-bezier(.3,1.25,.5,1),border-radius .5s}
 #phisl.np{width:${U(150)};margin-left:${U(-75)};cursor:pointer}
 #phisl.exp{width:${U(369)};margin-left:${U(-184.5)};height:${U(178)};border-radius:${U(46)}}
 #phisl .art{display:block;object-fit:cover;background:linear-gradient(135deg,#ff7eb6,#7a3a50)}
@@ -53,9 +53,9 @@ export {};
 #phscr.lit #phwp{opacity:1}
 #phscr.lit #phlk{opacity:1;filter:none;transform:none}
 #phscr.app #phlk{transform:scale(.93);filter:none;opacity:.55;transition:transform .5s,opacity .5s}
-#phsb{position:absolute;top:${U(11)};height:${U(37)};left:${U(32)};right:${U(30)};display:flex;align-items:center;justify-content:space-between}
+#phsb{position:absolute;top:${U(13)};height:${U(37)};left:${U(62)};right:${U(40.1)};display:flex;align-items:center;justify-content:space-between}
 #phsb .car{font-size:${U(15)};font-weight:600;letter-spacing:-.01em;color:#fff}
-#phsb .r{display:flex;align-items:center;gap:${U(6)}}
+#phsb .r{display:flex;align-items:center;gap:${U(8.6)}}
 #phsb svg{display:block;height:${U(12.5)};width:auto}
 #phdate{position:absolute;top:${U(76)};left:0;right:0;text-align:center;font-size:${U(20)};line-height:${U(24)};font-weight:500;letter-spacing:.005em;color:rgba(255,232,238,.84)}
 #phtime{position:absolute;top:${U(102)};left:0;right:0;text-align:center;font-size:${U(132)};line-height:1;font-weight:200;letter-spacing:${U(-2)};white-space:nowrap;transform:scaleY(1.2);transform-origin:50% 0;background:linear-gradient(180deg,rgba(255,238,242,.8) 0%,rgba(246,200,212,.5) 55%,rgba(232,170,188,.4) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 ${U(2)} ${U(10)} rgba(60,10,30,.25))}
@@ -113,9 +113,9 @@ export {};
 #phapp.on{opacity:1;pointer-events:auto}
 #phapp .in{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)};background:#000;overflow:hidden}
 #phscr.app #phwp{opacity:0}
-#phsb2{position:absolute;z-index:6;top:${U(11)};height:${U(37)};left:${U(32)};right:${U(30)};display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-#phtm{width:${U(54)};margin-left:${U(8)};text-align:center;font-size:${U(16.5)};font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#fff}
-#phsb2 .r{display:flex;align-items:center;gap:${U(6)}}
+#phsb2{position:absolute;z-index:6;top:${U(13)};height:${U(37)};left:${U(62)};right:${U(40.1)};display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+#phtm{margin-left:0;text-align:left;font-size:${U(17.5)};font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#fff}
+#phsb2 .r{display:flex;align-items:center;gap:${U(8.6)}}
 #phsb2 svg{display:block;height:${U(12.5)};width:auto}
 #phback,#phib{position:absolute;top:${U(48)};left:${U(16)};width:${U(44)};height:${U(44)};border:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;background:rgba(58,58,62,.62);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);transition:transform .15s,background .15s}
 #phback{z-index:2}#phib{z-index:5}
@@ -156,7 +156,7 @@ export {};
     '<div id="ph"><div id="phmsg"><span>Double-tap the phone screen to maximize / minimize it</span><button id="phmx" type="button" aria-label="Dismiss hint">×</button></div>' +
     '<div id="phdev"><div id="phscr"><div id="phwp"></div><div id="phisl"><div class="cmp"><img class="art" alt=""><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ex"><div class="top"><img class="art" alt=""><div class="mt"><b></b><span></span></div><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-c="pp" aria-label="Play/Pause"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div></div><div id="phlk">' +
     '<div id="phsb"><span class="car">T-Mobile</span><div class="r"><span id="phsig"></span>' +
-    '<svg viewBox="0 0 17 12" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M1.3 4.3a10.200 10.200 0 0 1 14.400 0"/><path d="M3.900 7a6.500 6.500 0 0 1 9.200 0"/><circle cx="8.500" cy="10.100" r="1.300" fill="#fff" stroke="none"/></svg>' +
+    '<svg viewBox="0 0 18.3 13.6" style="width:calc(var(--p)*18.3);height:calc(var(--p)*13.6)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M1.09 4.94A11.4 11.4 0 0 1 17.21 4.94"/><path d="M4.06 7.91A7.2 7.2 0 0 1 14.24 7.91"/><path d="M9.15 13L6.46 10.31A3.8 3.8 0 0 1 11.84 10.31Z" fill="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>' +
     '<span id="phbat"></span></div></div>' +
     '<div id="phdate"></div><div id="phtime"></div>' +
     '<div id="phntf"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.01"/></svg></div>' +
@@ -295,8 +295,8 @@ export {};
   dev.addEventListener("pointerdown", msgKeep, true);
 
   // cellular bars (random 1-4), next to the Wi-Fi icon
-  var n = 1 + Math.floor(Math.random() * 4), hs = [4.200, 6.800, 9.400, 12], sg = '<svg viewBox="0 0 18 12" fill="#fff">';
-  for (var i = 0; i < 4; i++) sg += '<rect x="' + (i * 4.800) + '" y="' + (12 - hs[i]) + '" width="3.200" height="' + hs[i] + '" rx="1" opacity="' + (i < n ? 1 : .35) + '"/>';
+  var n = 1 + Math.floor(Math.random() * 4), hs = [6.1, 8.6, 10.7, 13.3], sg = '<svg viewBox="0 0 20.1 13.3" style="width:calc(var(--p)*20.1);height:calc(var(--p)*13.3)" fill="#fff">';
+  for (var i = 0; i < 4; i++) sg += '<rect x="' + (i * 5.4) + '" y="' + (13.3 - hs[i]) + '" width="3.9" height="' + hs[i] + '" rx="1.5" opacity="' + (i < n ? 1 : .35) + '"/>';
   $("#phsig").innerHTML = sg + "</svg>";
 
   var D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -311,13 +311,10 @@ export {};
     $("#phdate").textContent = ds;
   }
   function bat(l, chg) {
-    var w = Math.max(1.500, 20 * l), pc = Math.round(l * 100);
-    $("#phbat").innerHTML = '<svg viewBox="0 0 28 13"><defs><clipPath id="bcf"><rect x="2" y="2" width="' + w + '" height="9" rx="2.300"/></clipPath><clipPath id="bce"><rect x="' + (2 + w) + '" y="0" width="30" height="13"/></clipPath></defs>' +
-      '<rect x=".5" y=".5" width="23.500" height="12" rx="3.700" fill="none" stroke="#fff" stroke-opacity=".4"/>' +
-      '<rect x="2" y="2" width="' + w + '" height="9" rx="2.300" fill="' + (chg ? "#34c759" : "#fff") + '"/>' +
-      '<rect x="25.200" y="4.300" width="1.800" height="4.400" rx=".9" fill="#fff" fill-opacity=".45"/>' +
-      '<text x="12.200" y="9.700" text-anchor="middle" font-size="8.500" font-weight="700" font-family="-apple-system,Helvetica,sans-serif" fill="#000" clip-path="url(#bcf)">' + pc + '</text>' +
-      '<text x="12.200" y="9.700" text-anchor="middle" font-size="8.500" font-weight="700" font-family="-apple-system,Helvetica,sans-serif" fill="#fff" clip-path="url(#bce)">' + pc + '</text></svg>';
+    var w = Math.max(1.5, 21.8 * l);
+    $("#phbat").innerHTML = '<svg viewBox="0 0 27.9 13" style="width:calc(var(--p)*27.9);height:calc(var(--p)*13)"><rect x=".5" y=".5" width="24.2" height="12" rx="4.2" fill="none" stroke="#fff" stroke-opacity=".45"/>' +
+      '<rect x="1.7" y="1.7" width="' + w + '" height="9.6" rx="2.9" fill="' + (chg ? "#34c759" : "#fff") + '"/>' +
+      '<rect x="26.1" y="4.6" width="1.8" height="3.8" rx=".9" fill="#fff" fill-opacity=".45"/></svg>';
     syncSb();
   }
   bat(.7, false);

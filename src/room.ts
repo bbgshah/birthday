@@ -167,12 +167,12 @@ cakeStepFn=function(dt,now){starMat.uniforms.uT.value=now/1e3;starMat.uniforms.u
 var PHN=window.PHN={held:0,t:0,ta:0,root:null,screen:null,rq:new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,-1.45)),rp:new THREE.Vector3(2.88,.597,2.78),tl:new THREE.Quaternion().setFromEuler(new THREE.Euler(-.22,0,0)),tp:new THREE.Vector3,tq:new THREE.Quaternion,cc:new THREE.Color,pv:0,as:0,sp:new THREE.Vector3,sq:new THREE.Quaternion};
 (function(){function rr(w,h,r){var s=new THREE.Shape,x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0,!1);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2,!1);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI,!1);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,1.5*Math.PI,!1);return s}
 function slab(w,h,r,d,bv,mat,z,p){var g=new THREE.ExtrudeGeometry(rr(w-2*bv,h-2*bv,Math.max(.0005,r-bv)),{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:4,curveSegments:28});g.translate(0,0,-d/2);var m=new THREE.Mesh(g,mat);m.position.z=z||0;p.add(m);return m}
-var W=.0746,H=.1566,D=.0078,R=.0129,BZ=.0017,root=new THREE.Group,ph=new THREE.Group;root.add(ph);
+var W=.0746,H=.1566,D=.0078,BZ=.0017,R=BZ+.14*(W-2*BZ),root=new THREE.Group,ph=new THREE.Group;root.add(ph);
 var frameM=M(10132112,{metalness:.9,roughness:.3}),backM=M(9238403,{metalness:.2,roughness:.5}),scrM=M(263172,{metalness:.1,roughness:.06}),blk=M(0,{roughness:.15,metalness:.1}),lensM=M(525836,{metalness:.5,roughness:.1});
 slab(W,H,R,D-.0036,.0018,frameM,0,ph);
 slab(W-.0036,H-.0036,R-.0018,.0004,0,backM,-D/2-.0002,ph);
 PHN.screen=slab(W-2*BZ,H-2*BZ,R-BZ,.0003,0,scrM,D/2+.00015,ph);
-slab(.0174,.0051,.00255,.0003,0,blk,D/2+.0004,ph).position.y=H/2-BZ-.00534;
+slab(.2297*(W-2*BZ),.0893*(W-2*BZ),.04465*(W-2*BZ),.0003,0,blk,D/2+.0004,ph).position.y=H/2-BZ-.07926*(W-2*BZ);
 var cx=.0175,cy=H/2-.0255;slab(.036,.036,.0095,.0016,.0006,backM,-D/2-.0008,ph).position.set(cx,cy,-D/2-.0008);
 [[-.0085,.0085],[-.0085,-.0085],[.0085,0]].forEach(function(q){var l=new THREE.Mesh(new THREE.CylinderGeometry(.0058,.0058,.0014,28),lensM);l.rotation.x=Math.PI/2;l.position.set(cx+q[0],cy+q[1],-D/2-.0022);ph.add(l)});
 [[-1,.032,.011],[-1,.012,.011],[-1,-.012,.011],[1,.008,.018],[-1,.047,.007]].forEach(function(b){var m=new THREE.Mesh(new THREE.BoxGeometry(.0012,b[2],.0042),frameM);m.position.set(b[0]*(W/2+.0002),b[1],0);ph.add(m)});
