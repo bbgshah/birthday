@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Ambience:** removed the constant “breeze” wind sound bed (3 `mkWind` layers in the night ambience) (`room.ts`).
 * **7.1 PCM audio option:** on devices without Dolby codec support (no Atmos/DD), the Audio screen now shows a third “7.1 PCM” card (uncompressed 8-channel) beside Stereo; it drives discrete 7.1 output via `route()` (falls back to 5.1 / stereo by device channel count) (`setup.ts`, `index.html`, `room.ts`).
 * **Cleanup:** removed the dead intro “Pick phone” pill (`#phpick` CSS/markup, `raise()`, `onPick`, `done`, `PhoneIntro.start`) from `phone.ts` and the unused `MOB` flag from `room.ts`; README API line updated. Scan found no other unreferenced functions, variables or CSS selectors.
 * **Optimization:** the check-phone popout and unread badge only touch the DOM when their visibility changes instead of every frame (`room.ts`).
