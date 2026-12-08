@@ -328,6 +328,7 @@ function powerOn() {
   if (!root) build();
   if (on) return;
   on = true;
+  try { window.AU && AU.boot(); } catch (e) {}
   q(".wp").style.backgroundImage = "url(" + wallpaper() + ")";
   fillDesk(); reset(); tick();
   clockT = setInterval(tick, 1000);
@@ -339,7 +340,8 @@ function powerOn() {
 }
 function shut() {
   if (!on) return;
-  on = false; window.LAPF = null; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
+  on = false;
+  try { window.AU && AU.shut(); } catch (e) {} window.LAPF = null; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
   clr(); clearInterval(clockT); exitFull();
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
