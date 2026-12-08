@@ -86,12 +86,12 @@ export {};
 #phwm .wc [data-m=pp] svg{width:${U(24)};height:${U(24)}}
 #phwm .wt .sb{border:0;background:rgba(255,255,255,.16);color:#fff;width:${U(28)};height:${U(28)};border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
 #phwm .wt .sb svg{width:${U(15)};height:${U(15)}}
-#phsrch{position:absolute;z-index:8;inset:0;background:rgba(0,0,0,.92);padding:${U(56)} ${U(16)} 0;box-sizing:border-box;opacity:0;pointer-events:none;transform:translateY(${U(20)});transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;color:#fff;text-align:left}
-#phsrch.on{opacity:1;pointer-events:auto;transform:none}
-#phsrch .sbar{display:flex;gap:${U(10)};align-items:center}
-#phsrch input{flex:1;min-width:0;height:${U(40)};border:0;border-radius:${U(20)};padding:0 ${U(16)};background:rgba(255,255,255,.14);color:#fff;font:${U(16)}/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;outline:none;-webkit-user-select:text;user-select:text}
+#phsrch{position:absolute;z-index:8;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)};background:#000;padding:${U(56)} ${U(16)} 0;box-sizing:border-box;opacity:0;pointer-events:none;transition:opacity .25s;display:flex;flex-direction:column;color:#fff;text-align:left;overflow:hidden}
+#phsrch.on{opacity:1;pointer-events:auto}
+#phsrch .sbar{display:flex;gap:${U(12)};align-items:center;width:100%}
+#phsrch input{flex:1 1 0;width:0;min-width:0;-webkit-appearance:none;appearance:none;box-sizing:border-box;height:${U(40)};border:0;border-radius:${U(20)};padding:0 ${U(16)};background:rgba(255,255,255,.14);color:#fff;font:${U(16)}/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;outline:none;-webkit-user-select:text;user-select:text}
 #phsrch input::placeholder{color:rgba(255,255,255,.45)}
-#phsrch .sc{border:0;background:none;color:#ff8cc0;font:600 ${U(15)}/1 -apple-system,sans-serif;cursor:pointer;padding:${U(6)}}
+#phsrch .sc{flex:none;margin-left:auto;border:0;background:none;color:#ff8cc0;font:600 ${U(15)}/1 -apple-system,sans-serif;cursor:pointer;padding:${U(6)}}
 #phsrch .sr{flex:1;overflow-y:auto;margin-top:${U(14)};padding-bottom:${U(40)};-webkit-overflow-scrolling:touch}
 #phsrch .sr button{display:flex;align-items:center;gap:${U(12)};width:100%;border:0;background:none;color:#fff;text-align:left;padding:${U(8)} 0;cursor:pointer;font-family:inherit}
 #phsrch .sr button:active{opacity:.55}
