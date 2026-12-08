@@ -84,6 +84,22 @@ export {};
 #phwm .wc button:active{transform:scale(.85);opacity:.6}
 #phwm .wc svg{width:${U(20)};height:${U(20)}}
 #phwm .wc [data-m=pp] svg{width:${U(24)};height:${U(24)}}
+#phwm .wt .sb{border:0;background:rgba(255,255,255,.16);color:#fff;width:${U(28)};height:${U(28)};border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+#phwm .wt .sb svg{width:${U(15)};height:${U(15)}}
+#phsrch{position:absolute;z-index:8;inset:0;background:rgba(0,0,0,.92);padding:${U(56)} ${U(16)} 0;box-sizing:border-box;opacity:0;pointer-events:none;transform:translateY(${U(20)});transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;color:#fff;text-align:left}
+#phsrch.on{opacity:1;pointer-events:auto;transform:none}
+#phsrch .sbar{display:flex;gap:${U(10)};align-items:center}
+#phsrch input{flex:1;min-width:0;height:${U(40)};border:0;border-radius:${U(20)};padding:0 ${U(16)};background:rgba(255,255,255,.14);color:#fff;font:${U(16)}/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;outline:none;-webkit-user-select:text;user-select:text}
+#phsrch input::placeholder{color:rgba(255,255,255,.45)}
+#phsrch .sc{border:0;background:none;color:#ff8cc0;font:600 ${U(15)}/1 -apple-system,sans-serif;cursor:pointer;padding:${U(6)}}
+#phsrch .sr{flex:1;overflow-y:auto;margin-top:${U(14)};padding-bottom:${U(40)};-webkit-overflow-scrolling:touch}
+#phsrch .sr button{display:flex;align-items:center;gap:${U(12)};width:100%;border:0;background:none;color:#fff;text-align:left;padding:${U(8)} 0;cursor:pointer;font-family:inherit}
+#phsrch .sr button:active{opacity:.55}
+#phsrch .sr img{width:${U(46)};height:${U(46)};border-radius:${U(8)};object-fit:cover;flex:none;background:linear-gradient(135deg,#ff7eb6,#7a3a50)}
+#phsrch .sr span{min-width:0;flex:1;font-size:${U(15)};font-weight:600;line-height:1.25}
+#phsrch .sr span b,#phsrch .sr span small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:inherit}
+#phsrch .sr small{font-size:${U(12.5)};font-weight:400;opacity:.6}
+#phsrch .sn{opacity:.55;font-size:${U(14)};padding:${U(10)} 0}
 #phwl{cursor:pointer}
 #phwl:active{transform:scale(.96)}
 #phwl .wi{width:${U(32)};height:${U(32)};border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;color:#fff;transition:background .3s}
@@ -145,7 +161,7 @@ export {};
     '<div id="phntf"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.01"/></svg></div>' +
     '<div class="tx"><b>instructions</b><span>tap to view.</span></div><em>now</em></div>' +
     '<div id="phwg">' +
-    '<div class="wd" id="phwm"><div class="wt"><img class="art" alt=""><div class="mt"><b>Not Playing</b><span>TV</span></div></div><div class="wc"><button data-m="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-m="pp" aria-label="Play/Pause"></button><button data-m="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div>' +
+    '<div class="wd" id="phwm"><div class="wt"><img class="art" alt=""><div class="mt"><b>Not Playing</b><span>TV</span></div><button class="sb" data-s="1" aria-label="Search music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></div><div class="wc"><button data-m="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-m="pp" aria-label="Play/Pause"></button><button data-m="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div>' +
     '<div class="wd" id="phwl" role="button" aria-label="Lights"><div class="wi"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div><div class="wl"><b>Lights</b><span>Off</span></div></div>' +
     '</div>' +
     '<div id="phbtn"><div class="c"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M8.500 1.500h7a.8.8 0 0 1 .8.8v3.400c0 .6-.3 1.100-.8 1.500l-.4.300V21a1.700 1.700 0 0 1-1.700 1.700H9.600A1.700 1.700 0 0 1 7.900 21V7.500l-.4-.3a1.900 1.900 0 0 1-.8-1.500V2.300a.8.8 0 0 1 .8-.8zM12 10.200a1.300 1.300 0 0 0-1.300 1.300v1.800a1.300 1.300 0 0 0 2.600 0v-1.800A1.300 1.300 0 0 0 12 10.200z"/></svg></div>' +
@@ -256,7 +272,7 @@ export {};
     var on = false; try { on = !!(window.LGT && LGT.on()); } catch (e) {}
     if (wl.classList.contains("on") !== on) { wl.classList.toggle("on", on); wl.querySelector(".wl span").textContent = on ? "On" : "Off"; }
   }
-  wm.addEventListener("click", function (e) { var b = e.target.closest("[data-m]"); if (!b) return; try { TVC[b.getAttribute("data-m")](); } catch (x) {} wmK = ""; setTimeout(wg, 60); });
+  wm.addEventListener("click", function (e) { if (e.target.closest("[data-s]")) { openSrch(); return; } var b = e.target.closest("[data-m]"); if (!b) return; try { TVC[b.getAttribute("data-m")](); } catch (x) {} wmK = ""; setTimeout(wg, 60); });
   wl.addEventListener("click", function () { try { LGT.set(!LGT.on()); } catch (x) {} setTimeout(wg, 60); });
   var pick = $("#phpick"), ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf");
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
@@ -291,6 +307,37 @@ export {};
   }
   bat(.7, false);
   try { navigator.getBattery && navigator.getBattery().then(function (b) { var u = function () { bat(b.level, b.charging); }; u(); b.addEventListener("levelchange", u); b.addEventListener("chargingchange", u); }); } catch (e) {}
+
+  // music search sheet: searches through the TV player's search (TVC.search) and plays the pick on the TV (TVC.play)
+  scr.insertAdjacentHTML("beforeend", '<div id="phsrch"><div class="sbar"><input type="search" enterkeyhint="search" placeholder="Search songs" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sc">Cancel</button></div><div class="sr"></div></div>');
+  var sh = $("#phsrch"), sin = sh.querySelector("input"), sres = sh.querySelector(".sr"), sq = 0, sR = [];
+  function openSrch() { sh.classList.add("on"); sin.focus(); }
+  function closeSrch() { sh.classList.remove("on"); sin.blur(); }
+  function sMsg(t) { sres.innerHTML = ""; var d = document.createElement("div"); d.className = "sn"; d.textContent = t; sres.appendChild(d); }
+  function doSrch() {
+    var q = sin.value.trim(); if (!q) return; sin.blur(); sMsg("Searching…"); var id = ++sq;
+    var P; try { P = TVC.search(q); } catch (e) { P = Promise.resolve([]); }
+    P.then(function (r) {
+      if (id !== sq) return; sR = r || [];
+      if (!sR.length) { sMsg("No results. Try another title."); return; }
+      sres.innerHTML = "";
+      sR.forEach(function (it, k) {
+        var b = document.createElement("button"); b.setAttribute("data-k", k);
+        var im = document.createElement("img"); im.alt = ""; if (it.art) im.src = it.art;
+        var sp = document.createElement("span"), t = document.createElement("b"), by = document.createElement("small");
+        t.textContent = it.title || ""; by.textContent = it.by || ""; sp.appendChild(t); sp.appendChild(by);
+        b.appendChild(im); b.appendChild(sp); sres.appendChild(b);
+      });
+    });
+  }
+  sin.addEventListener("keydown", function (e) { if (e.key === "Enter") doSrch(); });
+  sin.addEventListener("click", function () { sin.focus(); });
+  sh.querySelector(".sc").addEventListener("click", closeSrch);
+  sres.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-k]"); if (!b) return;
+    try { TVC.play(sR[+b.getAttribute("data-k")]); } catch (x) {}
+    closeSrch(); wmK = ""; setTimeout(function () { wg(); np(); }, 120);
+  });
 
   function T(f, ms) { timers.push(setTimeout(f, ms)); }
   function ez(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
@@ -410,6 +457,7 @@ export {};
     }, 460);
   }
   function putDown() {
+    closeSrch();
     if (busy || (mode !== "hold" && mode !== "flat")) return;
     app.classList.remove("on"); scr.classList.remove("app"); closeIns();
     zoomOut(function () {
@@ -438,7 +486,7 @@ export {};
     if (c && c.closest("#phisl.np") && mode === "flat") { e.stopPropagation(); return; } // short tap on the island: nothing
     if (e.target.closest && e.target.closest("#phx")) return;
     if (mode === "hold") {
-      var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phwg,#phisl,.hb"));
+      var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phwg,#phisl,#phsrch,.hb"));
       var nw = performance.now();
       if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomIn(); } else dtT = free ? nw : 0;
     } else if (mode !== "flat") { e.stopPropagation(); e.preventDefault(); }

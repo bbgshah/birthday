@@ -24,3 +24,4 @@
 * **PS5 removed:** the console beside the TV wall (geometry, `"PS5"` raycast box and marker icon, `room:console` event, `Room.onConsole` hook) is gone. The `solids` collision box on the TV wall is unchanged.
 * **Cake simplified:** mic blow detection, cut/knife/slice/eat logic, and cut-face textures were removed. Tapping the cake now blows out all candles.
 * **Phone transitions smoothed:** the fit-to-screen zoom and the instructions notification → Notes page morph now animate `clip-path` instead of left/top/width/height (no per-frame relayout of the container-query UI), and the lock screen no longer animates a blur filter behind it.
+* **Phone music search:** the lock-screen music widget has a search button that opens a search sheet; results come from the same TV search (`TVC.search`) and tapping one plays it on the TV (`TVC.play`).
