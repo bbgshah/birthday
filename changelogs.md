@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Default graphics:** Ultra, HW ray tracing on, Path Tracing off, Dynamic Resolution off, FPS Counter off, 16× texture sharpness on all devices. Settings key bumped to `birthday-gfx5` (old `birthday-gfx4` removed) so the new defaults apply once (`room.ts`).
 * **Graphics settings now affect FPS:** Render Scale was clamped by a megapixel budget (`gfxPR()`, floor `max(1,…)`, and a 1.1 MP cap with HW ray tracing), so every scale and preset rendered at the same size on phones; explicit scales are now absolute pixel ratios and the budget applies only to `auto`. The High preset had no `rt` key and kept Ultra's HW ray tracing; it now uses software RT, and Ultra/High clear Path Tracing. Dynamic Resolution only scaled the main pass while the RT passes (cube/local cube/TV/mirror reflections) stayed fixed and frames over 200 ms were ignored; it now also stretches RT update intervals, shrinks TV/mirror targets, drops HW RT to software from level 2, adds a 0.5 level and clamps slow frames instead of skipping them (`room.ts`).
 * **Cleanup / optimization pass:** audited every source file for unused functions, variables, CSS selectors and debug logging (none left; `tsc` and `vite build` pass). The one per-frame cost found was the stand-button tint sampler, which does a synchronous GPU `readPixels`; it now runs every 400 ms instead of 140 ms to cut frame stalls on phones (`room.ts`).
 * **Home Hub border:** now solid black matte, both the 3D screen border and the hub UI frame (`room.ts`, `style.css`).
