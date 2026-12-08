@@ -24,8 +24,18 @@ export {};
 #phfr.on{opacity:1}
 #phscr{--p:min(calc(100cqw/393),calc(100cqh/852));position:relative;width:100%;height:100%;overflow:hidden;border-radius:${ER}px;background:#000;container-type:size;transition:border-radius .45s}
 #phwp{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;background:radial-gradient(75% 38% at 88% 24%,rgba(214,140,156,.6),transparent 72%),radial-gradient(70% 30% at 6% 52%,rgba(150,58,86,.55),transparent 72%),radial-gradient(80% 32% at 92% 70%,rgba(226,160,176,.28),transparent 72%),radial-gradient(90% 40% at 30% 100%,rgba(30,6,16,.9),transparent 70%),linear-gradient(168deg,#7b3548 0%,#59213a 38%,#3a1424 72%,#240a16 100%)}
-#phisl{position:absolute;z-index:6;top:${U(13.6)};left:50%;width:${U(90.3)};height:${U(35.1)};margin-left:${U(-45.15)};border-radius:${U(17.55)};background:#000;overflow:hidden;color:#fff;-webkit-touch-callout:none;transition:width .5s cubic-bezier(.3,1.25,.5,1),height .5s cubic-bezier(.3,1.25,.5,1),margin-left .5s cubic-bezier(.3,1.25,.5,1),border-radius .5s}
-#phisl.np{width:${U(150)};margin-left:${U(-75)};cursor:pointer}
+#phisl{position:absolute;z-index:6;top:${U(13.6)};left:50%;width:${U(90.3)};height:${U(35.1)};margin-left:${U(-45.15)};border-radius:${U(17.55)};background:#000;overflow:hidden;color:#fff;-webkit-touch-callout:none;transition:width .5s cubic-bezier(.3,1.25,.5,1),height .5s cubic-bezier(.3,1.25,.5,1),margin-left .5s cubic-bezier(.3,1.25,.5,1),border-radius .5s,transform .3s cubic-bezier(.3,1.4,.5,1)}
+#phisl.prs{transform:scale(.92)}
+#phisl.np,#phisl.lt{width:calc(var(--p)*var(--iw,150));margin-left:calc(var(--p)*var(--iw,150)*-.5)}
+#phisl.np{cursor:pointer}
+#phisl .ltc{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 ${U(13)} 0 ${U(11)};opacity:0;pointer-events:none;transition:opacity .15s}
+#phisl.lt .ltc{opacity:1;transition:opacity .25s .16s}
+#phisl.lt:not(.exp) .cmp,#phisl.lt.np:not(.exp) .cmp{opacity:0;transition-delay:0s}
+#phisl .ltc svg{display:block;width:${U(20)};height:${U(20)};fill:none;stroke:#8e8e93;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s,fill .3s,filter .3s}
+#phisl .ltc.on svg{stroke:#ffc83d;fill:rgba(255,200,61,.35);filter:drop-shadow(0 0 ${U(4)} rgba(255,200,61,.8))}
+#phisl .ltc svg.pop{animation:phpop .5s cubic-bezier(.3,1.5,.5,1)}
+#phisl .ltc span{font-size:${U(13.5)};font-weight:600;white-space:nowrap}
+@keyframes phpop{0%{transform:scale(.4);opacity:.3}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
 #phisl.exp{width:${U(369)};margin-left:${U(-184.5)};height:${U(178)};border-radius:${U(46)}}
 #phisl .art{display:block;object-fit:cover;background:linear-gradient(135deg,#ff7eb6,#7a3a50)}
 #phisl .cmp{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 ${U(7)};opacity:0;transition:opacity .2s}
@@ -37,6 +47,7 @@ export {};
 #phisl.pl .wv i:nth-child(2){animation-delay:-.3s;animation-duration:.6s}#phisl.pl .wv i:nth-child(3){animation-delay:-.55s;animation-duration:.9s}#phisl.pl .wv i:nth-child(4){animation-delay:-.15s;animation-duration:.7s}
 @keyframes phwv{0%{transform:scaleY(.25)}100%{transform:scaleY(1)}}
 #phisl .ex{position:absolute;left:0;top:0;width:${U(369)};height:${U(178)};box-sizing:border-box;padding:${U(22)} ${U(24)};opacity:0;pointer-events:none;transition:opacity .15s}
+#phisl.exp .ltc{opacity:0}
 #phisl.exp .ex{opacity:1;pointer-events:auto;transition:opacity .3s .18s}
 #phisl .ex .top{display:flex;align-items:center;gap:${U(12)}}
 #phisl .ex .art{flex:none;width:${U(58)};height:${U(58)};border-radius:${U(13)}}
@@ -280,10 +291,38 @@ export {};
     if (wl.classList.contains("on") !== on) { wl.classList.toggle("on", on); wl.querySelector(".wl span").textContent = on ? "On" : "Off"; }
   }
   wm.addEventListener("click", function (e) { if (e.target.closest("[data-s]")) { openSrch(); return; } var b = e.target.closest("[data-m]"); if (!b) return; try { TVC[b.getAttribute("data-m")](); } catch (x) {} wmK = ""; setTimeout(wg, 60); });
-  wl.addEventListener("click", function () { try { LGT.set(!LGT.on()); } catch (x) {} setTimeout(wg, 60); });
+  wl.addEventListener("click", function () { try { LGT.set(!LGT.on()); } catch (x) {} setTimeout(function () { wg(); lightChk(); }, 60); });
   var pick = $("#phpick"), ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf"), fr = document.createElement("div");
   fr.id = "phfr"; ph.insertBefore(fr, ph.firstChild);
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
+  // island width that fits between the carrier / clock on the left and the signal icons on the right (design px of the 393 wide screen)
+  var ISL_C = 94.675; // centre of the carrier text (centred in the 151.35 left area, shifted 19)
+  function fitIsl() {
+    var p = scr.clientWidth / 393; if (!p) return;
+    var cx = fitIsl.x || (fitIsl.x = document.createElement("canvas").getContext("2d"));
+    cx.font = '600 14.5px -apple-system,"SF Pro Text",Helvetica,Arial,sans-serif';
+    var cr = ISL_C + cx.measureText("T-Mobile").width / 2, r = $("#phsb .r"), rw = r && r.offsetWidth ? r.offsetWidth / p : 90, il = 352.9 - rw;
+    var half = Math.min(196.5 - (cr + 6), (il - 6) - 196.5), w = Math.max(90.3, Math.min(150, 2 * half));
+    isl.style.setProperty("--iw", w.toFixed(1));
+  }
+  // light on / off shows in the island: it inhales, then springs open with the bulb
+  isl.insertAdjacentHTML("beforeend", '<div class="ltc"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><span>Lights On</span></div>');
+  var ltc = isl.querySelector(".ltc"), ltI = ltc.querySelector("svg"), ltS = ltc.querySelector("span"), ltT = 0, lgOn = null;
+  function lightChk() {
+    var on = false; try { on = !!(window.LGT && LGT.on()); } catch (e) {}
+    if (lgOn === null) { lgOn = on; return; }
+    if (on === lgOn) return; lgOn = on;
+    if (isl.classList.contains("exp")) return;
+    ltc.classList.toggle("on", on); ltS.textContent = on ? "Lights On" : "Lights Off";
+    clearTimeout(ltT); isl.classList.add("prs");
+    ltT = setTimeout(function () {
+      isl.classList.remove("prs"); isl.classList.add("lt");
+      ltI.classList.remove("pop"); void ltI.getBoundingClientRect(); ltI.classList.add("pop");
+      ltT = setTimeout(function () { isl.classList.remove("lt"); }, 2300);
+    }, 150);
+  }
+  isl.addEventListener("pointerdown", function () { if (isl.classList.contains("np") && !isl.classList.contains("exp")) isl.classList.add("prs"); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { isl.addEventListener(n, function () { isl.classList.remove("prs"); }); });
   var tmr = 0, busy = false, done = null, onPick = null, onDown = null, mode = "off", pts = null, timers = [];
   // mode: off | hold (DOM follows the 3D screen) | zoom | flat (fullscreen) | unzoom | down
 
@@ -408,7 +447,7 @@ export {};
   // long-press to expand into controls (expanded stays open while paused until collapsed).
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
   function np() {
-    wg();
+    wg(); fitIsl(); lightChk();
     var t = null; try { t = window.TVC && TVC.info(); } catch (e) {}
     var ex = isl.classList.contains("exp"), on = !!t && (t.pl || ex);
     isl.classList.toggle("np", on); isl.classList.toggle("pl", !!(t && t.pl));
@@ -433,7 +472,7 @@ export {};
     timers.forEach(clearTimeout); timers = [];
     mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden";
     clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
-    npK = ""; wmK = ""; np(); clearInterval(npT); npT = setInterval(np, 400);
+    npK = ""; wmK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
     T(function () { scr.classList.add("lit"); }, 680);
@@ -479,7 +518,7 @@ export {};
     zoomOut(function () {
       mode = "down"; msg.classList.remove("on"); ph.classList.add("off"); // screen goes dark while the phone is lowered
       T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, 120);
-      T(function () { ph.classList.remove("on", "off"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); isl.classList.remove("exp", "np", "pl"); mode = "off"; }, 360);
+      T(function () { ph.classList.remove("on", "off"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, 360);
       T(function () { var f = done; done = null; f && f(); }, 950);
     });
   }
@@ -499,7 +538,7 @@ export {};
       else if (!(c && c.closest("#phisl"))) collapse();
       return;
     }
-    if (c && c.closest("#phisl.np") && mode === "flat") { e.stopPropagation(); return; } // short tap on the island: nothing
+    if (c && c.closest("#phisl.np") && (mode === "flat" || mode === "hold")) { e.stopPropagation(); e.preventDefault(); isl.classList.remove("prs"); isl.classList.add("exp"); try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} return; } // tap on the island springs it open
     if (e.target.closest && e.target.closest("#phx")) return;
     if (mode === "hold") {
       var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phwg,#phisl,#phsrch,.hb"));
@@ -521,6 +560,7 @@ export {};
   $("#phx").addEventListener("click", putDown);
   pick.addEventListener("click", raise);
   addEventListener("resize", function () {
+    fitIsl();
     if (mode === "flat") { var r = tgt(); frame(r, true); scr.style.borderRadius = ER * (r[1][0] - r[0][0]) / EW + "px"; dev.style.left = r[0][0] + "px"; dev.style.top = r[0][1] + "px"; dev.style.width = (r[1][0] - r[0][0]) + "px"; dev.style.height = (r[3][1] - r[0][1]) + "px"; }
   });
 
