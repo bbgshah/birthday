@@ -109,10 +109,10 @@ ROADMAP
 1b. **Night ambience & traffic (`AU.amb(1)` in `start()`, `AU.env(...)` in `tick()` right after `AU.listen`):**
    * Signature: `AU.env(px, pz, outF, door, cars, carsE, dt)` (throttled to ~20 Hz). `outF` = 0 inside → 1 on balcony (from `tick()`), `door` = `L.door`.
    * Noise sources: 5 s looping white/pink/brown buffers (`bufW/bufP/bufB`), loop-crossfaded.
-   * Occlusion model (`env()`): `oc` = 0.9 inside with door closed, lowered near the open balcony door (`DPOS` ≈ `(4.1, *, -1.9)`), 0 outside; window proximity (`z ≈ -3.85`) opens up the north street. Each layer has a low-pass (`150 + 19850 * (1 - oc)^3` Hz) + gain so indoors only low rumble gets through and uppers (tyre hiss, crickets, horns) return when outside / door open.
+   * Occlusion model (`env()`): `oc` = 0.9 inside with door closed, lowered near the open balcony door (`DPOS` ≈ `(4.1, *, -1.9)`), 0 outside; window proximity (`z ≈ -3.85`) opens up the north street. Each layer has a low-pass (`150 + 19850 * (1 - oc)^3` Hz) + gain so indoors only low rumble gets through and uppers (tyre hiss, horns) return when outside / door open.
    * Street beds (`mkStreet`): north (`z = -14`) and east (`x = 15`) line sources positioned at the nearest point on the street to the listener. Lows (`lo`, 150 Hz LP brown noise) fall off as `1/(1+d/5)`, mids (`md`) as `^1.6`, uppers (`hi`, >1.8 kHz hiss with air-absorption LP `12 kHz/(1+d/5)`) as `^2.4`, so uppers only appear when close to the road.
    * Pass-bys (`mkSlot`, 3 slots): the 3 nearest visible cars from `cars`/`carsE` (within ~48 m) get a moving voice (sawtooth engine + tyre-noise band) with speed-based pitch, Doppler (from finite-difference velocity) and idle rumble when stopped at the signal. Created lazily once cars exist (`QI() >= 2`).
-   * Night layer: 4 positional crickets (`cricket()`: carrier + 25–35 Hz pulse LFO + 1.5–2.5 Hz burst LFO), 3 wind gust voices (`mkWind`), indoor room tone (`rg`, faded out on the balcony), distant horns / rare siren (`far()`, `horn()`, `siren()`, every ~9–25 s) via 2 far-field layers (`amb.fb`).
+   * Night layer: indoor room tone (`rg`, faded out on the balcony), distant horns / rare siren (`far()`, `horn()`, `siren()`, every ~9–25 s) via 2 far-field layers (`amb.fb`).
    * `AU.amb(0)` mutes all ambience layers.
 2. **Lighting & Room State (`L` & `lamps[]`):**
    * `L = { room, desk, bed, tv, spk, door, cur, bri, col, strip:[1,1,1,1], bal }`.
@@ -133,7 +133,7 @@ ROADMAP
    * `showPops()` projects `inter[]` bounding boxes to screen coordinates every other frame (`1 & popTick++`).
 5. **Cake & Candles (Inside IIFE after `skirt`):**
    * Bow cake on a white pedestal cake stand: one round white cake (`R = .17`, `H = .16`) in group `ck` at `(BX, TY + .09, BZ)`; the stand is a `lathe` profile (`standM`) at `(BX, TY, BZ)`. The `bow` subgroup is rotated `-PI/2` so the bow faces the balcony door (local `+z` = world `-x`). It holds two pleated tails that drape over the cake edge and hug the side (`tailFn`, built by `surf(fn, nu, nv)`), ~20 sugar pearls on the tails (`pearl()`), 4 candles (`cands[]`) on the front corners of the top, and the upper bow `ib`.
-   * Upper bow `ib` = the loading-screen bow image turned into a 3D relief: `ibBuild(img)` downsamples `window.BOW_IMG` (set in `setup.ts` from `IMG.bow`) to 128x128, builds a puffy front + mirrored back mesh from the alpha silhouette (chamfer distance -> rounded profile, dark crease pixels pressed in; max half-thickness `T = .028`), and textures it with the image itself (`alphaTest` cutout, `emissiveMap` = same image at `emissiveIntensity .35` so the original colors stay intact). The mesh is created empty/hidden at startup and filled when the image loads. Size/pose: `IBS` (plane size, `.39`), `IBL` (backward lean, `.5` rad), `ib.position`.
+   * Upper bow `ib` = an empty, hidden placeholder mesh (`ibM`); the image-relief builder (`ibBuild`) was removed because it never ran. Pose: `IBL` (backward lean, `.5` rad), `ib.position`.
    * Per-frame animation lives in `cakeStepFn(dt, now)` (called from `tick()`): sky `starMat` uniforms, flame flicker, extinguish + smoke, and slow sparkle halos (`spk2[]`). There is no cake text, topper, or emissive glow anymore.
    * **Interaction:** a single raycast box (`"Birthday cake"`, range `2.4`) calls `blowOut()`. First tap sets `candlesLit = false`, staggers each candle's `die` timestamp (`70ms * index`) and plays `AU.chime()`. Later taps do nothing.
    * There is no microphone input, slice cutting, knife, plate, or eating logic, and no popup text.
@@ -163,7 +163,7 @@ ROADMAP
 
 ### Cake (`!function(){ ... }()` right after `var cakeStepFn=null`)
 * Materials: `sideM` / `topM` (cake), `bowM` (tails), `ibM` (upper bow), `pearlM`, `standM` (stand). All are `LM(...)` local-reflection materials; their `userData.eiL` (ray/path tracing env-map intensity, default `1.6`) is deliberately low (`0.6`-`0.9`) so the cake does not blow out under HDR / Path Tracing. The table cloth `clothM` (`eiL`, `mOn`, `mOff`) is tuned the same way.
-* Bow knobs: `IBS` / `IBL` / `ib.position` (upper bow size / lean / placement), `T` inside `ibBuild` (relief thickness), `ZK` (where the tails start toward the front), `UT` / `TH0` / `TWID` (tail top run / sideways sweep / width).
+* Bow knobs: `IBL` / `ib.position` (upper bow lean / placement), `ZK` (where the tails start toward the front), `UT` / `TH0` / `TWID` (tail top run / sideways sweep / width).
 * Candles/flames: `cands[]`; halo sparkles: `spk2[]`; tap target `"Birthday cake"` calls `blowOut()`.
 
 ### Phone (`PHN` in `src/room.ts` + `window.PhoneIntro` in `src/phone.ts`)
