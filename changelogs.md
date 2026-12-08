@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Cleanup / optimization pass:** audited every source file for unused functions, variables, CSS selectors and debug logging (none left; `tsc` and `vite build` pass). The one per-frame cost found was the stand-button tint sampler, which does a synchronous GPU `readPixels`; it now runs every 400 ms instead of 140 ms to cut frame stalls on phones (`room.ts`).
 * **Home Hub border:** now solid black matte, both the 3D screen border and the hub UI frame (`room.ts`, `style.css`).
 * **Curtain freeze:** closing the curtains no longer freezes the game for ~10 s. The moon spot light was toggled with `visible`, which changes the light count and forces every material to recompile; it now just fades to intensity 0 (`room.ts`).
 * **Laptop pop-up:** the laptop OS only reacts to double-taps inside its projected screen, and a degenerate/huge projection is hidden, so double-tapping elsewhere (e.g. near the curtains) can no longer open the fullscreen laptop UI and halt rendering (`windows.ts`).
