@@ -11,7 +11,7 @@ const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5
 const SW = 1280, SH = 800; // logical size of the OS screen (laptop screen is ~16:10)
 const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
 
-let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, lx = 0, ly = 0, fsOK = false, on = false, full = false;
+let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, msgOff = false, msgEnd = 0, msgWas = false, lx = 0, ly = 0, fsOK = false, on = false, full = false;
 
 const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
 const q = (s) => root.querySelector(s);
@@ -89,8 +89,13 @@ function build() {
   q(".un").textContent = USER; q(".h1").textContent = "Hi, " + USER; q(".sn").textContent = USER;
   sm = q(".sm"); wl = q(".wl");
   document.body.appendChild(root);
-  msg = $('<div id="winmsg">Double-tap the screen to maximize it</div>');
+  msg = $('<div id="winmsg"><span>Double-tap the screen to maximize it</span><button type="button" aria-label="Dismiss hint">\u00d7</button></div>');
   document.body.appendChild(msg);
+  const mx = msg.querySelector("button");
+  mx.addEventListener("click", () => { msgOff = true; msg.classList.remove("on"); });
+  ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach((t) => mx.addEventListener(t, (e) => e.stopPropagation()));
+  // the hint closes 5s after the last touch on the laptop screen
+  root.addEventListener("pointerdown", () => { if (msgWas) msgEnd = Date.now() + 5000; });
   window.addEventListener("resize", sync);
   document.addEventListener("fullscreenchange", onFs);
 
@@ -244,7 +249,10 @@ function place() {
     ok = w > 24; tiny = w < 170; root.style.transform = m;
   }
   root.classList.toggle("hid", !ok); root.classList.toggle("tiny", tiny);
-  msg.classList.toggle("on", ok && state !== "boot");
+  const want = ok && state !== "boot" && !msgOff, t = Date.now();
+  if (want && !msgWas) msgEnd = t + 5000;
+  msgWas = want;
+  msg.classList.toggle("on", want && t < msgEnd);
 }
 // Fullscreen view: fixed 800px logical height; rotated 90° when the viewport is portrait.
 function layoutFull() {
@@ -317,7 +325,7 @@ function powerOn() {
 }
 function shut() {
   if (!on) return;
-  on = false; window.LAPF = null; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
+  on = false; window.LAPF = null; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
   clr(); clearInterval(clockT); exitFull();
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
