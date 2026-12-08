@@ -18,7 +18,7 @@ export {};
 #phdev{position:absolute;left:0;top:0;width:${EW}px;height:${EH}px;transform-origin:0 0;pointer-events:auto;visibility:hidden;transition:opacity .3s}
 #ph.off #phdev{opacity:0;pointer-events:none}
 #ph.flat #phdev{transform:none!important}
-#ph.anim #phdev{transition:left .45s cubic-bezier(.4,0,.2,1),top .45s cubic-bezier(.4,0,.2,1),width .45s cubic-bezier(.4,0,.2,1),height .45s cubic-bezier(.4,0,.2,1),opacity .3s}
+#ph.anim #phdev{transition:clip-path .45s cubic-bezier(.4,0,.2,1),opacity .3s}
 #ph.fit #phdev{left:0!important;top:0!important;width:100vw!important;height:100dvh!important}
 #phscr{--p:min(calc(100cqw/393),calc(100cqh/852));position:relative;width:100%;height:100%;overflow:hidden;border-radius:${ER}px;background:#000;container-type:size;transition:border-radius .45s}
 #ph.fit #phscr{border-radius:0;background:transparent}
@@ -51,7 +51,7 @@ export {};
 #phlk{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)};opacity:0;filter:blur(10px) brightness(.4);transform:scale(1.07);transition:opacity .9s cubic-bezier(.2,.8,.2,1),filter 1s cubic-bezier(.2,.8,.2,1),transform 1s cubic-bezier(.2,.8,.2,1);color:#fff}
 #phscr.lit #phwp{opacity:1}
 #phscr.lit #phlk{opacity:1;filter:none;transform:none}
-#phscr.app #phlk{transform:scale(.93);filter:blur(6px) brightness(.6);transition:transform .5s,filter .5s}
+#phscr.app #phlk{transform:scale(.93);filter:none;opacity:.55;transition:transform .5s,opacity .5s}
 #phsb{position:absolute;top:${U(11)};height:${U(37)};left:${U(32)};right:${U(30)};display:flex;align-items:center;justify-content:space-between}
 #phsb .car{font-size:${U(15)};font-weight:600;letter-spacing:-.01em;color:#fff}
 #phsb .r{display:flex;align-items:center;gap:${U(6)}}
@@ -92,7 +92,7 @@ export {};
 #phwl.on .wi{background:#ffc83d;color:#fff}
 #phwl .wl b{display:block;font-size:${U(15)};font-weight:600;line-height:1.2}
 #phwl .wl span{display:block;font-size:${U(12.5)};opacity:.6;line-height:1.3}
-#phapp{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;border-radius:0;opacity:0;pointer-events:none;overflow:hidden;color:#e8e8ea;text-align:left;transition:left .48s cubic-bezier(.2,.9,.25,1),top .48s cubic-bezier(.2,.9,.25,1),width .48s cubic-bezier(.2,.9,.25,1),height .48s cubic-bezier(.2,.9,.25,1),border-radius .48s,opacity .2s}
+#phapp{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;border-radius:0;opacity:0;pointer-events:none;overflow:hidden;color:#e8e8ea;text-align:left;transition:clip-path .48s cubic-bezier(.2,.9,.25,1),opacity .2s;will-change:clip-path}
 #phapp.on{opacity:1;pointer-events:auto}
 #phapp .in{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)};background:#000;overflow:hidden}
 #phscr.app #phwp{opacity:0}
@@ -319,25 +319,22 @@ export {};
   }
 
   function nrect() { var lk = $("#phlk"); return { left: lk.offsetLeft + ntf.offsetLeft, top: lk.offsetTop + ntf.offsetTop, width: ntf.offsetWidth, height: ntf.offsetHeight }; }
+  function ncp() {
+    var r = nrect(), W = app.offsetWidth, H = app.offsetHeight;
+    return "inset(" + r.top + "px " + (W - r.left - r.width) + "px " + (H - r.top - r.height) + "px " + r.left + "px round " + (r.height / 2) + "px)";
+  }
   function openApp() {
     if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns();
-    var s = { left: 0, top: 0 }, r = nrect();
-    app.style.transition = "none";
-    app.style.left = (r.left - s.left) + "px"; app.style.top = (r.top - s.top) + "px";
-    app.style.width = r.width + "px"; app.style.height = r.height + "px"; app.style.borderRadius = (r.height / 2) + "px";
+    app.style.transition = "none"; app.style.clipPath = ncp();
     app.classList.add("on"); app.offsetWidth; app.style.transition = "";
     scr.classList.add("app");
-    requestAnimationFrame(function () {
-      app.style.left = "0px"; app.style.top = "0px"; app.style.width = "100%"; app.style.height = "100%"; app.style.borderRadius = "0px";
-    });
+    requestAnimationFrame(function () { app.style.clipPath = "inset(0px 0px 0px 0px round 0px)"; });
     setTimeout(function () { busy = false; }, 520);
   }
   function closeApp() {
     if (busy || !app.classList.contains("on")) return; busy = true; closeIns();
-    var s = { left: 0, top: 0 }, r = nrect();
     scr.classList.remove("app");
-    app.style.left = (r.left - s.left) + "px"; app.style.top = (r.top - s.top) + "px";
-    app.style.width = r.width + "px"; app.style.height = r.height + "px"; app.style.borderRadius = (r.height / 2) + "px";
+    app.style.clipPath = ncp();
     setTimeout(function () { app.classList.remove("on"); busy = false; }, 480);
   }
   // Now Playing in the Dynamic Island, fed by room.ts (window.TVC): compact while TV music plays,
@@ -391,14 +388,19 @@ export {};
     dev.style.left = r[0][0] + "px"; dev.style.top = r[0][1] + "px";
     dev.style.width = (r[1][0] - r[0][0]) + "px"; dev.style.height = (r[3][1] - r[0][1]) + "px";
     dev.style.visibility = "visible";
-    ph.classList.add("flat"); dev.offsetWidth; ph.classList.add("anim", "fit");
+    var W = innerWidth, H = innerHeight, k = (r[1][0] - r[0][0]) / EW;
+    dev.style.transition = "none"; dev.style.clipPath = "inset(" + r[0][1] + "px " + (W - r[1][0]) + "px " + (H - r[2][1]) + "px " + r[0][0] + "px round " + ER * k + "px)";
+    ph.classList.add("flat", "fit"); dev.offsetWidth; dev.style.transition = "";
+    ph.classList.add("anim"); dev.style.clipPath = "inset(0px 0px 0px 0px round 0px)";
   }
   // fullscreen -> hand (reverse of zoomIn)
   function zoomOut(cb) {
     if (mode !== "flat") { cb(); return; }
-    mode = "unzoom"; ph.classList.remove("fit");
+    mode = "unzoom";
+    var r0 = tgt(), W = innerWidth, H = innerHeight;
+    dev.style.clipPath = "inset(" + r0[0][1] + "px " + (W - r0[1][0]) + "px " + (H - r0[2][1]) + "px " + r0[0][0] + "px round " + ER * (r0[1][0] - r0[0][0]) / EW + "px)";
     T(function () {
-      ph.classList.remove("anim", "flat"); dev.style.left = dev.style.top = dev.style.width = dev.style.height = "";
+      ph.classList.remove("anim", "fit", "flat"); dev.style.clipPath = ""; dev.style.left = dev.style.top = dev.style.width = dev.style.height = "";
       var t0 = performance.now(); apply(tgt());
       (function f(n) {
         if (mode !== "unzoom") return;
