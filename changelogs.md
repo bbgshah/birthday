@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+* **Thinner bezels and laptop changes:** laptop, TV and Home Hub screens are larger inside thinner frames; the laptop lost its keyboard and sits ~8 cm closer to the chair; the Home Hub overlay frame (`#edev`) is thinner and its camera dot was removed (`room.ts`, `style.css`).
+* **Seated laptop view:** `chairFit()` places the camera along the screen normal so the laptop screen fills ~80% of the viewport with the room at the sides, adapting to the aspect ratio and resizes (`room.ts`).
 * **Phone closer to the face:** the held iPhone now sits nearer the camera (offset `(.01,-.045,-.22)` to `(.008,-.035,-.18)`).
 * **Smoother phone pick up / put down:** `PHN.step` uses a time-based smootherstep (800 ms up, 700 ms down) from the pose where the animation starts, then exponential follow; double-tap zoom in/out set to 550/490 ms; screen wake, hint and intro hand-off timings pushed back to match (`room.ts`, `phone.ts`).
 * **Calmer intro look-around:** `sitUp()` now uses `goS()` (new): duration follows angular/linear distance at a constant moderate speed (0.9 rad/s), smootherstep easing (`goTo` takes an optional easing), and short pauses between glances; the phone-raise head tilt lasts 1050 ms to match the phone animation (`room.ts`).
