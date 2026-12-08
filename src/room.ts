@@ -85,7 +85,7 @@ function ocV(Ly,o,m){setOcc(Ly,150+19850*Math.pow(1-o,3),(1-.5*o)*m*lv)}
 /* street beds: lows carry far, uppers (tyre hiss) only when close; walls/window/door filter them */
 amb.st.forEach(function(S,k){var nx,nz,d;if(0===k){nx=Math.max(-52,Math.min(52,px));nz=-14}else{nx=15;nz=Math.max(-52,Math.min(52,pz))}d=Math.hypot(px-nx,pz-nz);mv(S.L.v,{x:nx,y:1.2,z:nz});
 var q=1+d/5,fl=1+.22*Math.sin(.31*amb.t+2.1*k)+.12*Math.sin(.77*amb.t+k);
-S.lo.gain.setTargetAtTime(.22/q*fl,t,.15);S.md.gain.setTargetAtTime(.14/Math.pow(q,1.6)*fl,t,.15);S.hi.gain.setTargetAtTime(.22/Math.pow(q,2.4)*fl,t,.15);S.hl.frequency.setTargetAtTime(12e3/q,t,.2);
+S.lo.gain.setTargetAtTime(0,t,.15);S.md.gain.setTargetAtTime(0,t,.15);S.hi.gain.setTargetAtTime(0,t,.15);S.hl.frequency.setTargetAtTime(12e3/q,t,.2);
 ocV(S.L,0===k?oc*(1-.4*wp):oc,1)});
 amb.cr.forEach(function(Ly){ocV(Ly,oc,1)});amb.wd.forEach(function(Ly){ocV(Ly,.85*oc,1)});amb.fb.forEach(function(Ly){ocV(Ly,.95*oc,.9)});
 amb.rg.gain.setTargetAtTime(lv*(1-.85*outF),t,.3);
