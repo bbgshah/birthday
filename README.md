@@ -80,10 +80,10 @@ ROADMAP
 ### Coordinate Map (World Units = Meters, `EYE = 1.6`, Ceiling `H = 3.2`)
 * **Bedroom Interior:** `x ∈ [-4, 4]`, `z ∈ [-4, 4]`.
   * Ceiling Light (`pg`): `(0, 3.2, 0)` | Rug: `(0, 0.011, 0.3)` | Window & Bench: `(0, *, -3.85)`
-  * Desk Group (`dk`): `(-1, 0, 3.6)` (Desk lamp, Laptop, Speaker, Desk chair; seated camera = `chairSpot` at `z: 2.66`, moved closer so the laptop screen is larger)
-  * TV Wall (`tg`): `(-3.72, 0, 0.5)` (TV screen `tvs`)
+  * Desk Group (`dk`): `(-1, 0, 3.6)` (Desk lamp, Laptop, Speaker, Desk chair; laptop has no keyboard, thin bezels, set ~8 cm toward the chair; seated camera = `chairSpot`, recomputed by `chairFit()` on sit and on resize so the laptop screen fills ~80% of the viewport height/width along its normal, room visible at the sides)
+  * TV Wall (`tg`): `(-3.72, 0, 0.5)` (TV screen `tvs`, thin bezel)
   * Bean Bags: `(-1.5, 0.22, -0.1)` & `(-1.45, 0.22, 1.05)`
-  * Bed (`bedSpot`): `(3.2, *, 2.95)` | Nightstand (`bd`): `(1.95, 0, 3.4)` (Home Hub `ed`, Bedside lamp)
+  * Bed (`bedSpot`): `(3.2, *, 2.95)` | Nightstand (`bd`): `(1.95, 0, 3.4)` (Home Hub `ed`, thin bezel; the `#edev` overlay frame matches it and has no camera dot; Bedside lamp)
   * Photo Frame: `(1.15, 1.75, 3.985)` | Bookshelf: `(3.82, 0.95, 0.7)` | Balcony Light Switch: `(3.97, 1.3, -0.55)`
   * Sliding Glass Balcony Door (`dh` on `dg`): `x = 4`, `z ∈ [-2.9, -0.9]` (`DPOS = { x: 4.25, y: 1.2, z: -1.9 }`).
 * **Balcony Exterior:** `x ∈ [4.2, 8.2]`, `z ∈ [-4.5, 0.5]`.
