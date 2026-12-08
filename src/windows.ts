@@ -94,8 +94,8 @@ function build() {
   const mx = msg.querySelector("button");
   mx.addEventListener("click", () => { msgOff = true; msg.classList.remove("on"); });
   ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach((t) => mx.addEventListener(t, (e) => e.stopPropagation()));
-  // the hint closes 5s after the last touch on the laptop screen
-  root.addEventListener("pointerdown", () => { if (msgWas) msgEnd = Date.now() + 5000; });
+  // the hint closes 6s after the last touch on the laptop screen
+  root.addEventListener("pointerdown", () => { if (msgWas) msgEnd = Date.now() + 6000; });
   window.addEventListener("resize", sync);
   document.addEventListener("fullscreenchange", onFs);
 
@@ -250,7 +250,7 @@ function place() {
   }
   root.classList.toggle("hid", !ok); root.classList.toggle("tiny", tiny);
   const want = ok && state !== "boot" && !msgOff, t = Date.now();
-  if (want && !msgWas) msgEnd = t + 5000;
+  if (want && !msgWas) msgEnd = t + 6000;
   msgWas = want;
   msg.classList.toggle("on", want && t < msgEnd);
 }
