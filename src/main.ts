@@ -9,3 +9,4 @@ await import('./bridge');
 await import('./room');
 await import('./phone');
 await import('./windows');
+await import('./hdrui');
