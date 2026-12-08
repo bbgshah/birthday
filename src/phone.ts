@@ -22,7 +22,7 @@ export {};
 #ph.anim #phdev{transition:clip-path .45s cubic-bezier(.4,0,.2,1),opacity .3s}
 #phfr{position:absolute;opacity:0;pointer-events:none;background:#0a0a0c;box-shadow:0 0 0 2.5px #a39d8e,0 0 0 1px #3a3833 inset,0 0 0 100vmax rgba(8,0,6,.38),0 30px 90px rgba(0,0,0,.55);transition:opacity .4s ease}
 #phfr.on{opacity:1}
-#phscr{--p:min(calc(100cqw/393),calc(100cqh/852));position:relative;width:100%;height:100%;overflow:hidden;border-radius:${ER}px;background:#000;container-type:size;transition:border-radius .45s}
+#phscr{--p:min(calc(100cqw/393),calc(100cqh/852));position:relative;width:100%;height:100%;overflow:hidden;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(#fff,#000);mask-image:radial-gradient(#fff,#000);border-radius:${ER}px;background:#000;container-type:size;transition:border-radius .45s}
 #phwp{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;background:radial-gradient(75% 38% at 88% 24%,rgba(214,140,156,.6),transparent 72%),radial-gradient(70% 30% at 6% 52%,rgba(150,58,86,.55),transparent 72%),radial-gradient(80% 32% at 92% 70%,rgba(226,160,176,.28),transparent 72%),radial-gradient(90% 40% at 30% 100%,rgba(30,6,16,.9),transparent 70%),linear-gradient(168deg,#7b3548 0%,#59213a 38%,#3a1424 72%,#240a16 100%)}
 #phisl{position:absolute;z-index:6;top:${U(13.6)};left:50%;width:${U(90.3)};height:${U(35.1)};margin-left:${U(-45.15)};border-radius:${U(17.55)};background:#000;overflow:hidden;color:#fff;-webkit-touch-callout:none;transition:width .5s cubic-bezier(.3,1.25,.5,1),height .5s cubic-bezier(.3,1.25,.5,1),margin-left .5s cubic-bezier(.3,1.25,.5,1),border-radius .5s,transform .3s cubic-bezier(.3,1.4,.5,1)}
 #phisl.prs{transform:scale(.92)}
@@ -65,7 +65,7 @@ export {};
 #phscr.lit #phlk{opacity:1;filter:none;transform:none}
 #phscr.app #phlk{transform:scale(.93);filter:none;opacity:.55;transition:transform .5s,opacity .5s}
 #phsb{position:absolute;top:${U(13)};height:${U(37)};left:${U(62)};right:${U(40.1)};display:flex;align-items:center;justify-content:space-between}
-#phsb .car{position:absolute;top:0;bottom:0;left:${U(-62)};width:${U(151.35)};display:flex;align-items:center;justify-content:center;font-family:-apple-system,"SF Pro Text","SF Pro Display",BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:${U(14.5)};transform:translateX(${U(19)});font-weight:600;letter-spacing:-.01em;color:#fff}
+#phsb .car{position:absolute;top:0;bottom:0;left:${U(-62)};width:${U(151.35)};display:flex;align-items:center;justify-content:center;font-family:-apple-system,"SF Pro Text","SF Pro Display",BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:${U(15.5)};transform:translateX(${U(14)});font-weight:600;letter-spacing:-.01em;color:#fff}
 #phsb .r{margin-left:auto;display:flex;align-items:center;gap:${U(8.6)}}
 #phsb svg{display:block;height:${U(12.5)};width:auto}
 #phdate{position:absolute;top:${U(76)};left:0;right:0;text-align:center;font-size:${U(20)};line-height:${U(24)};font-weight:500;letter-spacing:.005em;color:rgba(255,232,238,.84)}
@@ -298,11 +298,11 @@ export {};
   fr.id = "phfr"; ph.insertBefore(fr, ph.firstChild);
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   // island width that fits between the carrier / clock on the left and the signal icons on the right (design px of the 393 wide screen)
-  var ISL_C = 94.675; // centre of the carrier text (centred in the 151.35 left area, shifted 19)
+  var ISL_C = 89.675; // centre of the carrier text (centred in the 151.35 left area, shifted 14)
   function fitIsl() {
     var p = scr.clientWidth / 393; if (!p) return;
     var cx = fitIsl.x || (fitIsl.x = document.createElement("canvas").getContext("2d"));
-    cx.font = '600 14.5px -apple-system,"SF Pro Text",Helvetica,Arial,sans-serif';
+    cx.font = '600 15.5px -apple-system,"SF Pro Text",Helvetica,Arial,sans-serif';
     var cr = ISL_C + cx.measureText("T-Mobile").width / 2, r = $("#phsb .r"), rw = r && r.offsetWidth ? r.offsetWidth / p : 90, il = 352.9 - rw;
     var half = Math.min(196.5 - (cr + 6), (il - 6) - 196.5), w = Math.max(90.3, Math.min(150, 2 * half));
     isl.style.setProperty("--iw", w.toFixed(1));
