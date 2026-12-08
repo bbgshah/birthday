@@ -7,3 +7,4 @@ import * as THREE from 'three';
 await import('./setup');
 await import('./bridge');
 await import('./room');
+await import('./phone');
