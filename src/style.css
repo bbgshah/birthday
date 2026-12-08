@@ -186,3 +186,8 @@ canvas{dynamic-range-limit:no-limit}
 #tvres small{color:rgba(255,255,255,.62)}
 .tvn{color:rgba(255,255,255,.7)}
 #tvnp{color:rgba(255,255,255,.82)}
+.pop.unr{color:#ff4d1f}
+.pop.unr:not(.near) .d{animation:unrb 1s ease-in-out infinite}
+.pop.unr.near .g svg{animation:unrg 1s ease-in-out infinite}
+@keyframes unrb{0%,100%{opacity:1;box-shadow:0 0 12px rgba(255,77,31,.95),0 1px 4px rgba(0,0,0,.55)}50%{opacity:.2;box-shadow:0 0 2px rgba(255,77,31,.2)}}
+@keyframes unrg{0%,100%{opacity:1}50%{opacity:.25}}
