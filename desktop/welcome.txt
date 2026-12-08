@@ -1,4 +1,1 @@
-Welcome to your desktop!
-
-Drop files into the /desktop folder of the repo and commit them.
-They show up here automatically after the next deploy (images, text, PDFs, audio and video can be opened).
+Kaustav is a good boy
