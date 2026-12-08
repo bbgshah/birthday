@@ -13,8 +13,9 @@ export {};
 #ph{position:fixed;inset:0;z-index:120;display:none;pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #ph.on{display:block}
 #ph.fit{pointer-events:auto}
-#phmsg{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;max-width:62vw;padding:10px 14px;border-radius:16px;color:#fff;font:500 14px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;background:rgba(60,60,67,.6);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:0;transform:translateY(-8px);transition:opacity .5s,transform .5s;pointer-events:none}
-#phmsg.on{opacity:1;transform:none}
+#phmsg{display:flex;align-items:center;gap:10px;position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;max-width:62vw;padding:10px 14px;border-radius:16px;color:#fff;font:500 14px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;background:rgba(60,60,67,.6);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:0;transform:translateY(-8px);transition:opacity .5s,transform .5s;pointer-events:none}
+#phmsg.on{opacity:1;transform:none;pointer-events:auto}
+#phmx{flex:none;width:22px;height:22px;padding:0;border:0;border-radius:50%;color:#fff;background:rgba(255,255,255,.18);font:600 13px/22px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #phdev{position:absolute;left:0;top:0;width:${EW}px;height:${EH}px;transform-origin:0 0;pointer-events:auto;visibility:hidden;transition:opacity .3s}
 #ph.off #phdev{opacity:0;pointer-events:none}
 #ph.flat #phdev{transform:none!important}
@@ -152,7 +153,7 @@ export {};
   var wrap = document.createElement("div");
   wrap.innerHTML =
     '<button id="phpick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg>Pick phone</button>' +
-    '<div id="ph"><div id="phmsg">Double-tap the phone screen to fit it to your screen</div>' +
+    '<div id="ph"><div id="phmsg"><span>Double-tap the phone screen to fit it to your screen</span><button id="phmx" type="button" aria-label="Dismiss hint">×</button></div>' +
     '<div id="phdev"><div id="phscr"><div id="phwp"></div><div id="phisl"><div class="cmp"><img class="art" alt=""><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ex"><div class="top"><img class="art" alt=""><div class="mt"><b></b><span></span></div><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-c="pp" aria-label="Play/Pause"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div></div><div id="phlk">' +
     '<div id="phsb"><span class="car">T-Mobile</span><div class="r"><span id="phsig"></span>' +
     '<svg viewBox="0 0 17 12" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M1.3 4.3a10.200 10.200 0 0 1 14.400 0"/><path d="M3.900 7a6.500 6.500 0 0 1 9.200 0"/><circle cx="8.500" cy="10.100" r="1.300" fill="#fff" stroke="none"/></svg>' +
@@ -279,6 +280,15 @@ export {};
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   var tmr = 0, busy = false, done = null, onPick = null, onDown = null, mode = "off", pts = null, timers = [];
   // mode: off | hold (DOM follows the 3D screen) | zoom | flat (fullscreen) | unzoom | down
+
+  // hint pill: closes after 5s without touching the phone, or with its X (then stays closed for the session)
+  var msgOff = false, msgT = 0;
+  function msgHide() { clearTimeout(msgT); msg.classList.remove("on"); }
+  function msgShow() { if (msgOff || mode !== "hold") return; msg.classList.add("on"); clearTimeout(msgT); msgT = setTimeout(msgHide, 5000); }
+  function msgKeep() { if (msg.classList.contains("on")) { clearTimeout(msgT); msgT = setTimeout(msgHide, 5000); } }
+  $("#phmx").addEventListener("click", function () { msgOff = true; msgHide(); });
+  ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(function (t) { $("#phmx").addEventListener(t, function (e) { e.stopPropagation(); }); });
+  dev.addEventListener("pointerdown", msgKeep, true);
 
   // cellular bars (random 1-4), next to the Wi-Fi icon
   var n = 1 + Math.floor(Math.random() * 4), hs = [4.200, 6.800, 9.400, 12], sg = '<svg viewBox="0 0 18 12" fill="#fff">';
@@ -423,17 +433,17 @@ export {};
     npK = ""; wmK = ""; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
-    T(function () { scr.classList.add("lit"); }, 550);
-    T(function () { mode === "hold" && msg.classList.add("on"); }, 1400);
+    T(function () { scr.classList.add("lit"); }, 800);
+    T(msgShow, 1900);
   }
   // hand -> fullscreen: interpolate the live projected corners to the centred rect, then hand over to CSS layout
   function zoomIn() {
     if (mode !== "hold" || !pts) return;
-    mode = "zoom"; msg.classList.remove("on");
+    mode = "zoom"; msgHide();
     var t0 = performance.now(), from = pts;
     (function f(n) {
       if (mode !== "zoom") return;
-      var k = Math.min(1, (n - t0) / 480); apply(lerpQ(pts || from, tgt(), ez(k))); if (k > .45) frame(tgt(), true);
+      var k = Math.min(1, (n - t0) / 620); apply(lerpQ(pts || from, tgt(), ez(k))); if (k > .45) frame(tgt(), true);
       if (k < 1) requestAnimationFrame(f); else toFlat();
     })(t0);
   }
@@ -454,7 +464,7 @@ export {};
       var t0 = performance.now(); apply(tgt());
       (function f(n) {
         if (mode !== "unzoom") return;
-        var k = Math.min(1, (n - t0) / 420); apply(pts ? lerpQ(tgt(), pts, ez(k)) : tgt());
+        var k = Math.min(1, (n - t0) / 560); apply(pts ? lerpQ(tgt(), pts, ez(k)) : tgt());
         if (k < 1) requestAnimationFrame(f); else { mode = "hold"; cb(); }
       })(t0);
     }, 460);
@@ -467,7 +477,7 @@ export {};
       mode = "down"; msg.classList.remove("on"); ph.classList.add("off"); // screen goes dark while the phone is lowered
       T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, 120);
       T(function () { ph.classList.remove("on", "off"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); isl.classList.remove("exp", "np", "pl"); mode = "off"; }, 360);
-      T(function () { var f = done; done = null; f && f(); }, 750);
+      T(function () { var f = done; done = null; f && f(); }, 1150);
     });
   }
   function raise() {
