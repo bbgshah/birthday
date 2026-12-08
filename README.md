@@ -1,5 +1,7 @@
 ROADMAP
 
+* Bed: `bedPick()` shows the Sit / Lay chooser (`#bedc`); `laySpot` is the lying pose. Phone unread badge: `nbStep()` in the render loop, cleared by the `ntf:read` window event. Sound cues: `AU.lamp/tv/boot/shut/notif/drawer/sip/sit` (`window.AU`). The intro no longer calls `PhoneIntro.start()`.
+
 - `index.html` and `src/style.css`: application markup and styles.
 - `src/main.ts`: initializes Three.js and loads the application in order.
 - `src/setup.ts`: preferences and startup flow.
