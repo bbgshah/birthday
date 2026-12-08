@@ -46,7 +46,7 @@ ROADMAP
    `{ mode: number, st: { a: AudioObj, d: DisplayObj }, extOK: boolean|null, resume?: RoomSave, onWake?: (fadeMs: number) => void }`.
 5. `window.Room` (`room.ts`): Public API `{ state: L, screens: SCR, speaker: spk, scenes: Sc, onComputer: fn|null, refresh, setDoor, tv: TV, tvPlay, tvOpen }`.
 6. `window.BOW_IMG` (`setup.ts` -> `room.ts`): data-URI of the loading-screen bow (`IMG.bow`), used to build the cake's 3D upper bow.
-7. `window.setBirthdayNote(text)` (`room.ts`): Updates `NOTE_TEXT` and redraws the balcony note canvas texture (`noteT`).
+7. `window.setBirthdayNote(text)` (`room.ts`): Updates `NOTE_TEXT` and redraws the birthday card (`noteM`, `noteT`) via `paintPaper()` (heart wall pattern from `mkWall`). A second paper `wishM` ("I wish I was here") lies on the seat of the chair at `(BX, BZ-.8)`. Both are tap-to-inspect (`inspectPaper()`: flies to the camera, `#keep` button puts it back; emissive boost + `toneMapped=false` when `hdrK()`); their hit boxes have `userData.pri=1` so `pick()` prefers them over the chair/table.
 8. `window.LAP` / `window.LAPF` (`room.ts` ↔ `windows.ts`): `LAP.q()` returns the laptop screen's four projected corners in CSS px (or `null` if behind the camera); `LAPF` is the per-frame callback set by `windows.ts` while the laptop is on.
 
 ### `localStorage` Keys & Schemas
