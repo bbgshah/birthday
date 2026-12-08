@@ -83,33 +83,10 @@ export {};
 #phhome{position:absolute;left:50%;bottom:${U(9)};width:${U(139)};height:${U(5)};margin-left:${U(-69.5)};border-radius:9px;background:rgba(255,255,255,.32)}
 #phwg{position:absolute;left:${U(16)};right:${U(16)};bottom:${U(140)};display:flex;gap:${U(10)}}
 #phwg .wd{flex:1;min-width:0;height:${U(84)};border-radius:${U(22)};padding:${U(12)} ${U(14)};box-sizing:border-box;background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);color:#fff;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:transform .18s,background .3s,color .3s}
-#phwm .wt{display:flex;align-items:center;gap:${U(9)}}
-#phwm .art{display:block;width:${U(30)};height:${U(30)};border-radius:${U(8)};object-fit:cover;flex:none;background:linear-gradient(135deg,#ff7eb6,#7a3a50)}
-#phwm .mt{min-width:0;flex:1;line-height:1.25}
-#phwm .mt b,#phwm .mt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#phwm .mt b{font-size:${U(13)};font-weight:600}
-#phwm .mt span{font-size:${U(11.5)};opacity:.6}
-#phwm .wc{display:flex;justify-content:space-between;align-items:center;padding:0 ${U(8)}}
-#phwm .wc button{border:0;background:none;color:#fff;padding:0;display:flex;cursor:pointer;transition:transform .15s,opacity .15s}
-#phwm .wc button:active{transform:scale(.85);opacity:.6}
-#phwm .wc svg{width:${U(20)};height:${U(20)}}
-#phwm .wc [data-m=pp] svg{width:${U(24)};height:${U(24)}}
-#phwm .wt .sb{border:0;background:rgba(255,255,255,.16);color:#fff;width:${U(28)};height:${U(28)};border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
-#phwm .wt .sb svg{width:${U(15)};height:${U(15)}}
-#phsrch{position:absolute;z-index:8;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)};background:#000;padding:${U(56)} ${U(16)} 0;box-sizing:border-box;opacity:0;pointer-events:none;transition:opacity .25s;display:flex;flex-direction:column;color:#fff;text-align:left;overflow:hidden}
-#phsrch.on{opacity:1;pointer-events:auto}
-#phsrch .sbar{display:flex;gap:${U(12)};align-items:center;width:100%}
-#phsrch input{flex:1 1 0;width:0;min-width:0;-webkit-appearance:none;appearance:none;box-sizing:border-box;height:${U(40)};border:0;border-radius:${U(20)};padding:0 ${U(16)};background:rgba(255,255,255,.14);color:#fff;font:${U(16)}/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;outline:none;-webkit-user-select:text;user-select:text}
-#phsrch input::placeholder{color:rgba(255,255,255,.45)}
-#phsrch .sc{flex:none;margin-left:auto;border:0;background:none;color:#ff8cc0;font:600 ${U(15)}/1 -apple-system,sans-serif;cursor:pointer;padding:${U(6)}}
-#phsrch .sr{flex:1;overflow-y:auto;margin-top:${U(14)};padding-bottom:${U(40)};-webkit-overflow-scrolling:touch}
-#phsrch .sr button{display:flex;align-items:center;gap:${U(12)};width:100%;border:0;background:none;color:#fff;text-align:left;padding:${U(8)} 0;cursor:pointer;font-family:inherit}
-#phsrch .sr button:active{opacity:.55}
-#phsrch .sr img{width:${U(46)};height:${U(46)};border-radius:${U(8)};object-fit:cover;flex:none;background:linear-gradient(135deg,#ff7eb6,#7a3a50)}
-#phsrch .sr span{min-width:0;flex:1;font-size:${U(15)};font-weight:600;line-height:1.25}
-#phsrch .sr span b,#phsrch .sr span small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:inherit}
-#phsrch .sr small{font-size:${U(12.5)};font-weight:400;opacity:.6}
-#phsrch .sn{opacity:.55;font-size:${U(14)};padding:${U(10)} 0}
+#phww .wh{display:flex;align-items:center;justify-content:space-between;font-size:${U(12.5)};font-weight:600;line-height:1}
+#phww .wx svg{display:block;width:${U(18)};height:${U(18)};fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#phww .wtp{font-size:${U(30)};font-weight:300;line-height:1;letter-spacing:-.02em}
+#phww .wcn{font-size:${U(11)};line-height:1.2;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #phwl{cursor:pointer}
 #phwl:active{transform:scale(.96)}
 #phwl .wi{width:${U(32)};height:${U(32)};border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;color:#fff;transition:background .3s}
@@ -172,7 +149,7 @@ export {};
     '<div id="phntf"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.01"/></svg></div>' +
     '<div class="tx"><b>instructions</b><span>tap to view.</span></div><em>now</em></div>' +
     '<div id="phwg">' +
-    '<div class="wd" id="phwm"><div class="wt"><img class="art" alt=""><div class="mt"><b>Not Playing</b><span>TV</span></div><button class="sb" data-s="1" aria-label="Search music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></div><div class="wc"><button data-m="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-m="pp" aria-label="Play/Pause"></button><button data-m="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div>' +
+    '<div class="wd" id="phww"><div class="wh"><span>Bellerose</span><i class="wx"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></i></div><div class="wtp">--°</div><div class="wcn">Loading…</div></div>' +
     '<div class="wd" id="phwl" role="button" aria-label="Lights"><div class="wi"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div><div class="wl"><b>Lights</b><span>Off</span></div></div>' +
     '</div>' +
     '<div id="phbtn"><div class="c"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M8.500 1.500h7a.8.8 0 0 1 .8.8v3.400c0 .6-.3 1.100-.8 1.500l-.4.300V21a1.700 1.700 0 0 1-1.700 1.700H9.600A1.700 1.700 0 0 1 7.900 21V7.500l-.4-.3a1.900 1.900 0 0 1-.8-1.500V2.300a.8.8 0 0 1 .8-.8zM12 10.200a1.300 1.300 0 0 0-1.300 1.300v1.800a1.300 1.300 0 0 0 2.600 0v-1.800A1.300 1.300 0 0 0 12 10.200z"/></svg></div>' +
@@ -237,7 +214,7 @@ export {};
       row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to turn it on or off (it starts off). It runs Windows for Zaina on its own screen (PIN 0201); a hint at the top left says to double-tap the screen to maximize / minimize it (fullscreen landscape, rotated on a portrait phone) and disappears after 6 seconds. Double-tap again to go back to the room."),
       row("cup", "Tea cup", "The pink cup beside the laptop is filled with tea. Tap it to take one sip: the cup lifts to your face, tilts, the tea level drops a little and it goes back to the desk. It plays one full cycle at a time and waits 1 second before it can be used again. Tap Keep (same style as Stand up) to put the cup straight back. When it is empty the next tap refills it."),
       row("hub", "Home Hub", "The panel on the bedside table: Home, Lights, Devices, Scenes and Graphics."),
-      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to maximize it: the whole iPhone shows face-on with a little of the room at the sides. Double-tap anywhere on the maximized screen to minimize it again. Tap X to put it down. The status bar shows the T-Mobile carrier on the lock screen and the time while an app is open. The lock screen has a music widget (same player as the TV) and a lights switch. Press the Dynamic Island while music plays and it squeezes, then springs open into the player controls. Switching the lights on or off opens the island for a moment with a glowing bulb. The hint pill disappears after 6 seconds.")
+      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to maximize it: the whole iPhone shows face-on with a little of the room at the sides. Double-tap anywhere on the maximized screen to minimize it again. Tap X to put it down. The status bar shows the T-Mobile carrier on the lock screen and the time while an app is open. The lock screen has a weather widget (Bellerose, NY) and a lights switch. Press the Dynamic Island while music plays and it squeezes, then springs open into the player controls. Switching the lights on or off opens the island for a moment with a glowing bulb. The hint pill disappears after 6 seconds.")
     ]) +
     sec("Furniture", [
       row("drawer", "Drawers", "Tap any drawer or cabinet door on the desk, the TV stand or the window bench to slide it out. Tap it again to close it.")
@@ -274,22 +251,49 @@ export {};
   }
   function openIns() { ins.classList.add("on"); }
   function closeIns() { ins.classList.remove("on"); }
-  var wm = $("#phwm"), wl = $("#phwl"), wmK = "", dtT = 0;
+  var ww = $("#phww"), wl = $("#phwl"), dtT = 0, wxT = 0;
+  // weather for Bellerose, Queens NY (Open-Meteo, no key); refreshed at most every 10 minutes
+  var WXI = {
+    sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>',
+    moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
+    cloud: '<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5 4.2 4.2 0 0 0 7 18z"/></svg>',
+    part: '<svg viewBox="0 0 24 24"><path d="M9 4v1.6M3.6 6.2l1.2 1.2M2.5 11.5h1.6M14.4 6.2l-1.2 1.2"/><path d="M7 19h10a3.8 3.8 0 0 0 .5-7.55A5.2 5.2 0 0 0 7.6 11.2 3.9 3.9 0 0 0 7 19z"/></svg>',
+    rain: '<svg viewBox="0 0 24 24"><path d="M7 15h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 6.5 4.2 4.2 0 0 0 7 15z"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/></svg>',
+    snow: '<svg viewBox="0 0 24 24"><path d="M7 15h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 6.5 4.2 4.2 0 0 0 7 15z"/><path d="M8.5 18.2v.1M12 19.8v.1M15.5 18.2v.1"/></svg>',
+    storm: '<svg viewBox="0 0 24 24"><path d="M7 15h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 6.5 4.2 4.2 0 0 0 7 15z"/><path d="M12.5 15l-2 3.2h3l-2 3.3"/></svg>',
+    fog: '<svg viewBox="0 0 24 24"><path d="M5 9h14M3 13h18M6 17h12"/></svg>'
+  };
+  function wxKind(c, day) {
+    if (c === 0 || c === 1) return day ? ["Clear", "sun"] : ["Clear", "moon"];
+    if (c === 2) return ["Partly cloudy", "part"];
+    if (c === 3) return ["Cloudy", "cloud"];
+    if (c === 45 || c === 48) return ["Fog", "fog"];
+    if (c >= 51 && c <= 57) return ["Drizzle", "rain"];
+    if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return ["Rain", "rain"];
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ["Snow", "snow"];
+    if (c >= 95) return ["Thunderstorm", "storm"];
+    return ["Cloudy", "cloud"];
+  }
+  function wxLoad() {
+    if (Date.now() - wxT < 600000) return;
+    wxT = Date.now();
+    try {
+      fetch("https://api.open-meteo.com/v1/forecast?latitude=40.728&longitude=-73.716&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=America%2FNew_York&forecast_days=1")
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var c = j.current, d = j.daily, k = wxKind(c.weather_code, c.is_day);
+          ww.querySelector(".wtp").textContent = Math.round(c.temperature_2m) + "°";
+          ww.querySelector(".wx").innerHTML = WXI[k[1]];
+          ww.querySelector(".wcn").textContent = k[0] + " · H:" + Math.round(d.temperature_2m_max[0]) + "° L:" + Math.round(d.temperature_2m_min[0]) + "°";
+        })
+        .catch(function () { wxT = Date.now() - 570000; });
+    } catch (e) { wxT = Date.now() - 570000; }
+  }
   function wg() {
-    var t = null; try { t = window.TVC && TVC.info(); } catch (e) {}
-    var k = t ? (t.title + "|" + t.by + "|" + t.art + "|" + t.pl) : "-";
-    if (k !== wmK) {
-      wmK = k;
-      var art = wm.querySelector(".art");
-      if (t && t.art) { if (art.getAttribute("src") !== t.art) art.src = t.art; } else art.removeAttribute("src");
-      wm.querySelector(".mt b").textContent = t ? (t.title || "Not Playing") : "Not Playing";
-      wm.querySelector(".mt span").textContent = t ? (t.by || "TV") : "Pick a song on the TV";
-      wm.querySelector("[data-m=pp]").innerHTML = t && t.pl ? PAUSE : PLAY;
-    }
+    wxLoad();
     var on = false; try { on = !!(window.LGT && LGT.on()); } catch (e) {}
     if (wl.classList.contains("on") !== on) { wl.classList.toggle("on", on); wl.querySelector(".wl span").textContent = on ? "On" : "Off"; }
   }
-  wm.addEventListener("click", function (e) { if (e.target.closest("[data-s]")) { openSrch(); return; } var b = e.target.closest("[data-m]"); if (!b) return; try { TVC[b.getAttribute("data-m")](); } catch (x) {} wmK = ""; setTimeout(wg, 60); });
   wl.addEventListener("click", function () { try { LGT.set(!LGT.on()); } catch (x) {} setTimeout(function () { wg(); lightChk(); }, 60); });
   var ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf"), fr = document.createElement("div");
   fr.id = "phfr"; ph.insertBefore(fr, ph.firstChild);
@@ -362,37 +366,6 @@ export {};
   }
   bat(.7, false);
   try { navigator.getBattery && navigator.getBattery().then(function (b) { var u = function () { bat(b.level, b.charging); }; u(); b.addEventListener("levelchange", u); b.addEventListener("chargingchange", u); }); } catch (e) {}
-
-  // music search sheet: searches through the TV player's search (TVC.search) and plays the pick on the TV (TVC.play)
-  scr.insertAdjacentHTML("beforeend", '<div id="phsrch"><div class="sbar"><input type="search" enterkeyhint="search" placeholder="Search songs" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sc">Cancel</button></div><div class="sr"></div></div>');
-  var sh = $("#phsrch"), sin = sh.querySelector("input"), sres = sh.querySelector(".sr"), sq = 0, sR = [];
-  function openSrch() { sh.classList.add("on"); sin.focus(); }
-  function closeSrch() { sh.classList.remove("on"); sin.blur(); }
-  function sMsg(t) { sres.innerHTML = ""; var d = document.createElement("div"); d.className = "sn"; d.textContent = t; sres.appendChild(d); }
-  function doSrch() {
-    var q = sin.value.trim(); if (!q) return; sin.blur(); sMsg("Searching…"); var id = ++sq;
-    var P; try { P = TVC.search(q); } catch (e) { P = Promise.resolve([]); }
-    P.then(function (r) {
-      if (id !== sq) return; sR = r || [];
-      if (!sR.length) { sMsg("No results. Try another title."); return; }
-      sres.innerHTML = "";
-      sR.forEach(function (it, k) {
-        var b = document.createElement("button"); b.setAttribute("data-k", k);
-        var im = document.createElement("img"); im.alt = ""; if (it.art) im.src = it.art;
-        var sp = document.createElement("span"), t = document.createElement("b"), by = document.createElement("small");
-        t.textContent = it.title || ""; by.textContent = it.by || ""; sp.appendChild(t); sp.appendChild(by);
-        b.appendChild(im); b.appendChild(sp); sres.appendChild(b);
-      });
-    });
-  }
-  sin.addEventListener("keydown", function (e) { if (e.key === "Enter") doSrch(); });
-  sin.addEventListener("click", function () { sin.focus(); });
-  sh.querySelector(".sc").addEventListener("click", closeSrch);
-  sres.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-k]"); if (!b) return;
-    try { TVC.play(sR[+b.getAttribute("data-k")]); } catch (x) {}
-    closeSrch(); wmK = ""; setTimeout(function () { wg(); np(); }, 120);
-  });
 
   function T(f, ms) { timers.push(setTimeout(f, ms)); }
   function ez(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
@@ -474,7 +447,7 @@ export {};
     timers.forEach(clearTimeout); timers = [];
     mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden"; if (!ntfSeen()) { try { window.AU && AU.notif(); } catch (e) {} }
     clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
-    npK = ""; wmK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(np, 400);
+    npK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
     T(function () { scr.classList.add("lit"); }, 680);
@@ -514,7 +487,6 @@ export {};
     })(t0);
   }
   function putDown() {
-    closeSrch();
     if (busy || (mode !== "hold" && mode !== "flat")) return;
     app.classList.remove("on"); scr.classList.remove("app"); closeIns(); ntfShow(false);
     zoomOut(function () {
@@ -537,7 +509,7 @@ export {};
     if (c && c.closest("#phisl.np") && (mode === "flat" || mode === "hold")) { e.stopPropagation(); e.preventDefault(); isl.classList.remove("prs"); isl.classList.add("exp"); try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} return; } // tap on the island springs it open
     if (e.target.closest && e.target.closest("#phx")) return;
     if (mode === "hold") {
-      var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phwg,#phisl,#phsrch,.hb"));
+      var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phwg,#phisl,.hb"));
       var nw = performance.now();
       if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomIn(); } else dtT = free ? nw : 0;
     } else if (mode === "flat") {
