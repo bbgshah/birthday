@@ -94,7 +94,7 @@ export {};
 #phwl .wl span{display:block;font-size:${U(12.5)};opacity:.6;line-height:1.3}
 #phapp{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;border-radius:0;opacity:0;pointer-events:none;overflow:hidden;color:#e8e8ea;text-align:left;transition:left .48s cubic-bezier(.2,.9,.25,1),top .48s cubic-bezier(.2,.9,.25,1),width .48s cubic-bezier(.2,.9,.25,1),height .48s cubic-bezier(.2,.9,.25,1),border-radius .48s,opacity .2s}
 #phapp.on{opacity:1;pointer-events:auto}
-#phapp .in{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)};background:#000}
+#phapp .in{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)};background:#000;overflow:hidden}
 #phscr.app #phwp{opacity:0}
 #phsb2{position:absolute;z-index:6;top:${U(11)};height:${U(37)};left:${U(32)};right:${U(30)};display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 #phtm{width:${U(54)};margin-left:${U(8)};text-align:center;font-size:${U(16.5)};font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#fff}
