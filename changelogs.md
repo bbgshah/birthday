@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+* **Curtain freeze:** closing the curtains no longer freezes the game for ~10 s. The moon spot light was toggled with `visible`, which changes the light count and forces every material to recompile; it now just fades to intensity 0 (`room.ts`).
+* **Laptop pop-up:** the laptop OS only reacts to double-taps inside its projected screen, and a degenerate/huge projection is hidden, so double-tapping elsewhere (e.g. near the curtains) can no longer open the fullscreen laptop UI and halt rendering (`windows.ts`).
+* **Phone:** the screen is isolated and masked to its rounded corners so no overlay content spills past the display; `T-Mobile` is shifted slightly left and its font increased to 15.5 (`phone.ts`).
+* **Home Hub:** the 3D screen border is matte (non-metallic, rough) instead of shiny silver (`room.ts`).
+* **TV player background:** a two-colour gradient taken from the song art replaces the blurred album art (`room.ts`).
+* **TV grey line:** the planar reflection on the TV is much weaker while it is on and fades out earlier near its edges, which hides the hard reflected seam that moved with the camera (`room.ts`).
 * **Tea cup:** the pink cup on the laptop desk is now a hollow cup (rim, inner wall, handle) filled with amber tea. Tapping it plays one sip cycle (lift to the face, tilt, tea level drops, return), ignores taps during the cycle and for 1 s after it, and refills when empty. A glass **Keep** button (same style as Stand up) appears during the cycle and puts the cup straight back (`room.ts`, `index.html`, `style.css`).
 * **Hint pills hide after 6 s:** the phone and laptop "double-tap to maximize / minimize" pills now close 6 s (was 5 s) after appearing or after the last touch (`phone.ts`, `windows.ts`).
 * **Dynamic Island:** the widened island is sized to the status bar (`fitIsl()` measures the carrier and the icons) so it never overlaps the carrier, clock or icons; pressing it squeezes (inhale) and springs open into the player controls; switching the lights on or off shows a glowing bulb with "Lights On / Off" in the island for ~2.3 s (`phone.ts`).
