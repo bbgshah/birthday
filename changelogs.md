@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Phone round 2:** instructions page layout fixed (class clashes with global styles caused the clipped, centred text), text left-aligned, back now returns to the note instead of the lock screen; larger and rounder phone; the held phone is directly interactive (double-tap a free area to fit it to the screen); "click here" is now a minimal pulsing underline; lock-screen widgets replaced by a Music widget (TVC) and a Lights widget (`window.LGT`); scroll areas run under a transparent bottom edge.
 * **Phone revamp:** thinner bezels on the 3D iPhone, smaller Dynamic Island (iPhone 18 Pro) with the Now Playing widget resized to match. The instructions notification now opens a dark Notes-style page (birthday message, animated "click here") with the iPhone-font time in the status bar instead of the carrier, and a sleek Instructions page covering controls, object icons/names, Graphics settings and autosave.
 * **Dynamic Island Now Playing:** while music plays on the TV, the phone's Dynamic Island widens to show the album art and an animated waveform; long-pressing it expands into iOS-style music controls (title/artist, previous, play/pause, next) that drive the TV player (`window.TVC` in `room.ts`).
 * **Dolby Atmos option text:** "7.1.4 Channel + 128 Objects Metadata" → "7.1.4 Channel + 128 Objects".

@@ -5,7 +5,7 @@ export {};
 // corners every frame (PhoneIntro.place) and this file maps the DOM onto them with a matrix3d homography.
 // The first tap on the screen zooms it from the hand to fill the browser; X zooms back and puts the phone down.
 (function () {
-  var EW = 393, EH = 846, ER = 50; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
+  var EW = 393, EH = 846, ER = 62; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
   var U = function (n) { return "calc(var(--p)*" + n + ")"; };
   var css = `
 #phpick{position:fixed;left:50%;bottom:calc(46px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px) scale(.85);z-index:110;opacity:0;pointer-events:none;border:0;padding:14px 26px 14px 20px;border-radius:999px;display:flex;align-items:center;gap:10px;color:#fff;font:600 17px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;background:rgba(58,58,64,.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.4);transition:opacity .45s,transform .55s cubic-bezier(.2,1.3,.4,1);cursor:pointer}
@@ -65,53 +65,68 @@ export {};
 #phntf b{display:block;font-size:${U(17)};font-weight:600;letter-spacing:-.01em}
 #phntf span{display:block;font-size:${U(16)};opacity:.82}
 #phntf em{align-self:flex-start;margin-top:${U(11)};font-style:normal;font-size:${U(13)};opacity:.6}
-#phwg{position:absolute;left:${U(26)};right:${U(26)};bottom:${U(145)};display:flex;align-items:center;gap:${U(12)}}
-#phwg .t{flex:1;font-size:${U(16)};line-height:${U(19)};font-weight:500;letter-spacing:-.005em}
-#phwg .t div:nth-child(3){opacity:.55}
-#phwg .c{flex:none;width:${U(50)};height:${U(50)};border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #phbtn{position:absolute;left:${U(46)};right:${U(46)};bottom:${U(56)};display:flex;justify-content:space-between;align-items:center}
 #phbtn .c{width:${U(50)};height:${U(50)};border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(32,10,20,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 #phbtn #phx{background:rgba(255,255,255,.16);cursor:pointer;transition:transform .15s,background .15s}
 #phbtn #phx:active{transform:scale(.92);background:rgba(255,255,255,.28)}
 #phbtn svg{display:block}
 #phhome{position:absolute;left:50%;bottom:${U(9)};width:${U(139)};height:${U(5)};margin-left:${U(-69.5)};border-radius:9px;background:rgba(255,255,255,.88)}
-#phapp{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;border-radius:0;opacity:0;pointer-events:none;overflow:hidden;color:#e8e8ea;transition:left .48s cubic-bezier(.2,.9,.25,1),top .48s cubic-bezier(.2,.9,.25,1),width .48s cubic-bezier(.2,.9,.25,1),height .48s cubic-bezier(.2,.9,.25,1),border-radius .48s,opacity .2s}
+#phwg{position:absolute;left:${U(16)};right:${U(16)};bottom:${U(140)};display:flex;gap:${U(10)}}
+#phwg .wd{flex:1;min-width:0;height:${U(84)};border-radius:${U(22)};padding:${U(12)} ${U(14)};box-sizing:border-box;background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);color:#fff;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:transform .18s,background .3s,color .3s}
+#phwm .wt{display:flex;align-items:center;gap:${U(9)}}
+#phwm .art{display:block;width:${U(30)};height:${U(30)};border-radius:${U(8)};object-fit:cover;flex:none;background:linear-gradient(135deg,#ff7eb6,#7a3a50)}
+#phwm .mt{min-width:0;flex:1;line-height:1.25}
+#phwm .mt b,#phwm .mt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phwm .mt b{font-size:${U(13)};font-weight:600}
+#phwm .mt span{font-size:${U(11.5)};opacity:.6}
+#phwm .wc{display:flex;justify-content:space-between;align-items:center;padding:0 ${U(8)}}
+#phwm .wc button{border:0;background:none;color:#fff;padding:0;display:flex;cursor:pointer;transition:transform .15s,opacity .15s}
+#phwm .wc button:active{transform:scale(.85);opacity:.6}
+#phwm .wc svg{width:${U(20)};height:${U(20)}}
+#phwm .wc [data-m=pp] svg{width:${U(24)};height:${U(24)}}
+#phwl{cursor:pointer}
+#phwl:active{transform:scale(.96)}
+#phwl .wi{width:${U(32)};height:${U(32)};border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;color:#fff;transition:background .3s}
+#phwl .wi svg{width:${U(18)};height:${U(18)};fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#phwl.on{background:rgba(255,255,255,.92);color:#1c1c1e}
+#phwl.on .wi{background:#ffc83d;color:#fff}
+#phwl .wl b{display:block;font-size:${U(15)};font-weight:600;line-height:1.2}
+#phwl .wl span{display:block;font-size:${U(12.5)};opacity:.6;line-height:1.3}
+#phapp{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;border-radius:0;opacity:0;pointer-events:none;overflow:hidden;color:#e8e8ea;text-align:left;transition:left .48s cubic-bezier(.2,.9,.25,1),top .48s cubic-bezier(.2,.9,.25,1),width .48s cubic-bezier(.2,.9,.25,1),height .48s cubic-bezier(.2,.9,.25,1),border-radius .48s,opacity .2s}
 #phapp.on{opacity:1;pointer-events:auto}
 #phapp .in{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)}}
-#phsb2{position:absolute;z-index:5;top:${U(11)};height:${U(37)};left:${U(32)};right:${U(30)};display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+#phsb2{position:absolute;z-index:6;top:${U(11)};height:${U(37)};left:${U(32)};right:${U(30)};display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 #phtm{width:${U(54)};margin-left:${U(8)};text-align:center;font-size:${U(16.5)};font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#fff}
 #phsb2 .r{display:flex;align-items:center;gap:${U(6)}}
 #phsb2 svg{display:block;height:${U(12.5)};width:auto}
-#phback,#phib{position:absolute;z-index:4;top:${U(48)};left:${U(16)};width:${U(44)};height:${U(44)};border:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;background:rgba(58,58,62,.62);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);transition:transform .15s,background .15s}
+#phback,#phib{position:absolute;top:${U(48)};left:${U(16)};width:${U(44)};height:${U(44)};border:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;background:rgba(58,58,62,.62);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);transition:transform .15s,background .15s}
+#phback{z-index:2}#phib{z-index:5}
 #phback:active,#phib:active{transform:scale(.92);background:rgba(96,96,102,.72)}
 #phback svg,#phib svg{width:${U(12)};height:${U(20)};display:block}
-#phnh .pl{position:absolute;z-index:4;top:${U(48)};right:${U(16)};height:${U(44)};padding:0 ${U(17)};border-radius:${U(22)};display:flex;align-items:center;gap:${U(24)};background:rgba(58,58,62,.62);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+#phnh .pl{position:absolute;z-index:2;top:${U(48)};right:${U(16)};height:${U(44)};padding:0 ${U(17)};border-radius:${U(22)};display:flex;align-items:center;gap:${U(24)};background:rgba(58,58,62,.62);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
 #phnh .pl svg{width:${U(22)};height:${U(22)};display:block}
-#phnote{position:absolute;left:${U(25)};right:${U(25)};top:${U(96)};bottom:${U(30)};overflow-y:auto;scrollbar-width:none}
+#phnote{position:absolute;left:${U(25)};right:${U(25)};top:${U(96)};bottom:0;padding-bottom:${U(60)};overflow-y:auto;scrollbar-width:none;text-align:left;-webkit-mask-image:linear-gradient(#000 calc(100% - ${U(44)}),transparent);mask-image:linear-gradient(#000 calc(100% - ${U(44)}),transparent)}
 #phnote::-webkit-scrollbar,#phins .is::-webkit-scrollbar{display:none}
-#phnote h1{margin:0 0 ${U(30)};font-size:${U(22)};line-height:${U(34)};font-weight:700;letter-spacing:-.01em;color:#e6e6e8}
-#phnote p{margin:0 0 ${U(24)};font-size:${U(15)};line-height:${U(24)};font-weight:400;color:#dadadd}
-#phclick{display:inline;color:#fff;font-weight:600;cursor:pointer;padding:${U(1)} ${U(6)};border-radius:${U(6)};-webkit-box-decoration-break:clone;box-decoration-break:clone;background:linear-gradient(100deg,rgba(255,126,182,.12) 0%,rgba(255,126,182,.7) 30%,rgba(255,206,130,.65) 50%,rgba(255,126,182,.7) 70%,rgba(255,126,182,.12) 100%);background-size:250% 100%;animation:phhl 2.6s linear infinite,phpl 1.7s ease-in-out infinite;box-shadow:0 0 ${U(10)} rgba(255,126,182,.4)}
-#phclick:active{filter:brightness(1.25)}
-@keyframes phhl{from{background-position:125% 0}to{background-position:-125% 0}}
-@keyframes phpl{50%{box-shadow:0 0 ${U(18)} rgba(255,126,182,.75)}}
-#phins{position:absolute;z-index:3;inset:0;background:#000;transform:translateX(104%);transition:transform .5s cubic-bezier(.2,.9,.25,1)}
+#phnote h1{margin:0 0 ${U(30)};padding:0;text-align:left;font-size:${U(22)};line-height:${U(34)};font-weight:700;letter-spacing:-.01em;color:#e6e6e8}
+#phnote p{margin:0 0 ${U(24)};text-align:left;font-size:${U(15)};line-height:${U(24)};font-weight:400;color:#dadadd}
+#phclick{display:inline;color:#ff8cc0;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:${U(3)};animation:phbr 2.2s ease-in-out infinite}
+@keyframes phbr{50%{opacity:.4}}
+#phins{position:absolute;z-index:3;inset:0;background:#000;text-align:left;transform:translateX(104%);transition:transform .5s cubic-bezier(.2,.9,.25,1)}
 #phins.on{transform:none}
-#phins .ih{position:absolute;z-index:4;top:${U(48)};left:0;right:0;height:${U(44)};display:flex;align-items:center;justify-content:center;font-size:${U(17)};font-weight:600;color:#fff;pointer-events:none}
-#phins .is{position:absolute;top:${U(100)};bottom:${U(24)};left:0;right:0;overflow-y:auto;padding:0 ${U(16)} ${U(30)};scrollbar-width:none}
-#phins h2{margin:${U(6)} ${U(6)} ${U(4)};font-size:${U(30)};line-height:1.1;font-weight:800;letter-spacing:-.02em;background:linear-gradient(95deg,#fff,#ffb3d4);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
-#phins .sub{margin:0 ${U(6)} ${U(18)};font-size:${U(14.5)};line-height:${U(20)};color:#8e8e93}
-#phins h3{margin:${U(20)} ${U(8)} ${U(8)};font-size:${U(12)};font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#ff9cc6}
-#phins .card{background:#111113;border-radius:${U(18)};box-shadow:inset 0 0 0 .5px rgba(255,255,255,.09);overflow:hidden}
-#phins .row{display:flex;align-items:center;gap:${U(12)};padding:${U(11)} ${U(14)}}
-#phins .row+.row{border-top:.5px solid rgba(255,255,255,.08)}
-#phins .ico{flex:none;width:${U(38)};height:${U(38)};border-radius:${U(11)};display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(255,126,182,.26),rgba(255,255,255,.05));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}
-#phins .ico svg{width:${U(22)};height:${U(22)};fill:none;stroke:#ffc2dc;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#phins .row b{display:block;font-size:${U(15)};font-weight:600;color:#f2f2f4;line-height:${U(19)}}
-#phins .row span{display:block;font-size:${U(13)};line-height:${U(17)};color:#8e8e93;margin-top:${U(1)}}
-#phins .row .tx{min-width:0}
-#phins.on .sec{animation:phup .6s cubic-bezier(.2,.8,.2,1) backwards}
-#phins.on .sec:nth-child(2){animation-delay:.12s}#phins.on .sec:nth-child(3){animation-delay:.18s}#phins.on .sec:nth-child(4){animation-delay:.24s}#phins.on .sec:nth-child(5){animation-delay:.3s}#phins.on .sec:nth-child(6){animation-delay:.36s}#phins.on .sec:nth-child(7){animation-delay:.42s}
+#phins .is{position:absolute;top:${U(100)};bottom:0;left:0;right:0;overflow-y:auto;padding:0 ${U(16)} ${U(64)};scrollbar-width:none;text-align:left;-webkit-mask-image:linear-gradient(#000 calc(100% - ${U(44)}),transparent);mask-image:linear-gradient(#000 calc(100% - ${U(44)}),transparent)}
+#phins h2{margin:${U(6)} ${U(6)} ${U(4)};padding:0;text-align:left;font-size:${U(32)};line-height:1.1;font-weight:800;letter-spacing:-.02em;color:#fff}
+#phins .pi-sub{margin:0 ${U(6)} ${U(16)};text-align:left;font-size:${U(14.5)};line-height:${U(20)};color:#8e8e93}
+#phins h3{margin:${U(20)} ${U(8)} ${U(8)};padding:0;text-align:left;font-size:${U(12)};font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#ff9cc6}
+#phins .pi-card{display:block;background:#111113;border-radius:${U(18)};box-shadow:inset 0 0 0 .5px rgba(255,255,255,.09);overflow:hidden}
+#phins .pi-row{display:flex;flex-direction:row;align-items:flex-start;gap:${U(12)};padding:${U(12)} ${U(14)};text-align:left}
+#phins .pi-row+.pi-row{border-top:.5px solid rgba(255,255,255,.08)}
+#phins .pi-ico{flex:none;width:${U(38)};height:${U(38)};border-radius:${U(11)};display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(255,126,182,.26),rgba(255,255,255,.05));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}
+#phins .pi-ico svg{width:${U(22)};height:${U(22)};fill:none;stroke:#ffc2dc;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#phins .pi-tx{flex:1;min-width:0;text-align:left}
+#phins .pi-tx b{display:block;font-size:${U(15)};font-weight:600;color:#f2f2f4;line-height:${U(19)};overflow-wrap:anywhere}
+#phins .pi-tx span{display:block;font-size:${U(13)};line-height:${U(18)};color:#8e8e93;margin-top:${U(2)};overflow-wrap:anywhere}
+#phins.on .pi-sec{animation:phup .6s cubic-bezier(.2,.8,.2,1) backwards}
+#phins.on .pi-sec:nth-child(4){animation-delay:.1s}#phins.on .pi-sec:nth-child(5){animation-delay:.16s}#phins.on .pi-sec:nth-child(6){animation-delay:.22s}#phins.on .pi-sec:nth-child(7){animation-delay:.28s}#phins.on .pi-sec:nth-child(8){animation-delay:.34s}
 @keyframes phup{from{opacity:0;transform:translateY(${U(14)})}}
 #phapp .hb{position:absolute;z-index:6;left:50%;bottom:${U(9)};width:${U(139)};height:${U(5)};margin-left:${U(-69.5)};border-radius:9px;background:#fff;opacity:.85;cursor:pointer}
 `;
@@ -120,7 +135,7 @@ export {};
   var wrap = document.createElement("div");
   wrap.innerHTML =
     '<button id="phpick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg>Pick phone</button>' +
-    '<div id="ph"><div id="phmsg">Tap the phone screen to fit it to your screen</div>' +
+    '<div id="ph"><div id="phmsg">Double-tap the phone screen to fit it to your screen</div>' +
     '<div id="phdev"><div id="phscr"><div id="phwp"></div><div id="phisl"><div class="cmp"><img class="art" alt=""><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ex"><div class="top"><img class="art" alt=""><div class="mt"><b></b><span></span></div><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-c="pp" aria-label="Play/Pause"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div></div><div id="phlk">' +
     '<div id="phsb"><span class="car">T-Mobile</span><div class="r"><span id="phsig"></span>' +
     '<svg viewBox="0 0 17 12" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M1.3 4.3a10.200 10.200 0 0 1 14.400 0"/><path d="M3.900 7a6.500 6.500 0 0 1 9.200 0"/><circle cx="8.500" cy="10.100" r="1.300" fill="#fff" stroke="none"/></svg>' +
@@ -128,9 +143,10 @@ export {};
     '<div id="phdate"></div><div id="phtime"></div>' +
     '<div id="phntf"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.01"/></svg></div>' +
     '<div class="tx"><b>instructions</b><span>tap to view.</span></div><em>now</em></div>' +
-    '<div id="phwg"><div class="t"><div id="phwd"></div><div>No Events Today</div><div>Your day is clear</div></div>' +
-    '<div class="c"><svg width="32" height="32" viewBox="0 0 40 40" fill="none" stroke-linecap="round"><circle cx="20" cy="20" r="15" stroke="rgba(255,255,255,.28)" stroke-width="2.600"/><path d="M9.400 30.600A15 15 0 0 1 5 20" stroke="#fff" stroke-width="2.600"/><text x="20" y="24.500" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" stroke="none">--</text></svg></div>' +
-    '<div class="c"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div></div>' +
+    '<div id="phwg">' +
+    '<div class="wd" id="phwm"><div class="wt"><img class="art" alt=""><div class="mt"><b>Not Playing</b><span>TV</span></div></div><div class="wc"><button data-m="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-m="pp" aria-label="Play/Pause"></button><button data-m="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div>' +
+    '<div class="wd" id="phwl" role="button" aria-label="Lights"><div class="wi"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div><div class="wl"><b>Lights</b><span>Off</span></div></div>' +
+    '</div>' +
     '<div id="phbtn"><div class="c"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M8.500 1.500h7a.8.8 0 0 1 .8.8v3.400c0 .6-.3 1.100-.8 1.500l-.4.300V21a1.700 1.700 0 0 1-1.700 1.700H9.600A1.700 1.700 0 0 1 7.900 21V7.500l-.4-.3a1.900 1.900 0 0 1-.8-1.500V2.300a.8.8 0 0 1 .8-.8zM12 10.200a1.300 1.300 0 0 0-1.300 1.300v1.800a1.300 1.300 0 0 0 2.600 0v-1.800A1.300 1.300 0 0 0 12 10.200z"/></svg></div>' +
     '<div class="c" id="phx" role="button" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>' +
     '<div class="c"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M9.200 3.500h5.600l1.300 2H19a2.500 2.500 0 0 1 2.500 2.500v9.500A2.500 2.500 0 0 1 19 20H5a2.500 2.500 0 0 1-2.500-2.500V8A2.500 2.500 0 0 1 5 5.500h3.900zM12 8.300a4.400 4.400 0 1 0 0 8.800 4.400 4.400 0 0 0 0-8.800z"/></svg></div></div>' +
@@ -169,10 +185,10 @@ export {};
     save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
     note: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/>'
   };
-  function row(k, t, d) { return '<div class="row"><div class="ico"><svg viewBox="0 0 24 24">' + IC[k] + '</svg></div><div class="tx"><b>' + t + '</b><span>' + d + '</span></div></div>'; }
-  function sec(h, rows) { return '<div class="sec"><h3>' + h + '</h3><div class="card">' + rows.join("") + '</div></div>'; }
+  function row(k, t, d) { return '<div class="pi-row"><div class="pi-ico"><svg viewBox="0 0 24 24">' + IC[k] + '</svg></div><div class="pi-tx"><b>' + t + '</b><span>' + d + '</span></div></div>'; }
+  function sec(h, rows) { return '<div class="pi-sec"><h3>' + h + '</h3><div class="pi-card">' + rows.join("") + '</div></div>'; }
   var INS =
-    '<h2>Instructions</h2><div class="sub">Everything in this room is interactive. Here’s what does what.</div>' +
+    '<h2>Instructions</h2><div class="pi-sub">Everything in this room is interactive. Here’s what does what.</div>' +
     sec("Getting around", [
       row("walk", "Walk", "Drag on the screen: up to go forward, down to go back, left or right to turn. On a keyboard use W A S D or the arrow keys."),
       row("tap", "Interact", "Things you can use show a small dot. Get close and the dot turns into an icon. Tap the object itself to use it."),
@@ -190,7 +206,7 @@ export {};
       row("spk", "Speaker", "Switches the speaker’s glow on or off."),
       row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to use it."),
       row("hub", "Home Hub", "The panel on the bedside table: Home, Lights, Devices, Scenes and Graphics."),
-      row("phone", "Phone", "Pick it up from the bed. Tap its screen to fit it to yours, tap X to put it down. While music plays, press and hold the island for controls.")
+      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to fit it to yours, tap X to put it down. The lock screen has a music widget (same player as the TV) and a lights switch.")
     ]) +
     sec("Seats", [
       row("bed", "Bed", "Tap to sit and look around."),
@@ -213,7 +229,7 @@ export {};
     '<div class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>' +
     '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></div></div>' +
     '<div id="phnote"><h1></h1><p></p><p>you can <a id="phclick" role="button" tabindex="0">click here</a> for instructions about how to use this if it’s ever confusing enough</p></div>' +
-    '<div id="phins"><div class="ih">Instructions</div><button id="phib" aria-label="Back">' + CHEV + '</button><div class="is">' + INS + '</div></div>' +
+    '<div id="phins"><button id="phib" aria-label="Back">' + CHEV + '</button><div class="is">' + INS + '</div></div>' +
     '<div class="hb"></div>';
   $("#phnote h1").textContent = NOTE_H; $("#phnote p").textContent = NOTE_P1;
   var ins = $("#phins");
@@ -224,6 +240,23 @@ export {};
   }
   function openIns() { ins.classList.add("on"); }
   function closeIns() { ins.classList.remove("on"); }
+  var wm = $("#phwm"), wl = $("#phwl"), wmK = "", dtT = 0;
+  function wg() {
+    var t = null; try { t = window.TVC && TVC.info(); } catch (e) {}
+    var k = t ? (t.title + "|" + t.by + "|" + t.art + "|" + t.pl) : "-";
+    if (k !== wmK) {
+      wmK = k;
+      var art = wm.querySelector(".art");
+      if (t && t.art) { if (art.getAttribute("src") !== t.art) art.src = t.art; } else art.removeAttribute("src");
+      wm.querySelector(".mt b").textContent = t ? (t.title || "Not Playing") : "Not Playing";
+      wm.querySelector(".mt span").textContent = t ? (t.by || "TV") : "Pick a song on the TV";
+      wm.querySelector("[data-m=pp]").innerHTML = t && t.pl ? PAUSE : PLAY;
+    }
+    var on = false; try { on = !!(window.LGT && LGT.on()); } catch (e) {}
+    if (wl.classList.contains("on") !== on) { wl.classList.toggle("on", on); wl.querySelector(".wl span").textContent = on ? "On" : "Off"; }
+  }
+  wm.addEventListener("click", function (e) { var b = e.target.closest("[data-m]"); if (!b) return; try { TVC[b.getAttribute("data-m")](); } catch (x) {} wmK = ""; setTimeout(wg, 60); });
+  wl.addEventListener("click", function () { try { LGT.set(!LGT.on()); } catch (x) {} setTimeout(wg, 60); });
   var pick = $("#phpick"), ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf");
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   var tmr = 0, busy = false, done = null, onPick = null, onDown = null, mode = "off", pts = null, timers = [];
@@ -243,7 +276,7 @@ export {};
     var tm = (h12 ? "" + (h % 12 || 12) : p2(h)) + ":" + p2(d.getMinutes());
     $("#phtime").textContent = tm; $("#phtm").textContent = tm;
     var ds = D[d.getDay()] + ", " + d.getDate() + " " + M[d.getMonth()];
-    $("#phdate").textContent = ds; $("#phwd").textContent = ds;
+    $("#phdate").textContent = ds;
   }
   function bat(l, chg) {
     var w = Math.max(1.500, 20 * l), pc = Math.round(l * 100);
@@ -284,9 +317,10 @@ export {};
     if (m) { dev.style.transform = m; dev.style.visibility = "visible"; } else dev.style.visibility = "hidden";
   }
 
+  function nrect() { var lk = $("#phlk"); return { left: lk.offsetLeft + ntf.offsetLeft, top: lk.offsetTop + ntf.offsetTop, width: ntf.offsetWidth, height: ntf.offsetHeight }; }
   function openApp() {
-    if (busy || mode !== "flat") return; busy = true; syncSb(); clock(); closeIns();
-    var s = scr.getBoundingClientRect(), r = ntf.getBoundingClientRect();
+    if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns();
+    var s = { left: 0, top: 0 }, r = nrect();
     app.style.transition = "none";
     app.style.left = (r.left - s.left) + "px"; app.style.top = (r.top - s.top) + "px";
     app.style.width = r.width + "px"; app.style.height = r.height + "px"; app.style.borderRadius = (r.height / 2) + "px";
@@ -299,7 +333,7 @@ export {};
   }
   function closeApp() {
     if (busy || !app.classList.contains("on")) return; busy = true; closeIns();
-    var s = scr.getBoundingClientRect(), r = ntf.getBoundingClientRect();
+    var s = { left: 0, top: 0 }, r = nrect();
     scr.classList.remove("app");
     app.style.left = (r.left - s.left) + "px"; app.style.top = (r.top - s.top) + "px";
     app.style.width = r.width + "px"; app.style.height = r.height + "px"; app.style.borderRadius = (r.height / 2) + "px";
@@ -309,6 +343,7 @@ export {};
   // long-press to expand into controls (expanded stays open while paused until collapsed).
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
   function np() {
+    wg();
     var t = null; try { t = window.TVC && TVC.info(); } catch (e) {}
     var ex = isl.classList.contains("exp"), on = !!t && (t.pl || ex);
     isl.classList.toggle("np", on); isl.classList.toggle("pl", !!(t && t.pl));
@@ -333,7 +368,7 @@ export {};
     timers.forEach(clearTimeout); timers = [];
     mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden";
     clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
-    npK = ""; np(); clearInterval(npT); npT = setInterval(np, 400);
+    npK = ""; wmK = ""; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
     T(function () { scr.classList.add("lit"); }, 550);
@@ -399,7 +434,11 @@ export {};
     }
     if (c && c.closest("#phisl.np") && mode === "flat") { e.stopPropagation(); return; } // short tap on the island: nothing
     if (e.target.closest && e.target.closest("#phx")) return;
-    if (mode !== "flat") { e.stopPropagation(); e.preventDefault(); zoomIn(); }
+    if (mode === "hold") {
+      var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phwg,#phisl,.hb"));
+      var nw = performance.now();
+      if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomIn(); } else dtT = free ? nw : 0;
+    } else if (mode !== "flat") { e.stopPropagation(); e.preventDefault(); }
   }, true);
   ntf.addEventListener("click", openApp);
   $("#phback").addEventListener("click", closeApp);
