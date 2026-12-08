@@ -11,7 +11,7 @@ const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5
 const SW = 1280, SH = 800; // logical size of the OS screen (laptop screen is ~16:10)
 const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
 
-let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, msgOff = false, msgEnd = 0, msgWas = false, lx = 0, ly = 0, fsOK = false, on = false, full = false, lq = null;
+let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", wallBlur = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, msgOff = false, msgEnd = 0, msgWas = false, lx = 0, ly = 0, fsOK = false, on = false, full = false, lq = null;
 
 const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
 const q = (s) => root.querySelector(s);
@@ -65,6 +65,10 @@ function wallpaper() {
     star(x, (a - Math.floor(a)) * c.width, (b - Math.floor(b)) * c.height, 6 + (i % 4) * 4);
   }
   wallUrl = c.toDataURL("image/jpeg", 0.88);
+  // pre-blurred copy for PIN/welcome: a live CSS blur under the per-frame perspective matrix3d makes Chrome re-raster at unbounded scale (GPU context loss)
+  const b = document.createElement("canvas"); b.width = c.width; b.height = c.height;
+  const bx = b.getContext("2d"); bx.filter = "blur(22px) brightness(.82) saturate(1.15)"; bx.drawImage(c, 0, 0);
+  wallBlur = b.toDataURL("image/jpeg", 0.88);
   return wallUrl;
 }
 
@@ -82,7 +86,7 @@ function inQuad(x, y) {
 function build() {
   root = $(
     '<div id="win" class="off scr" data-s="boot">' +
-      '<div class="wp"></div>' +
+      '<div class="wp"></div><div class="wp wpb"></div>' +
       '<section class="boot">' + LOGO + '<div class="spin"></div></section>' +
       '<section class="lock"><div class="lt"></div><div class="ld"></div><div class="lh">Tap or press any key to unlock</div></section>' +
       '<section class="pin"><div class="av">' + HEART + '</div><div class="un"></div><div class="dots"><i></i><i></i><i></i><i></i></div><div class="pm">Enter your PIN</div>' +
@@ -329,7 +333,7 @@ function powerOn() {
   if (on) return;
   on = true;
   try { window.AU && AU.boot({ x: 0, y: .95, z: 3.4 }); } catch (e) {}
-  q(".wp").style.backgroundImage = "url(" + wallpaper() + ")";
+  q(".wp").style.backgroundImage = "url(" + wallpaper() + ")"; q(".wpb").style.backgroundImage = "url(" + wallBlur + ")";
   fillDesk(); reset(); tick();
   clockT = setInterval(tick, 1000);
   window.addEventListener("keydown", kd, true);
