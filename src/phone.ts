@@ -201,42 +201,44 @@ export {};
   var INS =
     '<h2>Instructions</h2><div class="pi-sub">Everything in this room is interactive. Here’s what does what.</div>' +
     sec("Getting around", [
-      row("walk", "Walk", "Drag on the screen: up to go forward, down to go back, left or right to turn. On a keyboard use W A S D or the arrow keys."),
-      row("tap", "Interact", "Things you can use show a small dot. Get close and the dot turns into an icon. Tap the object itself to use it."),
-      row("stand", "Stand up", "After sitting down, tap the stand-up button on the screen to get back on your feet.")
+      row("walk", "Walk", "Drag to move and turn, or use W A S D / arrow keys."),
+      row("tap", "Interact", "Objects with a dot can be used. Get close, then tap the object."),
+      row("stand", "Stand up", "Tap the stand-up button after sitting.")
     ]) +
     sec("Lights & ambience", [
-      row("ceil", "Ceiling light", "Turns the main room light on or off."),
+      row("ceil", "Ceiling light", "Turns the room light on or off."),
       row("lamp", "Desk lamp & bedside lamp", "Switch each lamp on or off."),
       row("bal", "Balcony lights", "Switches the balcony lights on or off."),
-      row("cur", "Curtains", "Draws the curtains open or closed."),
-      row("door", "Door", "Opens or closes the balcony door.")
+      row("cur", "Curtains", "Open or close the curtains."),
+      row("door", "Door", "Open or close the balcony door.")
     ]) +
     sec("Devices", [
-      row("tv", "TV", "Opens the remote: search songs, play, pause, skip, mute and set the volume. The song and artwork show on the TV."),
+      row("tv", "TV", "Search songs, play, pause, skip and set the volume."),
       row("spk", "Speaker", "Switches the speaker’s glow on or off."),
-      row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to turn it on or off (it starts off). It runs Windows for Zaina on its own screen (PIN 0201); a hint at the top left says to double-tap the screen to maximize / minimize it (fullscreen landscape, rotated on a portrait phone) and disappears after 6 seconds. Double-tap again to go back to the room."),
-      row("cup", "Tea cup", "The pink cup beside the laptop is filled with tea. Tap it to take one sip: the cup lifts to your face, tilts, the tea level drops a little and it goes back to the desk. It plays one full cycle at a time and waits 1 second before it can be used again. Tap Keep (same style as Stand up) to put the cup straight back. When it is empty the next tap refills it."),
-      row("hub", "Home Hub", "The panel on the bedside table: Home, Lights, Devices, Scenes and Graphics."),
-      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to maximize it: the whole iPhone shows face-on with a little of the room at the sides. Double-tap anywhere on the maximized screen to minimize it again. Tap X to put it down. The status bar shows the T-Mobile carrier on the lock screen and the time while an app is open. The lock screen has a weather widget (Bellerose, NY) and a lights switch. Press the Dynamic Island while music plays and it squeezes, then springs open into the player controls. Switching the lights on or off opens the island for a moment with a glowing bulb. The hint pill disappears after 6 seconds.")
+      row("laptop", "Laptop", "Sit at the desk, tap to power on (PIN 0201). Double-tap the screen to maximize or minimize."),
+      row("cup", "Tea cup", "Tap to take a sip. Tap Keep to put it back; it refills when empty."),
+      row("hub", "Home Hub", "Bedside panel: Home, Lights, Devices, Scenes and Graphics."),
+      row("phone", "Phone", "Pick it up from the bed. Double-tap to maximize or minimize; tap X to put it down."),
+      row("note", "Notifications", "An unread dot floats over the phone, and a popout reminds you to check it.")
     ]) +
     sec("Furniture", [
-      row("drawer", "Drawers", "Tap any drawer or cabinet door on the desk, the TV stand or the window bench to slide it out. Tap it again to close it.")
+      row("drawer", "Drawers", "Tap a drawer or cabinet door to slide it open or closed.")
     ]) +
     sec("Seats", [
-      row("bed", "Bed", "Tap to sit and look around."),
+      row("bed", "Bed", "Tap, then choose Sit or Lay."),
       row("bean", "Bean bags", "Two bean bags by the TV."),
       row("bench", "Window bench", "A seat under the window."),
-      row("dchair", "Desk chair", "Sit at the desk to use the laptop."),
-      row("chair", "Balcony chairs", "Sit out on the balcony, next to the table.")
+      row("dchair", "Desk chair", "Sit here to use the laptop."),
+      row("chair", "Balcony chairs", "Sit on the balcony by the table.")
     ]) +
     sec("Outside", [
-      row("cake", "Birthday cake", "On the balcony table. Tap it to blow out the candles.")
+      row("cake", "Birthday cake", "Tap the cake on the balcony table to blow out the candles."),
+      row("note", "Notes", "Tap the birthday card or the wish note on the chair to read it up close. Tap Keep to put it back.")
     ]) +
     sec("Graphics settings", [
-      row("hub", "Open Home Hub", "Walk up to the Home Hub on the bedside table and tap it."),
-      row("gear", "Graphics tab", "Pick a Quality Preset, Render Scale, Texture Sharpness and FPS limit. Turn Dynamic Resolution, the FPS Counter, Ray Tracing and Path Tracing on or off. Path Tracing needs a powerful GPU."),
-      row("save", "Autosave", "Your progress saves by itself. Choose Continue next time to pick up where you left off.")
+      row("hub", "Open Home Hub", "Walk up to the bedside Home Hub and tap it."),
+      row("gear", "Graphics tab", "Set quality, render scale, FPS limit, Ray Tracing and Path Tracing."),
+      row("save", "Autosave", "Progress saves by itself. Choose Continue to resume.")
     ]);
   $("#phin").innerHTML =
     '<div id="phsb2"><span id="phtm"></span><div class="r"></div></div>' +
