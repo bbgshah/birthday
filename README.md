@@ -5,6 +5,7 @@ ROADMAP
 - `src/setup.ts`: preferences and startup flow.
 - `src/bridge.ts`: shared rendering and settings bridge.
 - `src/room.ts`: room, audio, and interaction logic.
+- `src/windows.ts` and `src/windows.css`: laptop Windows OS overlay (boot, lock, PIN `0201`, welcome, desktop); files in `desktop/` are shown on the desktop.
 
 # Technical Architecture & Wiring Roadmap (`birthday-experience`)
 
@@ -23,6 +24,7 @@ ROADMAP
   * `src/setup.ts` (134.6 KB): Hardware/codec probing, onboarding state machine (`s0`–`s5`, `sv`), savegame resume prompt, and WebGPU bow shader (`#cv`, `#fx`).
   * `src/bridge.ts` (4.6 KB): `window.KittyBridge` state sync (`sessionStorage`) + WebGPU `rgba16float` HDR compositor (`#hdr`).
   * `src/room.ts` (317.5 KB): 3D scene graph, Web Audio synthesizer (`AU`), Ray/Path Tracing shader pipeline, Home Hub UI, YouTube/Piped TV player, tap-to-blow birthday cake, physics, and autosave.
+  * `src/windows.ts` / `src/windows.css`: Listens for `window` event `room:computer` (laptop tap while seated) and shows the `#win` overlay: states `boot` > `lock` > `pin` (PIN `0201`) > `hi` > `dsk` via `data-s`. Wallpaper is drawn from the `mkWall` heart pattern. Desktop files come from `import.meta.glob("/desktop/*")`: add a file to `desktop/` and commit. `window.WinOS` = `{ open, close }`.
   * `src/bmw-m3.ts` (13.9 KB): Exports `createBmwM3(paintHex?): THREE.Group` (single merged vertex-colored mesh; paint is baked per color and cached per `paintHex`) and `CAR_PAINTS` (the palette). `makeTrafficCar()` in `room.ts` picks a random `CAR_PAINTS` entry per car, caching one template (with its halos) per color.
 
 ---

@@ -8,3 +8,4 @@ await import('./setup');
 await import('./bridge');
 await import('./room');
 await import('./phone');
+await import('./windows');

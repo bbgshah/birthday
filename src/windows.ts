@@ -1,0 +1,246 @@
+// @ts-nocheck
+// Windows-style OS shown on the desk laptop: boot > lock screen > PIN > welcome > desktop.
+// Files committed to /desktop appear on the desktop automatically.
+import "./windows.css";
+
+const PIN = "0201";
+const USER = "Birthday";
+const FILES = import.meta.glob("/desktop/*", { eager: true, query: "?url", import: "default" });
+const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
+const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
+
+let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "";
+
+const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
+const q = (s) => root.querySelector(s);
+const pad = (n) => String(n).padStart(2, "0");
+const at = (ms, f) => { timers.push(setTimeout(f, ms)); };
+const clr = () => { timers.forEach(clearTimeout); timers = []; };
+const nameOf = (k) => k.split("/").pop();
+const extOf = (k) => (nameOf(k).split(".").pop() || "").toLowerCase();
+const isImg = (k) => /^(png|jpe?g|gif|webp|avif|svg|bmp)$/.test(extOf(k));
+
+function heart(x, cx, cy, r) {
+  x.beginPath();
+  x.moveTo(cx, cy + r * 0.9);
+  x.bezierCurveTo(cx - r * 1.6, cy - r * 0.1, cx - r * 0.9, cy - r * 1.2, cx, cy - r * 0.45);
+  x.bezierCurveTo(cx + r * 0.9, cy - r * 1.2, cx + r * 1.6, cy - r * 0.1, cx, cy + r * 0.9);
+  x.fill();
+}
+function star(x, cx, cy, r) {
+  x.beginPath();
+  x.moveTo(cx, cy - r);
+  x.quadraticCurveTo(cx, cy, cx + r, cy);
+  x.quadraticCurveTo(cx, cy, cx, cy + r);
+  x.quadraticCurveTo(cx, cy, cx - r, cy);
+  x.quadraticCurveTo(cx, cy, cx, cy - r);
+  x.fill();
+}
+
+// Cute wallpaper = the same pink heart pattern used for the room walls and the bed sheet (mkWall in room.ts).
+function wallpaper() {
+  if (wallUrl) return wallUrl;
+  const c = document.createElement("canvas");
+  c.width = 1280; c.height = 1920;
+  const x = c.getContext("2d");
+  x.fillStyle = "#eeb0c8"; x.fillRect(0, 0, c.width, c.height);
+  const S = 1.6, T = 256 * S;
+  for (let ty = -1; ty <= c.height / T + 1; ty++) for (let tx = -1; tx <= c.width / T + 1; tx++) {
+    x.save(); x.translate(tx * T, ty * T); x.scale(S, S);
+    x.fillStyle = "#f9cadb"; heart(x, 64, 70, 20); heart(x, 192, 198, 20);
+    x.fillStyle = "#f6bdd2"; heart(x, 192, 70, 13); heart(x, 64, 198, 13);
+    x.restore();
+  }
+  let g = x.createRadialGradient(c.width * 0.5, c.height * 0.3, 0, c.width * 0.5, c.height * 0.3, c.height * 0.7);
+  g.addColorStop(0, "rgba(255,240,247,.6)"); g.addColorStop(1, "rgba(255,240,247,0)");
+  x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  g = x.createLinearGradient(0, c.height, c.width, 0);
+  g.addColorStop(0, "rgba(168,140,255,.4)"); g.addColorStop(0.6, "rgba(168,140,255,0)");
+  x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = "rgba(255,255,255,.85)";
+  for (let i = 0; i < 28; i++) {
+    const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12345.6789;
+    star(x, (a - Math.floor(a)) * c.width, (b - Math.floor(b)) * c.height, 6 + (i % 4) * 4);
+  }
+  wallUrl = c.toDataURL("image/jpeg", 0.88);
+  return wallUrl;
+}
+
+function build() {
+  root = $(
+    '<div id="win" class="off" data-s="boot">' +
+      '<div class="wp"></div>' +
+      '<section class="boot">' + LOGO + '<div class="spin"></div></section>' +
+      '<section class="lock"><div class="lt"></div><div class="ld"></div><div class="lh">Tap or press any key to unlock</div></section>' +
+      '<section class="pin"><div class="av">' + HEART + '</div><div class="un"></div><div class="dots"><i></i><i></i><i></i><i></i></div><div class="pm">Enter your PIN</div>' +
+        '<div class="kp">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button data-k="' + n + '">' + n + '</button>').join("") +
+        '<div class="sp"></div><button data-k="0">0</button><button data-k="b" aria-label="Backspace">⌫</button></div></section>' +
+      '<section class="hi"><div class="spin"></div><div class="h1"></div><div class="h2">Getting everything ready…</div></section>' +
+      '<section class="dsk"><div class="icons"></div><div class="wl"></div>' +
+        '<div class="sm"><div class="ss">Search apps, settings, and documents</div><div class="sh">Pinned</div><div class="sg"></div>' +
+        '<div class="sf"><div class="su"><span class="sa">' + HEART + '</span><span class="sn"></span></div><div class="sb"><button data-p="lock">Lock</button><button data-p="off">Shut down</button></div></div></div>' +
+        '<div class="tb"><div class="tc"><button class="st" aria-label="Start">' + LOGO + '</button><div class="ts">Search</div></div><div class="tk"><div class="tt"></div><div class="td"></div></div></div>' +
+      '</section>' +
+      '<button class="x" aria-label="Close">✕</button>' +
+    '</div>'
+  );
+  q(".un").textContent = USER; q(".h1").textContent = "Hi, " + USER; q(".sn").textContent = USER;
+  sm = q(".sm"); wl = q(".wl");
+  document.body.appendChild(root);
+
+  ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup", "wheel", "contextmenu", "dblclick"]
+    .forEach((t) => root.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+
+  root.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.closest(".x")) return shut();
+    const k = t.closest("[data-k]");
+    if (k) return press(k.dataset.k);
+    if (state === "lock") return unlock();
+    if (t.closest(".st")) { sm.classList.toggle("open"); return; }
+    const p = t.closest("[data-p]");
+    if (p) { sm.classList.remove("open"); return p.dataset.p === "off" ? shut() : lockNow(); }
+    const f = t.closest("[data-f]");
+    if (f) { sm.classList.remove("open"); return openFile(f.dataset.f); }
+    if (!t.closest(".sm")) sm.classList.remove("open");
+  });
+  fillDesk();
+}
+
+function mk(cls, k) {
+  const b = document.createElement("button");
+  b.className = cls; b.dataset.f = k;
+  const t = document.createElement("span"); t.className = "th";
+  if (isImg(k)) { const i = new Image(); i.src = FILES[k]; i.alt = ""; i.draggable = false; t.append(i); }
+  else { const d = document.createElement("span"); d.className = "doc"; const e = document.createElement("b"); e.textContent = extOf(k).slice(0, 4).toUpperCase(); d.append(e); t.append(d); }
+  const l = document.createElement("span"); l.className = "lb"; l.textContent = nameOf(k);
+  b.append(t, l);
+  return b;
+}
+function fillDesk() {
+  const keys = Object.keys(FILES).filter((k) => !nameOf(k).startsWith(".")).sort();
+  const ic = q(".icons"), sg = q(".sg");
+  ic.textContent = ""; sg.textContent = "";
+  keys.forEach((k) => { ic.append(mk("ic", k)); });
+  keys.slice(0, 8).forEach((k) => { sg.append(mk("ic", k)); });
+}
+
+function tick() {
+  const d = new Date();
+  q(".lt").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  q(".ld").textContent = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  q(".tt").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  q(".td").textContent = d.toLocaleDateString(undefined, { day: "numeric", month: "numeric", year: "numeric" });
+}
+function setS(s) { state = s; root.dataset.s = s; }
+function dots() { root.querySelectorAll(".dots i").forEach((el, i) => el.classList.toggle("on", i < pin.length)); }
+function closeWins() { wl.textContent = ""; }
+
+function reset() {
+  clr(); pin = ""; busy = false;
+  root.classList.add("nt");
+  setS("boot"); dots(); closeWins(); sm.classList.remove("open");
+  q(".pm").textContent = "Enter your PIN"; q(".dots").classList.remove("shake");
+  void root.offsetWidth;
+  root.classList.remove("nt");
+}
+function unlock() {
+  if (state !== "lock") return;
+  pin = ""; busy = false; dots(); q(".pm").textContent = "Enter your PIN";
+  setS("pin");
+}
+function lockNow() { clr(); closeWins(); setS("lock"); }
+
+function press(d) {
+  if (state !== "pin" || busy) return;
+  if (d === "b") pin = pin.slice(0, -1);
+  else if (pin.length < 4) pin += d;
+  dots();
+  if (pin.length < 4) return;
+  busy = true;
+  at(240, () => {
+    if (pin === PIN) {
+      q(".pm").textContent = "";
+      setS("hi");
+      at(3000, () => setS("dsk"));
+    } else {
+      const el = q(".dots");
+      el.classList.add("shake");
+      q(".pm").textContent = "The PIN is incorrect. Try again.";
+      at(520, () => { el.classList.remove("shake"); pin = ""; dots(); busy = false; });
+    }
+  });
+}
+
+function openFile(k) {
+  const name = nameOf(k), url = FILES[k], ext = extOf(k);
+  const w = $('<div class="wnd"><div class="wt"><span class="wn"></span><button class="wx" aria-label="Close">✕</button></div><div class="wb"></div></div>');
+  w.querySelector(".wn").textContent = name;
+  const b = w.querySelector(".wb");
+  if (isImg(k)) { const i = new Image(); i.src = url; i.alt = name; b.append(i); }
+  else if (/^(mp4|webm|mov|m4v)$/.test(ext)) { const v = document.createElement("video"); v.src = url; v.controls = true; v.playsInline = true; b.append(v); }
+  else if (/^(mp3|wav|ogg|m4a|flac)$/.test(ext)) { const a = document.createElement("audio"); a.src = url; a.controls = true; b.append(a); }
+  else if (ext === "pdf") { const f = document.createElement("iframe"); f.src = url; b.append(f); }
+  else if (/^(txt|md|json|csv|log|html?)$/.test(ext)) {
+    const p = document.createElement("pre"); p.textContent = "Loading…"; b.append(p);
+    fetch(url).then((r) => r.text()).then((t) => { p.textContent = t; }).catch(() => { p.textContent = "Couldn't open this file."; });
+  } else { const a = document.createElement("a"); a.className = "dl"; a.href = url; a.download = name; a.textContent = "Download " + name; b.append(a); }
+  w.style.zIndex = ++wz;
+  wl.append(w);
+  requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add("in")));
+  w.addEventListener("pointerdown", () => { w.style.zIndex = ++wz; });
+  w.querySelector(".wx").addEventListener("click", () => { w.classList.remove("in"); setTimeout(() => w.remove(), 360); });
+  const bar = w.querySelector(".wt"); let ox = 0, oy = 0, on = false;
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".wx")) return;
+    const r = w.getBoundingClientRect(), p = wl.getBoundingClientRect();
+    w.style.translate = "none"; w.style.left = (r.left - p.left) + "px"; w.style.top = (r.top - p.top) + "px";
+    ox = e.clientX - r.left; oy = e.clientY - r.top; on = true; bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener("pointermove", (e) => {
+    if (!on) return;
+    const p = wl.getBoundingClientRect();
+    w.style.left = (e.clientX - p.left - ox) + "px"; w.style.top = (e.clientY - p.top - oy) + "px";
+  });
+  const end = () => { on = false; };
+  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+}
+
+function kd(e) {
+  if (root.classList.contains("off")) return;
+  e.stopImmediatePropagation();
+  if (e.key === "Escape") {
+    e.preventDefault();
+    if (sm.classList.contains("open")) sm.classList.remove("open");
+    else if (wl.lastElementChild) { const w = wl.lastElementChild; w.classList.remove("in"); setTimeout(() => w.remove(), 360); }
+    else shut();
+    return;
+  }
+  if (state === "lock") { if (!/^(Shift|Control|Alt|Meta)$/.test(e.key)) { e.preventDefault(); unlock(); } return; }
+  if (state === "pin") {
+    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); press(e.key); }
+    else if (e.key === "Backspace") { e.preventDefault(); press("b"); }
+  }
+}
+function ku(e) { if (!root.classList.contains("off")) e.stopImmediatePropagation(); }
+
+function open() {
+  if (!root) build();
+  if (!root.classList.contains("off")) return;
+  q(".wp").style.backgroundImage = "url(" + wallpaper() + ")";
+  fillDesk(); reset(); tick();
+  clockT = setInterval(tick, 1000);
+  window.addEventListener("keydown", kd, true);
+  window.addEventListener("keyup", ku, true);
+  requestAnimationFrame(() => root.classList.remove("off"));
+  at(3600, () => setS("lock"));
+}
+function shut() {
+  clr(); clearInterval(clockT);
+  window.removeEventListener("keydown", kd, true);
+  window.removeEventListener("keyup", ku, true);
+  root.classList.add("off");
+}
+
+window.addEventListener("room:computer", open);
+window.WinOS = { open, close: () => root && shut() };
