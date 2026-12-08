@@ -1,5 +1,6 @@
 // @ts-nocheck
-// Windows-style OS shown on the desk laptop: boot > lock screen > PIN > welcome > desktop.
+// Windows-style OS running on the desk laptop's 3D screen (off by default): boot > lock > PIN > welcome > desktop.
+// Double-tap the screen for the fullscreen landscape view.
 // Files committed to /desktop appear on the desktop automatically.
 import "./windows.css";
 
@@ -7,9 +8,10 @@ const PIN = "0201";
 const USER = "Birthday";
 const FILES = import.meta.glob("/desktop/*", { eager: true, query: "?url", import: "default" });
 const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
+const SW = 1280, SH = 800; // logical size of the OS screen (laptop screen is ~16:10)
 const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
 
-let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, lx = 0, ly = 0, fsOK = false;
+let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, lx = 0, ly = 0, fsOK = false, on = false, full = false;
 
 const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
 const q = (s) => root.querySelector(s);
@@ -68,7 +70,7 @@ function wallpaper() {
 
 function build() {
   root = $(
-    '<div id="win" class="off" data-s="boot">' +
+    '<div id="win" class="off scr" data-s="boot">' +
       '<div class="wp"></div>' +
       '<section class="boot">' + LOGO + '<div class="spin"></div></section>' +
       '<section class="lock"><div class="lt"></div><div class="ld"></div><div class="lh">Tap or press any key to unlock</div></section>' +
@@ -145,7 +147,8 @@ function closeWins() { wl.textContent = ""; }
 function reset() {
   clr(); pin = ""; busy = false;
   root.classList.add("nt");
-  root.classList.remove("full", "rot");
+  full = false; root.classList.remove("fl", "hid", "tiny", "sw"); root.classList.add("scr");
+  root.style.width = ""; root.style.height = ""; root.style.transform = "";
   setS("boot"); dots(); closeWins(); sm.classList.remove("open");
   q(".pm").textContent = "Enter your PIN"; q(".dots").classList.remove("shake");
   void root.offsetWidth;
@@ -216,30 +219,69 @@ function openFile(k) {
   bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
 }
 
-// Double-tap an empty area: fullscreen + landscape (rotates the overlay when the phone is held in portrait).
+// Homography (square -> quad) for the SW x SH element onto corners TL, TR, BR, BL (CSS px); null if back-facing.
+function hom(q) {
+  const [x0, y0] = q[0], [x1, y1] = q[1], [x2, y2] = q[2], [x3, y3] = q[3];
+  if ((x1 - x0) * (y3 - y0) - (y1 - y0) * (x3 - x0) <= 1) return null;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  let g = 0, h = 0;
+  if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
+    const den = dx1 * dy2 - dx2 * dy1; if (Math.abs(den) < 1e-12) return null;
+    g = (dx3 * dy2 - dx2 * dy3) / den; h = (dx1 * dy3 - dx3 * dy1) / den;
+  }
+  const a = (x1 - x0 + g * x1) / SW, b = (x3 - x0 + h * x3) / SH, d = (y1 - y0 + g * y1) / SW, e = (y3 - y0 + h * y3) / SH;
+  return "matrix3d(" + [a, d, 0, g / SW, b, e, 0, h / SH, 0, 0, 1, 0, x0, y0, 0, 1].join(",") + ")";
+}
+// Called every frame from room.ts (window.LAPF): pins the OS onto the 3D laptop screen.
+function place() {
+  if (!root || full) return;
+  const q = window.LAP && window.LAP.q(), m = q && hom(q);
+  let ok = !!m, tiny = true;
+  if (ok) {
+    const w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
+    ok = w > 24; tiny = w < 170; root.style.transform = m;
+  }
+  root.classList.toggle("hid", !ok); root.classList.toggle("tiny", tiny);
+}
+// Fullscreen view: fixed 800px logical height; rotated 90° when the viewport is portrait.
+function layoutFull() {
+  const W = innerWidth, H = innerHeight, port = H > W, vw = port ? H : W, vh = port ? W : H, s = vh / SH;
+  root.style.width = vw / s + "px"; root.style.height = SH + "px";
+  root.style.transform = port ? "translate(" + W + "px,0) rotate(90deg) scale(" + s + ")" : "scale(" + s + ")";
+}
+function setFull(f) {
+  full = f;
+  root.classList.toggle("fl", f); root.classList.toggle("scr", !f);
+  root.classList.remove("hid", "tiny", "sw"); void root.offsetWidth; root.classList.add("sw");
+  if (f) layoutFull(); else { root.style.width = ""; root.style.height = ""; place(); }
+}
+// Double-tap the screen: fullscreen landscape (Fullscreen API + orientation lock; rotated when still portrait).
 function toggleFull() {
-  if (root.classList.contains("full")) return exitFull();
-  root.classList.add("full");
+  if (full) return exitFull();
   const de = document.documentElement, rq = de.requestFullscreen || de.webkitRequestFullscreen;
   if (rq) { try { const p = rq.call(de); p && p.catch && p.catch(() => {}); } catch (e) {} }
   try { const o = screen.orientation; if (o && o.lock) { const p = o.lock("landscape"); p && p.catch && p.catch(() => {}); } } catch (e) {}
-  sync();
+  setFull(true);
 }
-function sync() { root.classList.toggle("rot", root.classList.contains("full") && innerHeight > innerWidth); }
+function sync() { if (full) layoutFull(); }
 function onFs() {
   if (document.fullscreenElement) fsOK = true;
-  else if (fsOK && root.classList.contains("full")) exitFull();
+  else if (fsOK && full) exitFull();
   sync();
 }
 function exitFull() {
-  root.classList.remove("full", "rot");
   try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
   if (document.fullscreenElement) { const p = document.exitFullscreen(); p && p.catch && p.catch(() => {}); }
   fsOK = false;
+  if (full) setFull(false);
 }
 
 function kd(e) {
-  if (root.classList.contains("off")) return;
+  if (!on) return;
+  if (!full) { // on the 3D screen only PIN digits are taken, so walking keys keep working
+    if (state === "pin" && (/^[0-9]$/.test(e.key) || e.key === "Backspace")) { e.preventDefault(); e.stopImmediatePropagation(); press(e.key === "Backspace" ? "b" : e.key); }
+    return;
+  }
   e.stopImmediatePropagation();
   if (e.key === "Escape") {
     e.preventDefault();
@@ -254,25 +296,30 @@ function kd(e) {
     else if (e.key === "Backspace") { e.preventDefault(); press("b"); }
   }
 }
-function ku(e) { if (!root.classList.contains("off")) e.stopImmediatePropagation(); }
+function ku(e) { if (on && full) e.stopImmediatePropagation(); }
 
-function open() {
+function powerOn() {
   if (!root) build();
-  if (!root.classList.contains("off")) return;
+  if (on) return;
+  on = true;
   q(".wp").style.backgroundImage = "url(" + wallpaper() + ")";
   fillDesk(); reset(); tick();
   clockT = setInterval(tick, 1000);
   window.addEventListener("keydown", kd, true);
   window.addEventListener("keyup", ku, true);
+  window.LAPF = place; place();
   requestAnimationFrame(() => root.classList.remove("off"));
   at(3600, () => setS("lock"));
 }
 function shut() {
+  if (!on) return;
+  on = false; window.LAPF = null;
   clr(); clearInterval(clockT); exitFull();
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
   root.classList.add("off");
 }
 
-window.addEventListener("room:computer", open);
-window.WinOS = { open, close: () => root && shut() };
+// Off by default. Tapping the laptop (while seated) toggles power; the OS then runs on the 3D screen itself.
+window.addEventListener("room:computer", () => (on ? shut() : powerOn()));
+window.WinOS = { open: powerOn, close: shut };

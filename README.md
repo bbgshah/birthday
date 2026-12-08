@@ -6,7 +6,7 @@ ROADMAP
 - `src/bridge.ts`: shared rendering and settings bridge.
 - `src/room.ts`: room, audio, and interaction logic.
 - `src/phone.ts`: bedside phone lock-screen UI.
-- `src/windows.ts` and `src/windows.css`: laptop Windows OS overlay (boot, lock, PIN `0201`, welcome, desktop); files in `desktop/` are shown on the desktop; double-tap = fullscreen landscape.
+- `src/windows.ts` and `src/windows.css`: Windows OS running on the laptop's 3D screen (off by default; tap the laptop to power on). Boot, lock, PIN `0201`, welcome, desktop; files in `desktop/` are shown on the desktop; double-tap the screen = fullscreen landscape.
 
 # Technical Architecture & Wiring Roadmap (`birthday-experience`)
 
@@ -25,7 +25,7 @@ ROADMAP
   * `src/setup.ts` (134.6 KB): Hardware/codec probing, onboarding state machine (`s0`–`s5`, `sv`), savegame resume prompt, and WebGPU bow shader (`#cv`, `#fx`).
   * `src/bridge.ts` (4.6 KB): `window.KittyBridge` state sync (`sessionStorage`) + WebGPU `rgba16float` HDR compositor (`#hdr`).
   * `src/room.ts` (317.5 KB): 3D scene graph, Web Audio synthesizer (`AU`), Ray/Path Tracing shader pipeline, Home Hub UI, YouTube/Piped TV player, tap-to-blow birthday cake, physics, and autosave.
-  * `src/windows.ts` / `src/windows.css`: Listens for `window` event `room:computer` (laptop tap while seated) and shows the `#win` overlay: states `boot` > `lock` > `pin` (PIN `0201`) > `hi` > `dsk` via `data-s`. Wallpaper is drawn from the `mkWall` heart pattern. Desktop files come from `import.meta.glob("/desktop/*")`: add a file to `desktop/` and commit. Double-tapping an empty area toggles fullscreen + landscape (`.full`; `.rot` rotates the overlay 90° when the viewport is portrait, and is dropped once the orientation lock succeeds). `window.WinOS` = `{ open, close }`.
+  * `src/windows.ts` / `src/windows.css`: Listens for `window` event `room:computer` (laptop tap while seated) and toggles power. The `#win` element is a fixed 1280x800 logical screen with states `boot` > `lock` > `pin` (PIN `0201`) > `hi` > `dsk` via `data-s`. Powered on, it is pinned to the 3D laptop screen every frame: `room.ts` exposes `window.LAP.q()` (projected screen corners) and calls `window.LAPF()` from `tick()`; `windows.ts` maps the element onto them with a `matrix3d` homography (`hom()`/`place()`; class `scr`, `tiny` = too small to tap, `hid` = off-screen/back-facing). Double-tapping an empty area switches to class `fl`: fullscreen landscape via the Fullscreen API + orientation lock, fixed 800px logical height, rotated 90° when the viewport is portrait (`layoutFull()`). The laptop's own texture (`SClap`) is plain black. Layout uses container units (`cqw`/`cqh`). Wallpaper is drawn from the `mkWall` heart pattern. Desktop files come from `import.meta.glob("/desktop/*")`: add a file to `desktop/` and commit. `window.WinOS` = `{ open, close }`.
   * `src/bmw-m3.ts` (13.9 KB): Exports `createBmwM3(paintHex?): THREE.Group` (single merged vertex-colored mesh; paint is baked per color and cached per `paintHex`) and `CAR_PAINTS` (the palette). `makeTrafficCar()` in `room.ts` picks a random `CAR_PAINTS` entry per car, caching one template (with its halos) per color.
 
 ---
@@ -45,6 +45,7 @@ ROADMAP
 5. `window.Room` (`room.ts`): Public API `{ state: L, screens: SCR, speaker: spk, scenes: Sc, onComputer: fn|null, refresh, setDoor, tv: TV, tvPlay, tvOpen }`.
 6. `window.BOW_IMG` (`setup.ts` -> `room.ts`): data-URI of the loading-screen bow (`IMG.bow`), used to build the cake's 3D upper bow.
 7. `window.setBirthdayNote(text)` (`room.ts`): Updates `NOTE_TEXT` and redraws the balcony note canvas texture (`noteT`).
+8. `window.LAP` / `window.LAPF` (`room.ts` ↔ `windows.ts`): `LAP.q()` returns the laptop screen's four projected corners in CSS px (or `null` if behind the camera); `LAPF` is the per-frame callback set by `windows.ts` while the laptop is on.
 
 ### `localStorage` Keys & Schemas
 * `"birthday-save1"`: `{ v: 1, st: { a, d }, mode: number, room: { L: RoomState, x: number, z: number, yaw: number } | null }` — Saved every `2500ms` (when `awake && !sitting && !echoOpen`) and on `pagehide`/`visibilitychange`.
@@ -163,7 +164,7 @@ ROADMAP
 ### Phone (`PHN` in `src/room.ts` + `window.PhoneIntro` in `src/phone.ts`)
 * One phone only: the 3D iPhone model `PHN.root` (rest pose `PHN.rp`/`PHN.rq` on the bed, held pose = camera offset `(.012,-.075,-.27)` + tilt `PHN.tl`, smoothed in `PHN.step`). `PHN.held` drives the pose. The intro (`sitUp()`) and the in-game `"Phone"` raycast target both raise this same model.
 * The lock-screen UI is DOM (`#ph` / `#phdev` / `#phscr`, 393x846 px) drawn on the model's screen: while `PhoneIntro.active()`, `PHN.step` projects the 4 screen corners (`PHN.lc`, `PHN.lz`) with `camera` and calls `PhoneIntro.place([TL,TR,BR,BL])`; `phone.ts` maps the element onto them with a `matrix3d` homography (`hom()`). No backdrop or separate popup.
-* `phone.ts` modes: `off` → `hold` (follows the 3D screen) → double-tap a free area → `zoom` (the held phone is directly interactive) (corners lerp to the centred full-height rect `tgt()`) → `flat` (`#ph.fit`, plain CSS fullscreen; notification/app only work here) → X → `unzoom` → `down` (screen fades, `onDown` sets `PHN.held=0`).
+* `phone.ts` modes: `off` → `hold` (follows the 3D screen) → double-tap a free area → `zoom` (the held phone is directly interactive) (corners lerp to the centred full-height rect `tgt()`) → `flat` (`#ph.fit`: the screen is shown face-on and centred, `tgt()` computes its rect, `#phfr` draws the whole iPhone body around it and dims the room slightly so a little background shows at the sides; notification/app only work here) → X → `unzoom` → `down` (screen fades, `onDown` sets `PHN.held=0`).
 * Dynamic Island Now Playing: `room.ts` exposes `window.LGT` (`on()`, `set(bool)`: ceiling/desk/bedside lights, used by the lock-screen Lights widget) and `window.TVC` (`info()` → `{pl,title,by,art}|null`, `pp()`, `next()`, `prev()`, `search(q)` → Promise of results, `play(item)`). `phone.ts` polls it every 400 ms while the phone is up (`np()`): `#phisl.np` = compact (art + waveform) while TV music plays; long-press (450 ms) → `#phisl.exp` with prev / play-pause / next (stays open while paused; tap elsewhere on the screen collapses it).
 * API: `start(done, onPick, onDown)` (intro "Pick phone" pill), `open(onDown)` (in game), `close()`, `active()`, `place(q|null)`. The phone is put down automatically if the Home Hub or TV remote opens while it is held.
 

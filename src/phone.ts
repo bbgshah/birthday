@@ -19,9 +19,9 @@ export {};
 #ph.off #phdev{opacity:0;pointer-events:none}
 #ph.flat #phdev{transform:none!important}
 #ph.anim #phdev{transition:clip-path .45s cubic-bezier(.4,0,.2,1),opacity .3s}
-#ph.fit #phdev{left:0!important;top:0!important;width:100vw!important;height:100dvh!important}
+#phfr{position:absolute;opacity:0;pointer-events:none;background:#0a0a0c;box-shadow:0 0 0 2.5px #a39d8e,0 0 0 1px #3a3833 inset,0 0 0 100vmax rgba(8,0,6,.38),0 30px 90px rgba(0,0,0,.55);transition:opacity .4s ease}
+#phfr.on{opacity:1}
 #phscr{--p:min(calc(100cqw/393),calc(100cqh/852));position:relative;width:100%;height:100%;overflow:hidden;border-radius:${ER}px;background:#000;container-type:size;transition:border-radius .45s}
-#ph.fit #phscr{border-radius:0;background:transparent}
 #phwp{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;background:radial-gradient(75% 38% at 88% 24%,rgba(214,140,156,.6),transparent 72%),radial-gradient(70% 30% at 6% 52%,rgba(150,58,86,.55),transparent 72%),radial-gradient(80% 32% at 92% 70%,rgba(226,160,176,.28),transparent 72%),radial-gradient(90% 40% at 30% 100%,rgba(30,6,16,.9),transparent 70%),linear-gradient(168deg,#7b3548 0%,#59213a 38%,#3a1424 72%,#240a16 100%)}
 #phisl{position:absolute;z-index:6;top:${U(15.5)};left:50%;width:${U(96)};height:${U(28)};margin-left:${U(-48)};border-radius:${U(14)};background:#000;overflow:hidden;color:#fff;-webkit-touch-callout:none;transition:width .5s cubic-bezier(.3,1.25,.5,1),height .5s cubic-bezier(.3,1.25,.5,1),margin-left .5s cubic-bezier(.3,1.25,.5,1),border-radius .5s}
 #phisl.np{width:${U(150)};margin-left:${U(-75)};cursor:pointer}
@@ -221,7 +221,7 @@ export {};
     sec("Devices", [
       row("tv", "TV", "Opens the remote: search songs, play, pause, skip, mute and set the volume. The song and artwork show on the TV."),
       row("spk", "Speaker", "Switches the speaker’s glow on or off."),
-      row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to use it."),
+      row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to turn it on or off. It runs Windows on its own screen (PIN 0201); double-tap the screen for fullscreen landscape."),
       row("hub", "Home Hub", "The panel on the bedside table: Home, Lights, Devices, Scenes and Graphics."),
       row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to fit it to yours, tap X to put it down. The lock screen has a music widget (same player as the TV) and a lights switch.")
     ]) +
@@ -274,7 +274,8 @@ export {};
   }
   wm.addEventListener("click", function (e) { if (e.target.closest("[data-s]")) { openSrch(); return; } var b = e.target.closest("[data-m]"); if (!b) return; try { TVC[b.getAttribute("data-m")](); } catch (x) {} wmK = ""; setTimeout(wg, 60); });
   wl.addEventListener("click", function () { try { LGT.set(!LGT.on()); } catch (x) {} setTimeout(wg, 60); });
-  var pick = $("#phpick"), ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf");
+  var pick = $("#phpick"), ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf"), fr = document.createElement("div");
+  fr.id = "phfr"; ph.insertBefore(fr, ph.firstChild);
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   var tmr = 0, busy = false, done = null, onPick = null, onDown = null, mode = "off", pts = null, timers = [];
   // mode: off | hold (DOM follows the 3D screen) | zoom | flat (fullscreen) | unzoom | down
@@ -341,10 +342,16 @@ export {};
 
   function T(f, ms) { timers.push(setTimeout(f, ms)); }
   function ez(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
-  // centred portrait rect that fills the viewport height (the zoom target / un-fitted fullscreen phone)
+  // centred face-on rect for the screen: the whole iPhone body (screen + bezel, 412 x 865 in screen px) fits with a little room around it
   function tgt() {
-    var w = innerWidth, h = innerHeight, s = Math.min(w / EW, h / EH), rw = EW * s, rh = EH * s, x = (w - rw) / 2, y = (h - rh) / 2;
+    var w = innerWidth, h = innerHeight, s = Math.min(w * .88 / 412, h * .94 / 865), rw = EW * s, rh = EH * s, x = (w - rw) / 2, y = (h - rh) / 2;
     return [[x, y], [x + rw, y], [x + rw, y + rh], [x, y + rh]];
+  }
+  // the iPhone body drawn around the maximized screen
+  function frame(r, on) {
+    var k = (r[1][0] - r[0][0]) / EW, bw = 412 * k, bh = 865 * k, cx = (r[0][0] + r[1][0]) / 2, cy = (r[0][1] + r[3][1]) / 2;
+    fr.style.width = bw + "px"; fr.style.height = bh + "px"; fr.style.left = (cx - bw / 2) + "px"; fr.style.top = (cy - bh / 2) + "px"; fr.style.borderRadius = 71 * k + "px";
+    fr.classList.toggle("on", on);
   }
   function lerpQ(a, b, k) { var o = []; for (var i = 0; i < 4; i++) o.push([a[i][0] + (b[i][0] - a[i][0]) * k, a[i][1] + (b[i][1] - a[i][1]) * k]); return o; }
   // Homography (Heckbert square->quad) for the EW x EH element onto corners TL, TR, BR, BL (CSS px).
@@ -426,28 +433,24 @@ export {};
     var t0 = performance.now(), from = pts;
     (function f(n) {
       if (mode !== "zoom") return;
-      var k = Math.min(1, (n - t0) / 480); apply(lerpQ(pts || from, tgt(), ez(k)));
+      var k = Math.min(1, (n - t0) / 480); apply(lerpQ(pts || from, tgt(), ez(k))); if (k > .45) frame(tgt(), true);
       if (k < 1) requestAnimationFrame(f); else toFlat();
     })(t0);
   }
   function toFlat() {
-    var r = tgt(); mode = "flat";
+    var r = tgt(), k = (r[1][0] - r[0][0]) / EW; mode = "flat";
     dev.style.left = r[0][0] + "px"; dev.style.top = r[0][1] + "px";
     dev.style.width = (r[1][0] - r[0][0]) + "px"; dev.style.height = (r[3][1] - r[0][1]) + "px";
-    dev.style.visibility = "visible";
-    var W = innerWidth, H = innerHeight, k = (r[1][0] - r[0][0]) / EW;
-    dev.style.transition = "none"; dev.style.clipPath = "inset(" + r[0][1] + "px " + (W - r[1][0]) + "px " + (H - r[2][1]) + "px " + r[0][0] + "px round " + ER * k + "px)";
-    ph.classList.add("flat", "fit"); dev.offsetWidth; dev.style.transition = "";
-    ph.classList.add("anim"); dev.style.clipPath = "inset(0px 0px 0px 0px round 0px)";
+    dev.style.visibility = "visible"; scr.style.borderRadius = ER * k + "px";
+    frame(r, true); ph.classList.add("flat", "fit");
   }
   // fullscreen -> hand (reverse of zoomIn)
   function zoomOut(cb) {
     if (mode !== "flat") { cb(); return; }
     mode = "unzoom";
-    var r0 = tgt(), W = innerWidth, H = innerHeight;
-    dev.style.clipPath = "inset(" + r0[0][1] + "px " + (W - r0[1][0]) + "px " + (H - r0[2][1]) + "px " + r0[0][0] + "px round " + ER * (r0[1][0] - r0[0][0]) / EW + "px)";
+    frame(tgt(), false);
     T(function () {
-      ph.classList.remove("anim", "fit", "flat"); dev.style.clipPath = ""; dev.style.left = dev.style.top = dev.style.width = dev.style.height = "";
+      ph.classList.remove("anim", "fit", "flat"); scr.style.borderRadius = ""; dev.style.left = dev.style.top = dev.style.width = dev.style.height = "";
       var t0 = performance.now(); apply(tgt());
       (function f(n) {
         if (mode !== "unzoom") return;
@@ -500,7 +503,7 @@ export {};
   $("#phx").addEventListener("click", putDown);
   pick.addEventListener("click", raise);
   addEventListener("resize", function () {
-    if (mode === "flat") { var r = tgt(); dev.style.left = r[0][0] + "px"; dev.style.top = r[0][1] + "px"; dev.style.width = (r[1][0] - r[0][0]) + "px"; dev.style.height = (r[3][1] - r[0][1]) + "px"; }
+    if (mode === "flat") { var r = tgt(); frame(r, true); scr.style.borderRadius = ER * (r[1][0] - r[0][0]) / EW + "px"; dev.style.left = r[0][0] + "px"; dev.style.top = r[0][1] + "px"; dev.style.width = (r[1][0] - r[0][0]) + "px"; dev.style.height = (r[3][1] - r[0][1]) + "px"; }
   });
 
   window.PhoneIntro = {
