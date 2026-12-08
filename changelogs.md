@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Home Hub border:** now solid black matte, both the 3D screen border and the hub UI frame (`room.ts`, `style.css`).
 * **Curtain freeze:** closing the curtains no longer freezes the game for ~10 s. The moon spot light was toggled with `visible`, which changes the light count and forces every material to recompile; it now just fades to intensity 0 (`room.ts`).
 * **Laptop pop-up:** the laptop OS only reacts to double-taps inside its projected screen, and a degenerate/huge projection is hidden, so double-tapping elsewhere (e.g. near the curtains) can no longer open the fullscreen laptop UI and halt rendering (`windows.ts`).
 * **Phone:** the screen is isolated and masked to its rounded corners so no overlay content spills past the display; `T-Mobile` is shifted slightly left and its font increased to 15.5 (`phone.ts`).
