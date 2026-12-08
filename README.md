@@ -38,7 +38,7 @@ ROADMAP
 ### Window Globals (Cross-File Wiring)
 1. `window.THREE` (`main.ts` → `room.ts`): Required before `room.ts` executes its IIFE guard `if (window.THREE)`.
 2. `window.KittyBridge` (`bridge.ts` ↔ `setup.ts`, `room.ts`):
-   * `settings`: `{ mode: 0|1|2, audio: string, display: string, extOK: boolean|null, pt?: 0|1 }` (`mode`: `0`=SDR, `1`=HDR10/HLG, `2`=Dolby Vision).
+   * `settings`: `{ mode: 0|1|2, audio: string, display: string, extOK: boolean|null, pt?: 0|1 }` (`mode`: `0`=SDR, `1`=HDR10, `2`=Dolby Vision).
    * `peak(m?)`: Maps mode `[0, 1, 2]` → peak luminance multiplier `[1, 2.4, 3.4]`.
    * `sync(o)` / `restore()`: Reads/writes `sessionStorage["kitty-bridge"]`.
    * `presenter(srcCanvas, outCanvas, mode)`: Initializes WebGPU `rgba16float` pipeline (`colorSpace: "display-p3"`, `toneMapping.mode: "extended"`). Returns `{ ok, ext, knee, setMode(v), draw() }` or `null` if unsupported.
@@ -65,7 +65,7 @@ ROADMAP
 3. `#sv` *(if `"birthday-save1"` exists)*: `#cCont` calls `resumeSave(SV)` (skips onboarding & wake-up animation, jumps straight to `#wake`); `#cNew` clears save and continues.
 4. `#s1` (`3800ms`): Hardware pipeline check spinner → `#s2` (`2300ms`): `"Preferences"` title with peeking bow (`#peek`).
 5. `#s3` (Audio): `#cSt` (Stereo 24-bit/48kHz) vs `#cDo` (`#selA` dropdown populated by `AO`: `atmos`, `dd`). If neither codec is supported, `#cPcm` (7.1 PCM, `k:"pcm"`) is shown instead; `route()` treats `pcm` as multichannel without HRTF. Sets `st.a` & `#brand` logo.
-6. `#s4` (Display): Calls `initGPU()` to render live WebGPU bow on `#cv` (fallback 2D canvas `#fb`). `#cSd` (SDR, `mode=0`) vs `#cHd` (`#selH` dropdown: `dv` `mode=2`, `hdr10` `mode=1`, `hlg` `mode=1`).
+6. `#s4` (Display): Calls `initGPU()` to render live WebGPU bow on `#cv` (fallback 2D canvas `#fb`). `#cSd` (SDR, `mode=0`) vs `#cHd` (`#selH` dropdown: `dv` `mode=2`, `hdr10` `mode=1`).
 7. `#s5` (`done()` → `trStep()` → `launch()`): Zooms bow onto full-screen WebGPU canvas `#fx` (z-index 90), calls `window.startWakeUp()`, and cross-fades `#fx` out once `room.ts` finishes loading.
 
 ### 3D Stage & Overlays (`#wake`, z-index 80)
@@ -192,4 +192,4 @@ ROADMAP
 ### Balcony furniture
 * Round table: pedestal `lathe` (72 segments), three tube feet (32 x 20 segments) and a bull-nose table top `lathe` (192 segments) at `(BX, .71, BZ)`. The tablecloth is one perfectly round `lathe` mesh (`skirt`, also `clothTop`, 192 segments, `userData.st = 0`, material `clothM`): rounded top corner, 9 mm thickness, a gently flared drape down to y = .42 and a rolled hem. Folds are normal-only (`sin(14a + ...)` tilt of the vertex normals below the top corner), so the silhouette and hem stay a true circle. The `solids` collision box is still a square.
 * `bchair(x, z, rotY, sitYaw)` builds each chair (wood material `cw`, grain texture `grainT`); chairs are bare wood with no seat cushions. Instances: `bchair(BX, BZ-.8, 0, Math.PI)` and `bchair(BX, BZ+.8, Math.PI, 0)`.
-* Phone lock-screen weather widget: `#phww` in `phone.ts`; `wxLoad()` fetches Bellerose, NY (40.728, -73.716) from Open-Meteo (°F, refreshed at most every 10 min, called from `wg()`). The old music widget and search sheet (`#phwm`, `#phsrch`) were removed; music is TV-only, with the Dynamic Island now-playing still fed by `TVC`.
+* Phone music search: the widget's search button opens `#phsrch` (`openSrch()`/`doSrch()` in `phone.ts`), which uses `TVC.search`/`TVC.play`.
