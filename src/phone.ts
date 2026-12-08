@@ -435,7 +435,7 @@ export {};
     return "inset(" + r.top + "px " + (W - r.left - r.width) + "px " + (H - r.top - r.height) + "px " + r.left + "px round " + (r.height / 2) + "px)";
   }
   function openApp() {
-    if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns(); try { localStorage.setItem(NTFK, "1"); } catch (e) {} ntfShow(false); window.dispatchEvent(new Event("ntf:read"));
+    if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns(); try { localStorage.setItem(NTFK, "1"); } catch (e) {} ntfShow(false); window.dispatchEvent(new Event("ntf:read")); setTimeout(msgShow, 1000);
     app.style.transition = "none"; app.style.clipPath = ncp();
     app.classList.add("on"); app.offsetWidth; app.style.transition = "";
     scr.classList.add("app");
@@ -475,13 +475,13 @@ export {};
   function show() {
     if (mode !== "off") return;
     timers.forEach(clearTimeout); timers = [];
-    mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden"; ntfShow(true); if (!ntfSeen()) { try { window.AU && AU.notif(); } catch (e) {} }
+    mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden"; if (!ntfSeen()) { try { window.AU && AU.notif(); } catch (e) {} }
     clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
     npK = ""; wmK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
     T(function () { scr.classList.add("lit"); }, 680);
-    T(msgShow, 1650);
+    T(function () { if (ntfSeen()) msgShow(); else ntfShow(true); }, 1650);
   }
   // hand -> fullscreen: interpolate the live projected corners to the centred rect, then hand over to CSS layout
   function zoomIn() {
