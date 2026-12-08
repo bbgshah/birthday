@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Ambience (continuous sounds off):** crickets and the low room-tone hum no longer play (they were always-on); with the wind and street beds already muted, only one-shot sounds remain (cars passing, horns, sirens) (`room.ts`).
 * **Ambience (follow-up):** muted the always-on street noise beds (low/mid/hiss, the remaining airy “breeze”-like loop); moving cars, crickets and horns are unchanged (`room.ts`, `amb.st` in `env()`).
 * **Ambience:** removed the constant “breeze” wind sound bed (3 `mkWind` layers in the night ambience) (`room.ts`).
 * **7.1 PCM audio option:** on devices without Dolby codec support (no Atmos/DD), the Audio screen now shows a third “7.1 PCM” card (uncompressed 8-channel) beside Stereo; it drives discrete 7.1 output via `route()` (falls back to 5.1 / stereo by device channel count) (`setup.ts`, `index.html`, `room.ts`).
