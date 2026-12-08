@@ -9,7 +9,7 @@ const FILES = import.meta.glob("/desktop/*", { eager: true, query: "?url", impor
 const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
 const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
 
-let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "";
+let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", lastTap = 0, lx = 0, ly = 0, fsOK = false;
 
 const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
 const q = (s) => root.querySelector(s);
@@ -87,12 +87,19 @@ function build() {
   q(".un").textContent = USER; q(".h1").textContent = "Hi, " + USER; q(".sn").textContent = USER;
   sm = q(".sm"); wl = q(".wl");
   document.body.appendChild(root);
+  window.addEventListener("resize", sync);
+  document.addEventListener("fullscreenchange", onFs);
 
   ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup", "wheel", "contextmenu", "dblclick"]
     .forEach((t) => root.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
 
   root.addEventListener("click", (e) => {
     const t = e.target;
+    if (!t.closest("button, .wnd, .sm")) {
+      const now = Date.now();
+      if (now - lastTap < 350 && Math.hypot(e.clientX - lx, e.clientY - ly) < 40) { lastTap = 0; return toggleFull(); }
+      lastTap = now; lx = e.clientX; ly = e.clientY;
+    }
     if (t.closest(".x")) return shut();
     const k = t.closest("[data-k]");
     if (k) return press(k.dataset.k);
@@ -104,7 +111,6 @@ function build() {
     if (f) { sm.classList.remove("open"); return openFile(f.dataset.f); }
     if (!t.closest(".sm")) sm.classList.remove("open");
   });
-  fillDesk();
 }
 
 function mk(cls, k) {
@@ -139,6 +145,7 @@ function closeWins() { wl.textContent = ""; }
 function reset() {
   clr(); pin = ""; busy = false;
   root.classList.add("nt");
+  root.classList.remove("full", "rot");
   setS("boot"); dots(); closeWins(); sm.classList.remove("open");
   q(".pm").textContent = "Enter your PIN"; q(".dots").classList.remove("shake");
   void root.offsetWidth;
@@ -190,20 +197,45 @@ function openFile(k) {
   requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add("in")));
   w.addEventListener("pointerdown", () => { w.style.zIndex = ++wz; });
   w.querySelector(".wx").addEventListener("click", () => { w.classList.remove("in"); setTimeout(() => w.remove(), 360); });
-  const bar = w.querySelector(".wt"); let ox = 0, oy = 0, on = false;
+  const bar = w.querySelector(".wt"); let sx = 0, sy = 0, l0 = 0, t0 = 0, on = false;
   bar.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".wx")) return;
-    const r = w.getBoundingClientRect(), p = wl.getBoundingClientRect();
-    w.style.translate = "none"; w.style.left = (r.left - p.left) + "px"; w.style.top = (r.top - p.top) + "px";
-    ox = e.clientX - r.left; oy = e.clientY - r.top; on = true; bar.setPointerCapture(e.pointerId);
+    if (w.style.translate !== "none") {
+      l0 = w.offsetLeft - w.offsetWidth / 2; t0 = w.offsetTop - w.offsetHeight / 2;
+      w.style.translate = "none";
+    } else { l0 = w.offsetLeft; t0 = w.offsetTop; }
+    w.style.left = l0 + "px"; w.style.top = t0 + "px";
+    sx = e.clientX; sy = e.clientY; on = true; bar.setPointerCapture(e.pointerId);
   });
   bar.addEventListener("pointermove", (e) => {
     if (!on) return;
-    const p = wl.getBoundingClientRect();
-    w.style.left = (e.clientX - p.left - ox) + "px"; w.style.top = (e.clientY - p.top - oy) + "px";
+    const dx = e.clientX - sx, dy = e.clientY - sy, r = root.classList.contains("rot");
+    w.style.left = (l0 + (r ? dy : dx)) + "px"; w.style.top = (t0 + (r ? -dx : dy)) + "px";
   });
   const end = () => { on = false; };
   bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+}
+
+// Double-tap an empty area: fullscreen + landscape (rotates the overlay when the phone is held in portrait).
+function toggleFull() {
+  if (root.classList.contains("full")) return exitFull();
+  root.classList.add("full");
+  const de = document.documentElement, rq = de.requestFullscreen || de.webkitRequestFullscreen;
+  if (rq) { try { const p = rq.call(de); p && p.catch && p.catch(() => {}); } catch (e) {} }
+  try { const o = screen.orientation; if (o && o.lock) { const p = o.lock("landscape"); p && p.catch && p.catch(() => {}); } } catch (e) {}
+  sync();
+}
+function sync() { root.classList.toggle("rot", root.classList.contains("full") && innerHeight > innerWidth); }
+function onFs() {
+  if (document.fullscreenElement) fsOK = true;
+  else if (fsOK && root.classList.contains("full")) exitFull();
+  sync();
+}
+function exitFull() {
+  root.classList.remove("full", "rot");
+  try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
+  if (document.fullscreenElement) { const p = document.exitFullscreen(); p && p.catch && p.catch(() => {}); }
+  fsOK = false;
 }
 
 function kd(e) {
@@ -236,7 +268,7 @@ function open() {
   at(3600, () => setS("lock"));
 }
 function shut() {
-  clr(); clearInterval(clockT);
+  clr(); clearInterval(clockT); exitFull();
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
   root.classList.add("off");
