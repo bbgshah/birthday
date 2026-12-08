@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+* **Phone screen placement fixed:** the lock-screen DOM is now mapped using the WebGL canvas' real on-screen rectangle (not `innerWidth/innerHeight`), so it stays inside the 3D phone on mobile browsers where the visible height differs from `innerHeight` (`room.ts`). The maximized rect uses the overlay's own size.
+* **Maximize / minimize:** double-tapping an empty part of the maximized screen now minimizes it back to the hand. Zoom in/out is one continuous animation: the screen, its rounded corners and the body frame (radius concentric with the screen's 55 pt corner) move together instead of in stages (`phone.ts`).
 * **Lock screen status bar shows the clock** at the left (17.5 pt semibold, as in the reference) instead of the carrier name (`phone.ts`).
 * **Drawers / cabinet doors use the table wood:** the desk drawers, TV-console doors and window-bench doors (all tap-to-open/close with the slide animation) now share the exact `woodM` material (same colour, grain texture and bump) as the tables, and the drawer trays use it too (`room.ts`).
 * **Dynamic Island / status bar matched 1:1 to the reference render:** island 90.3 x 35.1 pt (full pill) centred 13.6 pt from the top, clock left at 62 pt (17.5 pt semibold), signal / Wi-Fi / battery right-aligned 40.1 pt from the edge with 8.6 pt gaps and the measured icon sizes, battery drawn as a solid level fill; screen corner radius now 55 pt-equivalent (0.14 of screen width) on both the DOM screen and the 3D phone model (`phone.ts`, `room.ts`).

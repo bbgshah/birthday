@@ -355,13 +355,13 @@ export {};
   function ez(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
   // centred face-on rect for the screen: the whole iPhone body (screen + bezel, 412 x 865 in screen px) fits with a little room around it
   function tgt() {
-    var w = innerWidth, h = innerHeight, s = Math.min(w * .88 / 412, h * .94 / 865), rw = EW * s, rh = EH * s, x = (w - rw) / 2, y = (h - rh) / 2;
+    var w = ph.clientWidth || innerWidth, h = ph.clientHeight || innerHeight, s = Math.min(w * .88 / 412, h * .94 / 865), rw = EW * s, rh = EH * s, x = (w - rw) / 2, y = (h - rh) / 2;
     return [[x, y], [x + rw, y], [x + rw, y + rh], [x, y + rh]];
   }
   // the iPhone body drawn around the maximized screen
   function frame(r, on) {
     var k = (r[1][0] - r[0][0]) / EW, bw = 412 * k, bh = 865 * k, cx = (r[0][0] + r[1][0]) / 2, cy = (r[0][1] + r[3][1]) / 2;
-    fr.style.width = bw + "px"; fr.style.height = bh + "px"; fr.style.left = (cx - bw / 2) + "px"; fr.style.top = (cy - bh / 2) + "px"; fr.style.borderRadius = 71 * k + "px";
+    fr.style.width = bw + "px"; fr.style.height = bh + "px"; fr.style.left = (cx - bw / 2) + "px"; fr.style.top = (cy - bh / 2) + "px"; fr.style.borderRadius = (ER + 9.5) * k + "px";
     fr.classList.toggle("on", on);
   }
   function lerpQ(a, b, k) { var o = []; for (var i = 0; i < 4; i++) o.push([a[i][0] + (b[i][0] - a[i][0]) * k, a[i][1] + (b[i][1] - a[i][1]) * k]); return o; }
@@ -444,7 +444,8 @@ export {};
     var t0 = performance.now(), from = pts;
     (function f(n) {
       if (mode !== "zoom") return;
-      var k = Math.min(1, (n - t0) / 550); apply(lerpQ(pts || from, tgt(), ez(k))); if (k > .45) frame(tgt(), true);
+      var k = Math.min(1, (n - t0) / 620), cur = lerpQ(pts || from, tgt(), ez(k));
+      apply(cur); frame(cur, true); // the body frame grows with the screen, so nothing jumps
       if (k < 1) requestAnimationFrame(f); else toFlat();
     })(t0);
   }
@@ -455,20 +456,19 @@ export {};
     dev.style.visibility = "visible"; scr.style.borderRadius = ER * k + "px";
     frame(r, true); ph.classList.add("flat", "fit");
   }
-  // fullscreen -> hand (reverse of zoomIn)
+  // fullscreen -> hand (reverse of zoomIn): screen and frame move back together
   function zoomOut(cb) {
     if (mode !== "flat") { cb(); return; }
     mode = "unzoom";
-    frame(tgt(), false);
-    T(function () {
-      ph.classList.remove("anim", "fit", "flat"); scr.style.borderRadius = ""; dev.style.left = dev.style.top = dev.style.width = dev.style.height = "";
-      var t0 = performance.now(); apply(tgt());
-      (function f(n) {
-        if (mode !== "unzoom") return;
-        var k = Math.min(1, (n - t0) / 490); apply(pts ? lerpQ(tgt(), pts, ez(k)) : tgt());
-        if (k < 1) requestAnimationFrame(f); else { mode = "hold"; cb(); }
-      })(t0);
-    }, 460);
+    var from = tgt(), t0 = performance.now();
+    ph.classList.remove("anim", "fit", "flat"); scr.style.borderRadius = ""; dev.style.left = dev.style.top = dev.style.width = dev.style.height = "";
+    apply(from);
+    (function f(n) {
+      if (mode !== "unzoom") return;
+      var k = Math.min(1, (n - t0) / 560), cur = pts ? lerpQ(from, pts, ez(k)) : from;
+      apply(cur); frame(cur, false);
+      if (k < 1) requestAnimationFrame(f); else { mode = "hold"; cb(); }
+    })(t0);
   }
   function putDown() {
     closeSrch();
@@ -503,7 +503,12 @@ export {};
       var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phwg,#phisl,#phsrch,.hb"));
       var nw = performance.now();
       if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomIn(); } else dtT = free ? nw : 0;
-    } else if (mode !== "flat") { e.stopPropagation(); e.preventDefault(); }
+    } else if (mode === "flat") {
+      // double-tap an empty part of the maximized screen to minimize it again
+      var freeF = c && !(c.closest && c.closest("button,a,[role=button],input,textarea,#phntf,#phwg,#phisl,#phsrch,.hb"));
+      var nf = performance.now();
+      if (freeF && !busy && nf - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomOut(function () {}); } else dtT = freeF ? nf : 0;
+    } else { e.stopPropagation(); e.preventDefault(); }
   }, true);
   ntf.addEventListener("click", openApp);
   $("#phback").addEventListener("click", closeApp);
