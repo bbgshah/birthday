@@ -49,7 +49,7 @@ ROADMAP
 
 ### `localStorage` Keys & Schemas
 * `"birthday-save1"`: `{ v: 1, st: { a, d }, mode: number, room: { L: RoomState, x: number, z: number, yaw: number } | null }` — Saved every `2500ms` (when `awake && !sitting && !echoOpen`) and on `pagehide`/`visibilitychange`.
-* `"birthday-gfx4"`: `{ q: "low"|"med"|"high"|"ultra", res: "auto"|"0.75"|"1"|"1.5"|"2", an: "1"|"2"|"8"|"16", fps: "0"|"30"|"60", meter: 0|1, drs: 0|1, rt: 0|1, rtm: "sw"|"hw", pt: 0|1, hdrx: 0 }` (`hdrx` is a legacy key with no settings UI; forced to `0` on load).
+* `"birthday-gfx5"`: `{ q: "low"|"med"|"high"|"ultra", res: "auto"|"0.75"|"1"|"1.5"|"2", an: "1"|"2"|"8"|"16", fps: "0"|"30"|"60", meter: 0|1, drs: 0|1, rt: 0|1, rtm: "sw"|"hw", pt: 0|1, hdrx: 0 }` (`hdrx` is a legacy key with no settings UI; forced to `0` on load).
 * `"birthday-hdr-try"` & `"birthday-hdr-off"`: Boot-loop protection. If enabling `pt` crashes WebGL within 15s, next reload sets `"birthday-hdr-off"="1"` and disables `pt`.
 
 ---
@@ -152,8 +152,8 @@ ROADMAP
 * Pages: `NAV` array (`home`, `lights`, `dev`, `scn`, `gfx`) → `render()` picks the page body → `gfxPage()` builds Graphics. There is no Audio page and no output-channel meter.
 * Helpers: `seg(key, title, options)` (button group), `sw(value, action, title, description, disabled)` (toggle), `rtSel()` (select titled "Ray / Path Tracing Mode", `data-sel="rtm"`, disabled unless `RTON()`).
 * Graphics page layout: presets/render scale → anisotropy/fps → toggles (Dynamic Resolution, FPS Counter, Ray Tracing, Path Tracing) → small-font Path Tracing note (bulleted RTX 40 / RX 7000 recommendation) → `rtSel()`. No descriptions sit under the mode selector.
-* Click handling is delegated on `eEl` via `data-a="g:<key>:<value>"` → `setGfx(k, v)`, which persists `G` to `localStorage["birthday-gfx4"]`.
-* `G` defaults are assigned right where `"birthday-gfx4"` is loaded. `G.hdrx` is a legacy key forced to `0` there; there is no HDR Lighting/Reflections setting. HDR still follows the onboarding display mode via `hdrK()` (`KittyBridge.settings.mode > 0`) and `hdrCfg()` for Path Tracing.
+* Click handling is delegated on `eEl` via `data-a="g:<key>:<value>"` → `setGfx(k, v)`, which persists `G` to `localStorage["birthday-gfx5"]`.
+* `G` defaults are assigned right where `"birthday-gfx5"` is loaded. `G.hdrx` is a legacy key forced to `0` there; there is no HDR Lighting/Reflections setting. HDR still follows the onboarding display mode via `hdrK()` (`KittyBridge.settings.mode > 0`) and `hdrCfg()` for Path Tracing.
 
 ### Audio (`AU` IIFE, starts at `var AU=function(){`)
 * Internal helpers: `route()` (stereo vs 5.1/7.1 discrete), `buildMc()`, `vox()`, `calc()`. Public: `init`, `setFmt`, `out`, `keep`, `listen`, `env`, `amb`, `chime`, `click`, etc. No analyser taps (`tap`/`tapSt`), `layout()` or `meter()` exist anymore.
