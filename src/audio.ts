@@ -39,7 +39,7 @@ lfeSum=mk();var lp=ac.createBiquadFilter(),lg=ac.createGain();lp.type="lowpass";
 var ws=ac.createChannelSplitter(2);wet.connect(ws);ws.connect(mcIn[0],0);ws.connect(mcIn[1],1);
 var sr=NCH>=8?[[4,0,.017],[5,1,.023],[6,0,.031],[7,1,.037]]:[[4,0,.017],[5,1,.023]];
 sr.forEach(function(r){var dl=ac.createDelay(.1),gg=ac.createGain();dl.delayTime.value=r[2];gg.gain.value=.7;ws.connect(dl,r[1]);dl.connect(gg);gg.connect(mcIn[r[0]])})}
-function route(){if(ac){var mx=ac.destination.maxChannelCount||2,want=(surr||"pcm"===fmtK)&&mx>=6,n=want?"dd"===fmtK||mx<8?6:8:2;if(want===mc&&n===(mc?NCH:2))return;
+function route(){if(ac){var mx=ac.destination.maxChannelCount||2,want=surr&&mx>=6,n=want?"dd"===fmtK||mx<8?6:8:2;if(want===mc&&n===(mc?NCH:2))return;
 try{cp.disconnect()}catch(e){}try{dry.disconnect()}catch(e){}try{wet.disconnect()}catch(e){}if(mcOut){try{mcOut.disconnect()}catch(e){}}
 voices.length=0;mc=!1;NCH=2;
 if(want){try{ac.destination.channelCount=n;ac.destination.channelCountMode="explicit";ac.destination.channelInterpretation="discrete";mc=ac.destination.channelCount===n}catch(e){mc=!1}}
