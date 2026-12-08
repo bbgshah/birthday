@@ -435,7 +435,7 @@ export {};
     return "inset(" + r.top + "px " + (W - r.left - r.width) + "px " + (H - r.top - r.height) + "px " + r.left + "px round " + (r.height / 2) + "px)";
   }
   function openApp() {
-    if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns(); try { localStorage.setItem(NTFK, "1"); } catch (e) {} ntfShow(false);
+    if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns(); try { localStorage.setItem(NTFK, "1"); } catch (e) {} ntfShow(false); window.dispatchEvent(new Event("ntf:read"));
     app.style.transition = "none"; app.style.clipPath = ncp();
     app.classList.add("on"); app.offsetWidth; app.style.transition = "";
     scr.classList.add("app");
@@ -475,7 +475,7 @@ export {};
   function show() {
     if (mode !== "off") return;
     timers.forEach(clearTimeout); timers = [];
-    mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden"; ntfShow(true);
+    mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden"; ntfShow(true); if (!ntfSeen()) { try { window.AU && AU.notif(); } catch (e) {} }
     clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
     npK = ""; wmK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
