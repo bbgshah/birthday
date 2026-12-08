@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **First-run hints:** while the phone is held, a top-left popup says “Open the instructions notification on the phone” until the notification is opened (saved as `birthday-ntf-opened`, `phone.ts`). Sitting at the desk shows “Click on the screen to start the laptop” until the laptop is started once (`birthday-laptop-started`, `room.ts`); it hides on standing.
 * **Site icon:** the red bow from the start/loading screen is now the favicon (`public/favicon.png`, 64 px) and home-screen icon (`public/apple-touch-icon.png`, 180 px on white) (`index.html`).
 * **Site name:** page title and home-screen name changed from “Preferences” / “Setup” to “Zaina’s Birthday” (`index.html`).
 * **Default graphics:** Ultra, HW ray tracing on, Path Tracing off, Dynamic Resolution off, FPS Counter off, 16× texture sharpness on all devices. Settings key bumped to `birthday-gfx5` (old `birthday-gfx4` removed) so the new defaults apply once (`room.ts`).
