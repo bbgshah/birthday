@@ -433,8 +433,8 @@ export {};
     npK = ""; wmK = ""; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
-    T(function () { scr.classList.add("lit"); }, 800);
-    T(msgShow, 1900);
+    T(function () { scr.classList.add("lit"); }, 680);
+    T(msgShow, 1650);
   }
   // hand -> fullscreen: interpolate the live projected corners to the centred rect, then hand over to CSS layout
   function zoomIn() {
@@ -443,7 +443,7 @@ export {};
     var t0 = performance.now(), from = pts;
     (function f(n) {
       if (mode !== "zoom") return;
-      var k = Math.min(1, (n - t0) / 620); apply(lerpQ(pts || from, tgt(), ez(k))); if (k > .45) frame(tgt(), true);
+      var k = Math.min(1, (n - t0) / 550); apply(lerpQ(pts || from, tgt(), ez(k))); if (k > .45) frame(tgt(), true);
       if (k < 1) requestAnimationFrame(f); else toFlat();
     })(t0);
   }
@@ -464,7 +464,7 @@ export {};
       var t0 = performance.now(); apply(tgt());
       (function f(n) {
         if (mode !== "unzoom") return;
-        var k = Math.min(1, (n - t0) / 560); apply(pts ? lerpQ(tgt(), pts, ez(k)) : tgt());
+        var k = Math.min(1, (n - t0) / 490); apply(pts ? lerpQ(tgt(), pts, ez(k)) : tgt());
         if (k < 1) requestAnimationFrame(f); else { mode = "hold"; cb(); }
       })(t0);
     }, 460);
@@ -477,7 +477,7 @@ export {};
       mode = "down"; msg.classList.remove("on"); ph.classList.add("off"); // screen goes dark while the phone is lowered
       T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, 120);
       T(function () { ph.classList.remove("on", "off"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); isl.classList.remove("exp", "np", "pl"); mode = "off"; }, 360);
-      T(function () { var f = done; done = null; f && f(); }, 1150);
+      T(function () { var f = done; done = null; f && f(); }, 950);
     });
   }
   function raise() {
