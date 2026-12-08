@@ -278,7 +278,7 @@ export {};
     if (Date.now() - wxT < 600000) return;
     wxT = Date.now();
     try {
-      fetch("https://api.open-meteo.com/v1/forecast?latitude=40.728&longitude=-73.716&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=America%2FNew_York&forecast_days=1")
+      fetch("https://api.open-meteo.com/v1/forecast?latitude=40.728&longitude=-73.716&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=celsius&timezone=America%2FNew_York&forecast_days=1")
         .then(function (r) { return r.json(); })
         .then(function (j) {
           var c = j.current, d = j.daily, k = wxKind(c.weather_code, c.is_day);
