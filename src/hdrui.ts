@@ -2,9 +2,9 @@
 // canvas in extended tone-mapping mode is stretched over each target and blended
 // with mix-blend-mode:multiply, lifting the UI above SDR white by a gain derived
 // from KittyBridge.peak(). Inactive in SDR, or when extended mode is unsupported.
-type Tgt = { sel: string; k: number; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
+type Tgt = { sel: string; k: number; need?: string; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
 const T: Tgt[] = [
-  { sel: "#win", k: 0.6 }, { sel: "#tvl", k: 0.5 }, { sel: "#tvr", k: 0.5 },
+  { sel: "#win", k: 0.6, need: "fl" }, { sel: "#tvl", k: 0.5 }, { sel: "#tvr", k: 0.5 },
   { sel: "#echo", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
   { sel: "#keep", k: 0.5 }, { sel: "#toast", k: 0.5 },
 ];
@@ -39,7 +39,8 @@ async function sync() {
   }
   const pk = W.KittyBridge?.peak?.(m) || 1;
   for (const t of T) {
-    const el = document.querySelector(t.sel) as HTMLElement | null;
+    let el = document.querySelector(t.sel) as HTMLElement | null;
+    if (el && t.need && !el.classList.contains(t.need)) el = null;
     if (t.el && (t.el !== el || !t.el.isConnected || m === 0)) drop(t);
     if (!el || m === 0 || !dev) continue;
     if (!t.el) {

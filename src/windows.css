@@ -112,3 +112,9 @@
 #winmsg{display:flex;align-items:center;gap:10px}
 #winmsg.on{opacity:1;transform:none;pointer-events:auto}
 #winmsg button{flex:none;width:22px;height:22px;padding:0;border:0;border-radius:50%;color:#fff;background:rgba(255,255,255,.18);font:600 13px/22px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* On the 3D screen #win gets a new matrix3d every frame: keep it a cheap composited layer (no live blurs) */
+#win.scr{will-change:transform;contain:layout paint style}
+#win.scr *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#win.scr .wp{transition:opacity 1.1s ease,transform 1.5s cubic-bezier(.22,1,.36,1)}
+#win.scr[data-s=pin] .wp,#win.scr[data-s=hi] .wp{filter:brightness(.7) saturate(1.15)}
+#win.scr .kp button{background:rgba(255,255,255,.26)}
