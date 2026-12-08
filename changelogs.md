@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Dolby Digital Plus removed:** the audio list now offers Dolby Atmos (7.1.4 Channel + 128 Objects) and Dolby Digital (5.1); `ddp` is gone from `AO` (`setup.ts`) and `AU.setFmt` (`room.ts`). A saved DD+ choice is migrated to Atmos on load.
 * **Stereo card:** shows “2 Channel” beside the Lossless icon (`index.html`, `setup.ts`).
 * **Multichannel audio:** with Dolby discrete output (6/8-ch PCM), non-positional sounds (phone notification, tea sip, sit, UI clicks) no longer go only to front L/R; they are spread over C, L/R and all surrounds plus LFE (`vox()`). Drawers and the laptop boot/shutdown now play from their real positions so the per-channel panner places them across all speakers (`room.ts`, `windows.ts`).
 * **No forced phone pick-up:** the wake-up intro no longer looks down at the phone or shows “Pick phone”; after looking around it goes straight to getting up (`sitUp()` → `getUp()`, `room.ts`). The phone stays on the bed and is picked up normally.
