@@ -86,7 +86,7 @@ ROADMAP
   * Bed (`bedSpot`): `(3.2, *, 2.95)` | Nightstand (`bd`): `(1.95, 0, 3.4)` (Home Hub `ed`, thin bezel; the `#edev` overlay frame matches it and has no camera dot; Bedside lamp)
   * Photo Frame: `(1.15, 1.75, 3.985)` | Bookshelf: `(3.82, 0.95, 0.7)` | Balcony Light Switch: `(3.97, 1.3, -0.55)`
   * Sliding Glass Balcony Door (`dh` on `dg`): `x = 4`, `z ∈ [-2.9, -0.9]` (`DPOS = { x: 4.25, y: 1.2, z: -1.9 }`).
-* **Balcony Exterior:** `x ∈ [4.2, 8.2]`, `z ∈ [-4.5, 0.5]`.
+* **Balcony Exterior:** `x ∈ [4.2, 8.2]`, `z ∈ [-4.2, 0.5]` (the north railing line sits flush with the house's north wall plane `z = -4.2`; slab, planters, bulbs and the floor mirror plane follow it).
   * Table & Cake (`BX = 6.1, BZ = -1.9, TY = 0.762`), Note `(BX+0.02, TY, BZ+0.43)`, Chairs `(BX, BZ±0.8)`.
 * **City Exterior (Active when `QI() >= 2` / High & Ultra):**
   * North Street (`buildCity`): `z = -14`, cars move along `x ∈ [-52, 52]`, traffic signal `"A"`.

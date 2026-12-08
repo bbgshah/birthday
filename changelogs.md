@@ -2,7 +2,7 @@
 
 ## 2026-12-08
 
-* **Frosted glass glare fixed:** the balcony railing and door glass (`frostM` in `room.ts`) were washing out to a flat white sheet at grazing angles; the frost shader is now dimmer, capped (max 0.6) and slightly see-through, and its reflection strength (`eiL`) is lower.
+* **Balcony railing aligned with the house:** the north railing run used to sit 0.3 m past the house corner, leaving a gap at the wall; it now lines up with the north wall plane (`z = -4.2`), and the slab (shorter by 0.3 m), planter, flower row, string lights and floor reflection plane moved with it (`room.ts`). The frosted glass was left untouched.
 * **Home Hub rounded:** the overlay frame (`#edev`) and screen (`#escr`) corners are much rounder (36px / 31px), and the 3D Home Hub screen is now a rounded plane (`rrPlane`) inside a rounder frame (`room.ts`, `style.css`).
 * **Laptop block removed:** the white block in front of the laptop on the desk is gone (`room.ts`).
 * **Interactive drawers:** every drawer and cabinet door (2 on the desk, 3 on the TV stand, 3 on the window bench) slides out on tap and back in on the next tap, with eased animation, a visible tray and a dark cavity behind (`DR` / `DRW` in `room.ts`; no pop markers for them).
