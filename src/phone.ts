@@ -114,7 +114,9 @@ export {};
 #phapp .in{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:${U(393)};background:#000;overflow:hidden}
 #phscr.app #phwp{opacity:0}
 #phsb2{position:absolute;z-index:6;top:${U(13)};height:${U(37)};left:${U(62)};right:${U(40.1)};display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-#phtm{margin-left:0;text-align:left;font-size:${U(17.5)};font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#fff}
+#phtm{opacity:0;transition:opacity .3s;margin-left:0;text-align:left;font-size:${U(17.5)};font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#fff}
+#phscr.app #phtm{opacity:1}
+#phscr.app #phsb .car{opacity:0}
 #phsb2 .r{display:flex;align-items:center;gap:${U(8.6)}}
 #phsb2 svg{display:block;height:${U(12.5)};width:auto}
 #phback,#phib{position:absolute;top:${U(48)};left:${U(16)};width:${U(44)};height:${U(44)};border:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;background:rgba(58,58,62,.62);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);transition:transform .15s,background .15s}
@@ -306,7 +308,7 @@ export {};
   function clock() {
     var d = new Date(), h = d.getHours();
     var tm = (h12 ? "" + (h % 12 || 12) : p2(h)) + ":" + p2(d.getMinutes());
-    $("#phtime").textContent = tm; $("#phtm").textContent = tm; $("#phsb .car").textContent = tm;
+    $("#phtime").textContent = tm; $("#phtm").textContent = tm; $("#phsb .car").textContent = "T-Mobile";
     var ds = D[d.getDay()] + ", " + d.getDate() + " " + M[d.getMonth()];
     $("#phdate").textContent = ds;
   }
@@ -504,8 +506,8 @@ export {};
       var nw = performance.now();
       if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomIn(); } else dtT = free ? nw : 0;
     } else if (mode === "flat") {
-      // double-tap an empty part of the maximized screen to minimize it again
-      var freeF = c && !(c.closest && c.closest("button,a,[role=button],input,textarea,#phntf,#phwg,#phisl,#phsrch,.hb"));
+      // double-tap anywhere on the maximized screen to minimize it again
+      var freeF = c && !(c.closest && c.closest("input,textarea"));
       var nf = performance.now();
       if (freeF && !busy && nf - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomOut(function () {}); } else dtT = freeF ? nf : 0;
     } else { e.stopPropagation(); e.preventDefault(); }
