@@ -210,6 +210,7 @@ export {};
     hub: '<path d="M5 15a7 7 0 0 1 14 0v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 14.5c1.5 1 4.5 1 6 0"/>',
     bal: '<path d="M3 6c4 4 14 4 18 0"/><path d="M7 9.4V11M12 11v1.6M17 9.4V11"/><circle cx="7" cy="13.4" r="1.6"/><circle cx="12" cy="15" r="1.6"/><circle cx="17" cy="13.4" r="1.6"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/>',
+    cup: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 4v2M12 4v2"/>',
     stand: '<circle cx="12" cy="4.5" r="2"/><path d="M12 8v6M9 21l3-7 3 7M8 11l4-3 4 3"/>',
     walk: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>',
     tap: '<path d="M9 11V5.5a1.6 1.6 0 0 1 3.2 0V10l4 .8A2.5 2.5 0 0 1 18 13.3V16a5 5 0 0 1-5 5h-1.6a4 4 0 0 1-3.2-1.6L5.5 15a1.5 1.5 0 0 1 2.3-1.9L9 14.3"/>',
@@ -236,9 +237,10 @@ export {};
     sec("Devices", [
       row("tv", "TV", "Opens the remote: search songs, play, pause, skip, mute and set the volume. The song and artwork show on the TV."),
       row("spk", "Speaker", "Switches the speaker’s glow on or off."),
-      row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to turn it on or off (it starts off). It runs Windows for Zaina on its own screen (PIN 0201); a hint at the top left says to double-tap the screen to maximize / minimize it (fullscreen landscape, rotated on a portrait phone). Double-tap again to go back to the room."),
+      row("laptop", "Laptop", "Sit on the desk chair first, then tap the laptop to turn it on or off (it starts off). It runs Windows for Zaina on its own screen (PIN 0201); a hint at the top left says to double-tap the screen to maximize / minimize it (fullscreen landscape, rotated on a portrait phone) and disappears after 6 seconds. Double-tap again to go back to the room."),
+      row("cup", "Tea cup", "The pink cup beside the laptop is filled with tea. Tap it to take one sip: the cup lifts to your face, tilts, the tea level drops a little and it goes back to the desk. It plays one full cycle at a time and waits 1 second before it can be used again. Tap Keep (same style as Stand up) to put the cup straight back. When it is empty the next tap refills it."),
       row("hub", "Home Hub", "The panel on the bedside table: Home, Lights, Devices, Scenes and Graphics."),
-      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to maximize it: the whole iPhone shows face-on with a little of the room at the sides. Double-tap again to minimize it. Tap X to put it down. The lock screen has a music widget (same player as the TV) and a lights switch.")
+      row("phone", "Phone", "Pick it up from the bed and use it right where it is. Double-tap the screen to maximize it: the whole iPhone shows face-on with a little of the room at the sides. Double-tap anywhere on the maximized screen to minimize it again. Tap X to put it down. The status bar shows the T-Mobile carrier on the lock screen and the time while an app is open. The lock screen has a music widget (same player as the TV) and a lights switch. Press the Dynamic Island while music plays and it squeezes, then springs open into the player controls. Switching the lights on or off opens the island for a moment with a glowing bulb. The hint pill disappears after 6 seconds.")
     ]) +
     sec("Furniture", [
       row("drawer", "Drawers", "Tap any drawer or cabinet door on the desk, the TV stand or the window bench to slide it out. Tap it again to close it.")
