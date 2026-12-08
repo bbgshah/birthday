@@ -147,6 +147,7 @@ ROADMAP
 * Change history belongs in `changelogs.md`, not in this file.
 
 ### Settings / Home Hub (`src/room.ts`)
+* **Performance notes:** the WebGL renderer already requests the discrete GPU (`powerPreference:"high-performance"`, no stencil); browsers decide actual GPU use, it cannot be forced from a page. On touch devices the first-run defaults are Dynamic Resolution on and anisotropy 8 (`MOB` in `buildRoom`; saved settings override). Shaders are pre-compiled once before the first frame (`renderer.compile`), and 3D rendering is skipped while the Home Hub overlay or the maximized laptop OS (`window.WINFULL`, set by `setFull` in `windows.ts`) covers the screen.
 * Pages: `NAV` array (`home`, `lights`, `dev`, `scn`, `gfx`) → `render()` picks the page body → `gfxPage()` builds Graphics. There is no Audio page and no output-channel meter.
 * Helpers: `seg(key, title, options)` (button group), `sw(value, action, title, description, disabled)` (toggle), `rtSel()` (select titled "Ray / Path Tracing Mode", `data-sel="rtm"`, disabled unless `RTON()`).
 * Graphics page layout: presets/render scale → anisotropy/fps → toggles (Dynamic Resolution, FPS Counter, Ray Tracing, Path Tracing) → small-font Path Tracing note (bulleted RTX 40 / RX 7000 recommendation) → `rtSel()`. No descriptions sit under the mode selector.

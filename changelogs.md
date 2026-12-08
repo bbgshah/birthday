@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Performance:** touch devices now default to Dynamic Resolution on and anisotropy 8 (saved settings win); shaders are pre-compiled before the first frame to avoid first-look stutter; the 3D scene stops rendering while the laptop OS is maximized (`room.ts`, `windows.ts`).
 * **Balcony railing aligned with the house:** the north railing run used to sit 0.3 m past the house corner, leaving a gap at the wall; it now lines up with the north wall plane (`z = -4.2`), and the slab (shorter by 0.3 m), planter, flower row, string lights and floor reflection plane moved with it (`room.ts`). The frosted glass was left untouched.
 * **Home Hub rounded:** the overlay frame (`#edev`) and screen (`#escr`) corners are much rounder (36px / 31px), and the 3D Home Hub screen is now a rounded plane (`rrPlane`) inside a rounder frame (`room.ts`, `style.css`).
 * **Laptop block removed:** the white block in front of the laptop on the desk is gone (`room.ts`).

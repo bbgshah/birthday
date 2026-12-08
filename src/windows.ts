@@ -262,6 +262,7 @@ function layoutFull() {
 }
 function setFull(f) {
   full = f;
+  (window as unknown as { WINFULL?: boolean }).WINFULL = f; // room.ts stops rendering the 3D scene while the OS covers the screen
   root.classList.toggle("fl", f); root.classList.toggle("scr", !f);
   if (f) msg.classList.remove("on");
   root.classList.remove("hid", "tiny", "sw"); void root.offsetWidth; root.classList.add("sw");
