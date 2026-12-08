@@ -5,7 +5,7 @@
 type Tgt = { sel: string; k: number; need?: string; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
 const T: Tgt[] = [
   { sel: "#win", k: 0.5 }, { sel: "#tvl", k: 0.5 }, { sel: "#echo", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
-  { sel: "#keep", k: 0.5 }, { sel: "#toast", k: 0.5 },
+  { sel: "#toast", k: 0.5 },
 ];
 const W = window as any;
 let dev: any = null, busy = false, dead = false, last = -1;
