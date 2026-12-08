@@ -157,5 +157,11 @@ ROADMAP
 * Bow knobs: `IBS` / `IBL` / `ib.position` (upper bow size / lean / placement), `T` inside `ibBuild` (relief thickness), `ZK` (where the tails start toward the front), `UT` / `TH0` / `TWID` (tail top run / sideways sweep / width).
 * Candles/flames: `cands[]`; halo sparkles: `spk2[]`; tap target `"Birthday cake"` calls `blowOut()`.
 
+### Phone (`PHN` in `src/room.ts` + `window.PhoneIntro` in `src/phone.ts`)
+* One phone only: the 3D iPhone model `PHN.root` (rest pose `PHN.rp`/`PHN.rq` on the bed, held pose = camera offset `(.012,-.075,-.27)` + tilt `PHN.tl`, smoothed in `PHN.step`). `PHN.held` drives the pose. The intro (`sitUp()`) and the in-game `"Phone"` raycast target both raise this same model.
+* The lock-screen UI is DOM (`#ph` / `#phdev` / `#phscr`, 393x846 px) drawn on the model's screen: while `PhoneIntro.active()`, `PHN.step` projects the 4 screen corners (`PHN.lc`, `PHN.lz`) with `camera` and calls `PhoneIntro.place([TL,TR,BR,BL])`; `phone.ts` maps the element onto them with a `matrix3d` homography (`hom()`). No backdrop or separate popup.
+* `phone.ts` modes: `off` → `hold` (follows the 3D screen) → tap screen → `zoom` (corners lerp to the centred full-height rect `tgt()`) → `flat` (`#ph.fit`, plain CSS fullscreen; notification/app only work here) → X → `unzoom` → `down` (screen fades, `onDown` sets `PHN.held=0`).
+* API: `start(done, onPick, onDown)` (intro "Pick phone" pill), `open(onDown)` (in game), `close()`, `active()`, `place(q|null)`. The phone is put down automatically if the Home Hub or TV remote opens while it is held.
+
 ### Balcony furniture
 * `bchair(x, z, rotY, sitYaw)` builds each chair (wood material `cw`, grain texture `grainT`); chairs are bare wood with no seat cushions. Instances: `bchair(BX, BZ-.8, 0, Math.PI)` and `bchair(BX, BZ+.8, Math.PI, 0)`.
