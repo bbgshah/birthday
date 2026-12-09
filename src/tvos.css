@@ -1,5 +1,5 @@
 :root {
-  --w: clamp(130px, 17vw, 320px);
+  --w: clamp(130px, 16vw, 320px);
   --h: calc(var(--w) * 0.6);
   --g: calc(var(--w) * 0.12);
   --e: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -162,7 +162,7 @@ body.full #dock {
   gap: var(--g);
   width: fit-content;
   margin: 0 auto calc(var(--g) * 0.5);
-  padding: calc(var(--g) * 0.7);
+  padding: calc(var(--g) * 0.9);
   border-radius: calc(var(--w) * 0.14);
   background: rgba(255, 255, 255, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -204,7 +204,7 @@ body.full #dock {
   }
 }
 .t.f {
-  --s: 1.13;
+  --s: 1.08;
   z-index: 3;
   box-shadow: 0 34px 60px rgba(0, 0, 0, 0.5);
 }
