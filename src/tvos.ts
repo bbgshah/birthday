@@ -747,7 +747,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   const home = get("#home");
   const pan = get("#pan");
   const app = get("#app");
-  const COLS = 5;
+  const COLS = 6;
   let fr = 0,
     fc = 0,
     full = false,
@@ -819,19 +819,11 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   }
   let exTimer = 0;
   function fitEx() {
-    const w = tiles[0].offsetWidth,
-      step = rows[1].offsetTop - rows[0].offsetTop,
-      cut = 0.229 * w,
-      ns = step - cut,
+    // 1:1 with the tvOS home grid (1676 px wide reference): tile top of row 0 sits at 86 px.
+    const S = win.innerWidth / 1676,
       dock = get("#dock"),
-      k = Math.min(
-        1.3,
-        (win.innerHeight * 0.96) / (rows.length * ns),
-        (win.innerWidth * 0.96) / rows[0].offsetWidth,
-      ),
-      ty = win.innerHeight * 0.02 - dock.offsetTop;
-    rows.forEach((r, i) => (r.style.transform = `translateY(${-i * cut}px)`));
-    pan.style.transform = `translate(0px,${ty}px) scale(${k})`;
+      ty = 86 * S - (dock.offsetTop + rows[0].offsetTop + tiles[0].offsetTop);
+    pan.style.transform = `translate(0px,${ty}px)`;
   }
   function setEx(v: boolean) {
     if (cur != null || full || ex === v) return;

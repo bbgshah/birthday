@@ -1,8 +1,8 @@
 :root {
-  --w: clamp(130px, 16vw, 320px);
+  --w: clamp(100px, 13.0072vw, 320px);
   --h: calc(var(--w) * 0.6);
-  --g: calc(var(--w) * 0.12);
-  --lab: calc(var(--w) * 0.2);
+  --g: calc(var(--w) * 0.1927);
+  --lab: calc(var(--w) * 0.093);
   --peek: calc(var(--g) * 0.9 + var(--h) * 0.42);
   --e: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -174,7 +174,7 @@ body.full #dock {
   position: relative;
   display: flex;
   gap: var(--g);
-  width: fit-content;
+  width: calc(var(--w) * 6 + var(--g) * 6.8);
   margin: 0 auto;
   padding: calc(var(--g) * 0.9) calc(var(--g) * 0.9) calc(var(--g) * 0.9 + var(--lab));
   transition:
@@ -851,4 +851,22 @@ body.ex #clk {
 body.ex .row .t .n {
   color: rgba(20, 20, 30, 0.82);
   text-shadow: none;
+}
+
+/* Row 0 shelf panel, 1:1 with the tvOS reference */
+.row:first-child::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--w) * 0.0185);
+  right: calc(var(--w) * 0.0185);
+  top: calc(var(--w) * 0.0183);
+  height: calc(var(--w) * 0.908);
+  border-radius: calc(var(--w) * 0.284);
+  background: rgba(255, 255, 255, 0.26);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s var(--ex);
+}
+body.ex .row:first-child::before {
+  opacity: 1;
 }
