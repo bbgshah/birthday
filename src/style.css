@@ -193,11 +193,11 @@ canvas{dynamic-range-limit:no-limit}
 @keyframes unrg{0%,100%{opacity:1}50%{opacity:.25}}
 
 /* onboarding: device info + graphics / audio & video */
-.obw{width:min(560px,100%);display:flex;flex-direction:column;gap:12px;margin-top:2dvh}
+.obw{width:min(560px,100%);display:flex;flex-direction:column;gap:12px;margin-top:2dvh;flex:1;min-height:0}
 .obt{display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--card);border:1px solid #3a3a3d;align-self:center}
 .obt button{border:0;background:none;color:#a1a1a6;font:600 14px inherit;font-family:inherit;padding:9px 18px;border-radius:99px;cursor:pointer;transition:background .25s,color .25s}
 .obt button.on{background:var(--fg);color:#000}
-.obb{max-height:44dvh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.obb{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .obh{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#86868b;margin:10px 4px 0}
 .obr{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;background:var(--card);border:1px solid #3a3a3d;border-radius:14px;color:inherit;font-family:inherit;text-align:left;cursor:pointer}
 .obr.v{flex-direction:column;align-items:stretch;cursor:default}
@@ -210,6 +210,11 @@ canvas{dynamic-range-limit:no-limit}
 .obsw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s}
 .obsw.on{background:#34c759}
 .obsw.on::after{transform:translateX(18px)}
-.obi{display:flex;justify-content:space-between;gap:16px;padding:11px 4px;border-bottom:1px solid #2a2a2d;font-size:14px}
-.obi span:first-child{color:#86868b}
-.obi span:last-child{text-align:right;word-break:break-word}
+#s7{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 5dvh);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}
+.obb{padding-bottom:12px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+/* edge-to-edge: layers extend under Safari's bars; text and taps stay inside the safe area */
+html,body{height:100lvh}
+#app,#wake,#fx{inset:auto;top:0;left:0;right:0;height:100lvh}
+#stage{inset:auto;top:0;left:0;right:0;height:100lvh}
+#stage canvas{height:100lvh}
+.scr{padding-top:calc(4dvh + env(safe-area-inset-top,0px));padding-bottom:calc(19dvh + env(safe-area-inset-bottom,0px))}
