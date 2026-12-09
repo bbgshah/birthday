@@ -847,10 +847,12 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     rows.forEach((x, i) => x.classList.toggle("d", i != r));
     const step = rows[1].offsetTop - rows[0].offsetTop,
       t = tiles[r * COLS + c],
-      tx =
-        rows[0].scrollWidth > win.innerWidth
-          ? win.innerWidth / 2 - (t.offsetLeft + t.offsetWidth / 2)
-          : 0;
+      mid = win.innerWidth / 2 - (t.offsetLeft + t.offsetWidth / 2),
+      end = tiles[r * COLS + COLS - 1],
+      pad = win.innerWidth * 0.04,
+      hi = pad - tiles[r * COLS].offsetLeft,
+      lo = win.innerWidth - pad - (end.offsetLeft + end.offsetWidth),
+      tx = lo < hi ? Math.max(lo, Math.min(hi, mid)) : 0;
     pan.style.transform = `translate(${tx}px,${-r * step}px)`;
   }
   function setFull(v: boolean) {
