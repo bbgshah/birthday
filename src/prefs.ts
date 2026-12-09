@@ -11,12 +11,15 @@ const PN = { ios: /iPad/.test(ua) || (navigator.maxTouchPoints > 1 && !/iPhone/.
 // Layout height that includes the area under Safari's toolbars (100lvh); falls back to innerHeight.
 let lvp;
 window.LVH = () => { try { if (!lvp) { lvp = document.createElement("div"); lvp.style.cssText = "position:fixed;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none"; document.documentElement.appendChild(lvp); } return Math.max(innerHeight, lvp.offsetHeight || 0); } catch (e) { return innerHeight; } };
-const GK = "birthday-gfx5", AK = "birthday-av1";
+const GK = "birthday-gfx5", AK = "birthday-av2";
 
 const GDEF = { q: "ultra", res: "2", an: "16", fps: "0", meter: 0, drs: 0, rt: 1, rtm: "hw", pt: 0, hdrx: 0 };
-const ADEF = { sfx: 1, spatial: 1, amb: 1, vq: "auto", capt: 0, hdrb: 0, hap: 1, headtrack: 1, p3: 1, atmosAP: 1, silent: 0, lowlat: 1, ldac: 0, wcg: 1, surr: "stereo", sr: "48", hwdec: 1, hrtf: 1, uhd: 0 };
+const ADEF = { vol: "100", sfx: 1, amb: 1, spatial: 1, vq: "auto", hdrb: 0, capt: 0, hap: 1, silent: 0, p3: 0, lowlat: 1, surr: "auto", sr: "48", hrtf: 0 };
 let G, A, tab = "g";
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k)) || {}); } catch (e) { return Object.assign({}, d); } };
+A = load(AK, ADEF); A.plat = plat; window.AV = A;
+let hl;
+window.HAP = () => { try { if (!A.hap || plat === "pc") return; if (navigator.vibrate) { navigator.vibrate(12); return; } if (iosDev) { if (!hl) { hl = document.createElement("label"); hl.style.cssText = "position:fixed;left:-99px;top:0;opacity:0;pointer-events:none"; hl.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(hl); } hl.click(); } } catch (e) {} };
 
 const BAT = { fps: "60", drs: 1, res: "1.5" }, BATOFF = { fps: "0", drs: 0, res: "2" };
 const isBat = () => G.fps === "60" && G.drs && G.res === "1.5";
@@ -48,29 +51,25 @@ const GFX = [
 const at = (k, title, sub) => ({ t: "tog", k, title, sub, on: () => !!A[k], set: { [k]: 1 }, unset: { [k]: 0 }, store: "a" });
 const AVO = [
   { h: "Audio & Video" },
-  { ...at("sfx", "Sound effects", "Room, lamp, drawer and TV sounds"), },
-  { ...at("amb", "Ambient room sound", "Soft background atmosphere") },
+  { t: "seg", k: "vol", store: "a", title: "Room volume", sub: "Master level for room sounds", ch: [["50", "50%"], ["80", "80%"], ["100", "100%"]] },
+  { ...at("sfx", "Sound effects", "Room, lamp, drawer and TV sounds") },
+  { ...at("amb", "Ambient room sound", "Soft night atmosphere outside") },
   { ...at("spatial", "Spatial audio", "3D positioned sound around the room") },
-  { t: "seg", k: "vq", store: "a", title: "TV video quality", ch: [["auto", "Auto"], ["720", "720p"], ["1080", "1080p"], ["max", "Max"]] },
-  { ...at("hdrb", "HDR highlight boost", "Brighter highlights on HDR displays") },
+  { t: "seg", k: "vq", store: "a", title: "TV video quality", sub: "Requested from the player", ch: [["auto", "Auto"], ["720", "720p"], ["1080", "1080p"], ["max", "Max"]] },
+  { ...at("hdrb", "HDR highlight boost", "Brighter TV screen on HDR displays") },
   { ...at("capt", "Captions", "Show captions on TV videos when available") },
   { h: "iPhone", p: "ios" },
-  { p: "ios", ...at("headtrack", "Spatial Audio head tracking", "AirPods and Beats with head tracking") },
-  { p: "ios", ...at("atmosAP", "Dolby Atmos over AirPlay", "HomePod and Apple TV speakers") },
-  { p: "ios", ...at("hap", "Haptic feedback", "Taptic Engine taps on interactions") },
-  { p: "ios", ...at("p3", "Wide color (Display P3)", "Richer colors on iPhone screens") },
+  { p: "ios", ...at("hap", "Haptic feedback", "Taptic Engine tap when you touch objects") },
   { p: "ios", ...at("silent", "Play over silent switch", "Keep sound on when the ringer is muted") },
+  { p: "ios", ...at("p3", "Vivid colors (Display P3)", "Richer colors on iPhone screens") },
   { h: "Android", p: "and" },
-  { p: "and", ...at("lowlat", "Low-latency audio", "Faster sound response on supported phones") },
-  { p: "and", ...at("hap", "Vibration feedback", "Short vibrations on interactions") },
-  { p: "and", ...at("ldac", "High-quality Bluetooth codec", "Prefer LDAC / aptX when connected") },
-  { p: "and", ...at("wcg", "Wide color gamut", "Use the full color range of your screen") },
+  { p: "and", ...at("lowlat", "Low-latency audio", "Faster sound response") },
+  { p: "and", ...at("hap", "Vibration feedback", "Short vibration when you touch objects") },
+  { p: "and", ...at("p3", "Vivid colors (Display P3)", "Richer colors on wide-gamut screens") },
   { h: "PC", p: "pc" },
-  { p: "pc", t: "seg", k: "surr", store: "a", title: "Speaker layout", ch: [["stereo", "Stereo"], ["5.1", "5.1"], ["7.1", "7.1"]] },
+  { p: "pc", t: "seg", k: "surr", store: "a", title: "Speaker layout", sub: "Auto follows your Dolby choice", ch: [["auto", "Auto"], ["stereo", "Stereo"], ["5.1", "5.1"], ["7.1", "7.1"]] },
   { p: "pc", t: "seg", k: "sr", store: "a", title: "Sample rate", ch: [["44", "44.1 kHz"], ["48", "48 kHz"], ["96", "96 kHz"]] },
-  { p: "pc", ...at("hrtf", "Headphone virtualization", "Surround-style sound on headphones") },
-  { p: "pc", ...at("hwdec", "Hardware video decoding", "Use the GPU to decode TV videos") },
-  { p: "pc", ...at("uhd", "4K video", "Allow 4K playback on capable monitors") },
+  { p: "pc", ...at("hrtf", "Headphone virtualization", "Surround-style 3D sound on headphones") },
 ];
 
 function row(o, i) {
@@ -96,7 +95,7 @@ function build() {
   const app = $("#app");
   const s7 = document.createElement("section");
   s7.className = "scr"; s7.id = "s7";
-  s7.innerHTML = '<h1>Graphics &amp; Sound</h1><div class="sub">Tuned for ' + PN[plat] + ". You can change these later in the Home Hub.</div>" +
+  s7.innerHTML = '<h1>Graphics &amp; Sound</h1><div class="dev">Detected device: ' + PN[plat] + '</div><div class="sub">These settings are tuned for ' + ({ ios: "iOS", and: "Android", pc: "PC" })[plat] + ' platform, you can always change these settings in Home Hub.</div>' +
     '<div class="obw"><div class="obt" id="obt"><button data-t="g">Graphics</button><button data-t="a">Audio &amp; Video</button></div><div class="obb" id="obb"></div></div>';
   app.appendChild(s7);
   $("#obt").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; render(); } });
@@ -122,6 +121,7 @@ async function warm(min) {
     }],
     ["Loading fonts", () => Promise.all(["500 20px Fredoka", "600 20px Fredoka"].map((f) => document.fonts && document.fonts.load(f)))],
     ["Loading textures", () => Promise.all(["img/rug.png", "img/photo.jpg", "img/spotify.png", "img/ui/bow.png", "img/ui/dolby.png", "img/ui/atmos.png", "img/ui/dd.png", "img/ui/dvision.png", "img/ui/hdr10.png"].map(preImg))],
+    ["Preparing screens", async () => { try { build(); } catch (e) {} }],
     ["Preparing audio", async () => { try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const x = new C(); x.close && x.close(); } } catch (e) {} }],
   ];
   await Promise.all(jobs.map(([m, f]) => lim(f(), 6000)));
@@ -131,7 +131,7 @@ async function warm(min) {
 window.OB2 = {
   warm,
   run(c) {
-    G = load(GK, GDEF); A = load(AK, ADEF);
+    G = load(GK, GDEF);
     if (!localStorage.getItem(GK)) G.q = "ultra";
     build(); tab = "g"; render();
     const gfx = () => {
