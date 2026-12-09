@@ -1,7 +1,6 @@
 // @ts-nocheck
 // Onboarding extras shown after the Display Format screen:
-//   s6 (phones only): detected browser / platform / device
-//   s7: Graphics + Audio & Video tabs with per-platform options (iPhone / Android / PC)
+//   s7: Graphics + Audio & Video tabs with per-platform options (iPhone / Android / PC); shown by setup.ts after the bow loading screen
 const $ = (s) => document.querySelector(s);
 const ua = navigator.userAgent;
 const iosDev = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -131,14 +130,10 @@ window.OB2 = {
   warm,
   run(c) {
     G = load(GK, GDEF);
-    if (!localStorage.getItem(GK)) G.q = "ultra";
     build(); tab = "g"; render();
-    const gfx = () => {
-      c.show("s7"); c.brand(null);
-      const nb = $("#next"); nb.textContent = "Continue";
-      c.nextBtn(true, () => { persist(); c.done(); });
-    };
-    gfx();
+    c.show("s7"); c.brand(null);
+    $("#next").textContent = "Continue";
+    c.nextBtn(true, () => { persist(); c.done(); });
   },
 };
 export {};
