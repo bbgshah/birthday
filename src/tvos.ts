@@ -767,7 +767,8 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     t.type = "button";
     t.className = "t";
     t.style.cssText = `background:${a.bg};--i:${i}`;
-    t.innerHTML = a.ic + `<span class="n">${a.n}</span>`;
+    t.innerHTML = a.ic + (a.n === "Music" ? "" : `<span class="n">${a.n}</span>`);
+    if (a.n === "Music") t.setAttribute("aria-label", "Music");
     rows[(i / COLS) | 0].appendChild(t);
     t.onfocus = () => {
       if (cur === null && !full) foc((i / COLS) | 0, i % COLS);
