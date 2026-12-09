@@ -745,3 +745,19 @@ input.q {
 .nvvs i{position:absolute;left:0;right:0;bottom:0;height:100%;background:rgba(255,255,255,.75)}
 @media (max-width:800px){.nvm{grid-template-columns:1fr;gap:3vh;padding:5vh 7vw}.nvcov{max-width:34vh;margin:0 auto}.nvl{text-align:center}}
 
+/* Calculator, Timer, Tic-Tac-Toe, Memory */
+.calc{max-width:420px;margin:0 auto}
+.cd{font-size:clamp(40px,7vw,84px);text-align:right;padding:12px 8px;font-weight:300;overflow:hidden}
+.ck{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ck .bt{height:clamp(52px,8vh,72px);padding:0;font-size:22px;border-radius:18px}
+.ck .z{grid-column:span 2}
+.ck .op{background:#ff9f0a}
+.tm,.tt,.mm{text-align:center}
+.td{font-size:clamp(48px,9vw,110px);font-weight:200;font-variant-numeric:tabular-nums;margin:20px 0}
+.tr{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.tm h3{margin-top:28px;opacity:.7}
+.ttg{display:grid;grid-template-columns:repeat(3,clamp(70px,12vw,120px));gap:10px;justify-content:center;margin:20px 0}
+.mmg{display:grid;grid-template-columns:repeat(4,clamp(60px,10vw,100px));gap:10px;justify-content:center;margin:20px 0}
+.ttc,.mmc{aspect-ratio:1;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-size:clamp(28px,5vw,56px);font-weight:700;cursor:pointer}
+.ttc.w{background:#30d158}
+.mmc.up{background:rgba(255,255,255,.28)}

@@ -923,6 +923,193 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       },
     },
     {
+      n: "Calculator",
+      bg: "linear-gradient(135deg,#ff9f0a,#c76a00)",
+      ic: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M8 7h8M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>',
+      run(b) {
+        const keys = ["C", "±", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "="];
+        b.innerHTML = `<div class="calc"><div class="cd" id="cd">0</div><div class="ck">${keys.map((k) => `<button class="bt${"÷×−+=".includes(k) ? " op" : ""}${k == "0" ? " z" : ""}" data-k="${k}">${k}</button>`).join("")}</div></div>`;
+        let cur = "0";
+        let acc: number | null = null;
+        let op = "";
+        let fresh = true;
+        const calc = (a: number, o: string, v: number) =>
+          o == "+" ? a + v : o == "−" ? a - v : o == "×" ? a * v : o == "÷" ? (v ? a / v : NaN) : v;
+        on(b, "[data-k]", (t) => {
+          const k = t.dataset.k || "";
+          if (k.length == 1 && k >= "0" && k <= "9") {
+            cur = fresh || cur == "0" ? k : cur + k;
+            fresh = false;
+          } else if (k == ".") {
+            if (fresh) {
+              cur = "0.";
+              fresh = false;
+            } else if (!cur.includes(".")) cur += ".";
+          } else if (k == "C") {
+            cur = "0";
+            acc = null;
+            op = "";
+            fresh = true;
+          } else if (k == "±") cur = String(-Number(cur));
+          else if (k == "%") cur = String(Number(cur) / 100);
+          else {
+            if (acc !== null && op && !fresh)
+              cur = String(+calc(acc, op, Number(cur)).toPrecision(12));
+            acc = Number(cur);
+            op = k == "=" ? "" : k;
+            fresh = true;
+          }
+          getFrom(b, "#cd").textContent =
+            cur.length > 12 ? Number(cur).toPrecision(9) : cur;
+        });
+      },
+    },
+    {
+      n: "Timer",
+      bg: "linear-gradient(135deg,#30d158,#0a8f3c)",
+      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 13V9M9.5 3h5"/></svg>',
+      run(b) {
+        b.innerHTML = '<div class="tm"><div class="td" id="td">00:00.0</div><div class="tr"><button class="bt" data-t="go" id="tgo">Start</button><button class="bt" data-t="rs">Reset</button><button class="bt" data-t="sw">Stopwatch</button></div><h3>Countdown</h3><div class="tr"><button class="bt" data-m="1">1 min</button><button class="bt" data-m="5">5 min</button><button class="bt" data-m="10">10 min</button><button class="bt" data-m="30">30 min</button></div></div>';
+        let mode: "sw" | "cd" = "sw";
+        let running = false;
+        let acc = 0;
+        let t0 = 0;
+        let total = 0;
+        const val = () => acc + (running ? Date.now() - t0 : 0);
+        const f = (ms: number) => {
+          const s = Math.max(0, ms) / 1000;
+          return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s * 10) % 10)}`;
+        };
+        const paint = () => {
+          if (mode == "cd" && running && val() >= total) {
+            running = false;
+            acc = total;
+          }
+          getFrom(b, "#td").textContent = f(mode == "sw" ? val() : total - val());
+          getFrom(b, "#tgo").textContent = running ? "Pause" : acc ? "Resume" : "Start";
+        };
+        const go = () => {
+          if (running) {
+            acc += Date.now() - t0;
+            running = false;
+          } else {
+            if (mode == "cd" && acc >= total) acc = 0;
+            t0 = Date.now();
+            running = true;
+          }
+          paint();
+        };
+        on(b, "[data-t]", (t) => {
+          const k = t.dataset.t;
+          if (k == "go") return go();
+          running = false;
+          acc = 0;
+          if (k == "sw") mode = "sw";
+          paint();
+        });
+        on(b, "[data-m]", (t) => {
+          mode = "cd";
+          total = Number(t.dataset.m) * 60000;
+          running = false;
+          acc = 0;
+          go();
+        });
+        const id = win.setInterval(paint, 100);
+        paint();
+        return () => win.clearInterval(id);
+      },
+    },
+    {
+      n: "Tic-Tac-Toe",
+      bg: "linear-gradient(135deg,#bf5af2,#6e2bb5)",
+      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>',
+      run(b) {
+        const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+        let bd: string[] = Array(9).fill("");
+        let turn = "X";
+        b.innerHTML = `<div class="tt"><h2 id="ttm">X's turn</h2><div class="ttg">${bd.map((_, i) => `<button class="ttc" data-ci="${i}"></button>`).join("")}</div><button class="bt" data-new>New game</button></div>`;
+        const win3 = () => L.find(([x, y, z]) => bd[x] && bd[x] == bd[y] && bd[x] == bd[z]);
+        const draw = () => {
+          const w = win3();
+          getFrom(b, "#ttm").textContent = w ? `${bd[w[0]]} wins!` : bd.every(Boolean) ? "Draw" : `${turn}'s turn`;
+          b.querySelectorAll<HTMLElement>(".ttc").forEach((el, i) => {
+            el.textContent = bd[i];
+            el.classList.toggle("w", !!w && w.includes(i));
+          });
+        };
+        on(b, "[data-ci]", (t) => {
+          const i = Number(t.dataset.ci);
+          if (bd[i] || win3()) return;
+          bd[i] = turn;
+          turn = turn == "X" ? "O" : "X";
+          draw();
+        });
+        on(b, "[data-new]", () => {
+          bd = Array(9).fill("");
+          turn = "X";
+          draw();
+        });
+      },
+    },
+    {
+      n: "Memory",
+      bg: "linear-gradient(135deg,#ff453a,#b3261e)",
+      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="3" y="4" width="8" height="10" rx="2"/><rect x="13" y="10" width="8" height="10" rx="2" fill="#fff" fill-opacity=".3"/></svg>',
+      run(b) {
+        const em = ["🎂", "🎈", "🎁", "🎉", "🍰", "💖", "🌟", "🎀"];
+        const shuffle = () => [...em, ...em].sort(() => Math.random() - 0.5);
+        let deck = shuffle();
+        let open: number[] = [];
+        const done = new Set<number>();
+        let lock = false;
+        let moves = 0;
+        let tid = 0;
+        b.innerHTML = `<div class="mm"><h2 id="mmm">Moves: 0</h2><div class="mmg">${deck.map((_, i) => `<button class="mmc" data-mi="${i}"></button>`).join("")}</div><button class="bt" data-mnew>New game</button></div>`;
+        const paint = () =>
+          b.querySelectorAll<HTMLElement>(".mmc").forEach((el, i) => {
+            const show = open.includes(i) || done.has(i);
+            el.textContent = show ? deck[i] : "";
+            el.classList.toggle("up", show);
+          });
+        const status = (s: string) => (getFrom(b, "#mmm").textContent = s);
+        on(b, "[data-mi]", (t) => {
+          const i = Number(t.dataset.mi);
+          if (lock || open.includes(i) || done.has(i)) return;
+          open.push(i);
+          paint();
+          if (open.length < 2) return;
+          moves++;
+          status(`Moves: ${moves}`);
+          const [x, y] = open;
+          if (deck[x] == deck[y]) {
+            done.add(x);
+            done.add(y);
+            open = [];
+            paint();
+            if (done.size == deck.length) status(`You won in ${moves} moves! 🎉`);
+          } else {
+            lock = true;
+            tid = win.setTimeout(() => {
+              open = [];
+              lock = false;
+              paint();
+            }, 800);
+          }
+        });
+        on(b, "[data-mnew]", () => {
+          win.clearTimeout(tid);
+          deck = shuffle();
+          open = [];
+          done.clear();
+          lock = false;
+          moves = 0;
+          status("Moves: 0");
+          paint();
+        });
+        return () => win.clearTimeout(tid);
+      },
+    },
+    {
       n: "Settings",
       bg: "linear-gradient(135deg,#8e9aaf,#4a5568)",
       ic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-dasharray="3.2 2.6"/></svg>',
