@@ -507,14 +507,14 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       get("#nvp").addEventListener("click", (e) => {
         if (!playerReady || !player) return;
         const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-        const dur = player.getDuration?.() || 0;
-        player.seekTo((dur * (e.clientX - r.left)) / r.width, true);
+        const dur = (player as any).getDuration?.() || 0;
+        (player as any).seekTo((dur * (e.clientX - r.left)) / r.width, true);
       });
       nvTick = win.setInterval(() => {
         if (!$("#nv") || !$("#mnp")) return nvClose();
         if (!playerReady || !player) return;
-        const cur = player.getCurrentTime?.() || 0;
-        const dur = player.getDuration?.() || 0;
+        const cur = (player as any).getCurrentTime?.() || 0;
+        const dur = (player as any).getDuration?.() || 0;
         if (!dur) return;
         get("#nvpf").style.width = `${(cur / dur) * 100}%`;
         get("#nvc0").textContent = fmt(cur);
