@@ -3,6 +3,7 @@
   --h: calc(var(--w) * 0.6);
   --g: calc(var(--w) * 0.12);
   --lab: calc(var(--w) * 0.2);
+  --peek: calc(var(--g) * 0.9 + var(--h) * 0.42);
   --e: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 * {
@@ -146,8 +147,8 @@ body.full #bh {
   right: 0;
   width: fit-content;
   margin: 0 auto;
-  height: calc(var(--h) + var(--g) * 1.8 + var(--lab));
-  top: calc(100% - var(--h) - var(--g) * 1.8 - var(--lab) - 6vh);
+  height: calc(var(--h) + var(--g) * 1.8 + var(--lab) + var(--peek));
+  top: calc(100% - var(--h) - var(--g) * 1.8 - var(--lab) - var(--peek) - 3vh);
   overflow: hidden;
   border-radius: calc(var(--w) * 0.14);
   background: rgba(255, 255, 255, 0.2);
@@ -176,7 +177,9 @@ body.full #dock {
     opacity 0.6s,
     transform 0.65s var(--e);
 }
-.row.d,
+.row.d {
+  opacity: 0.45;
+}
 .row.h {
   opacity: 0;
   pointer-events: none;
