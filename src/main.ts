@@ -12,6 +12,7 @@ await import('./setup');
 await import('./bridge');
 await import('./room');
 await import('./phone');
+await import('./phoneos');
 await import('./hdrui');
 
 // The laptop OS (windows.ts) is off by default: load it on the first laptop tap,
