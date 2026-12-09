@@ -2,6 +2,9 @@
 
 ## 2026-12-09
 
+* **Letter fix:** `inspectPaper()` now disables depth test/write and raises `renderOrder` while a paper is inspected, so the seated view no longer clips it against the table; restored on return (`room.ts`).
+* **Onboarding order:** Display Format → bow loading (`#s5`) → Graphics & Sound (`#s7`, via `gfxStage()`/`fromGfx()` in `setup.ts`) → wake-up. The bow shrinks/blurs out while `#s7` flows in (`fluIn`); the save is written on Continue. `#s7` uses smaller, left-aligned type (`style.css`).
+* **Cleanup:** removed stale `s6` comment, redundant wrapper/default in `prefs.ts`, and dead `gfx3`/`gfx4` key removal and unreachable `hdrx` startup branch in `room.ts`.
 * **Safari fullscreen removed:** iPhone Safari never entered fullscreen (black top/bottom bars stayed), so the Fullscreen API request, `webkitRequestFullscreen`, `screen.orientation.lock/unlock`, the `fullscreenchange` listener and the `fsOK` flag were deleted from `windows.ts`. Double-tap on the laptop screen still maximizes/minimizes using the in-page landscape layout (`setFull()` / `layoutFull()`).
 * **Docs:** README updated for the above (stale "Clicking requests fullscreen" on the bow intro removed) and a new section 6 "Split Candidates" lists what can be split out of `room.ts`, `phone.ts`, `setup.ts` and `windows.ts`, ordered by risk. No code was split in this change.
 
