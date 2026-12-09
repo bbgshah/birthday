@@ -1,5 +1,16 @@
 # Change Log
 
+## 2026-12-10 (expanded dock, access gate, performance, cleanup)
+
+* **Expanded TV dock:** swiping up (or tapping the top hint, or ArrowDown on the last row) pulls the dock to full screen (`body.ex`, `setEx()`/`fitEx()` in `tvos.ts`). A whitened translucent layer (`#exw`) fades over the ambient wallpaper, rows cascade in, and swipe down, Escape or a tap on empty space closes it. Only `transform` and `opacity` animate on one 0.8 s curve (`--ex`); no `filter`/`backdrop-filter` is used because the TV document is projected with `matrix3d`.
+* **1:1 tvOS grid:** 6 columns (`COLS = 6`), tile 218x131 on a 1676 px reference, column pitch 260, row pitch 227, row 0 top at 86 px, with a translucent shelf panel behind row 0. Tokens: `--w: 13.0072vw`, `--g: 0.1927w`, `--lab: 0.093w`; rows have a fixed width so a short last row stays left-aligned.
+* **TV wallpaper:** repaints at about 30 fps and pauses while an app is open; `will-change` is scoped to the expanded dock.
+* **Access gate:** `gate.ts` no longer locks iOS or iPadOS, only desktop. The screen is now OLED black with the system font, no emoji and reworded text.
+* **View culling:** `tick()` skips `cakeStepFn` (`cakeSeen()`) and `balStep` (`balG.visible`) while they are out of view; state stays in memory.
+* **Balls removed:** the four physics balls, their texture, collisions and thud sounds were deleted from `room.ts`; `stepPhysics` only moves the pendulum.
+* **Code split:** the phone styles moved from an embedded string in `phone.ts` to `src/phone.css` (imported at the top of `phone.ts`).
+* **Docs:** `CLAUDE.md` was removed; its dev commands now live at the top of the README.
+
 ## 2026-12-10 (TV, hub and access fixes)
 
 * **TV black screen / unresponsive (fixed):** `mountTV()` built the dock from a hardcoded two-row array (10 apps max) but the Calculator, Timer, Tic-Tac-Toe, Memory, Maps, Twitch, Markets, Pets, Jokes and Photos apps took the list to 20, so mounting threw on app 11. Rows are now `Array.from({length: ceil(A.length / COLS)})` and down-navigation stops at `rows.length - 1` (`tvos.ts`).

@@ -7,12 +7,14 @@ ROADMAP
 - `src/setup.ts`: preferences and startup flow.
 - `src/bridge.ts`: shared rendering and settings bridge.
 - `src/room.ts`: room, audio, and interaction logic.
-- `src/phone.ts`: bedside phone lock-screen UI.
+- `src/phone.ts` and `src/phone.css`: bedside phone lock-screen UI and its styles.
 - `src/windows.ts` and `src/windows.css`: Windows OS running on the laptop's 3D screen (off by default; tap the laptop to power on). Boot, lock, PIN `0201`, welcome, desktop (user name `Zaina`); files in `desktop/` are shown on the desktop; double-tap the screen = maximize (in-page landscape view); a top-left hint pill (`#winmsg`, same style as the phone hint) says so while the laptop is on; it has an X and closes itself after 6 s without touching the laptop.
 
 # Technical Architecture & Wiring Roadmap (`birthday-experience`)
 
 > **Agent Instructions:** Read this file first to locate exact files, state keys, DOM IDs, and function anchors. Do **not** read `dist/` (auto-generated) or `src/bmw-m3.ts` unless specifically modifying traffic cars. When inspecting `src/room.ts`, read only the targeted subsystem section.
+
+> **Dev commands:** `npm ci` installs, `npm run dev` runs locally, `npm run build -- --base=./` checks the GitHub Pages build. `room.ts` is `@ts-nocheck`, so after editing it copy it to a temporary `.mjs` and run `node --check`. Run `git diff --check` before committing. There is no test suite: check renderer changes in a browser (SDR, HDR where supported) and the affected interactions. Keep credentials and private files out of commits; `dist/` and `node_modules/` are generated.
 
 > **Module split:** `src/audio.ts` (`AU` Web Audio engine, self-contained), `src/cake.ts` (`buildCake(ctx)`, returns `cakeStepFn`; called from `buildRoom` with the shared helpers it needs), `src/icons.ts` (`ICN` pop-marker SVGs) and `src/shaders.ts` (`RTDECL`/`RTMAIN`/`BLP`/`BLC` shader strings) were extracted from `room.ts`; the Audio and Cake anchors below now refer to those files. The rest of `buildRoom` shares ~95 mutable closure variables, so it is deliberately not split further. `src/windows.ts` is lazy-loaded by `main.ts` on the first `room:computer` event (the tap is replayed once it loads). The onboarding images are files in `public/img/ui/` (`IMG` in `setup.ts` holds paths, not data URIs).
 
@@ -220,7 +222,6 @@ Ordered by payoff vs. risk. `room.ts` shares ~95 closure variables inside `build
 |---|---|---|---|
 | TV media apps (Music, YouTube, Shorts, Radio, Netflix) vs. player state | `src/tvos.ts` | `tvos/apps/*` + a shared `tvos/player.ts` (needs the player/queue state moved behind the ctx) | Med |
 | Dock/home/focus vs. wallpaper | `src/tvos.ts` | `tvos/home.ts`, `tvos/wallpaper.ts` | Low-Med |
-| Phone CSS (embedded string) | `src/phone.ts` (top) | `src/phone.css` (import in `phone.ts`) | Low |
 | Phone lock-screen UI vs. hand/zoom animation | `src/phone.ts` (`mode: off/hold/zoom/flat/unzoom/down`) | `phone-ui.ts` + `phone-zoom.ts` | Low-Med |
 | Onboarding screens (`s0`–`s5`, `sv`) vs. codec/hardware probing | `src/setup.ts` | `onboarding.ts` + `probe.ts` | Low-Med |
 | Windows OS apps/windows vs. boot/lock/PIN state machine | `src/windows.ts` | `windows-apps.ts` + `windows-boot.ts` | Low-Med |
@@ -228,7 +229,7 @@ Ordered by payoff vs. risk. `room.ts` shares ~95 closure variables inside `build
 | Drawers (`DR`/`DRW`), Tea cup (`cupG`), Balcony | `src/room.ts` | `drawers.ts`, `cup.ts`, `balcony.ts` (ctx-based) | Med |
 | Ray/Path-tracing pipeline + autosave | `src/room.ts` | `render.ts`, `save.ts` | High |
 
-Already split: `tvos.ts` (+ `tvos/types.ts` and 14 apps in `tvos/apps/`), `audio.ts`, `cake.ts`, `icons.ts`, `shaders.ts`, `hdrui.ts`, `prefs.ts`, `bmw-m3.ts`. Rule: extract one subsystem per commit, run `npm run build`, and test on device before the next.
+Already split: `tvos.ts` (+ `tvos/types.ts` and 14 apps in `tvos/apps/`), `phone.css` (extracted from `phone.ts`), `audio.ts`, `cake.ts`, `icons.ts`, `shaders.ts`, `hdrui.ts`, `prefs.ts`, `bmw-m3.ts`. Rule: extract one subsystem per commit, run `npm run build`, and test on device before the next.
 
 
 ### View culling
