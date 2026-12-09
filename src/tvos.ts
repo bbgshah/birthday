@@ -1137,7 +1137,7 @@ export function createTVOS(
   const bottom = new Vector4();
   const { width, height } = screen.geometry.parameters;
 
-  function project(camera: Camera, focused: boolean) {
+  function project(camera: Camera) {
     // The CSS matrix uses clip-space w as its perspective divisor, just like WebGL.
     screen.updateWorldMatrix(true, false);
     camera.updateMatrixWorld();
@@ -1177,17 +1177,6 @@ export function createTVOS(
       return false;
     const halfWidth = layer.clientWidth / 2;
     const halfHeight = layer.clientHeight / 2;
-    if (focused) {
-      // Use CSS layout for the front-facing screen so touch focus can open the native keyboard.
-      const left = (Math.min(...x) + 1) * halfWidth;
-      const top = (1 - Math.max(...y)) * halfHeight;
-      frame.style.left = `${left}px`;
-      frame.style.top = `${top}px`;
-      frame.style.width = `${(Math.max(...x) + 1) * halfWidth - left}px`;
-      frame.style.height = `${(1 - Math.min(...y)) * halfHeight - top}px`;
-      frame.style.transform = "none";
-      return true;
-    }
     const column = (point: Vector4) => [
       ((point.x + point.w) * halfWidth) / origin.w,
       ((point.w - point.y) * halfHeight) / origin.w,
@@ -1199,13 +1188,10 @@ export function createTVOS(
   }
 
   return {
-    update(camera: Camera, power: boolean, inFront: boolean, enabled: boolean) {
+    update(camera: Camera, power: boolean, inFront: boolean) {
       powered = power;
-      if (!enabled && frame.style.width) {
-        frame.style.left = frame.style.top = frame.style.width = frame.style.height = "";
-      }
-      visible = power && inFront && project(camera, enabled);
-      const nextInteractive = visible && enabled;
+      visible = power && inFront && project(camera);
+      const nextInteractive = power && inFront;
       if (interactive !== nextInteractive) {
         interactive = nextInteractive;
         frame.inert = !interactive;
