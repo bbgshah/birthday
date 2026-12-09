@@ -331,7 +331,7 @@ function powerOn() {
 function shut() {
   if (!on) return;
   on = false;
-  try { window.AU && AU.shut({ x: 0, y: .95, z: 3.4 }); } catch (e) {} window.LAPF = null; window.WINFULL = false; full = false; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
+  try { window.AU && AU.shut({ x: 0, y: .95, z: 3.4 }); } catch (e) {} window.LAPF = null; exitFull(); window.WINFULL = false; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
   clr(); clearInterval(clockT); exitFull();
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
