@@ -218,3 +218,5 @@ html,body{height:100lvh}
 #stage{inset:auto;top:0;left:0;right:0;height:100lvh}
 #stage canvas{height:100lvh}
 .scr{padding-top:calc(4dvh + env(safe-area-inset-top,0px));padding-bottom:calc(19dvh + env(safe-area-inset-bottom,0px))}
+.obp{width:min(220px,50vw);height:3px;border-radius:3px;background:#2a2a2d;margin-top:2dvh;overflow:hidden}
+.obp i{display:block;height:100%;width:0;background:var(--fg);border-radius:3px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
