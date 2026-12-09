@@ -761,3 +761,9 @@ input.q {
 .ttc,.mmc{aspect-ratio:1;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-size:clamp(28px,5vw,56px);font-weight:700;cursor:pointer}
 .ttc.w{background:#30d158}
 .mmc.up{background:rgba(255,255,255,.28)}
+
+/* Online apps */
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.fr{display:flex;justify-content:space-between;gap:16px;padding:14px 18px;margin-bottom:10px;border-radius:14px;background:rgba(255,255,255,.08);font-size:clamp(15px,2vw,22px)}
+.fup{color:#30d158}
+.fdn{color:#ff453a}

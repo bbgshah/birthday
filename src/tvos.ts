@@ -1110,6 +1110,156 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       },
     },
     {
+      n: "Maps",
+      bg: "linear-gradient(135deg,#34c759,#0a84ff)",
+      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+      run(b) {
+        b.innerHTML = '<form class="bar" role="search"><input class="q" type="search" name="q" aria-label="Search a place" placeholder="Search a place"><button class="bt" type="submit">Search</button></form><div class="art" id="mp"></div>';
+        const view = (w: number, s: number, e: number, n: number, lat: number, lon: number) => {
+          getFrom(b, "#mp").innerHTML = `<iframe style="max-height:62vh" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" src="https://www.openstreetmap.org/export/embed.html?bbox=${w},${s},${e},${n}&layer=mapnik&marker=${lat},${lon}"></iframe>`;
+        };
+        view(-73.75, 40.71, -73.68, 40.75, 40.728, -73.716);
+        let id = 0;
+        bindSearch(b, async (query) => {
+          if (!query) return;
+          const my = ++id;
+          type Hit = { lat: string; lon: string; boundingbox: string[] };
+          try {
+            const [hit] = await jget<Hit[]>(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+            if (my != id || !b.isConnected) return;
+            if (!hit) return void (getFrom(b, "#mp").innerHTML = '<p class="msg">Place not found.</p>');
+            const [s, n, w, e] = hit.boundingbox.map(Number);
+            view(w, s, e, n, Number(hit.lat), Number(hit.lon));
+          } catch {
+            if (my == id && b.isConnected) getFrom(b, "#mp").innerHTML = '<p class="msg">Maps unavailable. Try again.</p>';
+          }
+        });
+      },
+    },
+    {
+      n: "Twitch",
+      bg: "linear-gradient(135deg,#9146ff,#5a1fd1)",
+      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h15v11l-4 4h-4l-3 3v-3H5z"/><path d="M12 8v4M16 8v4" stroke-linecap="round"/></svg>',
+      run(b) {
+        b.innerHTML = '<form class="bar" role="search"><input class="q" type="search" name="q" aria-label="Twitch channel" placeholder="Twitch channel name"><button class="bt" type="submit">Watch</button></form><div class="chips"><button class="bt" data-ch="monstercat">monstercat</button><button class="bt" data-ch="chillhopmusic">chillhopmusic</button><button class="bt" data-ch="gamesdonequick">gamesdonequick</button></div><div class="art" id="tw"></div>';
+        let host = "bbgshah.github.io";
+        try {
+          host = win.parent.location.hostname || win.location.hostname || host;
+        } catch {
+          host = win.location.hostname || host;
+        }
+        const watch = (ch: string) => {
+          const name = ch.replace(/[^\w]/g, "");
+          if (!name) return;
+          getFrom(b, "#tw").innerHTML = `<iframe style="max-height:58vh" allowfullscreen allow="autoplay;fullscreen" src="https://player.twitch.tv/?channel=${name}&parent=${encodeURIComponent(host)}&muted=false"></iframe>`;
+        };
+        bindSearch(b, watch);
+        on(b, "[data-ch]", (t) => watch(t.dataset.ch || ""));
+        return () => {
+          getFrom(b, "#tw").innerHTML = "";
+        };
+      },
+    },
+    {
+      n: "Markets",
+      bg: "linear-gradient(135deg,#ffd60a,#ff9f0a)",
+      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>',
+      run(b) {
+        b.innerHTML = '<h2 style="margin-bottom:16px">Markets</h2><div id="fin"><p class="msg">Loading…</p></div>';
+        type Px = Record<string, { usd: number; usd_24h_change: number }>;
+        const names: Record<string, string> = { bitcoin: "Bitcoin", ethereum: "Ethereum", solana: "Solana", dogecoin: "Dogecoin" };
+        Promise.allSettled([
+          jget<Px>("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,dogecoin&vs_currencies=usd&include_24hr_change=true"),
+          jget<{ rates: Record<string, number> }>("https://open.er-api.com/v6/latest/USD"),
+        ]).then(([cr, fx]) => {
+          if (!b.isConnected) return;
+          let html = "";
+          if (cr.status == "fulfilled")
+            html += Object.entries(cr.value).map(([k, v]) => `<div class="fr"><span>${esc(names[k] ?? k)}</span><span>$${v.usd.toLocaleString()} <small class="${v.usd_24h_change >= 0 ? "fup" : "fdn"}">${v.usd_24h_change >= 0 ? "▲" : "▼"} ${Math.abs(v.usd_24h_change).toFixed(2)}%</small></span></div>`).join("");
+          if (fx.status == "fulfilled")
+            html += '<h3 style="margin:18px 0 10px;opacity:.7">1 USD =</h3>' + ["EUR", "GBP", "JPY", "INR", "CAD", "AUD"].map((k) => `<div class="fr"><span>${k}</span><span>${(fx.value.rates[k] ?? 0).toFixed(k == "JPY" ? 2 : 3)}</span></div>`).join("");
+          getFrom(b, "#fin").innerHTML = html || '<p class="msg">Market data unavailable. Try again later.</p>';
+        });
+      },
+    },
+    {
+      n: "Pets",
+      bg: "linear-gradient(135deg,#ff7eb3,#ff5e62)",
+      ic: '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M12 11c-3 0-5.5 3.2-5.5 5.4 0 1.7 1.4 2.3 2.8 2.3 1 0 1.6-.4 2.7-.4s1.7.4 2.7.4c1.4 0 2.8-.6 2.8-2.3C17.5 14.2 15 11 12 11z"/></svg>',
+      run(b) {
+        b.innerHTML = '<div class="chips"><button class="bt" data-p="dog">🐶 Dog</button><button class="bt" data-p="cat">🐱 Cat</button><button class="bt" data-p="next">Another</button></div><div class="art" id="pt"><p class="msg">Loading…</p></div>';
+        let kind: "dog" | "cat" = "dog";
+        let id = 0;
+        const load = async () => {
+          const my = ++id;
+          getFrom(b, "#pt").innerHTML = '<p class="msg">Loading…</p>';
+          try {
+            const url = kind == "dog"
+              ? (await jget<{ message: string }>("https://dog.ceo/api/breeds/image/random")).message
+              : (await jget<{ url: string }[]>("https://api.thecatapi.com/v1/images/search"))[0].url;
+            if (my == id && b.isConnected) getFrom(b, "#pt").innerHTML = `<img style="max-height:58vh" alt="" src="${esc(webUrl(url))}">`;
+          } catch {
+            if (my == id && b.isConnected) getFrom(b, "#pt").innerHTML = '<p class="msg">Could not load a picture. Try again.</p>';
+          }
+        };
+        on(b, "[data-p]", (t) => {
+          const k = t.dataset.p;
+          if (k == "dog" || k == "cat") kind = k;
+          void load();
+        });
+        void load();
+      },
+    },
+    {
+      n: "Jokes",
+      bg: "linear-gradient(135deg,#64d2ff,#0a84ff)",
+      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2M9 9.5h.01M15 9.5h.01"/></svg>',
+      run(b) {
+        b.innerHTML = '<div class="big" id="jk"><p class="msg">Loading…</p></div>';
+        type Joke = { setup: string; punchline: string };
+        let id = 0;
+        const next = async () => {
+          const my = ++id;
+          try {
+            const j = await jget<Joke>("https://official-joke-api.appspot.com/random_joke");
+            if (my != id || !b.isConnected) return;
+            getFrom(b, "#jk").innerHTML = `<h2 style="font-size:clamp(22px,3.6vw,44px);max-width:780px">${esc(j.setup)}</h2><p id="jp" style="font-size:clamp(20px,3vw,38px);opacity:0;transition:opacity .5s">${esc(j.punchline)}</p><div class="tr"><button class="bt" data-j="show">Reveal</button><button class="bt" data-j="next">Next joke</button></div>`;
+          } catch {
+            if (my == id && b.isConnected) getFrom(b, "#jk").innerHTML = '<p class="msg">No jokes right now. Try again.</p>';
+          }
+        };
+        on(b, "[data-j]", (t) => {
+          if (t.dataset.j == "next") void next();
+          else $("#jp")?.style.setProperty("opacity", "1");
+        });
+        void next();
+      },
+    },
+    {
+      n: "Photos",
+      bg: "linear-gradient(135deg,#5ac8fa,#af52de)",
+      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>',
+      run(b) {
+        b.innerHTML = '<div class="art"><img id="ph" alt="" style="max-height:58vh"></div><div class="tr"><button class="bt" data-s="-1">‹ Prev</button><button class="bt" data-s="1">Next ›</button></div>';
+        let n = Math.floor(Math.random() * 1000);
+        const show = () => {
+          getFrom<HTMLImageElement>(b, "#ph").src = `https://picsum.photos/seed/tv${n}/1280/720`;
+        };
+        const step = (d: number) => {
+          n += d;
+          show();
+        };
+        on(b, "[data-s]", (t) => {
+          step(Number(t.dataset.s));
+          win.clearInterval(id);
+          id = win.setInterval(() => step(1), 7000);
+        });
+        let id = win.setInterval(() => step(1), 7000);
+        show();
+        return () => win.clearInterval(id);
+      },
+    },
+    {
       n: "Settings",
       bg: "linear-gradient(135deg,#8e9aaf,#4a5568)",
       ic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-dasharray="3.2 2.6"/></svg>',
