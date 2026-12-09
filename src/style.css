@@ -219,3 +219,16 @@ html,body{height:100lvh}
 #stage canvas{height:100lvh}
 .dev{font-size:12.5px;color:#6e6e73;margin:6px 0 2px;letter-spacing:.01em}
 #s7 .sub{margin-top:.4dvh}
+
+#s7 h1,#s7 .dev,#s7 .sub{width:88vw;max-width:480px;align-self:center;text-align:left}
+#s7 h1{background:none;-webkit-text-fill-color:#fff;color:#fff;font-family:var(--dfont);font-weight:600;letter-spacing:-.02em;font-size:clamp(20px,5.6vw,26px)}
+#s7 .sub{color:#fff;font-family:var(--dfont);font-size:clamp(11.5px,3.2vw,13.5px);line-height:1.4;margin-top:.5dvh}
+#s7 .dev{font-size:11px;margin:5px 0 0}
+#s7 .obw{width:88vw;max-width:480px;gap:10px}
+#s7 .obt button{font-size:12.5px;padding:7px 15px}
+#s7 .obh{font-size:10.5px;margin:8px 4px 0}
+#s7 .obr{padding:max(1.2dvh,10px) 16px}
+#s7 .obr b{font-size:clamp(13px,2.2dvh,15px)}
+#s7 .obr small{font-size:11px}
+#s7.on{animation:fluIn 1.2s cubic-bezier(.16,1,.3,1) .25s backwards}
+@keyframes fluIn{from{opacity:0;transform:scale(1.08) translate3d(0,3dvh,0);filter:blur(16px)}to{opacity:1;transform:none;filter:blur(0)}}
