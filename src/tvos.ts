@@ -420,9 +420,20 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       get("#bnp").textContent = item ? `♪ ${item.title} — ${item.by}` : "";
   }
 
-  /* ---------- Now Playing (Apple Music style) ---------- */
+  /* ---------- Now Playing (Apple Music tvOS style) ---------- */
   let nvTimer = 0;
   let nvTick = 0;
+  let nvId = "";
+  const SV = (p: string) =>
+    `<svg class="ic" viewBox="0 0 24 24">${p}</svg>`;
+  const NI = {
+    back: SV('<path d="M15 5l-7 7 7 7" fill="none"/>'),
+    prev: SV('<path d="M6.5 6v12" fill="none"/><path d="M18 7.5v9a.8.8 0 0 1-1.2.7l-7-4.5a.8.8 0 0 1 0-1.4l7-4.5a.8.8 0 0 1 1.2.7z"/>'),
+    next: SV('<path d="M17.5 6v12" fill="none"/><path d="M6 7.5v9a.8.8 0 0 0 1.2.7l7-4.5a.8.8 0 0 0 0-1.4l-7-4.5A.8.8 0 0 0 6 7.5z"/>'),
+    play: SV('<path d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2A.8.8 0 0 0 8 5.8z"/>'),
+    pause: SV('<rect x="6.5" y="5" width="3.8" height="14" rx="1.6"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.6"/>'),
+    vol: SV('<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none"/>'),
+  };
   const fmt = (s: number) =>
     `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const hsl = (r: number, g: number, b: number) => {
@@ -435,16 +446,22 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     return [(h * 60 + 360) % 360, s, l];
   };
   function nvPalette(id: string) {
-    const bg = $("#nvbg");
-    if (!bg) return;
+    const nv = $("#nv");
+    if (!nv) return;
     const paint = (c: number[][]) => {
-      const col = ([h, s]: number[], l: number) =>
-        `hsl(${h} ${Math.min(95, 35 + s * 60)}% ${l}%)`;
-      bg.style.background = `radial-gradient(120% 90% at 0% 100%,${col(c[0], 30)},transparent 65%),radial-gradient(110% 90% at 100% 0%,${col(c[1], 24)},transparent 70%),linear-gradient(115deg,${col(c[0], 20)},${col(c[2], 16)})`;
+      const col = ([h, s]: number[], l: number, a = 1) =>
+        `hsl(${h} ${Math.round(Math.min(90, 30 + s * 65))}% ${l}% / ${a})`;
+      nv.style.setProperty("--ac", `hsl(${c[0][0]} 70% 78%)`);
+      get("#nvbg").style.background =
+        `linear-gradient(135deg,transparent 38%,rgba(255,255,255,.07) 50%,transparent 62%),` +
+        `radial-gradient(85% 90% at 0% 0%,${col(c[0], 26)},transparent 62%),` +
+        `radial-gradient(85% 90% at 100% 0%,${col(c[1], 20)},transparent 62%),` +
+        `radial-gradient(90% 95% at 0% 100%,${col(c[2], 24)},transparent 62%),` +
+        `radial-gradient(90% 95% at 100% 100%,${col(c[3], 18)},transparent 62%),#0a0707`;
     };
     let n = 0;
     for (let i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 360;
-    paint([[n, 0.8], [(n + 50) % 360, 0.8], [(n + 20) % 360, 0.6]]);
+    paint([[n, 0.8], [(n + 40) % 360, 0.7], [(n + 90) % 360, 0.7], [(n + 20) % 360, 0.6]]);
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
@@ -463,8 +480,8 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
             }
           return hsl(r / k, g / k, b / k);
         };
-        paint([avg(0, 4, 4, 8), avg(4, 8, 0, 4), avg(0, 8, 0, 8)]);
-      } catch { /* keep fallback gradient */ }
+        paint([avg(0, 4, 0, 4), avg(4, 8, 0, 4), avg(0, 4, 4, 8), avg(4, 8, 4, 8)]);
+      } catch { /* keep fallback */ }
     };
     img.src = art(id).replace("mqdefault", "hqdefault");
   }
@@ -473,12 +490,18 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     if (!nv) return;
     nv.classList.add("ui");
     win.clearTimeout(nvTimer);
-    nvTimer = win.setTimeout(() => nv.classList.remove("ui"), 4000);
+    nvTimer = win.setTimeout(() => nv.classList.remove("ui", "vo"), 4000);
   }
   function nvClose() {
     win.clearTimeout(nvTimer);
     win.clearInterval(nvTick);
     $("#nv")?.remove();
+    nvId = "";
+  }
+  function nvVol(v: number) {
+    volume = Math.max(0, Math.min(1, v));
+    if (playerReady && player) player.setVolume(volume * 100);
+    get("#nvvf").style.height = `${volume * 100}%`;
   }
   function nvOpen() {
     if (!M.q[M.i]) return;
@@ -486,7 +509,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       const d = doc.createElement("div");
       d.id = "nv";
       d.className = "nv";
-      d.innerHTML = `<div class="nvbg" id="nvbg"></div><div class="nvm"><div class="nvart"><img id="nva" alt=""><div class="nvtt"><b id="nvt"></b><span id="nvb"></span></div></div><div class="nvl" id="nvl"></div></div><div class="nvc"><button class="nvx" data-n="x" aria-label="Close">✕</button><div class="nvbar"><span id="nvc0">0:00</span><div class="nvp" id="nvp"><i id="nvpf"></i></div><span id="nvc1">-0:00</span></div><div class="nvbt"><button data-n="prev" aria-label="Previous">${IC.prev}</button><button data-n="pp" id="nvpp" aria-label="Play or pause">${IC.play}</button><button data-n="next" aria-label="Next">${IC.next}</button><label class="nvv"><span>🔈</span><input id="nvvol" type="range" min="0" max="100" aria-label="Volume"></label></div></div>`;
+      d.innerHTML = `<div class="nvbg" id="nvbg"></div><div class="nvm"><div class="nvart"><img id="nva" alt=""><div class="nvtt"><div class="nvt1"><span class="eq"><i></i><i></i><i></i></span><b id="nvt"></b></div><span id="nvb"></span></div></div><div class="nvl"><h1 id="nvh"></h1><h2 id="nvh2"></h2></div></div><div class="nvc"><div class="nvbar"><div class="nvp" id="nvp"><i id="nvpf"></i><u id="nvpt"></u><span class="t0" id="nvc0">0:00</span></div><span class="t1" id="nvc1">-0:00</span></div><div class="nvrow"><button class="nvb nvback" data-n="x" aria-label="Back">${NI.back}<span>Back</span></button><div class="nvbt"><div class="nvvs" id="nvvs"><i id="nvvf"></i></div><button class="nvb" data-n="vol" aria-label="Volume">${NI.vol}</button><button class="nvb" data-n="prev" aria-label="Previous">${NI.prev}</button><button class="nvb big" data-n="pp" id="nvpp" aria-label="Play or pause">${NI.play}</button><button class="nvb" data-n="next" aria-label="Next">${NI.next}</button></div></div></div>`;
       doc.body.appendChild(d);
       d.addEventListener("pointerdown", nvShow);
       d.addEventListener("click", (e) => {
@@ -496,13 +519,21 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
         if (k == "x") nvClose();
         else if (k == "next") mNext();
         else if (k == "prev") mNext(-1);
+        else if (k == "vol") d.classList.toggle("vo");
         else toggleMusic();
       });
-      const vol = get<HTMLInputElement>("#nvvol");
-      vol.value = String(Math.round(volume * 100));
-      vol.addEventListener("input", () => {
-        volume = Number(vol.value) / 100;
-        if (playerReady && player) player.setVolume(volume * 100);
+      nvVol(volume);
+      const vs = get("#nvvs");
+      const setV = (e: PointerEvent) => {
+        const r = vs.getBoundingClientRect();
+        nvVol(1 - (e.clientY - r.top) / r.height);
+      };
+      vs.addEventListener("pointerdown", (e) => {
+        vs.setPointerCapture(e.pointerId);
+        setV(e);
+      });
+      vs.addEventListener("pointermove", (e) => {
+        if (vs.hasPointerCapture(e.pointerId)) setV(e);
       });
       get("#nvp").addEventListener("click", (e) => {
         if (!playerReady || !player) return;
@@ -516,7 +547,10 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
         const cur = (player as any).getCurrentTime?.() || 0;
         const dur = (player as any).getDuration?.() || 0;
         if (!dur) return;
-        get("#nvpf").style.width = `${(cur / dur) * 100}%`;
+        const pct = `${(cur / dur) * 100}%`;
+        get("#nvpf").style.width = pct;
+        get("#nvpt").style.left = pct;
+        get("#nvc0").style.left = pct;
         get("#nvc0").textContent = fmt(cur);
         get("#nvc1").textContent = `-${fmt(Math.max(0, dur - cur))}`;
       }, 500);
@@ -524,7 +558,6 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     nvUI(true);
     nvShow();
   }
-  let nvId = "";
   function nvUI(force = false) {
     const item = M.q[M.i];
     if (!$("#nv") || !item) return;
@@ -533,17 +566,12 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       get<HTMLImageElement>("#nva").src = art(item.id).replace("mqdefault", "hqdefault");
       get("#nvt").textContent = item.title;
       get("#nvb").textContent = item.by;
+      get("#nvh").textContent = item.title;
+      get("#nvh2").textContent = item.by;
       nvPalette(item.id);
-      const L = get("#nvl");
-      L.textContent = "";
-      for (let k = 0; k < Math.min(4, M.q.length); k++) {
-        const p = doc.createElement("p");
-        p.textContent = M.q[(M.i + k) % M.q.length].title;
-        p.style.opacity = String([1, 0.5, 0.3, 0.18][k]);
-        L.appendChild(p);
-      }
     }
-    get("#nvpp").innerHTML = playing() ? IC.pause : IC.play;
+    get("#nvpp").innerHTML = playing() ? NI.pause : NI.play;
+    get("#nv").classList.toggle("pl", playing());
   }
   /* ---------- apps ---------- */
   const rad = doc.createElement("audio");
