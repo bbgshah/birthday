@@ -1,5 +1,16 @@
 # Change Log
 
+## 2026-12-10 (TV, hub and access fixes)
+
+* **TV black screen / unresponsive (fixed):** `mountTV()` built the dock from a hardcoded two-row array (10 apps max) but the Calculator, Timer, Tic-Tac-Toe, Memory, Maps, Twitch, Markets, Pets, Jokes and Photos apps took the list to 20, so mounting threw on app 11. Rows are now `Array.from({length: ceil(A.length / COLS)})` and down-navigation stops at `rows.length - 1` (`tvos.ts`).
+* **TV dock layout:** one shared translucent dock instead of one panel per row; tiles narrower so the five-tile row fits and centres in the 1120 px frame (`--w` 17vw -> 16vw), row padding 0.7 -> 0.9 x `--g`, focused tile scale 1.13 -> 1.08, dock lifted 3vh above the bottom edge so the app name fits, next row shows dimmed (`opacity .45`) under the focused one via `--peek`, rows two or more away hidden (`.row.h`). Values are listed in README section "TV OS" (`tvos.css`, `tvos.ts`).
+* **TV row-pull animation:** `#pan`, row opacity and the dock lift use `cubic-bezier(0.22, 1, 0.36, 1)` over 0.5-0.6 s; `body.lo` lifts the dock `translateY(-4vh)` when focus is below the first row. Approximation of tvOS (exact Apple values are not public).
+* **Home Hub screen (not maximized):** `SCecho` canvas raised from 512x320 to 1536x960 (3x, drawn through `ctx.scale(3,3)`), texture set to sRGB with `anisotropy = 8`, material `toneMapped:false`. Fixes the blur and the washed-out / wrong-HDR look (`room.ts`).
+* **Access lock now covers iOS:** `gate.ts` locks desktop and iOS (iPhone/iPad/iPod, plus iPadOS reporting as `MacIntel` with touch), same code and `sessionStorage` key `desk-unlock`; heading and text show "Desktop" or "iOS".
+* **TV code split:** moved the shared types, `webUrl()` and a new `Ctx` type to `src/tvos/types.ts` and extracted 14 apps (Weather, Wikipedia, Space, News, Calculator, Timer, Tic-Tac-Toe, Memory, Maps, Twitch, Markets, Pets, Jokes, Photos) to `src/tvos/apps/*.ts`; `tvos.ts` went from 1,706 to about 1,170 lines. Behaviour is unchanged. `WX` moved into `weather.ts`. A stubbed `tsc --strict` run shows the same errors before and after (none from this change); `npm run build` was not run.
+* **Repo cleanup:** removed `desktop/welcome.txt`.
+* **Docs:** README (topology, `gate.ts`, Home Hub screen, new "TV OS" section, split candidates) and this changelog updated. Not split yet: `room.ts` (about 160 KB of dense closure code), `phone.ts`, `windows.ts`, `style.css`; they are listed in README section 6.
+
 ## 2026-12-10
 
 * **TV direct interaction:** removed the tap-to-zoom TV focus (`tvOpen`/`tvClose`/`tvFocusPose`, the `"TV"` tap target, exit button, `S.tvOpen`) from `room.ts`; `tvos.ts` `update()` no longer takes `enabled`, and the iframe is interactive whenever the TV is on and in front, so tapping the TV in place operates its UI.
