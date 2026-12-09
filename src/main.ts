@@ -4,6 +4,7 @@ import * as THREE from 'three';
 (window as Window & { THREE?: typeof THREE }).THREE = THREE;
 
 // Keep the original initialization order: preferences, shared bridge, then room.
+await import('./prefs');
 await import('./setup');
 await import('./bridge');
 await import('./room');
