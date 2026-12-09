@@ -108,7 +108,37 @@ function build() {
     persist(); render();
   });
 }
+
+// Real work behind the "Checking hardware" screen: warms the GPU, preloads images and fonts.
+const wsleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const lim = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), wsleep(ms)]);
+function preImg(src) { return new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = src; i.decode ? i.decode().then(res, res) : 0; }); }
+async function warm(min) {
+  const t0 = performance.now(), sm = document.querySelector("#s1 .sm");
+  let bar = document.querySelector("#s1 .obp i");
+  if (!bar && sm) { const w = document.createElement("div"); w.className = "obp"; w.innerHTML = "<i></i>"; sm.after(w); bar = w.firstChild; }
+  const say = (m) => { if (sm) sm.textContent = m; };
+  const jobs = [
+    ["Warming up the graphics engine", async () => {
+      try { const c = document.createElement("canvas"), g = c.getContext("webgl2") || c.getContext("webgl"); if (g) { const sh = g.createShader(g.VERTEX_SHADER); g.shaderSource(sh, "void main(){gl_Position=vec4(0.);}"); g.compileShader(sh); g.getParameter(g.MAX_TEXTURE_SIZE); const e = g.getExtension("WEBGL_lose_context"); e && e.loseContext(); } } catch (e) {}
+      try { navigator.gpu && (await navigator.gpu.requestAdapter()); } catch (e) {}
+    }],
+    ["Loading fonts", () => Promise.all(["500 20px Fredoka", "600 20px Fredoka"].map((f) => document.fonts && document.fonts.load(f)))],
+    ["Loading textures", () => Promise.all(["img/rug.png", "img/photo.jpg", "img/spotify.png", "img/ui/bow.png", "img/ui/dolby.png", "img/ui/atmos.png", "img/ui/dd.png", "img/ui/dvision.png", "img/ui/hdr10.png"].map(preImg))],
+    ["Preparing audio", async () => { try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const x = new C(); x.close && x.close(); } } catch (e) {} }],
+  ];
+  let done = 0;
+  const tick = () => { if (bar) bar.style.width = Math.min(100, (done / jobs.length) * 100) + "%"; };
+  say(jobs[0][0] + "…"); tick();
+  const run = Promise.all(jobs.map(([m, f]) => lim(f(), 6000).then(() => { done++; tick(); const nx = jobs[done]; nx && say(nx[0] + "…"); })));
+  await run;
+  say("Everything looks good");
+  if (bar) bar.style.width = "100%";
+  await wsleep(Math.max(500, min - (performance.now() - t0)));
+}
+
 window.OB2 = {
+  warm,
   run(c) {
     G = load(GK, GDEF); A = load(AK, ADEF);
     if (!localStorage.getItem(GK)) G.q = "ultra";
