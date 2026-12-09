@@ -256,7 +256,7 @@ function hom(q) {
 }
 // Called every frame from room.ts (window.LAPF): pins the OS onto the 3D laptop screen.
 function place() {
-  if (!root || full) return;
+  if (!root || full || !on) return;
   const q = window.LAP && window.LAP.q(), m = q && hom(q);
   let ok = !!m, tiny = true;
   if (ok) { const W = innerWidth, H = innerHeight; ok = q.every((p) => Math.abs(p[0] - W / 2) < 2 * W && Math.abs(p[1] - H / 2) < 2 * H); }
@@ -345,7 +345,7 @@ function powerOn() {
 function shut() {
   if (!on) return;
   on = false;
-  try { window.AU && AU.shut({ x: 0, y: .95, z: 3.4 }); } catch (e) {} window.LAPF = null; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
+  try { window.AU && AU.shut({ x: 0, y: .95, z: 3.4 }); } catch (e) {} window.LAPF = null; window.WINFULL = false; full = false; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
   clr(); clearInterval(clockT); exitFull();
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
