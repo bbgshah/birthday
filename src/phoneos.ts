@@ -244,6 +244,18 @@ const $ = (s, r = document) => r.querySelector(s);
 const E = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sc = $("#phscr");
+{
+  // inline style="...Nu" values (passcode keys, etc.) are not covered by the CSS u-unit replace above
+  const T = /(-?\d*\.?\d+)u\b/, G = new RegExp(T.source, "g");
+  const fixU = (n) => {
+    if (n.nodeType !== 1) return;
+    const els = n.hasAttribute("style") ? [n] : [];
+    n.querySelectorAll("[style]").forEach((e) => els.push(e));
+    els.forEach((e) => { const s = e.getAttribute("style"); if (s && T.test(s)) e.setAttribute("style", s.replace(G, (_, v) => `calc(var(--p)*${v})`)); });
+  };
+  fixU(sc);
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(fixU))).observe(sc, { childList: true, subtree: true });
+}
 if (sc) (function () {
   const PIN = "0201", ph = $("#ph"), lk = $("#phlk"), ntf = $("#phntf"), phapp = $("#phapp");
   const EASE = "cubic-bezier(.32,.72,0,1)";
