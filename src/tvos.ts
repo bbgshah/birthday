@@ -137,6 +137,14 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       if (target) action(target);
     });
   };
+  function bindSearch(root: HTMLElement, search: (query: string) => void) {
+    const form = getFrom<HTMLFormElement>(root, "form.bar");
+    const input = getFrom<HTMLInputElement>(form, "input");
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      search(input.value.trim());
+    };
+  }
   let powered = false;
   let visible = false;
   let interactive = false;
@@ -441,9 +449,8 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       bg: "linear-gradient(135deg,#ff6b81,#ff2d6f)",
       ic: '<svg viewBox="0 0 24 24"><path d="M19 3v12.5a3.5 3.5 0 1 1-2-3.16V6.3L10 7.7v10.8a3.5 3.5 0 1 1-2-3.16V5z"/></svg>',
       run(b) {
-        b.innerHTML = `<div class="bar"><input class="q" placeholder="Search songs, artists"><button class="bt">Search</button></div><div class="mus"><div class="np" id="mnp"><img id="ma" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><h2 id="mt">Search to start listening</h2><p id="mb"></p><div class="ctl"><button class="bt" aria-label="Previous track" data-c="prev">${IC.prev}</button><button class="bt" aria-label="Play or pause" data-c="pp" id="mpp">${IC.play}</button><button class="bt" aria-label="Next track" data-c="next">${IC.next}</button></div></div><div class="list"></div></div>`;
-        const q = getFrom<HTMLInputElement>(b, "input"),
-          L = getFrom(b, ".list");
+        b.innerHTML = `<form class="bar" role="search"><input class="q" type="search" name="q" inputmode="search" enterkeyhint="search" aria-label="Search songs, artists" placeholder="Search songs, artists"><button class="bt" type="submit">Search</button></form><div class="mus"><div class="np" id="mnp"><img id="ma" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><h2 id="mt">Search to start listening</h2><p id="mb"></p><div class="ctl"><button class="bt" aria-label="Previous track" data-c="prev">${IC.prev}</button><button class="bt" aria-label="Play or pause" data-c="pp" id="mpp">${IC.play}</button><button class="bt" aria-label="Next track" data-c="next">${IC.next}</button></div></div><div class="list"></div></div>`;
+        const L = getFrom(b, ".list");
         let musicQuery = 0;
         const go = async (v: string) => {
           const query = ++musicQuery;
@@ -457,8 +464,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
             : '<p class="msg">No results. Try another title.</p>';
           mUI();
         };
-        q.onkeydown = (e) => e.key == "Enter" && q.value.trim() && go(q.value);
-        getFrom(b, ".bt").onclick = () => q.value.trim() && go(q.value);
+        bindSearch(b, (query) => { if (query) void go(query); });
         on(L, ".li", (t) => mPlay(Number(t.dataset.i), M.res));
         on(b, "[data-c]", (t) => {
           const c = t.dataset.c;
@@ -474,9 +480,8 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       bg: "#fff",
       ic: '<svg viewBox="0 0 24 24" style="width:30%"><rect x="1" y="5" width="22" height="14" rx="4" fill="#f00"/><path d="M10 9v6l5-3z" fill="#fff"/></svg>',
       run(b) {
-        b.innerHTML = `<div class="bar"><input class="q" placeholder="Search YouTube or paste a link"><button class="bt">Search</button></div><div class="grid"></div>`;
-        const q = getFrom<HTMLInputElement>(b, "input"),
-          G = getFrom(b, ".grid");
+        b.innerHTML = `<form class="bar" role="search"><input class="q" type="search" name="q" inputmode="search" enterkeyhint="search" aria-label="Search YouTube or paste a link" placeholder="Search YouTube or paste a link"><button class="bt" type="submit">Search</button></form><div class="grid"></div>`;
+        const G = getFrom(b, ".grid");
         let R: MediaItem[] = [];
         const watch = (id: string) => {
           b.querySelector(".pl")?.remove();
@@ -501,8 +506,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
             ? R.map(card).join("")
             : '<p class="msg">No results.</p>';
         };
-        q.onkeydown = (e) => e.key == "Enter" && q.value.trim() && go(q.value);
-        getFrom(b, ".bt").onclick = () => q.value.trim() && go(q.value);
+        bindSearch(b, (query) => { if (query) void go(query); });
         on(G, ".card", (t) => {
           const result = R[Number(t.dataset.i)];
           if (result) watch(result.id);
@@ -608,9 +612,8 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       bg: "linear-gradient(135deg,#7f5af0,#3b2bb5)",
       ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" style="fill:none"><circle cx="12" cy="12" r="2.2" fill="#fff"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
       run(b) {
-        b.innerHTML = `<div class="bar"><input class="q" placeholder="Search stations (jazz, lofi, news…)"><button class="bt">Search</button><button class="bt" data-stop>Stop</button></div><div class="grid"></div>`;
-        const q = getFrom<HTMLInputElement>(b, "input"),
-          G = getFrom(b, ".grid");
+        b.innerHTML = `<form class="bar" role="search"><input class="q" type="search" name="q" inputmode="search" enterkeyhint="search" aria-label="Search stations (jazz, lofi, news…)" placeholder="Search stations (jazz, lofi, news…)"><button class="bt" type="submit">Search</button><button class="bt" type="button" data-stop>Stop</button></form><div class="grid"></div>`;
+        const G = getFrom(b, ".grid");
         let R: RadioStation[] = [];
         const go = async (v: string) => {
           G.innerHTML = '<p class="msg">Tuning…</p>';
@@ -631,8 +634,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
               ).join("")
             : '<p class="msg">No stations found.</p>';
         };
-        q.onkeydown = (e) => e.key == "Enter" && go(q.value);
-        getFrom(b, ".bt").onclick = () => go(q.value);
+        bindSearch(b, go);
         on(b, "[data-stop]", () => {
           rad.pause();
           get("#bnp").textContent = "";
@@ -670,9 +672,8 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       bg: "linear-gradient(135deg,#4facfe,#2a62d6)",
       ic: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4.5" fill="#ffd54a"/><path d="M7 19h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 12a3.5 3.5 0 0 0 1 7z"/></svg>',
       run(b) {
-        b.innerHTML = `<div class="bar"><input class="q" placeholder="Search a city"><button class="bt">Go</button></div><div id="wx"></div>`;
-        const q = getFrom<HTMLInputElement>(b, "input"),
-          o = getFrom(b, "#wx");
+        b.innerHTML = `<form class="bar" role="search"><input class="q" type="search" name="q" inputmode="search" enterkeyhint="search" aria-label="Search a city" placeholder="Search a city"><button class="bt" type="submit">Go</button></form><div id="wx"></div>`;
+        const o = getFrom(b, "#wx");
         const show = async (la: number, lo: number, name: string) => {
           o.innerHTML = '<p class="msg">Loading…</p>';
           try {
@@ -686,12 +687,13 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
             o.innerHTML = '<p class="msg">Weather unavailable.</p>';
           }
         };
-        const find = async () => {
+        const find = async (query: string) => {
+          if (!query) return;
           try {
             const r = (
               await jget<{ results?: City[] }>(
                 "https://geocoding-api.open-meteo.com/v1/search?count=1&name=" +
-                  encodeURIComponent(q.value),
+                  encodeURIComponent(query),
               )
             ).results?.[0];
             if (!r) throw new Error();
@@ -700,8 +702,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
             o.innerHTML = '<p class="msg">City not found.</p>';
           }
         };
-        q.onkeydown = (e) => e.key == "Enter" && find();
-        getFrom(b, ".bt").onclick = find;
+        bindSearch(b, find);
         show(40.728, -73.716, "Bellerose, NY");
       },
     },
@@ -1134,7 +1135,7 @@ export function createTVOS(
   const bottom = new Vector4();
   const { width, height } = screen.geometry.parameters;
 
-  function project(camera: Camera) {
+  function project(camera: Camera, focused: boolean) {
     // The CSS matrix uses clip-space w as its perspective divisor, just like WebGL.
     screen.updateWorldMatrix(true, false);
     camera.updateMatrixWorld();
@@ -1174,6 +1175,17 @@ export function createTVOS(
       return false;
     const halfWidth = layer.clientWidth / 2;
     const halfHeight = layer.clientHeight / 2;
+    if (focused) {
+      // Use CSS layout for the front-facing screen so touch focus can open the native keyboard.
+      const left = (Math.min(...x) + 1) * halfWidth;
+      const top = (1 - Math.max(...y)) * halfHeight;
+      frame.style.left = `${left}px`;
+      frame.style.top = `${top}px`;
+      frame.style.width = `${(Math.max(...x) + 1) * halfWidth - left}px`;
+      frame.style.height = `${(1 - Math.min(...y)) * halfHeight - top}px`;
+      frame.style.transform = "none";
+      return true;
+    }
     const column = (point: Vector4) => [
       ((point.x + point.w) * halfWidth) / origin.w,
       ((point.w - point.y) * halfHeight) / origin.w,
@@ -1187,7 +1199,10 @@ export function createTVOS(
   return {
     update(camera: Camera, power: boolean, inFront: boolean, enabled: boolean) {
       powered = power;
-      visible = power && inFront && project(camera);
+      if (!enabled && frame.style.width) {
+        frame.style.left = frame.style.top = frame.style.width = frame.style.height = "";
+      }
+      visible = power && inFront && project(camera, enabled);
       const nextInteractive = visible && enabled;
       if (interactive !== nextInteractive) {
         interactive = nextInteractive;

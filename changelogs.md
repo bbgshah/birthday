@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-10
+
+* **TV focus and search:** Frame the TV on tap, return to the room by tapping outside, and use native search forms in Music, YouTube, Radio, and Weather.
+
 ## 2026-12-09
 
 * **Letter fix:** `inspectPaper()` now disables depth test/write and raises `renderOrder` while a paper is inspected, so the seated view no longer clips it against the table; restored on return (`room.ts`).
