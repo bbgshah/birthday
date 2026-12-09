@@ -1008,7 +1008,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     px = null;
     if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
       swiped = true;
-      vert(dy < 0 ? -1 : 1);
+      vert(dy < 0 ? 1 : -1);
     } else if (Math.abs(dx) > 60 && e.pointerType != "mouse") {
       swiped = true;
       horiz(dx < 0 ? 1 : -1);
