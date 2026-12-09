@@ -7,34 +7,11 @@ const ua = navigator.userAgent;
 const iosDev = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const andDev = /Android/.test(ua);
 const plat = iosDev ? "ios" : andDev ? "and" : "pc";
-const mobile = iosDev || andDev;
 const PN = { ios: /iPad/.test(ua) || (navigator.maxTouchPoints > 1 && !/iPhone/.test(ua)) ? "iPad" : "iPhone", and: "Android", pc: "PC" };
+// Layout height that includes the area under Safari's toolbars (100lvh); falls back to innerHeight.
+let lvp;
+window.LVH = () => { try { if (!lvp) { lvp = document.createElement("div"); lvp.style.cssText = "position:fixed;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none"; document.documentElement.appendChild(lvp); } return Math.max(innerHeight, lvp.offsetHeight || 0); } catch (e) { return innerHeight; } };
 const GK = "birthday-gfx5", AK = "birthday-av1";
-
-function browser() {
-  const t = [[/EdgA?\/([\d.]+)/, "Edge"], [/OPR\/([\d.]+)/, "Opera"], [/SamsungBrowser\/([\d.]+)/, "Samsung Internet"], [/FxiOS\/([\d.]+)|Firefox\/([\d.]+)/, "Firefox"], [/CriOS\/([\d.]+)|Chrome\/([\d.]+)/, "Chrome"], [/Version\/([\d.]+).*Safari/, "Safari"]];
-  for (const [re, n] of t) { const m = ua.match(re); if (m) return n + " " + String(m[1] || m[2]).split(".")[0] + (iosDev && n !== "Safari" ? " (Apple WebKit)" : ""); }
-  return "Unknown browser";
-}
-function osName() {
-  if (iosDev) { const m = ua.match(/OS (\d+)[_.](\d+)/); return "iOS" + (m ? " " + m[1] + "." + m[2] : ""); }
-  if (andDev) { const m = ua.match(/Android ([\d.]+)/); return "Android" + (m ? " " + m[1] : ""); }
-  return /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "Desktop";
-}
-function gpuName() {
-  try { const c = document.createElement("canvas"), g = c.getContext("webgl"), e = g && g.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "Hidden by browser"; } catch (e) { return "Unknown"; }
-}
-function deviceName() {
-  if (iosDev) return PN.ios;
-  const m = ua.match(/;\s*([^;)]+?)\s+Build/) || ua.match(/Android [\d.]+;\s*([^;)]+)\)/);
-  return m ? m[1] : "Android phone";
-}
-function info() {
-  const d = devicePixelRatio || 1;
-  const r = [["Browser", browser()], ["Platform", osName()], ["Phone", deviceName()], ["Screen", Math.round(screen.width) + " × " + Math.round(screen.height) + " @ " + d + "×"], ["CPU cores", navigator.hardwareConcurrency || "Unknown"], ["Graphics", gpuName()]];
-  if (navigator.deviceMemory) r.splice(5, 0, ["Memory", "≥ " + navigator.deviceMemory + " GB"]);
-  return r;
-}
 
 const GDEF = { q: "ultra", res: "2", an: "16", fps: "0", meter: 0, drs: 0, rt: 1, rtm: "hw", pt: 0, hdrx: 0 };
 const ADEF = { sfx: 1, spatial: 1, amb: 1, vq: "auto", capt: 0, hdrb: 0, hap: 1, headtrack: 1, p3: 1, atmosAP: 1, silent: 0, lowlat: 1, ldac: 0, wcg: 1, surr: "stereo", sr: "48", hwdec: 1, hrtf: 1, uhd: 0 };
@@ -117,14 +94,11 @@ function persist() {
 function build() {
   if ($("#s7")) return;
   const app = $("#app");
-  const s6 = document.createElement("section");
-  s6.className = "scr"; s6.id = "s6";
-  s6.innerHTML = '<h1>Your Device</h1><div class="sub">Here is what we detected on this phone.</div><div class="obw" id="obd"></div>';
   const s7 = document.createElement("section");
   s7.className = "scr"; s7.id = "s7";
   s7.innerHTML = '<h1>Graphics &amp; Sound</h1><div class="sub">Tuned for ' + PN[plat] + ". You can change these later in the Home Hub.</div>" +
     '<div class="obw"><div class="obt" id="obt"><button data-t="g">Graphics</button><button data-t="a">Audio &amp; Video</button></div><div class="obb" id="obb"></div></div>';
-  app.appendChild(s6); app.appendChild(s7);
+  app.appendChild(s7);
   $("#obt").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; render(); } });
   $("#obb").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -144,11 +118,7 @@ window.OB2 = {
       const nb = $("#next"); nb.textContent = "Continue";
       c.nextBtn(true, () => { persist(); c.done(); });
     };
-    if (mobile) {
-      $("#obd").innerHTML = info().map((r) => '<div class="obi"><span>' + r[0] + "</span><span>" + r[1] + "</span></div>").join("");
-      try { const u = navigator.userAgentData; u && u.getHighEntropyValues && u.getHighEntropyValues(["model"]).then((v) => { if (v.model) { const el = [...document.querySelectorAll("#obd .obi")].find((x) => x.firstChild.textContent === "Phone"); el && (el.lastChild.textContent = v.model); } }).catch(() => {}); } catch (e) {}
-      c.show("s6"); c.brand(null); c.nextBtn(true, gfx);
-    } else gfx();
+    gfx();
   },
 };
 export {};
