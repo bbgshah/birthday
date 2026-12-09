@@ -118,10 +118,6 @@ canvas{dynamic-range-limit:no-limit}
 #tvl{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
 #tvl iframe{position:absolute;top:0;left:0;border:0;display:block;transform-origin:0 0;pointer-events:none;visibility:hidden;color-scheme:dark;dynamic-range-limit:no-limit}
 #tvl iframe.interactive{pointer-events:auto}
-#tv-controls{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:85;translate:-50% 0;display:flex;gap:8px;white-space:nowrap}
-#tv-controls[hidden]{display:none}
-#tv-controls button{border:1px solid #ffffff40;border-radius:99px;background:#151321e8;color:#fff;font:inherit;padding:9px 14px;cursor:pointer}
-
 .sg{display:flex;gap:4px;padding:3px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}.sg.v{flex-direction:column}
 .sg button{flex:1;border:0;background:none;color:#cfcfd8;border-radius:11px;padding:8px 4px;font-weight:600;font-size:12px;transition:background .3s,color .3s,transform .18s}.sg button.on{background:rgba(255,255,255,.9);color:#111}.gp{margin-bottom:10px}#epg.pg .gp{animation:hrRise .55s cubic-bezier(.2,.8,.2,1) both}
 #fpsm{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:96;display:none;font:600 11px ui-monospace,Menlo,monospace;color:#9fffb0;background:rgba(0,0,0,.45);padding:3px 7px;border-radius:8px;pointer-events:none}

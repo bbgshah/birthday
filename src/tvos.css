@@ -721,3 +721,44 @@ input.q {
   height: 200px;
   pointer-events: none;
 }
+
+@media (max-width: 520px) {
+  :root {
+    --w: clamp(72px, 20vw, 108px);
+  }
+
+  #hint, #clk {
+    top: 10px;
+    font-size: 13px;
+  }
+
+  #clk {
+    right: 12px;
+  }
+
+  #app .body {
+    padding: 48px 12px 12px;
+  }
+
+  #x {
+    top: 5px;
+    right: 8px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .bar {
+    max-width: none;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  input.q {
+    font-size: 16px;
+    padding: 10px;
+  }
+
+  .bar .bt {
+    padding-inline: 9px;
+  }
+}
