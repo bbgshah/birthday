@@ -415,8 +415,135 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
           el.classList.toggle("on", Number(el.dataset.i) === M.i),
         );
     }
+    nvUI();
     if (rad.paused)
       get("#bnp").textContent = item ? `♪ ${item.title} — ${item.by}` : "";
+  }
+
+  /* ---------- Now Playing (Apple Music style) ---------- */
+  let nvTimer = 0;
+  let nvTick = 0;
+  const fmt = (s: number) =>
+    `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const hsl = (r: number, g: number, b: number) => {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    const d = mx - mn;
+    const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    let h = 0;
+    if (d) h = mx == r ? ((g - b) / d) % 6 : mx == g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [(h * 60 + 360) % 360, s, l];
+  };
+  function nvPalette(id: string) {
+    const bg = $("#nvbg");
+    if (!bg) return;
+    const paint = (c: number[][]) => {
+      const col = ([h, s]: number[], l: number) =>
+        `hsl(${h} ${Math.min(95, 35 + s * 60)}% ${l}%)`;
+      bg.style.background = `radial-gradient(120% 90% at 0% 100%,${col(c[0], 30)},transparent 65%),radial-gradient(110% 90% at 100% 0%,${col(c[1], 24)},transparent 70%),linear-gradient(115deg,${col(c[0], 20)},${col(c[2], 16)})`;
+    };
+    let n = 0;
+    for (let i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 360;
+    paint([[n, 0.8], [(n + 50) % 360, 0.8], [(n + 20) % 360, 0.6]]);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const cv = doc.createElement("canvas");
+        cv.width = cv.height = 8;
+        const x = cv.getContext("2d")!;
+        x.drawImage(img, 0, 0, 8, 8);
+        const px = x.getImageData(0, 0, 8, 8).data;
+        const avg = (x0: number, x1: number, y0: number, y1: number) => {
+          let r = 0, g = 0, b = 0, k = 0;
+          for (let y = y0; y < y1; y++)
+            for (let xx = x0; xx < x1; xx++) {
+              const o = (y * 8 + xx) * 4;
+              r += px[o]; g += px[o + 1]; b += px[o + 2]; k++;
+            }
+          return hsl(r / k, g / k, b / k);
+        };
+        paint([avg(0, 4, 4, 8), avg(4, 8, 0, 4), avg(0, 8, 0, 8)]);
+      } catch { /* keep fallback gradient */ }
+    };
+    img.src = art(id).replace("mqdefault", "hqdefault");
+  }
+  function nvShow() {
+    const nv = $("#nv");
+    if (!nv) return;
+    nv.classList.add("ui");
+    win.clearTimeout(nvTimer);
+    nvTimer = win.setTimeout(() => nv.classList.remove("ui"), 4000);
+  }
+  function nvClose() {
+    win.clearTimeout(nvTimer);
+    win.clearInterval(nvTick);
+    $("#nv")?.remove();
+  }
+  function nvOpen() {
+    if (!M.q[M.i]) return;
+    if (!$("#nv")) {
+      const d = doc.createElement("div");
+      d.id = "nv";
+      d.className = "nv";
+      d.innerHTML = `<div class="nvbg" id="nvbg"></div><div class="nvm"><div class="nvart"><img id="nva" alt=""><div class="nvtt"><b id="nvt"></b><span id="nvb"></span></div></div><div class="nvl" id="nvl"></div></div><div class="nvc"><button class="nvx" data-n="x" aria-label="Close">✕</button><div class="nvbar"><span id="nvc0">0:00</span><div class="nvp" id="nvp"><i id="nvpf"></i></div><span id="nvc1">-0:00</span></div><div class="nvbt"><button data-n="prev" aria-label="Previous">${IC.prev}</button><button data-n="pp" id="nvpp" aria-label="Play or pause">${IC.play}</button><button data-n="next" aria-label="Next">${IC.next}</button><label class="nvv"><span>🔈</span><input id="nvvol" type="range" min="0" max="100" aria-label="Volume"></label></div></div>`;
+      doc.body.appendChild(d);
+      d.addEventListener("pointerdown", nvShow);
+      d.addEventListener("click", (e) => {
+        const t = (e.target as HTMLElement).closest<HTMLElement>("[data-n]");
+        if (!t) return;
+        const k = t.dataset.n;
+        if (k == "x") nvClose();
+        else if (k == "next") mNext();
+        else if (k == "prev") mNext(-1);
+        else toggleMusic();
+      });
+      const vol = get<HTMLInputElement>("#nvvol");
+      vol.value = String(Math.round(volume * 100));
+      vol.addEventListener("input", () => {
+        volume = Number(vol.value) / 100;
+        if (playerReady && player) player.setVolume(volume * 100);
+      });
+      get("#nvp").addEventListener("click", (e) => {
+        if (!playerReady || !player) return;
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const dur = player.getDuration?.() || 0;
+        player.seekTo((dur * (e.clientX - r.left)) / r.width, true);
+      });
+      nvTick = win.setInterval(() => {
+        if (!$("#nv") || !$("#mnp")) return nvClose();
+        if (!playerReady || !player) return;
+        const cur = player.getCurrentTime?.() || 0;
+        const dur = player.getDuration?.() || 0;
+        if (!dur) return;
+        get("#nvpf").style.width = `${(cur / dur) * 100}%`;
+        get("#nvc0").textContent = fmt(cur);
+        get("#nvc1").textContent = `-${fmt(Math.max(0, dur - cur))}`;
+      }, 500);
+    }
+    nvUI(true);
+    nvShow();
+  }
+  let nvId = "";
+  function nvUI(force = false) {
+    const item = M.q[M.i];
+    if (!$("#nv") || !item) return;
+    if (force || nvId !== item.id) {
+      nvId = item.id;
+      get<HTMLImageElement>("#nva").src = art(item.id).replace("mqdefault", "hqdefault");
+      get("#nvt").textContent = item.title;
+      get("#nvb").textContent = item.by;
+      nvPalette(item.id);
+      const L = get("#nvl");
+      L.textContent = "";
+      for (let k = 0; k < Math.min(4, M.q.length); k++) {
+        const p = doc.createElement("p");
+        p.textContent = M.q[(M.i + k) % M.q.length].title;
+        p.style.opacity = String([1, 0.5, 0.3, 0.18][k]);
+        L.appendChild(p);
+      }
+    }
+    get("#nvpp").innerHTML = playing() ? IC.pause : IC.play;
   }
   /* ---------- apps ---------- */
   const rad = doc.createElement("audio");
@@ -465,7 +592,11 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
           mUI();
         };
         bindSearch(b, (query) => { if (query) void go(query); });
-        on(L, ".li", (t) => mPlay(Number(t.dataset.i), M.res));
+        on(L, ".li", (t) => {
+          mPlay(Number(t.dataset.i), M.res);
+          nvOpen();
+        });
+        on(b, "#mnp img, #mnp h2", () => nvOpen());
         on(b, "[data-c]", (t) => {
           const c = t.dataset.c;
           c == "next" ? mNext() : c == "prev" ? mNext(-1) : toggleMusic();
