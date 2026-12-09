@@ -2,6 +2,7 @@
 
 ## 2026-12-10
 
+* **Home Hub:** Add a fabric speaker base, silver-framed display, mountain wallpaper, and a dashboard with weather, scenes, and room controls.
 * **TV focus and search:** Frame the TV on tap, return to the room by tapping outside, and use native search forms in Music, YouTube, Radio, and Weather.
 
 ## 2026-12-09

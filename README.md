@@ -77,7 +77,7 @@ ROADMAP
 * `#toast` (z-index 7): Pill notifications (`toast(msg)`, 1900ms timeout). Reserved for system/error notices only (Path Tracing light lock). Object interactions never show toast text.
 * `#stand` (z-index 8): `"Stand up"` button shown when `sitting !== null` (`stand()`).
 * `#keep` (z-index 8, same glass style as `#stand`, pill-shaped, `index.html` + `style.css`): `"Keep"` button shown only while the tea cup is mid-cycle (see Tea cup); placed to the right of `#stand` when that is visible, centred otherwise. Tapping it returns the cup to the desk immediately.
-* `#echo` (z-index 95): Rotated landscape iPad/Home Hub overlay (`openEcho()` / `closeEcho()`). Pages (`NAV`, `ePage`): `home`, `lights`, `dev`, `scn`, `gfx` (`gfxPage()`). Page body is built in `render()`. The overlay frame `#edev` (36px) and screen `#escr` (31px) have large rounded corners; the 3D hub screen (`ep` on the bedside Home Hub) is a rounded plane built by `rrPlane(w,h,r)` with a rounded frame behind it.
+* `#echo` (z-index 95): Rotated landscape iPad/Home Hub overlay (`openEcho()` / `closeEcho()`). Pages (`NAV`, `ePage`): `home`, `lights`, `dev`, `scn`, `gfx` (`gfxPage()`). Page body is built in `render()`. The 16:10 frame (`#edev`) and dashboard are styled in `src/home-hub.css`. The home page shows local time, Bellerose weather, scenes, and four live room controls. The landscape wallpaper is shared with the bedside display texture.
 
 ---
 
@@ -185,7 +185,7 @@ ROADMAP
 * `cupSip()` runs one cycle on its own `requestAnimationFrame` loop (the cup is `scene.attach`ed for the cycle and `dk.attach`ed back in `fin()`): lift to the mouth point in front of the camera (800 ms) → tilt (550 ms) → sip (550 ms, `cupLv -= .009`) → untilt (500 ms) → return to the desk (800 ms; refills to full if the cup was empty). `cupBusy` ignores taps during the cycle and for 1 s after `fin()`. `cupSet()` updates the world-space clipping plane `teaPl` (needs `renderer.localClippingEnabled`) so the tea surface stays level while the cup tilts, capped at the lower rim so it never pokes through the cup wall; the back-face material `teaB` fills the cut as a flat cap. `#keep` skips straight to the return phase (`cupRet`).
 
 ### Home Hub 3D screen
-* The bedside hub screen (`ep`, `rrPlane(.3,.1875,.015)`) has a slim rounded silver border `epb` (`rrPlane(.312,.1995,.021)`, metallic `M(12632256)`) just behind it in the `tilt` group.
+* The bedside Home Hub uses a silver chassis and dark glass bezel above a woven, lathed speaker base. The `ep` screen draws the `SCecho` dashboard texture.
 
 ### Double-tap maximize / minimize
 * Laptop (`src/windows.ts`): double-tap toggles the in-page maximized landscape view; while maximized a double-tap on any non-button area (including windows) minimizes. The top-left pill reads "Double-tap the screen to maximize / minimize it" and disappears 6 s after it appears or after the last touch.
