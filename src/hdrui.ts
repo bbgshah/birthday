@@ -4,7 +4,7 @@
 // from KittyBridge.peak(). Inactive in SDR, or when extended mode is unsupported.
 type Tgt = { sel: string; k: number; need?: string; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
 const T: Tgt[] = [
-  { sel: "#win", k: 0.5 }, { sel: "#echo", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
+  { sel: "#win", k: 0.5 }, { sel: "#tvl", k: 0.5 }, { sel: "#echo", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
   { sel: "#toast", k: 0.5 },
 ];
 const W = window as any;

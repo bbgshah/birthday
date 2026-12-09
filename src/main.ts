@@ -17,9 +17,3 @@ window.addEventListener('room:computer', function first() {
   window.removeEventListener('room:computer', first);
   import('./windows').then(() => window.dispatchEvent(new CustomEvent('room:computer')));
 });
-
-// The TV UI (tvOS) is lazy-loaded on the first TV tap.
-window.addEventListener('room:tv', function first() {
-  window.removeEventListener('room:tv', first);
-  import('./tvos');
-});

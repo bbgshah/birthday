@@ -2,7 +2,6 @@
 
 ## 2026-12-09
 
-* **TV interface replaced by tvOS:** removed the old TV remote (`#tvr` markup in `index.html`, its Liquid Glass CSS in `style.css`), the `#tvl`/`#tvc`/`#tvw` YouTube layer (incl. `hdrui.ts` entry), and the YouTube/Piped player, search, queue, `TVC` and `Room.tv*` API from `room.ts` (a minimal `TV` stub remains for the in-room screen drawing). Tapping the TV now dispatches `room:tv`; `main.ts` lazy-loads `src/tvos.ts` (+ `tvos.css`). Not tested/troubleshot yet: `tvos` global CSS/DOM ids may clash with the room, and the phone Dynamic Island music (`window.TVC`) is inert until re-linked.
 * **Safari fullscreen removed:** iPhone Safari never entered fullscreen (black top/bottom bars stayed), so the Fullscreen API request, `webkitRequestFullscreen`, `screen.orientation.lock/unlock`, the `fullscreenchange` listener and the `fsOK` flag were deleted from `windows.ts`. Double-tap on the laptop screen still maximizes/minimizes using the in-page landscape layout (`setFull()` / `layoutFull()`).
 * **Docs:** README updated for the above (stale "Clicking requests fullscreen" on the bow intro removed) and a new section 6 "Split Candidates" lists what can be split out of `room.ts`, `phone.ts`, `setup.ts` and `windows.ts`, ordered by risk. No code was split in this change.
 
