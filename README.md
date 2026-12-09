@@ -229,3 +229,7 @@ Ordered by payoff vs. risk. `room.ts` shares ~95 closure variables inside `build
 | Ray/Path-tracing pipeline + autosave | `src/room.ts` | `render.ts`, `save.ts` | High |
 
 Already split: `tvos.ts` (+ `tvos/types.ts` and 14 apps in `tvos/apps/`), `audio.ts`, `cake.ts`, `icons.ts`, `shaders.ts`, `hdrui.ts`, `prefs.ts`, `bmw-m3.ts`. Rule: extract one subsystem per commit, run `npm run build`, and test on device before the next.
+
+
+### View culling
+* Besides Three.js frustum culling and the existing `outGate()`/`seenAt()` gates, `tick()` now skips `cakeStepFn` (`cakeSeen()`, previous-frame frustum `FR` + 2.2 m proximity) and `balStep` (`balG.visible`) while those objects are out of view. State stays in memory and resumes the moment they re-enter the frustum.
