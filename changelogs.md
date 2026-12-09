@@ -1,5 +1,10 @@
 # Change Log
 
+## 2026-12-09
+
+* **Safari fullscreen removed:** iPhone Safari never entered fullscreen (black top/bottom bars stayed), so the Fullscreen API request, `webkitRequestFullscreen`, `screen.orientation.lock/unlock`, the `fullscreenchange` listener and the `fsOK` flag were deleted from `windows.ts`. Double-tap on the laptop screen still maximizes/minimizes using the in-page landscape layout (`setFull()` / `layoutFull()`).
+* **Docs:** README updated for the above (stale "Clicking requests fullscreen" on the bow intro removed) and a new section 6 "Split Candidates" lists what can be split out of `room.ts`, `phone.ts`, `setup.ts` and `windows.ts`, ordered by risk. No code was split in this change.
+
 ## 2026-12-08
 
 * **Ambience (continuous sounds off):** crickets and the low room-tone hum no longer play (they were always-on); with the wind and street beds already muted, only one-shot sounds remain (cars passing, horns, sirens) (`room.ts`).

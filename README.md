@@ -8,7 +8,7 @@ ROADMAP
 - `src/bridge.ts`: shared rendering and settings bridge.
 - `src/room.ts`: room, audio, and interaction logic.
 - `src/phone.ts`: bedside phone lock-screen UI.
-- `src/windows.ts` and `src/windows.css`: Windows OS running on the laptop's 3D screen (off by default; tap the laptop to power on). Boot, lock, PIN `0201`, welcome, desktop (user name `Zaina`); files in `desktop/` are shown on the desktop; double-tap the screen = fullscreen landscape; a top-left hint pill (`#winmsg`, same style as the phone hint) says so while the laptop is on; it has an X and closes itself after 6 s without touching the laptop.
+- `src/windows.ts` and `src/windows.css`: Windows OS running on the laptop's 3D screen (off by default; tap the laptop to power on). Boot, lock, PIN `0201`, welcome, desktop (user name `Zaina`); files in `desktop/` are shown on the desktop; double-tap the screen = maximize (in-page landscape view); a top-left hint pill (`#winmsg`, same style as the phone hint) says so while the laptop is on; it has an X and closes itself after 6 s without touching the laptop.
 
 # Technical Architecture & Wiring Roadmap (`birthday-experience`)
 
@@ -29,7 +29,7 @@ ROADMAP
   * `src/setup.ts` (134.6 KB): Hardware/codec probing, onboarding state machine (`s0`–`s5`, `sv`), savegame resume prompt, and WebGPU bow shader (`#cv`, `#fx`).
   * `src/bridge.ts` (4.6 KB): `window.KittyBridge` state sync (`sessionStorage`) + WebGPU `rgba16float` HDR compositor (`#hdr`).
   * `src/room.ts` (317.5 KB): 3D scene graph, Web Audio synthesizer (`AU`), Ray/Path Tracing shader pipeline, Home Hub UI, YouTube/Piped TV player, tap-to-blow birthday cake, physics, and autosave.
-  * `src/windows.ts` / `src/windows.css`: Listens for `window` event `room:computer` (laptop tap while seated) and toggles power. The `#win` element is a fixed 1280x800 logical screen with states `boot` > `lock` > `pin` (PIN `0201`) > `hi` > `dsk` via `data-s`. Powered on, it is pinned to the 3D laptop screen every frame: `room.ts` exposes `window.LAP.q()` (projected screen corners) and calls `window.LAPF()` from `tick()`; `windows.ts` maps the element onto them with a `matrix3d` homography (`hom()`/`place()`; class `scr`, `tiny` = too small to tap, `hid` = off-screen/back-facing). Double-tapping an empty area switches to class `fl`: fullscreen landscape via the Fullscreen API + orientation lock, fixed 800px logical height, rotated 90° when the viewport is portrait (`layoutFull()`). The laptop's own texture (`SClap`) is plain black. Never use CSS `filter`/`backdrop-filter` on `#win` content while in class `scr`: under the per-frame perspective `matrix3d` Chrome re-rasters them at unbounded scale and loses the GPU context (stutter, HDR drop, freeze ~20 s in; this hit the PIN screen). The PIN/welcome wallpaper is therefore a pre-blurred copy (`.wpb`, `wallBlur` built in `wallpaper()`), and `backdrop-filter`s are disabled in `scr` (kept in `fl`). Layout uses container units (`cqw`/`cqh`). Wallpaper is drawn from the `mkWall` heart pattern. Desktop files come from `import.meta.glob("/desktop/*")`: add a file to `desktop/` and commit. The `room:computer` handler is debounced: when on, a lone tap shuts down after 350 ms, a second tap inside that window calls `toggleFull()` instead (so double-tapping the 3D laptop maximizes rather than power-cycling); taps within 700 ms of powering on are ignored. `#winmsg` is shown while the OS is on the 3D screen (`place()`), hidden in fullscreen and when off. It auto-hides 6 s after the last touch on the laptop screen (`msgEnd`) and the X (`msgOff`) keeps it closed for the session. `window.WinOS` = `{ open, close }`.
+  * `src/windows.ts` / `src/windows.css`: Listens for `window` event `room:computer` (laptop tap while seated) and toggles power. The `#win` element is a fixed 1280x800 logical screen with states `boot` > `lock` > `pin` (PIN `0201`) > `hi` > `dsk` via `data-s`. Powered on, it is pinned to the 3D laptop screen every frame: `room.ts` exposes `window.LAP.q()` (projected screen corners) and calls `window.LAPF()` from `tick()`; `windows.ts` maps the element onto them with a `matrix3d` homography (`hom()`/`place()`; class `scr`, `tiny` = too small to tap, `hid` = off-screen/back-facing). Double-tapping an empty area switches to class `fl`: maximized landscape view (pure CSS/in-page; the Fullscreen API and orientation lock were removed because iPhone Safari does not support them and kept its black top/bottom bars), fixed 800px logical height, rotated 90° when the viewport is portrait (`layoutFull()`). The laptop's own texture (`SClap`) is plain black. Never use CSS `filter`/`backdrop-filter` on `#win` content while in class `scr`: under the per-frame perspective `matrix3d` Chrome re-rasters them at unbounded scale and loses the GPU context (stutter, HDR drop, freeze ~20 s in; this hit the PIN screen). The PIN/welcome wallpaper is therefore a pre-blurred copy (`.wpb`, `wallBlur` built in `wallpaper()`), and `backdrop-filter`s are disabled in `scr` (kept in `fl`). Layout uses container units (`cqw`/`cqh`). Wallpaper is drawn from the `mkWall` heart pattern. Desktop files come from `import.meta.glob("/desktop/*")`: add a file to `desktop/` and commit. The `room:computer` handler is debounced: when on, a lone tap shuts down after 350 ms, a second tap inside that window calls `toggleFull()` instead (so double-tapping the 3D laptop maximizes rather than power-cycling); taps within 700 ms of powering on are ignored. `#winmsg` is shown while the OS is on the 3D screen (`place()`), hidden in fullscreen and when off. It auto-hides 6 s after the last touch on the laptop screen (`msgEnd`) and the X (`msgOff`) keeps it closed for the session. `window.WinOS` = `{ open, close }`.
   * `src/hdrui.ts`: HDR for DOM UI. Imported last by `main.ts`. When `KittyBridge.settings.mode > 0` and WebGPU extended tone mapping works, appends a 1x1 `rgba16float` canvas (`.hdrx`, `mix-blend-mode:multiply`) to `#win`, `#tvl`, `#tvr`, `#echo`, `#winmsg`, `#stand`, `#keep`, `#toast`, cleared to gain `1+(peak-1)*k` (`k` 0.6 for `#win`, 0.5 otherwise). Polls mode every 1 s; removes itself in SDR or on failure. The 3D TV screen material `tvsM` is set `toneMapped=false` with color 1.12 when `hdrK()` (in the TV `lamp()` callback), so the `#hdr` compositor boosts its highlights.
   * `src/bmw-m3.ts` (13.9 KB): Exports `createBmwM3(paintHex?): THREE.Group` (single merged vertex-colored mesh; paint is baked per color and cached per `paintHex`) and `CAR_PAINTS` (the palette). `makeTrafficCar()` in `room.ts` picks a random `CAR_PAINTS` entry per car, caching one template (with its halos) per color.
 
@@ -62,7 +62,7 @@ ROADMAP
 ## 3. DOM & Screen Lifecycle (`index.html` ↔ `setup.ts` ↔ `room.ts`)
 
 ### Boot & Onboarding Flow (`setup.ts`)
-1. `#cur` (z-index 50): Pink bow intro (`IMG.bow`). Clicking requests fullscreen; auto-fades after `2000ms`.
+1. `#cur` (z-index 50): Pink bow intro (`IMG.bow`). Auto-fades after `2000ms`.
 2. `caps = detect()`: Checks `ac-3`, `ec-3`, `dvh1.05.06`/`dvhe.05.06`, `(dynamic-range: high)`, `navigator.gpu`.
 3. `#sv` *(if `"birthday-save1"` exists)*: `#cCont` calls `resumeSave(SV)` (skips onboarding & wake-up animation, jumps straight to `#wake`); `#cNew` clears save and continues.
 4. `#s1` (`3800ms`): Hardware pipeline check spinner → `#s2` (`2300ms`): `"Preferences"` title with peeking bow (`#peek`).
@@ -188,10 +188,29 @@ ROADMAP
 * The bedside hub screen (`ep`, `rrPlane(.3,.1875,.015)`) has a slim rounded silver border `epb` (`rrPlane(.312,.1995,.021)`, metallic `M(12632256)`) just behind it in the `tilt` group.
 
 ### Double-tap maximize / minimize
-* Laptop (`src/windows.ts`): double-tap toggles fullscreen landscape; while maximized a double-tap on any non-button area (including windows) minimizes. The top-left pill reads "Double-tap the screen to maximize / minimize it" and disappears 6 s after it appears or after the last touch.
+* Laptop (`src/windows.ts`): double-tap toggles the in-page maximized landscape view; while maximized a double-tap on any non-button area (including windows) minimizes. The top-left pill reads "Double-tap the screen to maximize / minimize it" and disappears 6 s after it appears or after the last touch.
 * Phone (`src/phone.ts`): double-tap the phone screen maximizes it and a double-tap anywhere on the maximized screen (not only empty areas; text inputs excepted) minimizes it; the hint pill hides after 6 s; the Instructions page (`INS`) describes both and has a Furniture > Drawers row.
 
 ### Balcony furniture
 * Round table: pedestal `lathe` (72 segments), three tube feet (32 x 20 segments) and a bull-nose table top `lathe` (192 segments) at `(BX, .71, BZ)`. The tablecloth is one perfectly round `lathe` mesh (`skirt`, also `clothTop`, 192 segments, `userData.st = 0`, material `clothM`): rounded top corner, 9 mm thickness, a gently flared drape down to y = .42 and a rolled hem. Folds are normal-only (`sin(14a + ...)` tilt of the vertex normals below the top corner), so the silhouette and hem stay a true circle. The `solids` collision box is still a square.
 * `bchair(x, z, rotY, sitYaw)` builds each chair (wood material `cw`, grain texture `grainT`); chairs are bare wood with no seat cushions. Instances: `bchair(BX, BZ-.8, 0, Math.PI)` and `bchair(BX, BZ+.8, Math.PI, 0)`.
 * Phone lock-screen weather widget: `#phww` in `phone.ts`; `wxLoad()` fetches Bellerose, NY (40.728, -73.716) from Open-Meteo (°C, refreshed at most every 10 min, called from `wg()`). The old music widget and search sheet (`#phwm`, `#phsrch`) were removed; music is TV-only, with the Dynamic Island now-playing still fed by `TVC`.
+
+---
+
+## 6. Split Candidates (for easier development)
+
+Ordered by payoff vs. risk. `room.ts` shares ~95 closure variables inside `buildRoom`, so its subsystems can only be split by first passing those variables through a context object (the pattern `cake.ts` already uses via `buildCake(ctx)`).
+
+| Candidate | Where it lives now | Suggested file | Risk |
+|---|---|---|---|
+| Phone CSS (embedded string) | `src/phone.ts` (top) | `src/phone.css` (import in `phone.ts`) | Low |
+| Phone lock-screen UI vs. hand/zoom animation | `src/phone.ts` (`mode: off/hold/zoom/flat/unzoom/down`) | `phone-ui.ts` + `phone-zoom.ts` | Low-Med |
+| Onboarding screens (`s0`–`s5`, `sv`) vs. codec/hardware probing | `src/setup.ts` | `onboarding.ts` + `probe.ts` | Low-Med |
+| Windows OS apps/windows vs. boot/lock/PIN state machine | `src/windows.ts` | `windows-apps.ts` + `windows-boot.ts` | Low-Med |
+| Home Hub / Settings UI | `src/room.ts` | `hub.ts` (ctx-based) | Med |
+| Drawers (`DR`/`DRW`), Tea cup (`cupG`), Balcony | `src/room.ts` | `drawers.ts`, `cup.ts`, `balcony.ts` (ctx-based) | Med |
+| TV / YouTube-Piped player | `src/room.ts` | `tv.ts` | Med |
+| Ray/Path-tracing pipeline + autosave | `src/room.ts` | `render.ts`, `save.ts` | High |
+
+Already split: `audio.ts`, `cake.ts`, `icons.ts`, `shaders.ts`, `hdrui.ts`, `prefs.ts`, `bmw-m3.ts`. Rule: extract one subsystem per commit, run `npm run build`, and test on device before the next.

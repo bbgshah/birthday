@@ -11,7 +11,7 @@ const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5
 const SW = 1280, SH = 800; // logical size of the OS screen (laptop screen is ~16:10)
 const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
 
-let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", wallBlur = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, msgOff = false, msgEnd = 0, msgWas = false, lx = 0, ly = 0, fsOK = false, on = false, full = false, lq = null;
+let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", wallBlur = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, msgOff = false, msgEnd = 0, msgWas = false, lx = 0, ly = 0, on = false, full = false, lq = null;
 
 const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
 const q = (s) => root.querySelector(s);
@@ -112,7 +112,6 @@ function build() {
   // the hint closes 6s after the last touch on the laptop screen
   root.addEventListener("pointerdown", () => { if (msgWas) msgEnd = Date.now() + 6000; });
   window.addEventListener("resize", sync);
-  document.addEventListener("fullscreenchange", onFs);
 
   ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup", "wheel", "contextmenu", "dblclick"]
     .forEach((t) => root.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
@@ -285,26 +284,13 @@ function setFull(f) {
   root.classList.remove("hid", "tiny", "sw"); void root.offsetWidth; root.classList.add("sw");
   if (f) layoutFull(); else { root.style.width = ""; root.style.height = ""; place(); }
 }
-// Double-tap the screen: fullscreen landscape (Fullscreen API + orientation lock; rotated when still portrait).
+// Double-tap the screen: maximize in-page (landscape layout, rotated when the viewport is portrait). No Fullscreen API / screen lock (unsupported on iPhone Safari).
 function toggleFull() {
   if (full) return exitFull();
-  const de = document.documentElement, rq = de.requestFullscreen || de.webkitRequestFullscreen;
-  if (rq) { try { const p = rq.call(de); p && p.catch && p.catch(() => {}); } catch (e) {} }
-  try { const o = screen.orientation; if (o && o.lock) { const p = o.lock("landscape"); p && p.catch && p.catch(() => {}); } } catch (e) {}
   setFull(true);
 }
 function sync() { if (full) layoutFull(); }
-function onFs() {
-  if (document.fullscreenElement) fsOK = true;
-  else if (fsOK && full) exitFull();
-  sync();
-}
-function exitFull() {
-  try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
-  if (document.fullscreenElement) { const p = document.exitFullscreen(); p && p.catch && p.catch(() => {}); }
-  fsOK = false;
-  if (full) setFull(false);
-}
+function exitFull() { if (full) setFull(false); }
 
 function kd(e) {
   if (!on) return;
