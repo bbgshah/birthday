@@ -1326,6 +1326,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     fc = c;
     tiles.forEach((t, i) => t.classList.toggle("f", i == r * COLS + c));
     rows.forEach((x, i) => x.classList.toggle("d", i != r));
+    rows.forEach((x, i) => x.classList.toggle("h", Math.abs(i - r) > 1));
     const step = rows[1].offsetTop - rows[0].offsetTop,
       t = tiles[r * COLS + c],
       mid = win.innerWidth / 2 - (t.offsetLeft + t.offsetWidth / 2),
