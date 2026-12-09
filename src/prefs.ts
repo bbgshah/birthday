@@ -14,7 +14,7 @@ window.LVH = () => { try { if (!lvp) { lvp = document.createElement("div"); lvp.
 const GK = "birthday-gfx5", AK = "birthday-av2";
 
 const GDEF = { q: "ultra", res: "2", an: "16", fps: "0", meter: 0, drs: 0, rt: 1, rtm: "hw", pt: 0, hdrx: 0 };
-const ADEF = { vol: "100", sfx: 1, amb: 1, spatial: 1, vq: "auto", hdrb: 0, capt: 0, hap: 1, silent: 0, p3: 0, lowlat: 1, surr: "auto", sr: "48", hrtf: 0 };
+const ADEF = { vol: "100", sfx: 1, amb: 1, spatial: 1, hdrb: 0, capt: 0, hap: 1, silent: 0, p3: 0, lowlat: 1, surr: "auto", sr: "48", hrtf: 0 };
 let G, A, tab = "g";
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k)) || {}); } catch (e) { return Object.assign({}, d); } };
 A = load(AK, ADEF); A.plat = plat; window.AV = A;
@@ -26,54 +26,53 @@ const isBat = () => G.fps === "60" && G.drs && G.res === "1.5";
 const gt = (k, title, sub) => ({ t: "tog", title, sub, on: () => !!G[k], set: { [k]: 1 }, unset: { [k]: 0 } });
 const GFX = [
   { h: "Graphics" },
-  { t: "seg", k: "q", title: "Quality preset", sub: "Detail, lighting and effects", ch: [["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]] },
-  { t: "seg", k: "res", title: "Render resolution", ch: [["auto", "Auto"], ["1", "1×"], ["1.5", "1.5×"], ["2", "2×"]] },
-  { t: "seg", k: "an", title: "Texture filtering", sub: "Anisotropic", ch: [["2", "2×"], ["4", "4×"], ["8", "8×"], ["16", "16×"]] },
-  { t: "seg", k: "fps", title: "Frame rate limit", ch: [["30", "30"], ["60", "60"], ["0", "Max"]] },
+  { t: "seg", k: "q", title: "Quality Preset", sub: "Detail, lighting and effects", ch: [["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]] },
+  { t: "seg", k: "res", title: "Render Resolution", ch: [["auto", "Auto"], ["1", "1×"], ["1.5", "1.5×"], ["2", "2×"]] },
+  { t: "seg", k: "an", title: "Texture Filtering", sub: "Anisotropic", ch: [["2", "2×"], ["4", "4×"], ["8", "8×"], ["16", "16×"]] },
+  { t: "seg", k: "fps", title: "Frame Rate Limit", ch: [["30", "30"], ["60", "60"], ["0", "Max"]] },
   gt("drs", "Dynamic Resolution", "Keeps the frame rate stable"),
   gt("rt", "Ray Tracing", "Realistic reflections and shadows"),
-  gt("meter", "FPS counter", "Shows frames per second"),
+  gt("meter", "FPS Counter", "Shows frames per second"),
   { h: "iPhone", p: "ios" },
   { p: "ios", t: "tog", title: "ProMotion 120 Hz", sub: "Smoother motion on Pro iPhones", on: () => G.fps === "120", set: { fps: "120" }, unset: { fps: "60" } },
-  { p: "ios", t: "tog", title: "Battery friendly", sub: "60 fps, Dynamic Resolution, 1.5× render", on: isBat, set: BAT, unset: BATOFF },
-  { p: "ios", t: "tog", title: "Crisp native resolution", sub: "Renders at 3× on Super Retina screens", on: () => G.res === "3", set: { res: "3" }, unset: { res: "2" } },
-  { p: "ios", t: "tog", title: "Run cooler", sub: "Turns off Ray Tracing to reduce heat in Safari", on: () => !G.rt, set: { rt: 0, pt: 0 }, unset: { rt: 1 } },
+  { p: "ios", t: "tog", title: "Battery Friendly", sub: "60 fps, Dynamic Resolution, 1.5× render", on: isBat, set: BAT, unset: BATOFF },
+  { p: "ios", t: "tog", title: "Crisp Native Resolution", sub: "Renders at 3× on Super Retina screens", on: () => G.res === "3", set: { res: "3" }, unset: { res: "2" } },
+  { p: "ios", t: "tog", title: "Run Cooler", sub: "Turns off Ray Tracing to reduce heat in Safari", on: () => !G.rt, set: { rt: 0, pt: 0 }, unset: { rt: 1 } },
   { h: "Android", p: "and" },
-  { p: "and", t: "tog", title: "Battery saver", sub: "60 fps, Dynamic Resolution, 1.5× render", on: isBat, set: BAT, unset: BATOFF },
-  { p: "and", t: "tog", title: "Thermal guard", sub: "Lowers resolution automatically when the phone heats up", on: () => !!G.drs, set: { drs: 1 }, unset: { drs: 0 } },
-  { p: "and", t: "tog", title: "Cap at 60 fps", sub: "Steadier on 90 / 120 Hz screens", on: () => G.fps === "60", set: { fps: "60" }, unset: { fps: "0" } },
-  { p: "and", t: "tog", title: "Lower texture memory", sub: "4× filtering for phones with less RAM", on: () => G.an === "4", set: { an: "4" }, unset: { an: "16" } },
+  { p: "and", t: "tog", title: "Battery Saver", sub: "60 fps, Dynamic Resolution, 1.5× render", on: isBat, set: BAT, unset: BATOFF },
+  { p: "and", t: "tog", title: "Thermal Guard", sub: "Lowers resolution automatically when the phone heats up", on: () => !!G.drs, set: { drs: 1 }, unset: { drs: 0 } },
+  { p: "and", t: "tog", title: "Cap at 60 FPS", sub: "Steadier on 90 / 120 Hz screens", on: () => G.fps === "60", set: { fps: "60" }, unset: { fps: "0" } },
+  { p: "and", t: "tog", title: "Lower Texture Memory", sub: "4× filtering for phones with less RAM", on: () => G.an === "4", set: { an: "4" }, unset: { an: "16" } },
   { h: "PC", p: "pc" },
   { p: "pc", t: "tog", title: "Path Tracing", sub: "Highest quality lighting. Needs a strong GPU", on: () => !!G.pt, set: { pt: 1, rt: 1 }, unset: { pt: 0 } },
-  { p: "pc", t: "tog", title: "Uncapped frame rate", sub: "Runs as fast as your display allows", on: () => G.fps === "0", set: { fps: "0" }, unset: { fps: "60" } },
-  { p: "pc", t: "tog", title: "Native 3× resolution", sub: "For 4K and high-DPI monitors", on: () => G.res === "3", set: { res: "3" }, unset: { res: "2" } },
+  { p: "pc", t: "tog", title: "Uncapped Frame Rate", sub: "Runs as fast as your display allows", on: () => G.fps === "0", set: { fps: "0" }, unset: { fps: "60" } },
+  { p: "pc", t: "tog", title: "Native 3× Resolution", sub: "For 4K and high-DPI monitors", on: () => G.res === "3", set: { res: "3" }, unset: { res: "2" } },
 ];
 const at = (k, title, sub) => ({ t: "tog", k, title, sub, on: () => !!A[k], set: { [k]: 1 }, unset: { [k]: 0 }, store: "a" });
 const AVO = [
   { h: "Audio & Video" },
-  { t: "seg", k: "vol", store: "a", title: "Room volume", sub: "Master level for room sounds", ch: [["50", "50%"], ["80", "80%"], ["100", "100%"]] },
-  { ...at("sfx", "Sound effects", "Room, lamp, drawer and TV sounds") },
-  { ...at("amb", "Ambient room sound", "Soft night atmosphere outside") },
-  { ...at("spatial", "Spatial audio", "3D positioned sound around the room") },
-  { t: "seg", k: "vq", store: "a", title: "TV video quality", sub: "Requested from the player", ch: [["auto", "Auto"], ["720", "720p"], ["1080", "1080p"], ["max", "Max"]] },
-  { ...at("hdrb", "HDR highlight boost", "Brighter TV screen on HDR displays") },
+  { t: "seg", k: "vol", store: "a", title: "Room Volume", sub: "Master level for room sounds", ch: [["50", "50%"], ["80", "80%"], ["100", "100%"]] },
+  { ...at("sfx", "Sound Effects", "Room, lamp, drawer and TV sounds") },
+  { ...at("amb", "Ambient Room Sound", "Soft night atmosphere outside") },
+  { ...at("spatial", "Spatial Audio", "3D positioned sound around the room") },
+  { ...at("hdrb", "HDR Highlight Boost", "Brighter TV screen on HDR displays") },
   { ...at("capt", "Captions", "Show captions on TV videos when available") },
   { h: "iPhone", p: "ios" },
-  { p: "ios", ...at("hap", "Haptic feedback", "Taptic Engine tap when you touch objects") },
-  { p: "ios", ...at("silent", "Play over silent switch", "Keep sound on when the ringer is muted") },
-  { p: "ios", ...at("p3", "Vivid colors (Display P3)", "Richer colors on iPhone screens") },
+  { p: "ios", ...at("hap", "Haptic Feedback", "Taptic Engine tap when you touch objects") },
+  { p: "ios", ...at("silent", "Play Over Silent Switch", "Keep sound on when the ringer is muted") },
+  { p: "ios", ...at("p3", "Vivid Colors (Display P3)", "Richer colors on iPhone screens") },
   { h: "Android", p: "and" },
-  { p: "and", ...at("lowlat", "Low-latency audio", "Faster sound response") },
-  { p: "and", ...at("hap", "Vibration feedback", "Short vibration when you touch objects") },
-  { p: "and", ...at("p3", "Vivid colors (Display P3)", "Richer colors on wide-gamut screens") },
+  { p: "and", ...at("lowlat", "Low-Latency Audio", "Faster sound response") },
+  { p: "and", ...at("hap", "Vibration Feedback", "Short vibration when you touch objects") },
+  { p: "and", ...at("p3", "Vivid Colors (Display P3)", "Richer colors on wide-gamut screens") },
   { h: "PC", p: "pc" },
-  { p: "pc", t: "seg", k: "surr", store: "a", title: "Speaker layout", sub: "Auto follows your Dolby choice", ch: [["auto", "Auto"], ["stereo", "Stereo"], ["5.1", "5.1"], ["7.1", "7.1"]] },
-  { p: "pc", t: "seg", k: "sr", store: "a", title: "Sample rate", ch: [["44", "44.1 kHz"], ["48", "48 kHz"], ["96", "96 kHz"]] },
-  { p: "pc", ...at("hrtf", "Headphone virtualization", "Surround-style 3D sound on headphones") },
+  { p: "pc", t: "seg", k: "surr", store: "a", title: "Speaker Layout", sub: "Auto follows your Dolby choice", ch: [["auto", "Auto"], ["stereo", "Stereo"], ["5.1", "5.1"], ["7.1", "7.1"]] },
+  { p: "pc", t: "seg", k: "sr", store: "a", title: "Sample Rate", ch: [["44", "44.1 kHz"], ["48", "48 kHz"], ["96", "96 kHz"]] },
+  { p: "pc", ...at("hrtf", "Headphone Virtualization", "Surround-style 3D sound on headphones") },
 ];
 
 function row(o, i) {
-  if (o.h) return o.h && (!o.p || o.p === plat) ? '<div class="obh">' + (o.p === "ios" ? PN.ios : o.h) + (o.p ? " options" : "") + "</div>" : "";
+  if (o.h) return o.h && (!o.p || o.p === plat) ? '<div class="obh">' + (o.p === "ios" ? PN.ios : o.h) + (o.p ? " Options" : "") + "</div>" : "";
   if (o.p && o.p !== plat) return "";
   const S = o.store === "a" ? A : G;
   if (o.t === "seg") return '<div class="obr v"><span><b>' + o.title + "</b>" + (o.sub ? "<small>" + o.sub + "</small>" : "") + '</span><div class="obs">' + o.ch.map((c) => '<button data-i="' + i + '" data-v="' + c[0] + '"' + (String(S[o.k]) === c[0] ? ' class="on"' : "") + ">" + c[1] + "</button>").join("") + "</div></div>";
@@ -95,7 +94,7 @@ function build() {
   const app = $("#app");
   const s7 = document.createElement("section");
   s7.className = "scr"; s7.id = "s7";
-  s7.innerHTML = '<h1>Graphics &amp; Sound</h1><div class="dev">Detected device: ' + PN[plat] + '</div><div class="sub">These settings are tuned for ' + ({ ios: "iOS", and: "Android", pc: "PC" })[plat] + ' platform, you can always change these settings in Home Hub.</div>' +
+  s7.innerHTML = '<h1>Graphics &amp; Sound</h1><div class="dev">Detected device: ' + PN[plat] + '</div><div class="sub">These settings are optimized for ' + ({ ios: "iOS", and: "Android", pc: "PC" })[plat] + '. You can change these settings anytime later in the Home Hub.</div>' +
     '<div class="obw"><div class="obt" id="obt"><button data-t="g">Graphics</button><button data-t="a">Audio &amp; Video</button></div><div class="obb" id="obb"></div></div>';
   app.appendChild(s7);
   $("#obt").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; render(); } });
