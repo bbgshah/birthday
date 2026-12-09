@@ -73,6 +73,20 @@ var SCecho = screen("echo", 512, 320, function(ctx, t, width, height) {
     });
   });
 }, 2);
+(function() {
+  var inner = SCecho.def, k = 3;
+  SCecho.canvas.width = SCecho.w = 512 * k;
+  SCecho.canvas.height = SCecho.h = 320 * k;
+  SCecho.def = function(ctx, t) {
+    ctx.save();
+    ctx.imageSmoothingQuality = "high";
+    ctx.scale(k, k);
+    inner(ctx, t, 512, 320);
+    ctx.restore();
+  };
+  SCecho.tex.colorSpace = THREE.SRGBColorSpace;
+  SCecho.tex.anisotropy = 8;
+})();
 var spkHalo,chairSpot={k:"chair",n:"desk chair",x:-1,y:1.2,z:2.66,yaw:Math.PI,pitch:-.28,out:{x:-1,z:2.05,yaw:Math.PI}};var dk=new THREE.Group;dk.position.set(-1,0,3.6);dk.rotation.y=Math.PI;scene.add(dk);buildDesk(dk);RB(.36,.015,.24,0,.79,.03,darkM,dk);var ls=RB(.36,.232,.012,0,.916,-.09,darkM,dk);ls.rotation.x=-.18;var lp=new THREE.Mesh(new THREE.PlaneGeometry(.35,.2188),new THREE.MeshBasicMaterial({map:SClap.tex}));lp.position.set(0,.916,-.083);lp.rotation.x=-.18;dk.add(lp);window.LAP={v:new THREE.Vector3,c:[[-.175,.1094],[.175,.1094],[.175,-.1094],[-.175,-.1094]],q:function(){lp.updateWorldMatrix(!0,!1);var o=[],v=this.v,i;for(i=0;i<4;i++){v.set(this.c[i][0],this.c[i][1],0).applyMatrix4(lp.matrixWorld).applyMatrix4(camera.matrixWorldInverse);if(v.z>-camera.near)return null;v.applyMatrix4(camera.projectionMatrix);o.push([(.5*v.x+.5)*innerWidth,(.5-.5*v.y)*LVH()])}return o}};var cupG=new THREE.Group;cupG.position.set(.62,.775,.05);dk.add(cupG);var cupB=new THREE.Mesh(lathe([[0,0],[.03,0],[.036,.003],[.04,.014],[.041,.06],[.04,.088],[.0385,.0905],[.0365,.088],[.0355,.06],[.034,.014],[.03,.009],[0,.009]],72),pinkM);cupB.userData.st=0;cupG.add(cupB);var cupH=new THREE.Mesh(new THREE.TorusGeometry(.022,.0065,10,24,1.1*Math.PI),pinkM);cupH.position.set(.046,.055,0);cupH.rotation.z=-.55*Math.PI;cupH.userData.st=0;cupG.add(cupH);var teaM=M(11561516,{roughness:.08}),teaP=new THREE.Group,teaPl=new THREE.Plane(new THREE.Vector3(0,-1,0),0),teaB=new THREE.MeshBasicMaterial({color:13138478,side:THREE.BackSide}),teaG=lathe([[0,.0095],[.0295,.0095],[.0338,.0145],[.0348,.06],[.0358,.088],[0,.088]],48),teaS=new THREE.Mesh(teaG,teaM),teaS2=new THREE.Mesh(teaG,teaB);teaM.clippingPlanes=teaB.clippingPlanes=[teaPl];renderer.localClippingEnabled=!0;teaS.userData.st=0;teaS2.userData.st=0;teaP.add(teaS);teaP.add(teaS2);cupG.add(teaP);
 var CUPF=.068,cupLv=CUPF,cupBusy=0,cupRet=0,cupR0=0,keepBtn=$("#keep"),CP0=new THREE.Vector3(.62,.775,.05),cUp=new THREE.Vector3(0,1,0),cAx=new THREE.Vector3(1,0,0),cQa=new THREE.Quaternion,cLast={p:new THREE.Vector3,q:new THREE.Quaternion,t:0},cvT=new THREE.Vector3;
 function cupSet(l,tl){teaP.visible=l>.02;if(!teaP.visible)return;cupG.updateWorldMatrix(!0,!1);var m=cvT.set(0,l,0).applyMatrix4(cupG.matrixWorld).y,i;for(i=-1;i<2;i+=2){cvT.set(0,.0895,.0385*i).applyMatrix4(cupG.matrixWorld);if(cvT.y-.002<m)m=cvT.y-.002}teaPl.constant=m}cupSet(cupLv,0);
@@ -171,7 +185,7 @@ RB(.336, .222, .042, 0, 0, -.003, M(0xbab5a9, {metalness:.56,roughness:.28}), ti
 var epb = new THREE.Mesh(rrPlane(.327, .212, .023), M(0x080b10, {roughness:.32}));
 epb.position.z = .019;
 tilt.add(epb);
-var ep = new THREE.Mesh(rrPlane(.307, .192, .017), new THREE.MeshBasicMaterial({map:SCecho.tex}));
+var ep = new THREE.Mesh(rrPlane(.307, .192, .017), new THREE.MeshBasicMaterial({map:SCecho.tex, toneMapped:false}));
 ep.position.z = .0197;
 tilt.add(ep);
 var eh = halo(0, .195, .10, .5, ed, 0xadcfe5);
