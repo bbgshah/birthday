@@ -501,7 +501,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       const d = doc.createElement("div");
       d.id = "nv";
       d.className = "nv";
-      d.innerHTML = `<div class="nvbg" id="nvbg"></div><div class="nvm"><div class="nvart"><div class="nvcov"><img id="nva" alt=""></div><div class="nvtt"><div class="nvt1"><span class="eq"><i></i><i></i><i></i></span><b id="nvt"></b></div><span id="nvb"></span></div></div><div class="nvl"><h1 id="nvh"></h1><h2 id="nvh2"></h2></div></div><div class="nvc"><div class="nvbar"><div class="nvp" id="nvp"><i id="nvpf"></i><u id="nvpt"></u><span class="t0" id="nvc0">0:00</span></div><span class="t1" id="nvc1">-0:00</span></div><div class="nvrow"><button class="nvb nvback" data-n="x" aria-label="Back">${NI.back}<span>Back</span></button><div class="nvbt"><div class="nvvs" id="nvvs"><i id="nvvf"></i></div><button class="nvb" data-n="vol" aria-label="Volume">${NI.vol}</button><button class="nvb" data-n="prev" aria-label="Previous">${NI.prev}</button><button class="nvb nvbig" data-n="pp" id="nvpp" aria-label="Play or pause">${NI.play}</button><button class="nvb" data-n="next" aria-label="Next">${NI.next}</button></div></div></div>`;
+      d.innerHTML = `<div class="nvbg" id="nvbg"></div><div class="nvm"><div class="nvart"><div class="nvcov"><img id="nva" alt=""></div></div><div class="nvl"><h1 id="nvh"></h1><h2 id="nvh2"></h2></div></div><div class="nvc"><div class="nvbar"><div class="nvp" id="nvp"><i id="nvpf"></i><u id="nvpt"></u><span class="t0" id="nvc0">0:00</span></div><span class="t1" id="nvc1">-0:00</span></div><div class="nvrow"><button class="nvb nvback" data-n="x" aria-label="Back">${NI.back}<span>Back</span></button><div class="nvbt"><div class="nvvs" id="nvvs"><i id="nvvf"></i></div><button class="nvb" data-n="vol" aria-label="Volume">${NI.vol}</button><button class="nvb" data-n="prev" aria-label="Previous">${NI.prev}</button><button class="nvb nvbig" data-n="pp" id="nvpp" aria-label="Play or pause">${NI.play}</button><button class="nvb" data-n="next" aria-label="Next">${NI.next}</button></div></div></div>`;
       doc.body.appendChild(d);
       d.addEventListener("pointerdown", nvShow);
       d.addEventListener("click", (e) => {
@@ -556,8 +556,6 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     if (force || nvId !== item.id) {
       nvId = item.id;
       get<HTMLImageElement>("#nva").src = art(item.id).replace("mqdefault", "hqdefault");
-      get("#nvt").textContent = item.title;
-      get("#nvb").textContent = item.by;
       get("#nvh").textContent = item.title;
       get("#nvh2").textContent = item.by;
       nvPalette(item.id);
