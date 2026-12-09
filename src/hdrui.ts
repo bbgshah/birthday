@@ -1,10 +1,11 @@
-// HDR boost for DOM UI (laptop OS, overlays, TV layer). A 1x1 WebGPU rgba16float
+// HDR boost for DOM UI (laptop OS and overlays). A 1x1 WebGPU rgba16float
 // canvas in extended tone-mapping mode is stretched over each target and blended
 // with mix-blend-mode:multiply, lifting the UI above SDR white by a gain derived
 // from KittyBridge.peak(). Inactive in SDR, or when extended mode is unsupported.
 type Tgt = { sel: string; k: number; need?: string; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
+// #tvl spans the room viewport. Its TV iframe owns the screen bounds.
 const T: Tgt[] = [
-  { sel: "#win", k: 0.5 }, { sel: "#tvl", k: 0.5 }, { sel: "#echo", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
+  { sel: "#win", k: 0.5 }, { sel: "#echo", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
   { sel: "#toast", k: 0.5 },
 ];
 const W = window as any;
