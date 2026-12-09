@@ -2,6 +2,7 @@
   --w: clamp(130px, 16vw, 320px);
   --h: calc(var(--w) * 0.6);
   --g: calc(var(--w) * 0.12);
+  --lab: calc(var(--w) * 0.2);
   --e: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 * {
@@ -143,7 +144,15 @@ body.full #bh {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% - (var(--h) + var(--g) * 1.4) * 1.34 - 7vh);
+  width: fit-content;
+  margin: 0 auto;
+  height: calc(var(--h) + var(--g) * 1.8 + var(--lab));
+  top: calc(100% - var(--h) - var(--g) * 1.8 - var(--lab) - 6vh);
+  overflow: hidden;
+  border-radius: calc(var(--w) * 0.14);
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
   transition:
     translate 0.9s var(--e),
     opacity 0.6s;
@@ -161,19 +170,13 @@ body.full #dock {
   display: flex;
   gap: var(--g);
   width: fit-content;
-  margin: 0 auto calc(var(--g) * 0.5);
-  padding: calc(var(--g) * 0.9);
-  border-radius: calc(var(--w) * 0.14);
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  margin: 0 auto;
+  padding: calc(var(--g) * 0.9) calc(var(--g) * 0.9) calc(var(--g) * 0.9 + var(--lab));
   transition:
     opacity 0.6s,
     transform 0.65s var(--e);
 }
-.row.d {
-  opacity: 0.4;
-}
+.row.d,
 .row.h {
   opacity: 0;
   pointer-events: none;
