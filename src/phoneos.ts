@@ -70,7 +70,7 @@ const CSS = `
 .srch:active{background:rgba(255,255,255,.3)}
 .srch svg{width:13u;height:13u;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
 #pho-wins{position:absolute;inset:0;pointer-events:none}
-.pw{position:absolute;inset:0;pointer-events:auto;overflow:hidden;transform-origin:0 0;background:#000;touch-action:pan-y}
+.pw{position:absolute;inset:0;pointer-events:auto;overflow:hidden;transform-origin:0 0;background:#000;touch-action:pan-y;will-change:transform,clip-path;backface-visibility:hidden;contain:layout paint}
 .pw.hid{visibility:hidden;pointer-events:none}
 .pwc{position:absolute;inset:0;overflow:hidden;background:#000}
 .pw iframe{position:absolute;left:0;top:0;border:0;width:393px;transform-origin:0 0;transform:scale(var(--k,1));background:#000}
@@ -173,8 +173,11 @@ const CSS = `
 .cam video{position:absolute;left:0;right:0;top:100u;height:520u;width:100%;object-fit:cover;opacity:0;transition:opacity .4s;background:#111}
 .cam video.on{opacity:1}
 .cam .cm-ms{position:absolute;top:300u;left:0;right:0;text-align:center;color:#8e8e93;font-size:15u;display:none}
-.cam .md{position:absolute;bottom:150u;left:0;right:0;display:flex;justify-content:center;gap:20u;font-size:12.5u;font-weight:600;letter-spacing:.5u;color:#fff;opacity:.85}
-.cam .md b{color:#ffd60a}
+.cam .md{position:absolute;bottom:150u;left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:20u;font-size:12.5u;font-weight:600;letter-spacing:.5u;color:#fff;opacity:.85}
+.cam .md b{color:#ffd60a;text-align:center}
+.cam .md .ml,.cam .md .mr{display:flex;gap:20u;white-space:nowrap}
+.cam .md .ml{justify-content:flex-end}
+.cam .md .mr{justify-content:flex-start}
 .cam .sht{position:absolute;bottom:50u;left:50%;margin-left:-37u;width:74u;height:74u;border-radius:50%;border:4u solid #fff;box-sizing:border-box;background:none;padding:4u;cursor:pointer}
 .cam .sht::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .12s}
 .cam .sht:active::after{transform:scale(.88)}
@@ -259,6 +262,10 @@ const sc = $("#phscr");
 if (sc) (function () {
   const PIN = "0201", ph = $("#ph"), lk = $("#phlk"), ntf = $("#phntf"), phapp = $("#phapp");
   const EASE = "cubic-bezier(.32,.72,0,1)";
+  // iOS-style critically damped springs sampled into CSS linear() easings (compositor friendly, no overshoot jitter)
+  const SPR = (z, w, ms) => { const n = 72, o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * ms / 1000; let x; if (z >= 1) x = 1 - (1 + w * t) * Math.exp(-w * t); else { const wd = w * Math.sqrt(1 - z * z); x = 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)); } o.push(i === n ? 1 : +x.toFixed(4)); } return "linear(" + o.join(",") + ")"; };
+  const LIN = typeof CSS !== "undefined" && CSS.supports && CSS.supports("animation-timing-function", "linear(0,1)");
+  const EO = LIN ? SPR(1, 13.5, 620) : EASE, EC = LIN ? SPR(1, 15, 520) : EASE, EF = LIN ? SPR(1, 18, 440) : EASE;
   const CH = '<svg class="ch" viewBox="0 0 8 14"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg>';
   const CHL = '<svg viewBox="0 0 12 20"><path d="M10 2L2.5 10 10 18"/></svg>';
   const vib = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
@@ -457,7 +464,7 @@ if (sc) (function () {
   }
 
   function cameraApp(c) {
-    c.innerHTML = '<div class="nv cam"><div class="tp">●&nbsp;PHOTO</div><video autoplay muted playsinline></video><div class="cm-ms">Camera unavailable</div><div class="md"><span>TIME-LAPSE</span><span>SLO-MO</span><span>VIDEO</span><b>PHOTO</b><span>PORTRAIT</span></div><div class="th2"></div><button class="sht nofit" aria-label="Shutter"></button><div class="fl"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></div><div class="flash"></div></div>';
+    c.innerHTML = '<div class="nv cam"><div class="tp">●&nbsp;PHOTO</div><video autoplay muted playsinline></video><div class="cm-ms">Camera unavailable</div><div class="md"><div class="ml"><span>SLO-MO</span><span>VIDEO</span></div><b>PHOTO</b><div class="mr"><span>PORTRAIT</span><span>PANO</span></div></div><div class="th2"></div><button class="sht nofit" aria-label="Shutter"></button><div class="fl"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></div><div class="flash"></div></div>';
     const v = $("video", c), msg = $(".cm-ms", c), fl = $(".flash", c), th = $(".th2", c); let s = null, on = true;
     function start() { on = true; try { navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then((m) => { if (!on) { m.getTracks().forEach((t) => t.stop()); return; } s = m; v.srcObject = m; v.classList.add("on"); msg.style.display = "none"; }).catch(() => { msg.style.display = "block"; }); } catch (e) { msg.style.display = "block"; } }
     function stop() { on = false; if (s) s.getTracks().forEach((t) => t.stop()); s = null; v.classList.remove("on"); }
@@ -644,23 +651,23 @@ if (sc) (function () {
     const W = os.offsetWidth, H = os.offsetHeight, p = W / 393, s = r.w / W, ins = (H - W) / 2;
     return { from: { transform: `translate(${r.x}px,${r.y - s * ins}px) scale(${s})`, clipPath: `inset(${ins}px 0px ${ins}px 0px round ${(r.rad || 13.6) * p / s}px)` }, to: { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` } };
   }
-  function homeFx(away, dur) { hg.getAnimations().forEach((a) => a.cancel()); const k = [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.14)", opacity: 0 }]; return hg.animate(away ? k : k.slice().reverse(), { duration: dur || 460, easing: EASE, fill: "both" }); }
+  function homeFx(away, dur) { hg.getAnimations().forEach((a) => a.cancel()); const k = [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.14)", opacity: 0 }]; return hg.animate(away ? k : k.slice().reverse(), { duration: dur || 520, easing: away ? EO : EC, fill: "both" }); }
   function launch(id, fromRect) {
     if (busy || cur) return; const d = defs[id]; if (!d) return;
     if (id === "notes") return launchNote();
     busy = true; let w = wins.get(id); const fresh = !w; if (!w) w = mkWin(d);
     order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid"); fit();
     const r = fromRect || rel($(".ib", iconEls[id])); const kf = zoomKf(r);
-    const a = w.el.animate([kf.from, kf.to], { duration: 520, easing: EASE }); w.c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 60, easing: "ease-out", fill: "backwards" });
-    homeFx(true, 420); if (!fresh) hook(w, "show"); vib(6);
+    const a = w.el.animate([kf.from, kf.to], { duration: 620, easing: EO }); w.c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 40, easing: "ease-out", fill: "backwards" });
+    homeFx(true, 620); if (!fresh) hook(w, "show"); vib(6);
     a.onfinish = () => { busy = false; };
   }
   function closeToHome(from, fast) {
     if (!cur) return; const w = cur; cur = null; busy = true; hook(w, "hide");
     const iconEl = iconEls[w.id] || iconEls.phone; const r = rel($(".ib", iconEl)), kf = zoomKf(r);
     w.el.getAnimations().forEach((a) => a.cancel());
-    const a = w.el.animate([from || kf.to, kf.from], { duration: fast ? 320 : 460, easing: EASE, fill: "forwards" }); w.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 140, easing: "ease-in", fill: "forwards" });
-    homeFx(false, 440);
+    const a = w.el.animate([from || kf.to, kf.from], { duration: fast ? 440 : 520, easing: fast ? EF : EC, fill: "forwards" }); w.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: fast ? 110 : 160, easing: "ease-in", fill: "forwards" });
+    homeFx(false, fast ? 440 : 520);
     a.onfinish = () => { w.el.classList.add("hid"); w.el.getAnimations().forEach((x) => x.cancel()); w.c.getAnimations().forEach((x) => x.cancel()); busy = false; };
   }
   function launchNote() {
@@ -691,7 +698,7 @@ if (sc) (function () {
     const w = wins.get(id); if (!w) return closeSw(); busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid"); fit(); hook(w, "show");
     const W = os.offsetWidth, H = os.offsetHeight, s = r.w / W, p = W / 393;
     const from = { transform: `translate(${r.x}px,${r.y}px) scale(${s})`, clipPath: `inset(0px 0px 0px 0px round ${30 * p / s}px)` }, to = { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` };
-    homeFx(true, 1); const a = w.el.animate([from, to], { duration: 480, easing: EASE }); a.onfinish = () => { busy = false; };
+    homeFx(true, 1); const a = w.el.animate([from, to], { duration: 620, easing: EO }); a.onfinish = () => { busy = false; };
   }
 
   // ---------- spotlight ----------
@@ -732,7 +739,7 @@ if (sc) (function () {
       // hold -> app switcher: shrink the app into the centre card position
       w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; busy = true; cur = null; hook(w, "hide");
       const sc2 = 245 / 393, to = { transform: `translate(${W * (1 - sc2) / 2}px,${128 * p}px) scale(${sc2})`, clipPath: `inset(0px round ${30 * p / sc2}px)` };
-      const a = w.el.animate([from, to], { duration: 380, easing: EASE, fill: "forwards" }); order = [w.id, ...order.filter((x) => x !== w.id)]; openSw(w);
+      const a = w.el.animate([from, to], { duration: 460, easing: EC, fill: "forwards" }); order = [w.id, ...order.filter((x) => x !== w.id)]; openSw(w);
       a.onfinish = () => { w.el.classList.add("hid"); w.el.getAnimations().forEach((x) => x.cancel()); busy = false; };
     } else { w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; homeFx(true, 1); }
   }
