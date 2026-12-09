@@ -259,7 +259,7 @@ function place() {
   if (!root || full || !on) return;
   const q = window.LAP && window.LAP.q(), m = q && hom(q);
   let ok = !!m, tiny = true;
-  if (ok) { const W = innerWidth, H = innerHeight; ok = q.every((p) => Math.abs(p[0] - W / 2) < 2 * W && Math.abs(p[1] - H / 2) < 2 * H); }
+  if (ok) { const W = innerWidth, H = LVH(); ok = q.every((p) => Math.abs(p[0] - W / 2) < 2 * W && Math.abs(p[1] - H / 2) < 2 * H); }
   lq = ok ? q : null;
   if (ok) {
     const w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
@@ -273,7 +273,7 @@ function place() {
 }
 // Fullscreen view: fixed 800px logical height; rotated 90° when the viewport is portrait.
 function layoutFull() {
-  const W = innerWidth, H = innerHeight, port = H > W, vw = port ? H : W, vh = port ? W : H, s = vh / SH;
+  const W = innerWidth, H = LVH(), port = H > W, vw = port ? H : W, vh = port ? W : H, s = vh / SH;
   root.style.width = vw / s + "px"; root.style.height = SH + "px";
   root.style.transform = port ? "translate(" + W + "px,0) rotate(90deg) scale(" + s + ")" : "scale(" + s + ")";
 }
