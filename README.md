@@ -68,7 +68,7 @@ ROADMAP
 4. `#s1` (`3800ms`): Hardware pipeline check spinner → `#s2` (`2300ms`): `"Preferences"` title with peeking bow (`#peek`).
 5. `#s3` (Audio): `#cSt` (Stereo 24-bit/48kHz) vs `#cDo` (`#selA` dropdown populated by `AO`: `atmos`, `dd`). If neither codec is supported, only Stereo is offered. Sets `st.a` & `#brand` logo.
 6. `#s4` (Display): Calls `initGPU()` to render live WebGPU bow on `#cv` (fallback 2D canvas `#fb`). `#cSd` (SDR, `mode=0`) vs `#cHd` (`#selH` dropdown: `dv` `mode=2`, `hdr10` `mode=1`).
-7. `#s5` (`done()` → `trStep()` → `launch()`): Zooms bow onto full-screen WebGPU canvas `#fx` (z-index 90), calls `window.startWakeUp()`, and cross-fades `#fx` out once `room.ts` finishes loading.
+7. `#s5` (`done()` → `trStep()` → `gfxStage()`): Zooms the bow onto full-screen WebGPU canvas `#fx` (z-index 90) as the loading screen. After `ms+hold` the bow shrinks/blurs away (`#fx` CSS transition) and `#s7` (Graphics & Sound, `OB2.run`, left-aligned small type) flows in (`fluIn`). `Continue` → `fromGfx()` saves the game, brings the bow back and calls `launch()` → `window.startWakeUp()` (so `buildRoom` reads the chosen `birthday-gfx5`); `#fx` cross-fades out once `room.ts` finishes loading.
 
 ### 3D Stage & Overlays (`#wake`, z-index 80)
 * `#stage`: Houses `#gl` (Three.js `WebGLRenderer`), `#hdr` (WebGPU HDR output canvas, z-index 1), `#tvl` (CSS3D container, z-index 2), `#black` (fade curtain, z-index 4), `#lids` (2D eyelid blink canvas, z-index 5).
