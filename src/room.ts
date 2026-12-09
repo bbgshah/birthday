@@ -285,6 +285,8 @@ function tvOpen() {
   if (tvFocused || tw) return;
   if (!L.tv) tog("tv");
   tvFocused = true;
+  try { window.WinOS && WinOS.close(); } catch (e) {}
+  try { window.PhoneIntro && PhoneIntro.active() && PhoneIntro.close(); } catch (e) {}
   tvX.style.display = "block";
   tvPose = {x:camera.position.x, y:camera.position.y, z:camera.position.z, yaw:yaw, pitch:pitch, fz:fz};
   tvs.getWorldPosition(tvCenter);
@@ -305,7 +307,7 @@ function tvClose() {
 function tvStep(now) {
   if ((!L.tv || echoOpen || window.WINFULL) && tvFocused) tvClose();
   var p = camera.position;
-  tv.update(camera, !!L.tv, p.x > -3.65 && p.x < 4.15, tvFocused && !tw);
+  tv.update(camera, !!L.tv, p.x > -3.65 && p.x < 4.15 && !(window.PHN && PHN.held), tvFocused && !tw);
   if (now - tvGainAt < 60) return;
   tvGainAt = now;
   var dx = -3.55 - p.x, dz = .5 - p.z;
