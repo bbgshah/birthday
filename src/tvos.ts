@@ -24,6 +24,7 @@ const screenHeight = 630;
 
 const markup = `<canvas id="wp"></canvas><div id="shade"></div>
 <div id="home">
+ <div id="exw"></div>
  <button id="hint" type="button"><svg viewBox="0 0 34 14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l14-8 14 8"/></svg>Swipe up for fullscreen</button>
  <div id="clk"></div>
  <div id="dock"><div id="pan"></div></div>
@@ -748,6 +749,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   let fr = 0,
     fc = 0,
     full = false,
+    ex = false,
     swiped = false;
   let cur: number | null = null;
   let closing = false;
@@ -794,6 +796,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     rows.forEach((x, i) => x.classList.toggle("d", i != r));
     rows.forEach((x, i) => x.classList.toggle("h", Math.abs(i - r) > 1));
     doc.body.classList.toggle("lo", r > 0);
+    if (ex) return;
     const step = rows[1].offsetTop - rows[0].offsetTop,
       t = tiles[r * COLS + c],
       mid = win.innerWidth / 2 - (t.offsetLeft + t.offsetWidth / 2),
@@ -811,6 +814,22 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     home.inert = v;
     if (interactive)
       (v ? get("#bh") : tiles[fr * COLS + fc]).focus({ preventScroll: true });
+  }
+  function fitEx() {
+    const step = rows[1].offsetTop - rows[0].offsetTop,
+      k = Math.min(
+        1,
+        (win.innerHeight * 0.92) / (rows.length * step),
+        (win.innerWidth * 0.94) / rows[0].offsetWidth,
+      );
+    pan.style.transform = `translate(0px,${win.innerHeight * 0.04}px) scale(${k})`;
+  }
+  function setEx(v: boolean) {
+    if (cur != null || full || ex === v) return;
+    ex = v;
+    doc.body.classList.toggle("ex", v);
+    if (v) fitEx();
+    else foc(fr, fc);
   }
   function open(i: number) {
     if (cur != null) return;
@@ -896,14 +915,22 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     setTimeout(go, 230);
   }
   get("#x").onclick = close;
-  const vert = (direction: number) => {
+  const vert = (direction: number, swipe = false) => {
     if (cur !== null) return;
+    if (ex) {
+      if (direction < 0) {
+        if (swipe || fr == 0) setEx(false);
+        else foc(fr - 1, fc);
+      } else if (!swipe && fr < rows.length - 1) foc(fr + 1, fc);
+      return;
+    }
     if (direction < 0 && !full) {
       if (fr > 0) foc(fr - 1, fc);
       else setFull(true);
     } else if (direction > 0) {
       if (full) setFull(false);
-      else if (fr < rows.length - 1) foc(fr + 1, fc);
+      else if (swipe || fr == rows.length - 1) setEx(true);
+      else foc(fr + 1, fc);
     }
   };
   const horiz = (d: number) => {
@@ -917,6 +944,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       e.preventDefault();
       if (cur != null) close();
       else if (full) setFull(false);
+      else if (ex) setEx(false);
       else if (k === "Escape") options.exit();
       return;
     }
@@ -959,7 +987,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     px = null;
     if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
       swiped = true;
-      vert(dy < 0 ? 1 : -1);
+      vert(dy < 0 ? 1 : -1, true);
     } else if (Math.abs(dx) > 60 && e.pointerType != "mouse") {
       swiped = true;
       horiz(dx < 0 ? 1 : -1);
@@ -976,10 +1004,13 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     },
     { passive: true },
   );
-  get("#hint").onclick = () => setFull(true);
+  get("#hint").onclick = () => setEx(true);
+  get("#dock").addEventListener("click", (e) => {
+    if (ex && !swiped && !(e.target as HTMLElement).closest(".t")) setEx(false);
+  });
   get("#bh").onclick = () => setFull(false);
   get("#big").style.pointerEvents = "none";
-  win.addEventListener("resize", () => foc(fr, fc));
+  win.addEventListener("resize", () => (ex ? fitEx() : foc(fr, fc)));
   function tick() {
     const d = new Date();
     get("#clk").textContent = get("#bt").textContent = d.toLocaleTimeString(

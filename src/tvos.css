@@ -781,3 +781,55 @@ input.q {
 .fr{display:flex;justify-content:space-between;gap:16px;padding:14px 18px;margin-bottom:10px;border-radius:14px;background:rgba(255,255,255,.08);font-size:clamp(15px,2vw,22px)}
 .fup{color:#30d158}
 .fdn{color:#ff453a}
+
+/* Expanded dock: pulled up to full screen over a whitened ambient wallpaper */
+#exw {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.34));
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.ex #exw {
+  opacity: 1;
+}
+body.ex #dock {
+  top: 0;
+  height: 100%;
+  width: 100%;
+  transform: none;
+  border-radius: 0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transition:
+    top 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.5s,
+    border-color 0.5s,
+    box-shadow 0.5s,
+    translate 0.9s var(--e),
+    opacity 0.6s;
+}
+body.ex #pan {
+  transform-origin: 50% 0;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.ex .row.d,
+body.ex .row.h {
+  opacity: 1;
+  pointer-events: auto;
+}
+body.ex .row:nth-child(2) { transition-delay: 0.04s; }
+body.ex .row:nth-child(3) { transition-delay: 0.08s; }
+body.ex .row:nth-child(4) { transition-delay: 0.12s; }
+body.ex #hint,
+body.ex #clk {
+  opacity: 0;
+  pointer-events: none;
+}
+body.ex .row .t .n {
+  color: rgba(20, 20, 30, 0.82);
+  text-shadow: none;
+}
