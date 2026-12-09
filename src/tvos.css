@@ -423,54 +423,6 @@ input.q:focus {
   opacity: 0.65;
   padding: 20px 4px;
 }
-.mus {
-  display: grid;
-  grid-template-columns: minmax(240px, 380px) 1fr;
-  gap: 4vw;
-  align-items: start;
-}
-@media (max-width: 800px) {
-  .mus {
-    grid-template-columns: 1fr;
-  }
-}
-.np img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 22px;
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
-  background: #222;
-  transition: transform 0.5s var(--e);
-}
-.np.pl img {
-  transform: scale(1.03);
-}
-.np h2 {
-  margin-top: 20px;
-  font-size: 24px;
-}
-.np p {
-  opacity: 0.65;
-  margin-top: 4px;
-}
-.ctl {
-  display: flex;
-  gap: 10px;
-  margin-top: 18px;
-  align-items: center;
-}
-.ctl .bt {
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-}
-.ctl svg {
-  width: 24px;
-  fill: #fff;
-}
 .li {
   display: flex;
   gap: 14px;
@@ -801,6 +753,3 @@ input.q {
 .nvvs i{position:absolute;left:0;right:0;bottom:0;height:100%;background:rgba(255,255,255,.75)}
 @media (max-width:800px){.nvm{grid-template-columns:1fr;gap:3vh;padding:5vh 7vw}.nvart img{max-width:34vh;margin:0 auto}.nvl{text-align:center}}
 
-/* hide original Music app now-playing card; list only */
-.np{display:none}
-.mus{display:block}

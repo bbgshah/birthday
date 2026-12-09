@@ -400,15 +400,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   }
   function mUI() {
     const item = M.q[M.i];
-    if ($("#mt") && item) {
-      get<HTMLImageElement>("#ma").src = art(item.id).replace(
-        "mqdefault",
-        "hqdefault",
-      );
-      get("#mt").textContent = item.title;
-      get("#mb").textContent = item.by;
-      get("#mpp").innerHTML = playing() ? IC.pause : IC.play;
-      get("#mnp").classList.toggle("pl", playing());
+    if ($(".mus") && item) {
       app
         .querySelectorAll<HTMLElement>(".li")
         .forEach((el) =>
@@ -542,7 +534,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
         (player as any).seekTo((dur * (e.clientX - r.left)) / r.width, true);
       });
       nvTick = win.setInterval(() => {
-        if (!$("#nv") || !$("#mnp")) return nvClose();
+        if (!$("#nv") || !$(".mus")) return nvClose();
         if (!playerReady || !player) return;
         const cur = (player as any).getCurrentTime?.() || 0;
         const dur = (player as any).getDuration?.() || 0;
@@ -604,7 +596,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       bg: "linear-gradient(135deg,#ff6b81,#ff2d6f)",
       ic: '<svg viewBox="0 0 24 24"><path d="M19 3v12.5a3.5 3.5 0 1 1-2-3.16V6.3L10 7.7v10.8a3.5 3.5 0 1 1-2-3.16V5z"/></svg>',
       run(b) {
-        b.innerHTML = `<form class="bar" role="search"><input class="q" type="search" name="q" inputmode="search" enterkeyhint="search" aria-label="Search songs, artists" placeholder="Search songs, artists"><button class="bt" type="submit">Search</button></form><div class="mus"><div class="np" id="mnp"><img id="ma" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><h2 id="mt">Search to start listening</h2><p id="mb"></p><div class="ctl"><button class="bt" aria-label="Previous track" data-c="prev">${IC.prev}</button><button class="bt" aria-label="Play or pause" data-c="pp" id="mpp">${IC.play}</button><button class="bt" aria-label="Next track" data-c="next">${IC.next}</button></div></div><div class="list"></div></div>`;
+        b.innerHTML = `<form class="bar" role="search"><input class="q" type="search" name="q" inputmode="search" enterkeyhint="search" aria-label="Search songs, artists" placeholder="Search songs, artists"><button class="bt" type="submit">Search</button></form><div class="mus"><div class="list"></div></div>`;
         const L = getFrom(b, ".list");
         let musicQuery = 0;
         const go = async (v: string) => {
@@ -623,11 +615,6 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
         on(L, ".li", (t) => {
           mPlay(Number(t.dataset.i), M.res);
           nvOpen();
-        });
-        on(b, "#mnp img, #mnp h2", () => nvOpen());
-        on(b, "[data-c]", (t) => {
-          const c = t.dataset.c;
-          c == "next" ? mNext() : c == "prev" ? mNext(-1) : toggleMusic();
         });
         M.res.length
           ? ((L.innerHTML = M.res.map(item).join("")), mUI())
