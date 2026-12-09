@@ -786,8 +786,10 @@ input.q {
 :root {
   --ex: cubic-bezier(0.32, 0.72, 0, 1);
 }
-#pan,
-.row {
+body.ex #pan,
+body.exc #pan,
+body.ex .row,
+body.exc .row {
   will-change: transform;
 }
 #exw {

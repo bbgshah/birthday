@@ -104,10 +104,12 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   };
   rs();
   win.addEventListener("resize", rs);
+  let lastP = 0;
   (function paintWallpaper(t: number) {
-    if (visible) {
+    if (visible && t - lastP >= 32 && !doc.body.classList.contains("app")) {
+      lastP = t;
       cc.forEach((c, i) =>
-        c.forEach((v, j) => (c[j] += (tc[i][j] - v) * 0.04)),
+        c.forEach((v, j) => (c[j] += (tc[i][j] - v) * 0.08)),
       );
       cx.globalCompositeOperation = "source-over";
       cx.fillStyle = `rgb(${cc[0].map(Math.round)})`;
