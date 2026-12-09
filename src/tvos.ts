@@ -1286,7 +1286,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   let cur: number | null = null;
   let closing = false;
   let cleanupApp: (() => void) | undefined;
-  const rows = [0, 1].map((r) => {
+  const rows = Array.from({ length: Math.ceil(A.length / COLS) }, (_, r) => {
     const d = doc.createElement("div");
     d.className = "row";
     pan.appendChild(d);
@@ -1435,7 +1435,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       else setFull(true);
     } else if (direction > 0) {
       if (full) setFull(false);
-      else if (fr < 1) foc(fr + 1, fc);
+      else if (fr < rows.length - 1) foc(fr + 1, fc);
     }
   };
   const horiz = (d: number) => {
