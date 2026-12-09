@@ -274,10 +274,11 @@ export {};
     if (m) { dev.style.transform = m; dev.style.visibility = "visible"; } else dev.style.visibility = "hidden";
   }
 
+  var OR = null;
   function nrect() { var lk = $("#phlk"); return { left: lk.offsetLeft + ntf.offsetLeft, top: lk.offsetTop + ntf.offsetTop, width: ntf.offsetWidth, height: ntf.offsetHeight }; }
   function ncp() {
-    var r = nrect(), W = app.offsetWidth, H = app.offsetHeight;
-    return "inset(" + r.top + "px " + (W - r.left - r.width) + "px " + (H - r.top - r.height) + "px " + r.left + "px round " + (r.height / 2) + "px)";
+    var r = OR || nrect(), W = app.offsetWidth, H = app.offsetHeight;
+    return "inset(" + r.top + "px " + (W - r.left - r.width) + "px " + (H - r.top - r.height) + "px " + r.left + "px round " + (r.rad != null ? r.rad : r.height / 2) + "px)";
   }
   function openApp() {
     if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns(); try { localStorage.setItem(NTFK, "1"); } catch (e) {} ntfShow(false); window.dispatchEvent(new Event("ntf:read")); setTimeout(msgShow, 1000);
@@ -384,17 +385,17 @@ export {};
     if (c && c.closest("#phisl.np") && (mode === "flat" || mode === "hold")) { e.stopPropagation(); e.preventDefault(); isl.classList.remove("prs"); isl.classList.add("exp"); try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} return; } // tap on the island springs it open
     if (e.target.closest && e.target.closest("#phx")) return;
     if (mode === "hold") {
-      var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phntf2,#phwg,#phisl,.hb"));
+      var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phntf2,#phwg,#phisl,.hb,.nofit"));
       var nw = performance.now();
       if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomIn(); } else dtT = free ? nw : 0;
     } else if (mode === "flat") {
       // double-tap anywhere on the maximized screen to minimize it again
-      var freeF = c && !(c.closest && c.closest("input,textarea"));
+      var freeF = c && !(c.closest && c.closest("input,textarea,.nofit"));
       var nf = performance.now();
       if (freeF && !busy && nf - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomOut(function () {}); } else dtT = freeF ? nf : 0;
     } else { e.stopPropagation(); e.preventDefault(); }
   }, true);
-  ntf.addEventListener("click", openApp);
+  ntf.addEventListener("click", function () { OR = null; openApp(); });
   $("#phback").addEventListener("click", closeApp);
   $("#phib").addEventListener("click", closeIns);
   $("#phclick").addEventListener("click", openIns);
@@ -407,6 +408,7 @@ export {};
   });
 
   window.PhoneIntro = {
+    noteOpen: function (r) { OR = r; openApp(); },
     // in game: the 3D phone was just picked up; dn() is called when it should be put down
     open: function (dn) { if (mode === "off") { onDown = dn || null; show(); } },
     close: putDown,
