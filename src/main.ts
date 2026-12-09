@@ -3,6 +3,9 @@ import * as THREE from 'three';
 // The original scene checks for Three.js on the window before registering itself.
 (window as Window & { THREE?: typeof THREE }).THREE = THREE;
 
+// Desktop lock (dev/testing only) runs before anything loads.
+await import('./gate');
+
 // Keep the original initialization order: preferences, shared bridge, then room.
 await import('./prefs');
 await import('./setup');
