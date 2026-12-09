@@ -782,48 +782,65 @@ input.q {
 .fup{color:#30d158}
 .fdn{color:#ff453a}
 
-/* Expanded dock: pulled up to full screen over a whitened ambient wallpaper */
+/* Expanded dock: transform/opacity only, one shared curve, so it stays smooth on the projected TV */
+:root {
+  --ex: cubic-bezier(0.32, 0.72, 0, 1);
+}
+#pan,
+.row {
+  will-change: transform;
+}
 #exw {
   position: fixed;
   inset: 0;
   pointer-events: none;
   opacity: 0;
   background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.34));
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.8s var(--ex);
 }
 body.ex #exw {
   opacity: 1;
 }
-body.ex #dock {
-  top: 0;
-  height: 100%;
-  width: 100%;
-  transform: none;
-  border-radius: 0;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
+#dock {
   transition:
-    top 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.5s,
-    border-color 0.5s,
-    box-shadow 0.5s,
+    background 0.6s var(--ex),
+    border-color 0.6s var(--ex),
+    box-shadow 0.6s var(--ex),
+    transform 0.8s var(--ex),
     translate 0.9s var(--e),
     opacity 0.6s;
 }
+body.ex #dock,
+body.exc #dock {
+  overflow: visible;
+}
+body.ex #dock {
+  transform: none;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
 body.ex #pan {
   transform-origin: 50% 0;
-  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.8s var(--ex);
+}
+body.exc #pan {
+  transform-origin: 50% 0;
+}
+body.ex .row,
+body.exc .row {
+  transition:
+    opacity 0.6s var(--ex),
+    transform 0.8s var(--ex);
 }
 body.ex .row.d,
 body.ex .row.h {
   opacity: 1;
   pointer-events: auto;
 }
-body.ex .row:nth-child(2) { transition-delay: 0.04s; }
-body.ex .row:nth-child(3) { transition-delay: 0.08s; }
-body.ex .row:nth-child(4) { transition-delay: 0.12s; }
+body.ex .row:nth-child(2) { transition-delay: 0.03s; }
+body.ex .row:nth-child(3) { transition-delay: 0.06s; }
+body.ex .row:nth-child(4) { transition-delay: 0.09s; }
 body.ex #hint,
 body.ex #clk {
   opacity: 0;

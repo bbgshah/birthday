@@ -815,21 +815,35 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     if (interactive)
       (v ? get("#bh") : tiles[fr * COLS + fc]).focus({ preventScroll: true });
   }
+  let exTimer = 0;
   function fitEx() {
-    const step = rows[1].offsetTop - rows[0].offsetTop,
+    const w = tiles[0].offsetWidth,
+      step = rows[1].offsetTop - rows[0].offsetTop,
+      cut = 0.229 * w,
+      ns = step - cut,
+      dock = get("#dock"),
       k = Math.min(
-        1,
-        (win.innerHeight * 0.92) / (rows.length * step),
-        (win.innerWidth * 0.94) / rows[0].offsetWidth,
-      );
-    pan.style.transform = `translate(0px,${win.innerHeight * 0.04}px) scale(${k})`;
+        1.3,
+        (win.innerHeight * 0.96) / (rows.length * ns),
+        (win.innerWidth * 0.96) / rows[0].offsetWidth,
+      ),
+      ty = win.innerHeight * 0.02 - dock.offsetTop;
+    rows.forEach((r, i) => (r.style.transform = `translateY(${-i * cut}px)`));
+    pan.style.transform = `translate(0px,${ty}px) scale(${k})`;
   }
   function setEx(v: boolean) {
     if (cur != null || full || ex === v) return;
     ex = v;
+    win.clearTimeout(exTimer);
     doc.body.classList.toggle("ex", v);
-    if (v) fitEx();
-    else foc(fr, fc);
+    if (v) {
+      doc.body.classList.add("exc");
+      fitEx();
+    } else {
+      rows.forEach((r) => (r.style.transform = ""));
+      foc(fr, fc);
+      exTimer = win.setTimeout(() => doc.body.classList.remove("exc"), 800);
+    }
   }
   function open(i: number) {
     if (cur != null) return;
