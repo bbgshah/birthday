@@ -2,7 +2,7 @@
 import { Camera, Matrix4, Mesh, Vector4 } from "three";
 import type { PlaneGeometry } from "three";
 import styles from "./tvos.css?inline";
-import type { Ctx, TVApp, YouTubePlayer, YouTubeAPI, TVWindow, TVOptions, MediaItem, RadioStation, City, Forecast, Article, NasaImage, NewsItem } from "./tvos/types";
+import type { Ctx, TVApp, YouTubePlayer, YouTubeAPI, TVWindow, TVOptions, MediaItem, RadioStation } from "./tvos/types";
 import { webUrl } from "./tvos/types";
 import weatherApp from "./tvos/apps/weather";
 import wikipediaApp from "./tvos/apps/wikipedia";
