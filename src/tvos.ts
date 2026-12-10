@@ -413,12 +413,17 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     win.clearTimeout(nvTimer);
     win.clearInterval(nvTick);
     nvId = "";
-    const el = $("#nv");
+    const el = $("#nv") as HTMLElement | null;
     if (!el) return;
-    if (instant === true || !el.classList.contains("on")) { el.remove(); return; }
-    el.classList.remove("ui", "vo", "on");
-    el.classList.add("out");
-    win.setTimeout(() => { if (el.classList.contains("out")) el.remove(); }, 520);
+    if (instant === true || (el as any)._out) { if (instant === true) el.remove(); return; }
+    (el as any)._out = 1;
+    el.style.pointerEvents = "none";
+    const e = "cubic-bezier(.3,0,.2,1)";
+    el.querySelector(".nvm")?.animate([{ transform: getComputedStyle(el.querySelector(".nvm")!).transform, opacity: 1 }, { transform: "translate3d(0,3vh,0) scale(.9)", opacity: 0 }], { duration: 260, easing: e, fill: "forwards" });
+    el.querySelector(".nvc")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
+    const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "ease-out", fill: "forwards" });
+    a.onfinish = () => el.remove();
+    win.setTimeout(() => el.remove(), 450);
   }
   function nvVol(v: number) {
     volume = Math.max(0, Math.min(1, v));
@@ -433,8 +438,9 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       d.className = "nv";
       d.innerHTML = `<div class="nvbg" id="nvbg"></div><div class="nvm"><div class="nvart"><div class="nvcov"><img id="nva" alt=""></div></div><div class="nvl"><h1 id="nvh"></h1><h2 id="nvh2"></h2></div></div><div class="nvc"><div class="nvbar"><div class="nvp" id="nvp"><i id="nvpf"></i><u id="nvpt"></u><span class="t0" id="nvc0">0:00</span></div><span class="t1" id="nvc1">-0:00</span></div><div class="nvrow"><button class="nvb nvback" data-n="x" aria-label="Back">${NI.back}<span>Back</span></button><div class="nvbt"><div class="nvvs" id="nvvs"><i id="nvvf"></i></div><button class="nvb" data-n="vol" aria-label="Volume">${NI.vol}</button><button class="nvb" data-n="prev" aria-label="Previous">${NI.prev}</button><button class="nvb nvbig" data-n="pp" id="nvpp" aria-label="Play or pause">${NI.play}</button><button class="nvb" data-n="next" aria-label="Next">${NI.next}</button></div></div></div>`;
       doc.body.appendChild(d);
-      void d.offsetWidth;
-      win.requestAnimationFrame(() => d.classList.add("on"));
+      d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+      d.querySelector(".nvcov")?.animate([{ opacity: 0, transform: "translate3d(0,5vh,0) scale(.88)" }, { opacity: 1, transform: "none" }], { duration: 560, easing: "cubic-bezier(.2,.9,.25,1)" });
+      d.querySelector(".nvl")?.animate([{ opacity: 0, transform: "translate3d(0,3vh,0)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: 60, easing: "cubic-bezier(.2,.9,.25,1)", fill: "backwards" });
       d.addEventListener("pointerdown", nvShow);
       d.addEventListener("click", (e) => {
         const t = (e.target as HTMLElement).closest<HTMLElement>("[data-n]");
