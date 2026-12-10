@@ -262,7 +262,7 @@ function place() {
   lq = ok ? q : null;
   if (ok) {
     const w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
-    ok = w > 24; tiny = w < 170; root.style.transform = m;
+    ok = w > 24; tiny = w < 170; if (ok && root.style.transform !== m) root.style.transform = m;
   }
   root.classList.toggle("hid", !ok); root.classList.toggle("tiny", tiny);
   const want = ok && state !== "boot" && !msgOff, t = Date.now();
@@ -332,7 +332,7 @@ function shut() {
   if (!on) return;
   on = false;
   try { window.AU && AU.shut({ x: 0, y: .95, z: 3.4 }); } catch (e) {} window.LAPF = null; exitFull(); window.WINFULL = false; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
-  clr(); clearInterval(clockT); exitFull();
+  clr(); clearInterval(clockT);
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
   root.classList.add("off");

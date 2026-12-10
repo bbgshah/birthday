@@ -205,6 +205,15 @@ PHN.step=function(){
   var n=performance.now(),dt=Math.min(.1,(n-PHN.t)/1e3);
   PHN.t=n;
   var hh=PHN.held?PHN.mx?2:1:0,P=window.PhoneIntro,project=!!(P&&P.active());
+  if(!hh&&!PHN.pv&&!project&&(!PHN.as||n-PHN.as>=700)){
+    if(PHN.as){
+      root.position.copy(PHN.rp);
+      root.quaternion.copy(PHN.rq);
+      root.scale.setScalar(1.2);
+      PHN.as=0;
+    }
+    return;
+  }
   var gr=hh===2||project?glEl.getBoundingClientRect():null;
   var vw=gr&&(gr.width||innerWidth),vh=gr&&(gr.height||LVH()),scale=1.2;
   if(hh!==PHN.pv){

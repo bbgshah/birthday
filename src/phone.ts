@@ -281,8 +281,66 @@ export {};
   // Now Playing in the Dynamic Island, fed by room.ts (window.TVC): compact while TV music plays,
   // long-press to expand into controls (expanded stays open while paused until collapsed).
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
+  var islandVideo = null, islandFrame = null, islandMount = 0, islandAd = false;
+  var islandCard = document.createElement("div");
+  islandCard.className = "ph-video-card nofit";
+  islandCard.innerHTML = '<div class="ph-video-heading"><b></b><button type="button" aria-label="Close video">×</button></div><div class="ph-video-player"></div>';
+  var islandPlayer = islandCard.querySelector(".ph-video-player");
+  var islandPill = document.createElement("span");
+  islandPill.className = "ph-video-pill";
+  islandPill.textContent = "▶  YouTube";
+  isl.append(islandPill, islandCard);
+  function closeIslandVideo() {
+    clearTimeout(islandMount);
+    islandFrame?.remove();
+    islandFrame = null;
+    islandAd = false;
+    isl.classList.remove("video-open");
+  }
+  function queueIslandVideo(video) {
+    closeIslandVideo();
+    isl.classList.remove("exp", "pl");
+    islandVideo = video;
+    isl.classList.toggle("video-ready", !!video);
+  }
+  function openIslandVideo() {
+    if (!islandVideo || mode !== "hold" || isl.classList.contains("video-open")) return;
+    isl.classList.add("video-open");
+    islandCard.querySelector("b").textContent = islandVideo.title || "YouTube";
+    islandPlayer.style.backgroundImage = `url(https://i.ytimg.com/vi/${islandVideo.id}/hqdefault.jpg)`;
+    islandMount = setTimeout(function () {
+      if (!islandVideo || mode !== "hold" || !isl.classList.contains("video-open")) return;
+      var frame = document.createElement("iframe");
+      frame.title = islandVideo.title || "YouTube video";
+      frame.allow = "autoplay; encrypted-media; picture-in-picture";
+      var query = new URLSearchParams({ playsinline: "1", autoplay: "1", enablejsapi: "1", origin: location.origin, start: String(Math.floor(islandVideo.position)) });
+      frame.addEventListener("load", function () {
+        if (islandFrame !== frame) return;
+        var receiver = frame.contentWindow;
+        receiver.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "https://www.youtube.com");
+        ["onAdStart", "onAdEnd"].forEach(function (event) {
+          receiver.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: [event] }), "https://www.youtube.com");
+        });
+      });
+      frame.src = "https://www.youtube.com/embed/" + islandVideo.id + "?" + query;
+      islandFrame = frame;
+      islandPlayer.appendChild(frame);
+    }, 180);
+  }
+  islandCard.querySelector("button").onclick = closeIslandVideo;
+  document.addEventListener("visibilitychange", function () { if (document.hidden) closeIslandVideo(); });
+  window.addEventListener("message", function (e) {
+    if (!islandFrame || e.source !== islandFrame.contentWindow || e.origin !== "https://www.youtube.com") return;
+    let data;
+    try { data = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+    if (data?.event === "onAdStart") islandAd = true;
+    if (data?.event === "onAdEnd") islandAd = false;
+    var position = data?.info?.currentTime;
+    if (!islandAd && Number.isFinite(position) && position >= 0) islandVideo.position = position;
+  });
   function np() {
     wg(); fitIsl(); lightChk();
+    if (islandVideo) return;
     var t = null; try { t = window.TVC && TVC.info(); } catch (e) {}
     var ex = isl.classList.contains("exp"), on = !!t && (t.pl || ex);
     isl.classList.toggle("np", on); isl.classList.toggle("pl", !!(t && t.pl));
@@ -295,9 +353,9 @@ export {};
   }
   function collapse() { isl.classList.remove("exp"); npK = ""; np(); }
   isl.addEventListener("pointerdown", function () {
-    if (!isl.classList.contains("np") || isl.classList.contains("exp")) return;
+    if (islandVideo ? isl.classList.contains("video-open") : !isl.classList.contains("np") || isl.classList.contains("exp")) return;
     lpFired = false; clearTimeout(lpT);
-    lpT = setTimeout(function () { lpFired = true; isl.classList.add("exp"); }, 450);
+    lpT = setTimeout(function () { lpFired = true; if (islandVideo) openIslandVideo(); else isl.classList.add("exp"); }, 450);
   });
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { isl.addEventListener(n, function () { clearTimeout(lpT); }); });
   isl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
@@ -322,6 +380,7 @@ export {};
   }
   function putDown() {
     if (busy || mode !== "hold") return;
+    closeIslandVideo(); clearTimeout(lpT);
     app.classList.remove("on"); scr.classList.remove("app"); closeIns(); ntfShow(false);
     var d = big ? 260 : 0; setBig(false); mode = "down"; msg.classList.remove("on");
     T(function () { ph.classList.add("off"); }, d); // screen goes dark while the phone is lowered
@@ -332,6 +391,8 @@ export {};
   scr.addEventListener("click", function (e) {
     var c = e.target.closest ? e.target : e.target.parentElement;
     if (lpFired) { lpFired = false; e.stopPropagation(); e.preventDefault(); return; } // click ending the long press
+    if (islandVideo && c?.closest("#phisl")) return;
+    if (isl.classList.contains("video-open")) { closeIslandVideo(); return; }
     if (isl.classList.contains("exp")) {
       e.stopPropagation(); e.preventDefault();
       var b = c && c.closest("#phisl [data-c]");
@@ -358,7 +419,15 @@ export {};
   addEventListener("resize", fitIsl);
 
   window.PhoneIntro = {
-    noteOpen: function (r) { OR = r; openApp(); },
+    noteOpen: function (r) { closeIslandVideo(); OR = r; openApp(); },
+    closeVideoPreview: closeIslandVideo,
+    queueVideo: queueIslandVideo,
+    takeVideo: function (id) {
+      if (islandVideo?.id !== id) return null;
+      var saved = islandVideo;
+      queueIslandVideo(null);
+      return saved;
+    },
     // in game: the 3D phone was just picked up; dn() is called when it should be put down
     open: function (dn) { if (mode === "off") { onDown = dn || null; show(); } },
     close: putDown,

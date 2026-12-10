@@ -1082,8 +1082,19 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     clkEl.textContent = btEl.textContent = s;
     bdEl.textContent = df.format(d);
   }
-  tick();
-  win.setInterval(tick, 5000);
+  let clockTimer: number | undefined;
+  function syncClock() {
+    if (visible && !doc.hidden) {
+      if (clockTimer === undefined) {
+        tick();
+        clockTimer = win.setInterval(tick, 5000);
+      }
+    } else {
+      win.clearInterval(clockTimer);
+      clockTimer = undefined;
+    }
+  }
+  doc.addEventListener("visibilitychange", syncClock);
   foc(0, 0);
 
   return {
@@ -1097,6 +1108,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       if (visible !== shown) {
         visible = shown;
         syncWallpaper();
+        syncClock();
       }
       powered = power;
       if (

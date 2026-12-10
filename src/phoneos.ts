@@ -121,7 +121,14 @@ if (sc) (function () {
     const src = $("#phsb .r"); if (src) { const h2 = src.innerHTML.replace(/(bcf|bce)(?=["\)])/g, "$1c"); if (sbR.innerHTML !== h2) sbR.innerHTML = h2; }
     calTick();
   }
-  setInterval(tick, 1000);
+  let statusTimer = 0;
+  const syncStatusClock = () => {
+    const shown = sc.classList.contains("os") && ph.classList.contains("on") && !document.hidden;
+    if (shown && !statusTimer) { tick(); statusTimer = setInterval(tick, 1000); }
+    else if (!shown && statusTimer) { clearInterval(statusTimer); statusTimer = 0; }
+  };
+  new MutationObserver(syncStatusClock).observe(sc, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("visibilitychange", syncStatusClock);
 
   // ---------- app helpers ----------
   const jget = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout(6500) }); if (!r.ok) throw new Error("http"); return r.json(); };
@@ -254,7 +261,7 @@ if (sc) (function () {
     const list = $(".wcl", c), swp = $(".swp", c), lt = $(".lt", c), tb = c.querySelectorAll(".tab button");
     const Z = [["Local", Intl.DateTimeFormat().resolvedOptions().timeZone], ["London", "Europe/London"], ["Dubai", "Asia/Dubai"], ["Karachi", "Asia/Karachi"], ["Tokyo", "Asia/Tokyo"], ["Sydney", "Australia/Sydney"], ["New York", "America/New_York"]];
     const paint = () => { list.innerHTML = Z.map(([n, z]) => { const d = new Date(), t = d.toLocaleTimeString("en-US", { timeZone: z, hour: "numeric", minute: "2-digit" }), day = d.toLocaleDateString("en-US", { timeZone: z, weekday: "short" }); const [tm, ap] = t.split(" "); return `<div class="wc"><div><small>${day}</small><span>${n === "Local" ? "Here" : n}</span></div><div><b>${tm}</b> <span>${ap || ""}</span></div></div>`; }).join(""); };
-    paint(); const iv = setInterval(paint, 5000);
+    let iv = 0;
     tb[0].onclick = () => { tb[0].classList.add("on"); tb[1].classList.remove("on"); list.style.display = ""; swp.style.display = "none"; lt.textContent = "World Clock"; };
     tb[1].onclick = () => { tb[1].classList.add("on"); tb[0].classList.remove("on"); list.style.display = "none"; swp.style.display = ""; lt.textContent = "Stopwatch"; };
     let t0 = 0, acc = 0, run = false, raf = 0, laps = [];
@@ -263,7 +270,10 @@ if (sc) (function () {
     const loop = () => { disp.textContent = fmt(acc + performance.now() - t0); raf = requestAnimationFrame(loop); };
     bs.onclick = () => { if (!run) { run = true; t0 = performance.now(); loop(); bs.textContent = "Stop"; bs.style.background = "#ff453a"; bl.textContent = "Lap"; } else { run = false; cancelAnimationFrame(raf); acc += performance.now() - t0; bs.textContent = "Start"; bs.style.background = "#30d158"; bl.textContent = "Reset"; } };
     bl.onclick = () => { if (run) { laps.unshift(acc + performance.now() - t0); } else { acc = 0; laps = []; disp.textContent = "00:00.00"; } ll.innerHTML = laps.map((l, i) => `<div><span>Lap ${laps.length - i}</span><span>${fmt(l)}</span></div>`).join(""); };
-    return () => { clearInterval(iv); cancelAnimationFrame(raf); };
+    const hide = () => { clearInterval(iv); iv = 0; cancelAnimationFrame(raf); };
+    const show = () => { hide(); paint(); iv = setInterval(paint, 5000); if (run) loop(); };
+    show();
+    return { show, hide, destroy: hide };
   }
 
   function calendarApp(c) {
@@ -297,7 +307,11 @@ if (sc) (function () {
     npb.onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) { try { window.TVC[b.dataset.c](); } catch (x) {} setTimeout(np, 120); } };
     const PL = SVG('<path d="M7 4.5v15l13-7.5z"/>'), PA = SVG('<rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/>');
     function np() { let t = null; try { t = window.TVC.info(); } catch (e) {} npb.classList.toggle("on", !!t); if (!t) return; $("img", npb).src = t.art || ""; $("b", npb).textContent = t.title; $("small", npb).textContent = t.by || "TV"; $('[data-c="pp"]', npb).innerHTML = t.pl ? PA : PL; }
-    np(); const iv = setInterval(np, 700); return () => clearInterval(iv);
+    let iv = 0;
+    const hide = () => { clearInterval(iv); iv = 0; };
+    const show = () => { hide(); np(); iv = setInterval(np, 700); };
+    show();
+    return { show, hide, destroy: hide };
   }
 
   function youtubeApp(c) {
@@ -312,7 +326,7 @@ if (sc) (function () {
     c.innerHTML = `<div class="nv yx"><div class="yx-f"><div class="yx-h"><div class="yx-r1"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.500" fill="#f00"/><path d="M11 5.500v9l8-4.500z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button aria-label="Notifications">${BELL}<span class="yx-bd">9+</span></button><button class="yx-s" aria-label="Search">${SEARCH}</button></div><form class="yx-sf"><button type="button" class="yx-sb" aria-label="Back">${BACK}</button><input placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-ch">${TABS.map((x, i) => `<span class="${i ? "" : "on"}" data-q="${x[1]}">${x[0]}</span>`).join("")}</div></div><div class="rs"></div></div><div class="yx-p"><div class="yx-pv"><button class="yx-mn" aria-label="Minimise">${DOWN}</button><div class="fr"></div><div class="yx-tp nofit"><button type="button" class="yx-ic" aria-label="Play" hidden></button><span class="yx-ad" role="status" hidden>Ad</span><div class="yx-bar"><i></i></div></div></div><div class="yx-pi"></div><div class="yx-pcm"></div><div class="yx-pu"></div></div></div>`;
     const root = $(".yx", c), f = $(".yx-f", c), rs = $(".rs", c), pl = $(".yx-p", c), fr = $(".fr", c), pi = $(".yx-pi", c), cm = $(".yx-pcm", c), pu = $(".yx-pu", c), inp = $("input", c); let R = [], q = 0, w = 0, tm = 0, ps = -1, mu = true, adPlaying = false;
     const tp = $(".yx-tp", c), control = $(".yx-ic", c), bar = $(".yx-bar i", c), badge = $(".yx-ad", c);
-    let duration = 0, position = 0, controlsVisible = false, hideControls = 0;
+    let duration = 0, position = 0, controlsVisible = false, hideControls = 0, currentVideo = null;
     [c, root].forEach((n) => n.addEventListener("scroll", () => { n.scrollTop = 0; n.scrollLeft = 0; }));
     // clean playback: no embed chrome (cropped, non-interactive iframe), muted autoplay that unmutes once playing, our own tap to play / pause
     const playerOrigin = "https://www.youtube.com";
@@ -406,10 +420,10 @@ if (sc) (function () {
       const get = (p) => Promise.any(PIPED.map((b) => jget(`${b}/${p}/${id}`))).catch(() => null);
       const [d, k] = await Promise.all([get("streams"), get("comments")]); return { d, k };
     }
-    const watch = (x) => {
-      try { window.TVC.pp && window.TVC.info() && window.TVC.info().pl && window.TVC.pp(); } catch (e) {}
-      clearTimeout(tm); const n = ++w; fr.style.backgroundImage = `url(https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg),url(${thumb(x.id)})`; fr.innerHTML = `<iframe onload="this.style.opacity=1" allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${x.id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1${/^https?:/.test(location.origin) ? "&origin=" + encodeURIComponent(location.origin) : ""}"></iframe>`;
+    const attachVideo = (x, start = 0) => {
       resetPlayback();
+      position = start;
+      fr.innerHTML = `<iframe onload="this.style.opacity=1" allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${x.id}?autoplay=1&start=${Math.floor(start)}&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1${/^https?:/.test(location.origin) ? "&origin=" + encodeURIComponent(location.origin) : ""}"></iframe>`;
       const ifr = fr.querySelector("iframe");
       const hello = () => {
         if (!ifr.isConnected) return;
@@ -418,15 +432,38 @@ if (sc) (function () {
         for (const event of ["onStateChange", "onAdStart", "onAdEnd", "onAutoplayBlocked"]) post("addEventListener", [event]);
       };
       ifr.addEventListener("load", () => { hello(); setTimeout(hello, 500); setTimeout(hello, 1500); });
+    };
+    const hide = () => {
+      if (!currentVideo || !fr.querySelector("iframe")) return;
+      currentVideo.position = position;
+      PhoneIntro.queueVideo(currentVideo);
+      fr.replaceChildren();
+      resetPlayback();
+    };
+    const show = () => {
+      if (currentVideo && pl.classList.contains("on") && !fr.querySelector("iframe")) {
+        currentVideo = PhoneIntro.takeVideo(currentVideo.id) || currentVideo;
+        attachVideo(currentVideo, currentVideo.position);
+      }
+    };
+    const watch = (x) => {
+      try { window.TVC.pp && window.TVC.info() && window.TVC.info().pl && window.TVC.pp(); } catch (e) {}
+      clearTimeout(tm);
+      const n = ++w;
+      currentVideo = { id: x.id, title: x.title, position: 0 };
+      PhoneIntro.queueVideo(null);
+      fr.style.backgroundImage = `url(https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg),url(${thumb(x.id)})`;
+      attachVideo(x);
       paint(x, 1); cm.style.display = "none"; pu.innerHTML = R.map((y, i) => (y.id === x.id ? "" : card(y, i))).join(""); root.classList.add("pl"); pl.classList.add("on"); pl.scrollTop = 0;
       info(x.id).then(({ d, k }) => {
         if (n !== w) return;
+        if (d && currentVideo && !currentVideo.title) currentVideo.title = d.title || "";
         if (d) { x = { ...x, title: x.title || d.title, by: x.by || d.uploader, av: x.av || d.uploaderAvatar, v: d.views >= 0 ? d.views : x.v, l: d.likes, t: x.t > 0 ? x.t : Date.parse(d.uploadDate) || 0 }; paint(x); }
         const t = k && k.comments && k.comments[0]; if (!t) return;
         cm.innerHTML = `<h3>Comments${k.commentCount > 0 ? `<small>${num(k.commentCount)}</small>` : ""}<s><i></i><i></i><i></i></s></h3><div>${av(t.author, t.thumbnail)}<p>${esc(stripHtml(t.commentText))}</p></div>`; cm.style.display = "block";
       });
     };
-    $(".yx-mn", c).onclick = () => { w++; pl.classList.remove("on"); root.classList.remove("pl"); fr.innerHTML = ""; resetPlayback(); clearTimeout(tm); tm = setTimeout(() => { fr.style.backgroundImage = ""; }, 560); };
+    $(".yx-mn", c).onclick = () => { w++; hide(); currentVideo = null; pl.classList.remove("on"); root.classList.remove("pl"); clearTimeout(tm); tm = setTimeout(() => { fr.style.backgroundImage = ""; }, 560); };
     async function go(v) { const id = ytId(v); if (id) return watch({ id }); const n = ++q; rs.innerHTML = '<div class="yx-v yx-sk"><div class="yx-t"></div><div class="yx-c"><p></p><p></p></div></div>'.repeat(3); f.scrollTo({ top: 0, behavior: "smooth" }); const r = await ytSearch(v); if (n !== q) return; R = r; rs.innerHTML = r.length ? r.map(card).join("") : '<div class="msg">No results.</div>'; }
     $("form", c).onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) { root.classList.remove("ss"); inp.blur(); c.querySelectorAll(".yx-ch span").forEach((s) => s.classList.remove("on")); go(v); } };
     $(".yx-s", c).onclick = () => { root.classList.add("ss"); setTimeout(() => inp.focus({ preventScroll: true }), 50); };
@@ -434,27 +471,38 @@ if (sc) (function () {
     $(".yx-ch", c).onclick = (e) => { const s = e.target.closest("span"); if (!s || !s.dataset.q) return; c.querySelectorAll(".yx-ch span").forEach((x) => x.classList.toggle("on", x === s)); { const ch = s.parentNode, rc = s.getBoundingClientRect(), rp = ch.getBoundingClientRect(); ch.scrollBy({ left: (rc.left + rc.width / 2 - rp.left - rp.width / 2) * (ch.offsetWidth / rp.width), behavior: "smooth" }); } go(s.dataset.q); };
     const pick = (e) => { const ic = e.target.closest(".yx-ca svg.i:nth-child(1),.yx-ca svg.i:nth-child(3),.yx-pk svg.i:nth-child(-n+2)"); if (ic) { ic.classList.toggle("lk"); return; } if (e.target.closest(".yx-ca")) return; const t = e.target.closest("[data-i]"); if (t && R[t.dataset.i]) watch(R[t.dataset.i]); };
     rs.onclick = pick; pu.onclick = pick; pi.onclick = pick;
-    go("trending today"); return () => {
+    go("trending today");
+    return { show, hide, destroy() {
+      hide();
       q++; w++; clearTimeout(tm); resetPlayback();
       window.removeEventListener("message", onMsg);
-      fr.innerHTML = "";
-    };
+    } };
   }
 
   function shortsApp(c) {
     const T = ["Trending", "Funny", "Music", "Gaming", "Cats", "Science", "Sports", "Cooking"];
     c.innerHTML = `<div class="nv"><div class="shc">${T.map((t, i) => `<button class="nofit${i ? "" : " on"}" data-t="${t}">${t}</button>`).join("")}</div><div class="shf"></div></div>`;
-    const F = $(".shf", c); let io, n = 0;
+    const F = $(".shf", c); let io, n = 0, visible = true;
     const act = (s) => { F.querySelectorAll("iframe").forEach((i) => i.remove()); s.insertAdjacentHTML("afterbegin", `<iframe allow="autoplay;encrypted-media" src="https://www.youtube.com/embed/${s.dataset.id}?autoplay=1&controls=0&loop=1&playlist=${s.dataset.id}&playsinline=1&rel=0&modestbranding=1"></iframe>`); };
     async function go(t) {
       const id = ++n; io && io.disconnect(); F.innerHTML = '<div class="msg" style="padding-top:300u">Loading shorts…</div>';
       const r = (await ytSearch((t === "Trending" ? "" : t + " ") + "#shorts")).filter((x) => x.s || (x.d > 0 && x.d <= 61)); if (id !== n) return;
       if (!r.length) { F.innerHTML = '<div class="msg" style="padding-top:300u">Couldn’t load shorts. Try another topic.</div>'; return; }
       F.innerHTML = r.map((x) => `<section class="shs" data-id="${x.id}" style="background-image:url(${thumb(x.id)})"><div class="cp">${esc(x.title)}<br><small style="opacity:.7">${esc(x.by)}</small></div></section>`).join("");
-      io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && act(e.target)), { root: F, threshold: 0.7 }); F.querySelectorAll(".shs").forEach((s) => io.observe(s));
+      io = new IntersectionObserver((es) => { if (visible) es.forEach((e) => e.isIntersecting && act(e.target)); }, { root: F, threshold: 0.7 });
+      if (visible) F.querySelectorAll(".shs").forEach((s) => io.observe(s));
     }
     $(".shc", c).onclick = (e) => { const b = e.target.closest("[data-t]"); if (!b) return; c.querySelectorAll("[data-t]").forEach((x) => x.classList.toggle("on", x === b)); go(b.dataset.t); };
-    go("Trending"); return { hide() { F.querySelectorAll("iframe").forEach((i) => i.remove()); }, destroy() { n++; io && io.disconnect(); } };
+    const hide = () => {
+      visible = false;
+      io?.disconnect();
+      F.querySelectorAll("iframe").forEach((i) => i.remove());
+    };
+    go("Trending");
+    return { hide, show() {
+      visible = true;
+      if (io) F.querySelectorAll(".shs").forEach((s) => io.observe(s));
+    }, destroy() { n++; hide(); } };
   }
 
   function radioApp(c) {
@@ -464,7 +512,13 @@ if (sc) (function () {
     $("form", c).onsubmit = (e) => { e.preventDefault(); go($("input", c).value.trim()); };
     rs.onclick = (e) => { const t = e.target.closest("[data-i]"), s = t && R[t.dataset.i]; if (!s) return; try { if (/^https?:/.test(s.url_resolved)) { au.src = s.url_resolved; au.play().then(() => { $("b", npb).textContent = s.name; npb.classList.add("on"); }).catch(() => say("This station could not be played")); } } catch (x) {} };
     $(".st", c).onclick = () => { au.pause(); npb.classList.remove("on"); };
-    go("lofi"); return () => { au.pause(); au.src = ""; };
+    const stop = () => {
+      au.pause();
+      if (au.hasAttribute("src")) { au.removeAttribute("src"); au.load(); }
+      npb.classList.remove("on");
+    };
+    go("lofi");
+    return { hide: stop, destroy: stop };
   }
 
   function netflixApp(c) { c.innerHTML = '<div class="nv"><div class="nfx"><b>NETFLIX</b><p>Netflix can’t be embedded inside another page, so it opens in its own tab.</p><a href="https://www.netflix.com" target="_blank" rel="noopener noreferrer">Open Netflix</a></div></div>'; }
@@ -559,6 +613,7 @@ if (sc) (function () {
   function launch(id, fromRect) {
     if (busy || cur) return; const d = defs[id]; if (!d) return;
     if (id === "notes") return launchNote();
+    PhoneIntro.closeVideoPreview();
     busy = true; let w = wins.get(id); const fresh = !w; if (!w) w = mkWin(d);
     order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid"); fit();
     const r = fromRect || rel($(".ib", iconEls[id])); const kf = zoomKf(r);
