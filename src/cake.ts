@@ -23,7 +23,7 @@ var tl=new THREE.Shape;tl.moveTo(-.02,0);tl.lineTo(.02,0);tl.lineTo(.034,-.115);
 [-1,1].forEach(function(s){var t=ex(tl,.004,.008,.006,rbM);t.position.set(.012*s,-.03,-.012);t.rotation.z=.34*s;bg.add(t)});var sy=bg.position.y-.014,sz=bg.position.z-.026,ey=H-.02,sk=new THREE.Mesh(new THREE.CylinderGeometry(.005,.0065,sy-ey,14),rbM);sk.position.set(0,(sy+ey)/2,sz);bow.add(sk)})();
 (function(){var cw=1400,chh=384,cv=document.createElement("canvas");cv.width=cw;cv.height=chh;var cx=cv.getContext("2d"),fam='"Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",cursive',fs=300;cx.textAlign="center";cx.textBaseline="middle";cx.font="italic 600 "+fs+"px "+fam;var mw=cx.measureText("Zaina").width;if(mw>.86*cw){fs*=.86*cw/mw;cx.font="italic 600 "+fs+"px "+fam}
 cx.lineJoin="round";cx.strokeStyle="#9c0f1f";cx.lineWidth=.035*fs;cx.strokeText("Zaina",cw/2,chh/2+.02*fs);cx.fillStyle="#d6172b";cx.fillText("Zaina",cw/2,chh/2+.02*fs);
-var tx=new THREE.CanvasTexture(cv);tx.anisotropy=8;THREE.SRGBColorSpace&&(tx.colorSpace=THREE.SRGBColorSpace);
+var tx=new THREE.CanvasTexture(cv);tx.anisotropy=8;
 var nm=LM(M(16777215,{map:tx,alphaTest:.35,roughness:.4,side:THREE.DoubleSide,emissive:16777215,emissiveMap:tx,emissiveIntensity:.25,polygonOffset:!0,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),.25);nm.userData.eiL=.85;
 var NU=48,NV=4,r0=.182,r1=.24,A=.5,pos=[],uvs=[],nor=[],idx=[],a,b;for(a=0;a<=NU;a++)for(b=0;b<=NV;b++){var ph=(a/NU-.5)*2*A,r=r0+b/NV*(r1-r0),sy=r<=.2?.09:.09-.002*(r-.2)/.046;pos.push(-r*Math.cos(ph),TY+sy+.0012,r*Math.sin(ph));uvs.push(a/NU,1-b/NV);nor.push(0,1,0)}
 for(a=0;a<NU;a++)for(b=0;b<NV;b++){var i0=a*(NV+1)+b,i1=i0+1,i2=i0+NV+1,i3=i2+1;idx.push(i0,i1,i2,i1,i3,i2)}
