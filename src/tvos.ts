@@ -106,7 +106,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   win.addEventListener("resize", rs);
   let lastP = 0;
   (function paintWallpaper(t: number) {
-    if (visible && t - lastP >= 32 && !doc.body.classList.contains("app")) {
+    if (visible && t - lastP >= 33 && !doc.hidden && !doc.getElementById("nv") && !doc.body.classList.contains("app")) {
       lastP = t;
       cc.forEach((c, i) =>
         c.forEach((v, j) => (c[j] += (tc[i][j] - v) * 0.08)),
@@ -471,18 +471,20 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
         const dur = (player as any).getDuration?.() || 0;
         (player as any).seekTo((dur * (e.clientX - r.left)) / r.width, true);
       });
+      const pf = get("#nvpf"), pt = get("#nvpt"), c0 = get("#nvc0"), c1 = get("#nvc1");
       nvTick = win.setInterval(() => {
+        if (doc.hidden) return;
         if (!$("#nv") || !$(".mus")) return nvClose(true);
         if (!playerReady || !player) return;
         const cur = (player as any).getCurrentTime?.() || 0;
         const dur = (player as any).getDuration?.() || 0;
         if (!dur) return;
         const pct = `${(cur / dur) * 100}%`;
-        get("#nvpf").style.width = pct;
-        get("#nvpt").style.left = pct;
-        get("#nvc0").style.left = pct;
-        get("#nvc0").textContent = fmt(cur);
-        get("#nvc1").textContent = `-${fmt(Math.max(0, dur - cur))}`;
+        pf.style.width = pct;
+        pt.style.left = pct;
+        c0.style.left = pct;
+        c0.textContent = fmt(cur);
+        c1.textContent = `-${fmt(Math.max(0, dur - cur))}`;
       }, 500);
     }
     nvUI(true);
@@ -1033,20 +1035,20 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   get("#bh").onclick = () => setFull(false);
   get("#big").style.pointerEvents = "none";
   win.addEventListener("resize", () => (ex ? fitEx() : foc(fr, fc)));
+  const tf = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
+  const df = new Intl.DateTimeFormat([], { weekday: "long", month: "long", day: "numeric" });
+  const clkEl = get("#clk"), btEl = get("#bt"), bdEl = get("#bd");
+  let lastT = "";
   function tick() {
-    const d = new Date();
-    get("#clk").textContent = get("#bt").textContent = d.toLocaleTimeString(
-      [],
-      { hour: "numeric", minute: "2-digit" },
-    );
-    get("#bd").textContent = d.toLocaleDateString([], {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-    });
+    if (doc.hidden) return;
+    const d = new Date(), s = tf.format(d);
+    if (s === lastT) return;
+    lastT = s;
+    clkEl.textContent = btEl.textContent = s;
+    bdEl.textContent = df.format(d);
   }
   tick();
-  win.setInterval(tick, 1000);
+  win.setInterval(tick, 5000);
   foc(0, 0);
 
   return {
