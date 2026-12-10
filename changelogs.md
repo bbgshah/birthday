@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- Aligned the hardware-check loading dots. Ultra adds bedroom moulding and fixture details, enables material and floor bump maps, and increases hardware tracing reflection quality and refresh rates. Stabilized the hanging fixture motion with damped physics substeps.
+
 - Reduced mobile GPU work during phone and TV YouTube playback. The room caps its draw rate and skips lighting readbacks while the video stays on its own compositor.
 
 - Phone YouTube keeps the search bar and query visible on the results screen. The header and results animate between Home and Search, and Back restores the previous Home feed and scroll position.

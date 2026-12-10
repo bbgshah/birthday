@@ -22,14 +22,20 @@ const PTQ = {
   }
 };
 
+const ultraRT = {
+  ...RTQ.hw, cube: 512, cubeMs: 120, pl: .85, bf: .82, lc: 512, localMs: 160,
+};
+const ultraPT = {
+  ...PTQ.hw, cube: 1024, cubeMs: 160, pl: 1, bf: 1, lc: 512, localMs: 200,
+};
 const qualityCache = new Map<string, typeof RTQ.sw>();
 
-export function getTracingQuality(pathTracing: boolean, mode: string, level: number, scale: number) {
+export function getTracingQuality(pathTracing: boolean, mode: string, level: number, scale: number, ultra = false) {
   const modeKey = mode === "hw" && (pathTracing || level < 2) ? "hw" : "sw";
-  const base = (pathTracing ? PTQ : RTQ)[modeKey];
+  const base = ultra && modeKey === "hw" ? (pathTracing ? ultraPT : ultraRT) : (pathTracing ? PTQ : RTQ)[modeKey];
   if (level === 0) return base;
 
-  const key = `${pathTracing}:${modeKey}:${level}:${scale}`;
+  const key = `${pathTracing}:${modeKey}:${level}:${scale}:${ultra}`;
   const cached = qualityCache.get(key);
   if (cached) return cached;
 
