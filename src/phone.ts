@@ -6,7 +6,7 @@ export {};
 // corners every frame (PhoneIntro.place) and this file maps the DOM onto them with a matrix3d homography.
 // The first tap on the screen zooms it from the hand to fill the browser; X zooms back and puts the phone down.
 (function () {
-  var EW = 393, EH = 846, ER = 55; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
+  var EW = 393, EH = 846; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
   var U = function (n) { return "calc(var(--p)*" + n + ")"; };
 
 
@@ -170,8 +170,7 @@ export {};
     if (wl.classList.contains("on") !== on) { wl.classList.toggle("on", on); wl.querySelector(".wl span").textContent = on ? "On" : "Off"; }
   }
   wl.addEventListener("click", function () { try { LGT.set(!LGT.on()); } catch (x) {} setTimeout(function () { wg(); lightChk(); }, 60); });
-  var ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf"), fr = document.createElement("div");
-  fr.id = "phfr"; ph.insertBefore(fr, ph.firstChild);
+  var ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr"), app = $("#phapp"), ntf = $("#phntf");
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   // island width that fits between the carrier / clock on the left and the signal icons on the right (design px of the 393 wide screen)
   var ISL_C = 89.675; // centre of the carrier text (centred in the 151.35 left area, shifted 14)
@@ -201,8 +200,8 @@ export {};
   }
   isl.addEventListener("pointerdown", function () { if (isl.classList.contains("np") && !isl.classList.contains("exp")) isl.classList.add("prs"); });
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { isl.addEventListener(n, function () { isl.classList.remove("prs"); }); });
-  var tmr = 0, busy = false, onDown = null, mode = "off", pts = null, timers = [];
-  // mode: off | hold (DOM follows the 3D screen) | zoom | flat (fullscreen) | unzoom | down
+  var tmr = 0, busy = false, onDown = null, mode = "off", pts = null, timers = [], big = false;
+  // mode: off | hold (DOM follows the 3D screen) | down. big = maximized: the 3D phone moves face-on and centred (PHN.mx) and the DOM keeps following its screen
 
   function tipEl(id,txt){var e=document.getElementById(id);if(!e){e=document.createElement("div");e.id=id;e.style.cssText="position:fixed;z-index:2147483000;left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 64px);max-width:min(72vw,320px);padding:10px 14px;border-radius:14px;background:rgba(20,20,24,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s";document.body.appendChild(e)}e.textContent=txt;return e}function tipOn(e,on){void e.offsetWidth;e.style.opacity=on?"1":"0";e.style.transform=on?"none":"translateY(-6px)"}
   var NTFK="birthday-ntf-opened2",ntfTip=null;function ntfSeen(){try{return!!localStorage.getItem(NTFK)}catch(e){return false}}
@@ -243,19 +242,6 @@ export {};
   try { navigator.getBattery && navigator.getBattery().then(function (b) { var u = function () { bat(b.level, b.charging); }; u(); b.addEventListener("levelchange", u); b.addEventListener("chargingchange", u); }); } catch (e) {}
 
   function T(f, ms) { timers.push(setTimeout(f, ms)); }
-  function ez(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
-  // centred face-on rect for the screen: the whole iPhone body (screen + bezel, 412 x 865 in screen px) fits with a little room around it
-  function tgt() {
-    var w = ph.clientWidth || innerWidth, h = ph.clientHeight || innerHeight, s = Math.min(w * .88 / 412, h * .94 / 865), rw = EW * s, rh = EH * s, x = (w - rw) / 2, y = (h - rh) / 2;
-    return [[x, y], [x + rw, y], [x + rw, y + rh], [x, y + rh]];
-  }
-  // the iPhone body drawn around the maximized screen
-  function frame(r, on) {
-    var k = (r[1][0] - r[0][0]) / EW, bw = 412 * k, bh = 865 * k, cx = (r[0][0] + r[1][0]) / 2, cy = (r[0][1] + r[3][1]) / 2;
-    fr.style.width = bw + "px"; fr.style.height = bh + "px"; fr.style.left = (cx - bw / 2) + "px"; fr.style.top = (cy - bh / 2) + "px"; fr.style.borderRadius = (ER + 9.5) * k + "px";
-    fr.classList.toggle("on", on);
-  }
-  function lerpQ(a, b, k) { var o = []; for (var i = 0; i < 4; i++) o.push([a[i][0] + (b[i][0] - a[i][0]) * k, a[i][1] + (b[i][1] - a[i][1]) * k]); return o; }
   // Homography (Heckbert square->quad) for the EW x EH element onto corners TL, TR, BR, BL (CSS px).
   function hom(q) {
     var x0 = q[0][0], y0 = q[0][1], x1 = q[1][0], y1 = q[1][1], x2 = q[2][0], y2 = q[2][1], x3 = q[3][0], y3 = q[3][1];
@@ -281,7 +267,7 @@ export {};
     return "inset(" + r.top + "px " + (W - r.left - r.width) + "px " + (H - r.top - r.height) + "px " + r.left + "px round " + (r.rad != null ? r.rad : r.height / 2) + "px)";
   }
   function openApp() {
-    if (busy || (mode !== "flat" && mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns(); try { localStorage.setItem(NTFK, "1"); } catch (e) {} ntfShow(false); window.dispatchEvent(new Event("ntf:read")); setTimeout(msgShow, 1000);
+    if (busy || (mode !== "hold")) return; busy = true; syncSb(); clock(); closeIns(); try { localStorage.setItem(NTFK, "1"); } catch (e) {} ntfShow(false); window.dispatchEvent(new Event("ntf:read")); setTimeout(msgShow, 1000);
     app.style.transition = "none"; app.style.clipPath = ncp();
     app.classList.add("on"); app.offsetWidth; app.style.transition = "";
     scr.classList.add("app");
@@ -321,7 +307,7 @@ export {};
   function show() {
     if (mode !== "off") return;
     timers.forEach(clearTimeout); timers = [];
-    mode = "hold"; ph.classList.remove("fit", "flat", "anim", "off"); dev.style.visibility = "hidden"; if (!ntfSeen()) { try { window.AU && AU.notif(); } catch (e) {} }
+    mode = "hold"; ph.classList.remove("fit", "max", "off"); big = false; dev.style.visibility = "hidden"; if (!ntfSeen()) { try { window.AU && AU.notif(); } catch (e) {} }
     clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
     npK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
@@ -329,47 +315,20 @@ export {};
     T(function () { scr.classList.add("lit"); }, 680);
     T(function () { if (ntfSeen()) msgShow(); else ntfShow(true); }, 1650);
   }
-  // hand -> fullscreen: interpolate the live projected corners to the centred rect, then hand over to CSS layout
-  function zoomIn() {
-    if (mode !== "hold" || !pts) return;
-    mode = "zoom"; msgHide();
-    var t0 = performance.now(), from = pts;
-    (function f(n) {
-      if (mode !== "zoom") return;
-      var k = Math.min(1, (n - t0) / 620), cur = lerpQ(pts || from, tgt(), ez(k));
-      apply(cur); frame(cur, true); // the body frame grows with the screen, so nothing jumps
-      if (k < 1) requestAnimationFrame(f); else toFlat();
-    })(t0);
-  }
-  function toFlat() {
-    var r = tgt(), k = (r[1][0] - r[0][0]) / EW; mode = "flat";
-    dev.style.left = r[0][0] + "px"; dev.style.top = r[0][1] + "px";
-    dev.style.width = (r[1][0] - r[0][0]) + "px"; dev.style.height = (r[3][1] - r[0][1]) + "px";
-    dev.style.visibility = "visible"; scr.style.borderRadius = ER * k + "px";
-    frame(r, true); ph.classList.add("flat", "fit");
-  }
-  // fullscreen -> hand (reverse of zoomIn): screen and frame move back together
-  function zoomOut(cb) {
-    if (mode !== "flat") { cb(); return; }
-    mode = "unzoom";
-    var from = tgt(), t0 = performance.now();
-    ph.classList.remove("anim", "fit", "flat"); scr.style.borderRadius = ""; dev.style.left = dev.style.top = dev.style.width = dev.style.height = "";
-    apply(from);
-    (function f(n) {
-      if (mode !== "unzoom") return;
-      var k = Math.min(1, (n - t0) / 560), cur = pts ? lerpQ(from, pts, ez(k)) : from;
-      apply(cur); frame(cur, false);
-      if (k < 1) requestAnimationFrame(f); else { mode = "hold"; cb(); }
-    })(t0);
+  // maximize / minimize: the same 3D phone glides face-on to the centre of the view and back; the screen DOM keeps following it
+  function setBig(on) {
+    if (mode !== "hold" || big === on) return;
+    big = on; ph.classList.toggle("max", on); ph.classList.toggle("fit", on);
+    if (window.PHN) PHN.mx = on ? 1 : 0;
+    if (on) msgHide();
   }
   function putDown() {
-    if (busy || (mode !== "hold" && mode !== "flat")) return;
+    if (busy || mode !== "hold") return;
     app.classList.remove("on"); scr.classList.remove("app"); closeIns(); ntfShow(false);
-    zoomOut(function () {
-      mode = "down"; msg.classList.remove("on"); ph.classList.add("off"); // screen goes dark while the phone is lowered
-      T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, 120);
-      T(function () { ph.classList.remove("on", "off"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, 360);
-    });
+    var d = big ? 260 : 0; setBig(false); mode = "down"; msg.classList.remove("on");
+    T(function () { ph.classList.add("off"); }, d); // screen goes dark while the phone is lowered
+    T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, d + 120);
+    T(function () { ph.classList.remove("on", "off", "fit", "max"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, d + 360);
   }
 
   scr.addEventListener("click", function (e) {
@@ -382,17 +341,13 @@ export {};
       else if (!(c && c.closest("#phisl"))) collapse();
       return;
     }
-    if (c && c.closest("#phisl.np") && (mode === "flat" || mode === "hold")) { e.stopPropagation(); e.preventDefault(); isl.classList.remove("prs"); isl.classList.add("exp"); try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} return; } // tap on the island springs it open
+    if (c && c.closest("#phisl.np") && mode === "hold") { e.stopPropagation(); e.preventDefault(); isl.classList.remove("prs"); isl.classList.add("exp"); try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} return; } // tap on the island springs it open
     if (e.target.closest && e.target.closest("#phx")) return;
     if (mode === "hold") {
-      var free = c && !(c.closest && c.closest("button,a,[role=button],#phntf,#phntf2,#phwg,#phisl,.hb,.nofit"));
+      // double-tap a free spot on the screen to maximize it, and again to minimize it
+      var free = c && !(c.closest && c.closest(big ? "input,textarea,.nofit" : "button,a,[role=button],#phntf,#phntf2,#phwg,#phisl,.hb,.nofit"));
       var nw = performance.now();
-      if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomIn(); } else dtT = free ? nw : 0;
-    } else if (mode === "flat") {
-      // double-tap anywhere on the maximized screen to minimize it again
-      var freeF = c && !(c.closest && c.closest("input,textarea,.nofit"));
-      var nf = performance.now();
-      if (freeF && !busy && nf - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); zoomOut(function () {}); } else dtT = freeF ? nf : 0;
+      if (free && !(big && busy) && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); setBig(!big); } else dtT = free ? nw : 0;
     } else { e.stopPropagation(); e.preventDefault(); }
   }, true);
   ntf.addEventListener("click", function () { OR = null; openApp(); });
@@ -402,10 +357,7 @@ export {};
   $("#phclick").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") openIns(); });
   app.querySelector(".hb").addEventListener("click", closeApp);
   $("#phx").addEventListener("click", putDown);
-  addEventListener("resize", function () {
-    fitIsl();
-    if (mode === "flat") { var r = tgt(); frame(r, true); scr.style.borderRadius = ER * (r[1][0] - r[0][0]) / EW + "px"; dev.style.left = r[0][0] + "px"; dev.style.top = r[0][1] + "px"; dev.style.width = (r[1][0] - r[0][0]) + "px"; dev.style.height = (r[3][1] - r[0][1]) + "px"; }
-  });
+  addEventListener("resize", fitIsl);
 
   window.PhoneIntro = {
     noteOpen: function (r) { OR = r; openApp(); },

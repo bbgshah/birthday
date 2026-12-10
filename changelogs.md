@@ -2,6 +2,9 @@
 
 ## 2026-12-10
 
+- The maximized phone is now the same 3D phone as the held one, gliding face-on to the centre of the view, instead of a separate flat frame. Removed the old frame, zoom and flat code.
+- YouTube: the feed no longer drifts or rubber-bands, videos start on their own without tapping the logo, and the player shows no YouTube overlays. Tap the video to pause or play.
+
 - Animated every YouTube flow on the phone: the search bar slides in and out, results load behind shimmer placeholders and rise in one by one, chips glide into view, the watch page slides up over the dimmed feed with a thumbnail that fades into the player, and like or save taps pop.
 - Closing an app now flows like opening it: swipe velocity carries into the shrink, the Home Screen fades in from where the swipe left it, and the app content stays visible until it is almost an icon.
 - Removed stray `desktop/git.txt` and `desktop/test.txt` notes.
