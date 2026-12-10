@@ -4,7 +4,7 @@
 
 - Documented desktop controls and fixed TV wheel and trackpad navigation. The TV releases keyboard focus on Escape at home and no longer grabs focus as it enters view.
 - Skipped redundant TV projection and laptop transform updates, paused the TV hint animation when hidden, and removed old TV focus references.
-- Phone YouTube remembers playback position in the Dynamic Island. Its progress bar tracks playback, and the first tap reveals the play or pause control.
+- Phone YouTube’s progress bar tracks playback, and the first tap fades and scales the play or pause control into view. Closing the watch view unloads the player.
 
 - Removed Android vibration and wired iOS room-object taps to native switch haptics.
 

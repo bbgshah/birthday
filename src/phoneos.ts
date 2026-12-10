@@ -323,10 +323,11 @@ if (sc) (function () {
     const LIKE = I(LIKE_D), DISL = I(`<g transform="rotate(180 12 12)">${LIKE_D}</g>`), CMT = I('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'), SAVE = I('<path d="M6 3h12v18l-6-4.500L6 21z"/>'), SHARE = I('<path d="M14 4l7 6-7 6v-4c-6 0-9 2-11 6 1-6 4-10 11-10z"/>');
     const SPARK = I('<path d="M12 2c.8 5.200 4.800 9.200 10 10-5.200.8-9.200 4.800-10 10-.8-5.200-4.800-9.200-10-10 5.200-.8 9.200-4.800 10-10z"/>', "k"), KEB = I('<circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/>', "k");
     const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>';
-    c.innerHTML = `<div class="nv yx"><div class="yx-f"><div class="yx-h"><div class="yx-r1"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.500" fill="#f00"/><path d="M11 5.500v9l8-4.500z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button aria-label="Notifications">${BELL}<span class="yx-bd">9+</span></button><button class="yx-s" aria-label="Search">${SEARCH}</button></div><form class="yx-sf"><button type="button" class="yx-sb" aria-label="Back">${BACK}</button><input placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-ch">${TABS.map((x, i) => `<span class="${i ? "" : "on"}" data-q="${x[1]}">${x[0]}</span>`).join("")}</div></div><div class="rs"></div></div><div class="yx-p"><div class="yx-pv"><button class="yx-mn" aria-label="Minimise">${DOWN}</button><div class="fr"></div><div class="yx-tp nofit"><button type="button" class="yx-ic" aria-label="Play" hidden></button><span class="yx-ad" role="status" hidden>Ad</span><div class="yx-bar"><i></i></div></div></div><div class="yx-pi"></div><div class="yx-pcm"></div><div class="yx-pu"></div></div></div>`;
+    c.innerHTML = `<div class="nv yx"><div class="yx-f"><div class="yx-h"><div class="yx-r1"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.500" fill="#f00"/><path d="M11 5.500v9l8-4.500z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button aria-label="Notifications">${BELL}<span class="yx-bd">9+</span></button><button class="yx-s" aria-label="Search">${SEARCH}</button></div><form class="yx-sf"><button type="button" class="yx-sb" aria-label="Back">${BACK}</button><input placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-ch">${TABS.map((x, i) => `<span class="${i ? "" : "on"}" data-q="${x[1]}">${x[0]}</span>`).join("")}</div></div><div class="rs"></div></div><div class="yx-p"><div class="yx-pv"><button class="yx-mn" aria-label="Minimise">${DOWN}</button><div class="fr"></div><div class="yx-tp nofit"><button type="button" class="yx-ic" aria-label="Play" inert></button><span class="yx-ad" role="status" hidden>Ad</span><div class="yx-bar"><i></i></div></div></div><div class="yx-pi"></div><div class="yx-pcm"></div><div class="yx-pu"></div></div></div>`;
     const root = $(".yx", c), f = $(".yx-f", c), rs = $(".rs", c), pl = $(".yx-p", c), fr = $(".fr", c), pi = $(".yx-pi", c), cm = $(".yx-pcm", c), pu = $(".yx-pu", c), inp = $("input", c); let R = [], q = 0, w = 0, tm = 0, ps = -1, mu = true, adPlaying = false;
     const tp = $(".yx-tp", c), control = $(".yx-ic", c), bar = $(".yx-bar i", c), badge = $(".yx-ad", c);
-    let duration = 0, position = 0, controlsVisible = false, hideControls = 0, currentVideo = null;
+    let duration = 0, position = 0, controlsVisible = false, hideControls = 0;
+    let playerRetries = [];
     [c, root].forEach((n) => n.addEventListener("scroll", () => { n.scrollTop = 0; n.scrollLeft = 0; }));
     // clean playback: no embed chrome (cropped, non-interactive iframe), muted autoplay that unmutes once playing, our own tap to play / pause
     const playerOrigin = "https://www.youtube.com";
@@ -338,7 +339,9 @@ if (sc) (function () {
     const updateOverlay = () => {
       const playing = ps === 1;
       badge.hidden = !adPlaying;
-      control.hidden = adPlaying || !controlsVisible;
+      const showControl = controlsVisible && !adPlaying;
+      control.classList.toggle("shown", showControl);
+      control.inert = !showControl;
       control.classList.toggle("is-playing", playing);
       control.setAttribute("aria-label", playing ? "Pause" : "Play");
     };
@@ -420,10 +423,15 @@ if (sc) (function () {
       const get = (p) => Promise.any(PIPED.map((b) => jget(`${b}/${p}/${id}`))).catch(() => null);
       const [d, k] = await Promise.all([get("streams"), get("comments")]); return { d, k };
     }
-    const attachVideo = (x, start = 0) => {
+    const stopPlayback = () => {
+      playerRetries.forEach(clearTimeout);
+      playerRetries = [];
+      fr.replaceChildren();
       resetPlayback();
-      position = start;
-      fr.innerHTML = `<iframe onload="this.style.opacity=1" allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${x.id}?autoplay=1&start=${Math.floor(start)}&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1${/^https?:/.test(location.origin) ? "&origin=" + encodeURIComponent(location.origin) : ""}"></iframe>`;
+    };
+    const attachVideo = (id) => {
+      stopPlayback();
+      fr.innerHTML = `<iframe onload="this.style.opacity=1" allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1${/^https?:/.test(location.origin) ? "&origin=" + encodeURIComponent(location.origin) : ""}"></iframe>`;
       const ifr = fr.querySelector("iframe");
       const hello = () => {
         if (!ifr.isConnected) return;
@@ -431,39 +439,36 @@ if (sc) (function () {
         // The embed may omit these ad events. Unconfirmed states stay unlabeled.
         for (const event of ["onStateChange", "onAdStart", "onAdEnd", "onAutoplayBlocked"]) post("addEventListener", [event]);
       };
-      ifr.addEventListener("load", () => { hello(); setTimeout(hello, 500); setTimeout(hello, 1500); });
+      ifr.addEventListener("load", () => {
+        if (!ifr.isConnected) return;
+        hello();
+        playerRetries = [setTimeout(hello, 500), setTimeout(hello, 1500)];
+      }, { once: true });
     };
-    const hide = () => {
-      if (!currentVideo || !fr.querySelector("iframe")) return;
-      currentVideo.position = position;
-      PhoneIntro.queueVideo(currentVideo);
-      fr.replaceChildren();
-      resetPlayback();
-    };
-    const show = () => {
-      if (currentVideo && pl.classList.contains("on") && !fr.querySelector("iframe")) {
-        currentVideo = PhoneIntro.takeVideo(currentVideo.id) || currentVideo;
-        attachVideo(currentVideo, currentVideo.position);
-      }
+    const closeWatch = () => {
+      if (!pl.classList.contains("on")) return;
+      w++;
+      stopPlayback();
+      pl.classList.remove("on");
+      root.classList.remove("pl");
+      clearTimeout(tm);
+      tm = setTimeout(() => { fr.style.backgroundImage = ""; }, 560);
     };
     const watch = (x) => {
       try { window.TVC.pp && window.TVC.info() && window.TVC.info().pl && window.TVC.pp(); } catch (e) {}
       clearTimeout(tm);
       const n = ++w;
-      currentVideo = { id: x.id, title: x.title, position: 0 };
-      PhoneIntro.queueVideo(null);
       fr.style.backgroundImage = `url(https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg),url(${thumb(x.id)})`;
-      attachVideo(x);
+      attachVideo(x.id);
       paint(x, 1); cm.style.display = "none"; pu.innerHTML = R.map((y, i) => (y.id === x.id ? "" : card(y, i))).join(""); root.classList.add("pl"); pl.classList.add("on"); pl.scrollTop = 0;
       info(x.id).then(({ d, k }) => {
         if (n !== w) return;
-        if (d && currentVideo && !currentVideo.title) currentVideo.title = d.title || "";
         if (d) { x = { ...x, title: x.title || d.title, by: x.by || d.uploader, av: x.av || d.uploaderAvatar, v: d.views >= 0 ? d.views : x.v, l: d.likes, t: x.t > 0 ? x.t : Date.parse(d.uploadDate) || 0 }; paint(x); }
         const t = k && k.comments && k.comments[0]; if (!t) return;
         cm.innerHTML = `<h3>Comments${k.commentCount > 0 ? `<small>${num(k.commentCount)}</small>` : ""}<s><i></i><i></i><i></i></s></h3><div>${av(t.author, t.thumbnail)}<p>${esc(stripHtml(t.commentText))}</p></div>`; cm.style.display = "block";
       });
     };
-    $(".yx-mn", c).onclick = () => { w++; hide(); currentVideo = null; pl.classList.remove("on"); root.classList.remove("pl"); clearTimeout(tm); tm = setTimeout(() => { fr.style.backgroundImage = ""; }, 560); };
+    $(".yx-mn", c).onclick = closeWatch;
     async function go(v) { const id = ytId(v); if (id) return watch({ id }); const n = ++q; rs.innerHTML = '<div class="yx-v yx-sk"><div class="yx-t"></div><div class="yx-c"><p></p><p></p></div></div>'.repeat(3); f.scrollTo({ top: 0, behavior: "smooth" }); const r = await ytSearch(v); if (n !== q) return; R = r; rs.innerHTML = r.length ? r.map(card).join("") : '<div class="msg">No results.</div>'; }
     $("form", c).onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) { root.classList.remove("ss"); inp.blur(); c.querySelectorAll(".yx-ch span").forEach((s) => s.classList.remove("on")); go(v); } };
     $(".yx-s", c).onclick = () => { root.classList.add("ss"); setTimeout(() => inp.focus({ preventScroll: true }), 50); };
@@ -472,9 +477,9 @@ if (sc) (function () {
     const pick = (e) => { const ic = e.target.closest(".yx-ca svg.i:nth-child(1),.yx-ca svg.i:nth-child(3),.yx-pk svg.i:nth-child(-n+2)"); if (ic) { ic.classList.toggle("lk"); return; } if (e.target.closest(".yx-ca")) return; const t = e.target.closest("[data-i]"); if (t && R[t.dataset.i]) watch(R[t.dataset.i]); };
     rs.onclick = pick; pu.onclick = pick; pi.onclick = pick;
     go("trending today");
-    return { show, hide, destroy() {
-      hide();
-      q++; w++; clearTimeout(tm); resetPlayback();
+    return { hide: closeWatch, destroy() {
+      q++; w++; clearTimeout(tm);
+      stopPlayback();
       window.removeEventListener("message", onMsg);
     } };
   }
@@ -613,7 +618,6 @@ if (sc) (function () {
   function launch(id, fromRect) {
     if (busy || cur) return; const d = defs[id]; if (!d) return;
     if (id === "notes") return launchNote();
-    PhoneIntro.closeVideoPreview();
     busy = true; let w = wins.get(id); const fresh = !w; if (!w) w = mkWin(d);
     order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid"); fit();
     const r = fromRect || rel($(".ib", iconEls[id])); const kf = zoomKf(r);
