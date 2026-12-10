@@ -4,6 +4,7 @@
 
 ### House and performance
 
+- Raised frame rates: lighter, less frequent floor, balcony and frosted-glass reflections, 2× anti-aliasing and a 150% default render scale.
 - Reduced Ray and Path Tracing GPU work with cached and staggered shadow and reflection passes, smaller auxiliary targets, fewer blur and lighting samples, and a four-sample anti-aliasing cap.
 
 - Added a passage door beside the desk, a lit hallway, five empty rooms matching the furnished bedroom, and a left-turning stairwell down to a landing. Door and light states are saved.

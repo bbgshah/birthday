@@ -12,7 +12,7 @@ let lvp;
 window.LVH = () => { try { if (!lvp) { lvp = document.createElement("div"); lvp.style.cssText = "position:fixed;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none"; document.documentElement.appendChild(lvp); } return Math.max(innerHeight, lvp.offsetHeight || 0); } catch (e) { return innerHeight; } };
 const GK = "birthday-gfx5", AK = "birthday-av2";
 
-const GDEF = { q: "ultra", res: "2", an: "16", fps: "0", meter: 0, drs: 0, rt: 1, rtm: "hw", pt: 0, hdrx: 0 };
+const GDEF = { q: "ultra", res: "1.5", an: "16", fps: "0", meter: 0, drs: 0, rt: 1, rtm: "hw", pt: 0, hdrx: 0 };
 const ADEF = { vol: "100", sfx: 1, amb: 1, spatial: 1, hdrb: 0, capt: 0, hap: 1, silent: 0, p3: 0, lowlat: 1, surr: "auto", sr: "48", hrtf: 0 };
 let G, A, tab = "g";
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k)) || {}); } catch (e) { return Object.assign({}, d); } };
@@ -20,7 +20,7 @@ A = load(AK, ADEF); A.plat = plat; window.AV = A;
 let hl;
 window.HAP = () => { try { if (!A.hap || plat === "pc") return; if (navigator.vibrate) { navigator.vibrate(12); return; } if (iosDev) { if (!hl) { hl = document.createElement("label"); hl.style.cssText = "position:fixed;left:-99px;top:0;opacity:0;pointer-events:none"; hl.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(hl); } hl.click(); } } catch (e) {} };
 
-const BAT = { fps: "60", drs: 1, res: "1.5" }, BATOFF = { fps: "0", drs: 0, res: "2" };
+const BAT = { fps: "60", drs: 1, res: "1.5" }, BATOFF = { fps: "0", drs: 0, res: "1.5" };
 const isBat = () => G.fps === "60" && G.drs && G.res === "1.5";
 const gt = (k, title, sub) => ({ t: "tog", title, sub, on: () => !!G[k], set: { [k]: 1 }, unset: { [k]: 0 } });
 const GFX = [
@@ -36,7 +36,7 @@ const GFX = [
   { h: "iPhone", p: "ios" },
   { p: "ios", t: "tog", title: "ProMotion 120 Hz", sub: "Smoother motion on Pro iPhones", on: () => G.fps === "120", set: { fps: "120" }, unset: { fps: "60" } },
   { p: "ios", t: "tog", title: "Battery Friendly", sub: "60 fps, Dynamic Resolution, 1.5× render", on: isBat, set: BAT, unset: BATOFF },
-  { p: "ios", t: "tog", title: "Crisp Native Resolution", sub: "Renders at 3× on Super Retina screens", on: () => G.res === "3", set: { res: "3" }, unset: { res: "2" } },
+  { p: "ios", t: "tog", title: "Crisp Native Resolution", sub: "Renders at 3× on Super Retina screens", on: () => G.res === "3", set: { res: "3" }, unset: { res: "1.5" } },
   { p: "ios", t: "tog", title: "Run Cooler", sub: "Turns off Ray Tracing to reduce heat in Safari", on: () => !G.rt, set: { rt: 0, pt: 0 }, unset: { rt: 1 } },
   { h: "Android", p: "and" },
   { p: "and", t: "tog", title: "Battery Saver", sub: "60 fps, Dynamic Resolution, 1.5× render", on: isBat, set: BAT, unset: BATOFF },
@@ -45,7 +45,7 @@ const GFX = [
   { p: "and", t: "tog", title: "Lower Texture Memory", sub: "4× filtering for phones with less RAM", on: () => G.an === "4", set: { an: "4" }, unset: { an: "16" } },
   { h: "PC", p: "pc" },
   { p: "pc", t: "tog", title: "Uncapped Frame Rate", sub: "Runs as fast as your display allows", on: () => G.fps === "0", set: { fps: "0" }, unset: { fps: "60" } },
-  { p: "pc", t: "tog", title: "Native 3× Resolution", sub: "For 4K and high-DPI monitors", on: () => G.res === "3", set: { res: "3" }, unset: { res: "2" } },
+  { p: "pc", t: "tog", title: "Native 3× Resolution", sub: "For 4K and high-DPI monitors", on: () => G.res === "3", set: { res: "3" }, unset: { res: "1.5" } },
 ];
 const at = (k, title, sub) => ({ t: "tog", k, title, sub, on: () => !!A[k], set: { [k]: 1 }, unset: { [k]: 0 }, store: "a" });
 const AVO = [
