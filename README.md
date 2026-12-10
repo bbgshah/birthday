@@ -144,7 +144,7 @@ When editing `room.ts`, search for the specific symbol or UI label first. Its lo
 
 - `PHN` in `room.ts` owns the 3D phone on the bed and its pickup/put-down animation. The same model projects its screen corners into `PhoneIntro.place()` when held.
 - `phone.ts` owns the lock-screen DOM, double-tap zoom and the instructions note. The notification clears the room's unread marker through `ntf:read`. The lock screen displays weather and light controls. The Dynamic Island uses `window.TVC` for the TV's Now Playing controls.
-- `phoneos.ts` owns passcode entry (`0201`), the Home Screen, app search and the app switcher. Its media apps include Music, YouTube, Shorts, Radio and Netflix. The Music app can control TV playback through `TVC`.
+- `phoneos.ts` owns passcode entry (`0201`), the Home Screen, app search and the app switcher. Its media apps include Music, YouTube, Shorts, Radio and Netflix. The YouTube app mirrors the iOS layout (header with bell badge, tab chips, full-bleed cards, watch page with the player flush to the top edge, actions row and top comment). Search results come from Piped and Invidious. The watch page adds likes and comments from Piped when available. The Home Screen has a Back to room pill that calls `PhoneIntro.close()`. The Music app can control TV playback through `TVC`.
 
 ### Laptop
 
