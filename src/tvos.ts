@@ -804,7 +804,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   let cur: number | null = null;
   let closing = false;
   let cleanupApp: (() => void) | undefined;
-  const rows = Array.from({ length: Math.ceil(A.length / COLS) }, (_, r) => {
+  const rows = Array.from({ length: Math.ceil(A.length / COLS) }, () => {
     const d = doc.createElement("div");
     d.className = "row";
     pan.appendChild(d);

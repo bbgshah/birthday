@@ -12,7 +12,7 @@ let lvp;
 window.LVH = () => { try { if (!lvp) { lvp = document.createElement("div"); lvp.style.cssText = "position:fixed;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none"; document.documentElement.appendChild(lvp); } return Math.max(innerHeight, lvp.offsetHeight || 0); } catch (e) { return innerHeight; } };
 const GK = "birthday-gfx5", AK = "birthday-av2";
 
-const GDEF = { q: "ultra", res: "2", an: "16", fps: "0", meter: 0, drs: 0, rt: 1, rtm: "hw", pt: 0, hdrx: 0 };
+const GDEF = { q: "ultra", res: "2", an: "16", fps: "0", meter: 0, drs: 0, rt: 1, rtm: "hw", pt: 0 };
 const ADEF = { vol: "100", sfx: 1, amb: 1, spatial: 1, hdrb: 0, capt: 0, hap: 1, silent: 0, p3: 0, lowlat: 1, surr: "auto", sr: "48", hrtf: 0 };
 let G, A, tab = "g";
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k)) || {}); } catch (e) { return Object.assign({}, d); } };
@@ -113,16 +113,16 @@ function preImg(src) { return new Promise((res) => { const i = new Image(); i.on
 async function warm(min) {
   const t0 = performance.now();
   const jobs = [
-    ["Warming up the graphics engine", async () => {
+    async () => {
       try { const c = document.createElement("canvas"), g = c.getContext("webgl2") || c.getContext("webgl"); if (g) { const sh = g.createShader(g.VERTEX_SHADER); g.shaderSource(sh, "void main(){gl_Position=vec4(0.);}"); g.compileShader(sh); g.getParameter(g.MAX_TEXTURE_SIZE); const e = g.getExtension("WEBGL_lose_context"); e && e.loseContext(); } } catch (e) {}
       try { navigator.gpu && (await navigator.gpu.requestAdapter()); } catch (e) {}
-    }],
-    ["Loading fonts", () => Promise.all(["500 20px Fredoka", "600 20px Fredoka"].map((f) => document.fonts && document.fonts.load(f)))],
-    ["Loading textures", () => Promise.all(["img/rug.png", "img/photo.jpg", "img/spotify.png", "img/ui/bow.png", "img/ui/dolby.png", "img/ui/atmos.png", "img/ui/dd.png", "img/ui/dvision.png", "img/ui/hdr10.png"].map(preImg))],
-    ["Preparing screens", async () => { try { build(); } catch (e) {} }],
-    ["Preparing audio", async () => { try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const x = new C(); x.close && x.close(); } } catch (e) {} }],
+    },
+    () => Promise.all(["500 20px Fredoka", "600 20px Fredoka"].map((f) => document.fonts && document.fonts.load(f))),
+    () => Promise.all(["img/rug.png", "img/photo.jpg", "img/spotify.png", "img/ui/bow.png", "img/ui/dolby.png", "img/ui/atmos.png", "img/ui/dd.png", "img/ui/dvision.png", "img/ui/hdr10.png"].map(preImg)),
+    async () => { try { build(); } catch (e) {} },
+    async () => { try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const x = new C(); x.close && x.close(); } } catch (e) {} },
   ];
-  await Promise.all(jobs.map(([m, f]) => lim(f(), 6000)));
+  await Promise.all(jobs.map((job) => lim(job(), 6000)));
   await wsleep(Math.max(500, min - (performance.now() - t0)));
 }
 
@@ -130,6 +130,7 @@ window.OB2 = {
   warm,
   run(c) {
     G = load(GK, GDEF);
+    delete G.hdrx;
     build(); tab = "g"; render();
     c.show("s7"); c.brand(null);
     $("#next").textContent = "Continue";

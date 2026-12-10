@@ -4,11 +4,9 @@ export {};
 // Bedside phone: tapping the 3D phone on the bed raises room.ts' PHN model into a
 // holding pose. The iPhone lock-screen DOM is drawn ON that model's screen: room.ts projects the four screen
 // corners every frame (PhoneIntro.place) and this file maps the DOM onto them with a matrix3d homography.
-// The first tap on the screen zooms it from the hand to fill the browser; X zooms back and puts the phone down.
+// Double-tapping maximizes the held phone. The side control locks it or returns it to the room.
 (function () {
   var EW = 393, EH = 846; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
-  var U = function (n) { return "calc(var(--p)*" + n + ")"; };
-
 
   var wrap = document.createElement("div");
   wrap.innerHTML =
@@ -200,7 +198,7 @@ export {};
   }
   isl.addEventListener("pointerdown", function () { if (isl.classList.contains("np") && !isl.classList.contains("exp")) isl.classList.add("prs"); });
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { isl.addEventListener(n, function () { isl.classList.remove("prs"); }); });
-  var tmr = 0, busy = false, onDown = null, mode = "off", pts = null, timers = [], big = false;
+  var tmr = 0, busy = false, onDown = null, mode = "off", timers = [], big = false;
   // mode: off | hold (DOM follows the 3D screen) | down. big = maximized: the 3D phone moves face-on and centred (PHN.mx) and the DOM keeps following its screen
 
   function tipEl(id,txt){var e=document.getElementById(id);if(!e){e=document.createElement("div");e.id=id;e.style.cssText="position:fixed;z-index:2147483000;left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 64px);max-width:min(72vw,320px);padding:10px 14px;border-radius:14px;background:rgba(20,20,24,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s";document.body.appendChild(e)}e.textContent=txt;return e}function tipOn(e,on){void e.offsetWidth;e.style.opacity=on?"1":"0";e.style.transform=on?"none":"translateY(-6px)"}
@@ -366,6 +364,6 @@ export {};
     close: putDown,
     active: function () { return mode !== "off"; },
     // room.ts, every frame while active: projected screen corners [TL, TR, BR, BL] in CSS px, or null
-    place: function (q) { pts = q; if (mode === "hold" || mode === "down") apply(q); }
+    place: function (q) { if (mode === "hold" || mode === "down") apply(q); }
   };
 })();
