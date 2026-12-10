@@ -239,17 +239,22 @@ const CSS = `
 .nfx b{color:#e50914;font-size:46u;letter-spacing:1u;font-weight:900}.nfx p{color:#aaa;font-size:15u;margin:0}
 .nfx a{background:#e50914;color:#fff;text-decoration:none;font-weight:700;padding:12u 26u;border-radius:8u;font-size:16u}
 
-#phscr .lt{display:block;grid-template-columns:none;gap:0}
-#phscr .sws{display:block;grid-template-columns:none;gap:0}
-#phscr .sg{display:block;gap:0;padding:0;border:0;background:#1c1c1e;border-radius:12u}
+#phscr .lt{display:block!important;grid-template-columns:none!important;gap:0!important;white-space:nowrap}
+#phscr .sws{display:block!important;grid-template-columns:none!important;gap:0!important}
+#phscr .sg{display:block!important;flex-direction:column;gap:0!important;padding:0!important;border:0!important;background:#1c1c1e!important;border-radius:12u!important;box-sizing:border-box;width:100%}
+#phscr .sg .sr{width:100%;box-sizing:border-box}
 #phscr .sw{width:51u;height:31u;border-radius:16u;background:#39393d;box-shadow:none;position:relative;flex:none;transition:background .25s}
 #phscr .sw.on{background:#30d158}
 #phscr .sw::after{left:2u;top:2u;width:27u;height:27u;box-shadow:0 2u 4u rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
 #phscr .sw.on::after{transform:translateX(20u)}
 .yx{background:#0f0f0f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Roboto",sans-serif}
 .yx-h{position:absolute;top:54u;left:0;right:0;height:44u;display:flex;align-items:center;justify-content:space-between;padding:0 12u;z-index:3;background:#0f0f0f}
-.yx-lg{display:flex;align-items:center;gap:4u}.yx-lg svg{width:30u;height:21u;display:block}.yx-lg b{font-size:20u;font-weight:700;letter-spacing:-.9px}
-.yx-ra{display:flex;align-items:center;gap:16u}
+.yx-lg{display:flex;align-items:center;gap:4u}.yx-lg svg{width:30u;height:21u;display:block}.yx-lg b{font-size:21u;font-weight:700;letter-spacing:-1.1px}
+.yx-ra{display:flex;align-items:center;gap:6u}
+.yx-m{position:relative}.yx-m .kb{width:20u;height:20u;fill:#fff;flex:none;margin-left:auto;margin-top:-2u}
+.yx-tb div:first-child{font-weight:600}.yx-tb div:first-child svg{fill:#fff}
+.yx-tb .yx-av{width:24u;height:24u;font-size:11u}
+.yx-v{margin-bottom:12u}.yx-t{border-radius:0}.yx-m small{font-size:12.5u}
 .yx-ra button,.yx-sf button{border:0;background:none;color:#fff;padding:0;display:flex;align-items:center;justify-content:center;width:32u;height:32u;cursor:pointer}
 .yx svg.i{width:24u;height:24u;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .yx-av{width:28u;height:28u;border-radius:50%;background:linear-gradient(135deg,#8e8e93,#48484a);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13u;font-weight:600}
@@ -572,13 +577,14 @@ if (sc) (function () {
     const CHIPS = ["All", "Music", "Gaming", "Live", "News", "Podcasts", "Sports", "Comedy", "Cooking"];
     const I = (d) => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
     const SEARCH = I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'), BACK = I('<path d="M15 5l-7 7 7 7"/>'), DOWN = I('<path d="M5 9l7 7 7-7"/>');
+    const CAST = I('<path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01"/>'), BELL = I('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'), KEB = '<svg viewBox="0 0 24 24" class="kb"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
     const tab = (lbl, d, cls) => `<div class="${cls || ""}">${I(d).replace('class="i"', "")}${lbl}</div>`;
-    c.innerHTML = `<div class="nv yx"><div class="yx-h"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.5" fill="#f00"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button class="yx-s" aria-label="Search">${SEARCH}</button><i class="yx-av">Z</i></div><form class="yx-sf"><button type="button" class="yx-sb" aria-label="Back">${BACK}</button><input placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-ch">${CHIPS.map((x, i) => `<span class="${i ? "" : "on"}">${x}</span>`).join("")}</div><div class="yx-f rs"></div><div class="yx-tb">${tab("Home", '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>')}${tab("Shorts", '<path d="M8 4l8 5-3 1.500 3 1.500-8 5-1-3.500 3-1.500-3-1.500z"/>')}${tab("", '<circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>', "pl")}${tab("Subscriptions", '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6 5h12M8 2h8"/>')}${tab("You", '<circle cx="12" cy="9" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>')}</div><div class="yx-p"><div class="yx-pv"><div class="yx-pb"><button aria-label="Minimise">${DOWN}</button></div><div class="fr"></div></div><div class="yx-pi"></div><div class="yx-pu"></div></div></div>`;
+    c.innerHTML = `<div class="nv yx"><div class="yx-h"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.5" fill="#f00"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button aria-label="Cast">${CAST}</button><button aria-label="Notifications">${BELL}</button><button class="yx-s" aria-label="Search">${SEARCH}</button></div><form class="yx-sf"><button type="button" class="yx-sb" aria-label="Back">${BACK}</button><input placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-ch">${CHIPS.map((x, i) => `<span class="${i ? "" : "on"}">${x}</span>`).join("")}</div><div class="yx-f rs"></div><div class="yx-tb">${tab("Home", '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>')}${tab("Shorts", '<path d="M8 4l8 5-3 1.500 3 1.500-8 5-1-3.500 3-1.500-3-1.500z"/>')}${tab("", '<circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>', "pl")}${tab("Subscriptions", '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6 5h12M8 2h8"/>')}<div><i class="yx-av">Z</i>You</div></div><div class="yx-p"><div class="yx-pv"><div class="yx-pb"><button aria-label="Minimise">${DOWN}</button></div><div class="fr"></div></div><div class="yx-pi"></div><div class="yx-pu"></div></div></div>`;
     const root = $(".yx", c), rs = $(".rs", c), pl = $(".yx-p", c), fr = $(".fr", c), pi = $(".yx-pi", c), pu = $(".yx-pu", c), inp = $("input", c); let R = [], q = 0;
     const dur = (s) => { s = +s | 0; if (!s) return ""; const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, x = s % 60, p2 = (n) => String(n).padStart(2, "0"); return h ? `${h}:${p2(m)}:${p2(x)}` : `${m}:${p2(x)}`; };
     const hue = (s) => { let h = 0; for (const ch of s || "") h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
     const av = (by) => `<i style="background:hsl(${hue(by)},45%,38%)">${esc((by || "?").trim().charAt(0).toUpperCase() || "?")}</i>`;
-    const card = (x, i) => `<div class="yx-v nofit" data-i="${i}"><div class="yx-t"><img alt="" loading="lazy" src="${thumb(x.id)}">${x.d ? `<span>${dur(x.d)}</span>` : ""}</div><div class="yx-m">${av(x.by)}<div><p>${esc(x.title)}</p><small>${esc(x.by || "")}</small></div></div></div>`;
+    const card = (x, i) => `<div class="yx-v nofit" data-i="${i}"><div class="yx-t"><img alt="" loading="lazy" src="${thumb(x.id)}">${x.d ? `<span>${dur(x.d)}</span>` : ""}</div><div class="yx-m">${av(x.by)}<div><p>${esc(x.title)}</p><small>${esc(x.by || "")}</small></div>${KEB}</div></div>`;
     const watch = (x) => { try { window.TVC.pp && window.TVC.info() && window.TVC.info().pl && window.TVC.pp(); } catch (e) {} fr.innerHTML = `<iframe allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${x.id}?autoplay=1&rel=0&playsinline=1"></iframe>`; pi.innerHTML = x.title ? `<h2>${esc(x.title)}</h2><div class="yx-pc">${av(x.by)}${esc(x.by || "")}</div>` : ""; pu.innerHTML = R.map((y, i) => (y.id === x.id ? "" : card(y, i))).join(""); pl.classList.add("on"); pl.scrollTop = 0; };
     $(".yx-pb button", c).onclick = () => { pl.classList.remove("on"); fr.innerHTML = ""; };
     async function go(v) { const id = ytId(v); if (id) return watch({ id }); const n = ++q; rs.innerHTML = '<div class="msg">Searching…</div>'; const r = await ytSearch(v); if (n !== q) return; R = r; rs.innerHTML = r.length ? r.map(card).join("") : '<div class="msg">No results.</div>'; rs.scrollTop = 0; }
@@ -739,7 +745,7 @@ if (sc) (function () {
     swr.innerHTML = ""; const ids = order.filter((x) => wins.has(x));
     ids.forEach((id) => { const d = defs[id], cd = E("div", "swc"); cd.dataset.id = id; cd.innerHTML = `<div class="t"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div><div class="swcd" style="background:radial-gradient(120% 60% at 50% 0,${TINT(d.bg)}88,#0a0a0c 75%)"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div>`; swr.appendChild(cd); });
     sw.classList.add("on"); const first = swr.firstElementChild; if (first) swr.scrollLeft = first.offsetLeft - swr.offsetWidth / 2 + first.offsetWidth / 2;
-    [...swr.children].forEach((cd, i) => { if (!i) cd.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 130, easing: "ease-out", fill: "backwards" }); else cd.animate([{ transform: `translateX(${(i * 0.5 + 0.4) * 100}%) scale(.9)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 680, delay: 50 + i * 40, easing: EO, fill: "backwards" }); });
+    [...swr.children].forEach((cd, i) => { if (!i) cd.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 90, easing: "ease-out", fill: "backwards" }); else cd.animate([{ transform: `translateX(${(i * 0.35 + 0.3) * 100}%) scale(.86)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 760, delay: 40 + i * 30, easing: EO, fill: "backwards" }); });
     hg.style.opacity = ""; homeFx(true, 1);
   }
   function closeSw(now) { sw.classList.remove("on"); if (now) swr.innerHTML = ""; }
@@ -747,27 +753,25 @@ if (sc) (function () {
   swr.addEventListener("pointerdown", (e) => { const cd = e.target.closest(".swc .swcd"); if (!cd) return; swDrag = { el: cd.parentElement, y0: e.clientY, x0: e.clientX, dy: 0, t0: performance.now() }; });
   addEventListener("pointermove", (e) => {
     if (!swDrag) return; const dy = e.clientY - swDrag.y0, now = performance.now();
-    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(e.clientX - swDrag.x0)) { swDrag.v = (e.clientY - (swDrag.ly ?? e.clientY)) / Math.max(1, now - (swDrag.lt || now)); swDrag.dy = dy; swDrag.el.getAnimations().forEach((a) => a.cancel()); swDrag.el.style.transition = "none"; swDrag.el.style.transform = `translateY(${dy < 0 ? dy : dy * 0.18}px)`; }
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(e.clientX - swDrag.x0)) { swDrag.v = (e.clientY - (swDrag.ly ?? e.clientY)) / Math.max(1, now - (swDrag.lt || now)); swDrag.dy = dy; swDrag.el.getAnimations().forEach((a) => a.cancel()); swDrag.el.style.transition = "none"; { const pr = Math.min(1, Math.max(0, -dy / 420)); swDrag.el.style.transform = dy < 0 ? `translateY(${dy}px) scale(${1 - 0.07 * pr})` : `translateY(${dy * 0.18}px)`; swDrag.el.style.opacity = String(1 - 0.4 * pr); } }
     swDrag.ly = e.clientY; swDrag.lt = now;
   });
   addEventListener("pointerup", (e) => {
     if (!swDrag) return; const d = swDrag; swDrag = null; const id = d.el.dataset.id, tap = Math.abs(e.clientY - d.y0) < 8 && Math.abs(e.clientX - d.x0) < 8;
     if (tap) { sw.classList.remove("on"); const p = os.offsetWidth / 393, W = os.offsetWidth; launchFromCard(id, { x: W * (1 - 245 / 393) / 2, y: 128 * p, w: 245 * p, h: 530 * p, rad: 30 }); return; }
     if (d.dy < -90 || (d.v < -0.5 && d.dy < -20)) dismissCard(d.el, d.v);
-    else { const cur = d.el.style.transform || "none"; d.el.style.transform = ""; d.el.animate([{ transform: cur }, { transform: "none" }], { duration: 520, easing: EO }); }
+    else { const cur = d.el.style.transform || "none", co = d.el.style.opacity || "1"; d.el.style.transform = ""; d.el.style.opacity = ""; d.el.animate([{ transform: cur, opacity: co }, { transform: "none", opacity: 1 }], { duration: 560, easing: EO }); }
   });
   function dismissCard(el, v) {
-    const w = wins.get(el.dataset.id), H = swr.offsetHeight, from = el.style.transform || "none", speed = Math.min(2.5, Math.max(0.9, Math.abs(v || 0)));
-    el.style.pointerEvents = "none";
-    el.animate([{ transform: from, opacity: 1 }, { transform: `translateY(${-(H + 140)}px)`, opacity: 0 }], { duration: Math.round(Math.max(240, 420 / speed)), easing: "cubic-bezier(.4,0,.9,.6)", fill: "forwards" });
+    const w = wins.get(el.dataset.id), H = swr.offsetHeight, from = el.style.transform || "none", fo = el.style.opacity || "1", speed = Math.min(3, Math.max(0.8, Math.abs(v || 0)));
+    el.style.pointerEvents = "none"; el.style.opacity = "";
     const sibs = [...swr.children].filter((x) => x !== el), pre = sibs.map((x) => x.getBoundingClientRect().left);
-    setTimeout(() => {
-      el.style.position = "absolute"; el.style.left = el.offsetLeft + "px"; el.style.top = el.offsetTop + "px";
-      sibs.forEach((x, i) => { const dx = pre[i] - x.getBoundingClientRect().left; if (dx) x.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 560, easing: EO }); });
-      if (w) destroy(w);
-      if (!sibs.length) { closeSw(); homeFx(false, 520); setTimeout(() => { swr.innerHTML = ""; }, 600); }
-    }, 110);
-    setTimeout(() => el.remove(), 520);
+    el.style.position = "absolute"; el.style.left = el.offsetLeft + "px"; el.style.top = el.offsetTop + "px"; el.style.transform = "";
+    el.animate([{ transform: from, opacity: fo }, { transform: `translateY(${-(H + 160)}px) scale(.88)`, opacity: 0 }], { duration: Math.round(Math.min(520, Math.max(300, 460 / speed))), easing: "cubic-bezier(.25,.6,.3,1)", fill: "forwards" });
+    sibs.forEach((x, i) => { const dx = pre[i] - x.getBoundingClientRect().left; if (dx) x.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 620, delay: 30, easing: EO }); });
+    if (w) destroy(w);
+    if (!sibs.length) { closeSw(); homeFx(false, 520); setTimeout(() => { swr.innerHTML = ""; }, 620); }
+    setTimeout(() => el.remove(), 560);
   }
   function launchFromCard(id, r) {
     const w = wins.get(id); if (!w) return closeSw(); busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid"); fit(); hook(w, "show");
