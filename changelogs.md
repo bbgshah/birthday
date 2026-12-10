@@ -19,6 +19,9 @@
 
 ### TV and Home Hub
 
+- The Home Hub now rotates smoothly into landscape with the room visible behind it, and closes when you tap outside the frame.
+- Fixed missing Home Hub toggles and a white background behind the overlay.
+- Scaled settings text and spacing to the Hub screen.
 - The TV is interactive on its projected screen in L1. Native search forms are used by Music, YouTube, Radio and Weather.
 - Expanded the TV dock to six columns and 20 apps, with rows generated from the app list. Swipe up to expand the dock. Added the Music Now Playing view and moved 14 standalone apps into `src/tvos/apps/`.
 - Raised the TV wallpaper target to 60 FPS on mobile and 120 FPS on desktop, with its animation loop paused while hidden or covered by an app. Cached clock formatters and updated the clock labels only when the minute changes.
