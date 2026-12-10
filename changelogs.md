@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- Removed the Ultra ceiling trim and bump maps that produced dark bands by the string lights and stripes across wood, fabric, and floors.
+
 - Extracted skyline texture generation from the room and removed an unused TV mount parameter.
 
 - Stopped the hidden stopwatch animation and prevented stale camera requests from leaving extra streams active.
