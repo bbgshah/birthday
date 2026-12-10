@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- Fixed the YouTube and Shorts players being squeezed and scaled by the sandboxed-app iframe rule; it now only targets direct app iframes.
+
 - Rebuilt the phone's YouTube app to match the iOS app: header with notification badge, Home/Subs/Music/Live/Podcasts/More chips, full-width cards with views and age, and a watch page with the video at the very top, channel actions row and top comment. Removed the unused legacy YouTube styles.
 
 - Added a Back to room button on the unlocked Home Screen.
