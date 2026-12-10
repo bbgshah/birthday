@@ -88,7 +88,7 @@ ROADMAP
 ## 4. `src/room.ts` Internal Architecture & Wiring
 
 ### Coordinate Map (World Units = Meters, `EYE = 1.6`, Ceiling `H = 3.2`)
-* **Bedroom Interior:** `x ∈ [-4, 4]`, `z ∈ [-4, 4]`.
+* **L1 (furnished bedroom):** `x ∈ [-4, 4]`, `z ∈ [-4, 4]`.
   * Ceiling Light (`pg`): `(0, 3.2, 0)` | Rug: `(0, 0.011, 0.3)` | Window & Bench: `(0, *, -3.85)`
   * Desk Group (`dk`): `(-1, 0, 3.6)` (Desk lamp, Laptop, pink tea cup, Speaker, Desk chair; laptop has no keyboard (and no block in front of it), thin bezels, set ~8 cm toward the chair; seated camera = `chairSpot`, recomputed by `chairFit()` on sit and on resize so the laptop screen fills ~80% of the viewport height/width along its normal, room visible at the sides)
   * TV Wall (`tg`): `(-3.72, 0, 0.5)` (TV screen `tvs`, thin bezel)
@@ -102,6 +102,19 @@ ROADMAP
 * **City Exterior (Active when `QI() >= 2` / High & Ultra):**
   * North Street (`buildCity`): `z = -14`, cars move along `x ∈ [-52, 52]`, traffic signal `"A"`.
   * East Street (`buildCityE`): `x = 15`, cars move along `z ∈ [-52, 52]`, traffic signal `"B"`.
+
+### Room IDs and authoring
+
+IDs start at the end with the original bedroom and count toward the stairs. The coordinate pairs below are the world `(x, z)` of each room's floor center.
+
+| Bay | Left | Right |
+| --- | --- | --- |
+| 1 | `L1` (0, 0), furnished bedroom | `R1` (0, 10.6) |
+| 2 | `L2` (12.45, 0) | `R2` (12.45, 10.6) |
+| 3 | `L3` (20.65, 0) | `R3` (20.65, 10.6) |
+
+* Add a room-specific `build(contents)` callback to its entry in `src/rooms/index.ts`. Add Three.js objects to `contents` using local meters with `(0, 0, 0)` at that room's floor center. As a room grows, import its callback from a file named for the room ID. Shared walls, doors, lights, collision, and visibility are in `src/house.ts`. Existing L1 furniture and devices are wired in `src/room.ts`.
+* In the browser console after entering the game, use `Room.rooms.current()` for the camera's zone or `Room.rooms.inspect("R2")` for its bounds, door and light state, contents visibility, and authored object names. `Room.rooms.ids` lists the six IDs. The saved door order is L1, L2, L3, R1, R2, R3. L1 keeps its original `room` light key and the five other lights keep their existing order.
 
 ### Subsystem Anchors in `src/room.ts`
 
