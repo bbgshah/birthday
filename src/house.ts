@@ -71,7 +71,7 @@ type Controls = {
     size: [number, number, number], pos: Positions, label: string,
     range: number, available: (player: Positions) => boolean, action: () => void,
   ) => void;
-  ceiling: (x: number, z: number, state: () => number) => void;
+  ceiling: (parent: THREE.Group, x: number, z: number, state: () => number) => () => number;
   toggleLight: (state: () => number, set: (value: number) => void, pos: Positions) => void;
   doorSound: (pos: Positions) => void;
 };
@@ -79,7 +79,18 @@ type Controls = {
 export function createHouse({ root, floor, state, interact, ceiling, toggleLight, doorSound }: Controls) {
   const group = new THREE.Group();
   group.name = "Hall, bedrooms and stairwell";
+  group.visible = false;
   root.add(group);
+  function section(parent: THREE.Object3D = group) {
+    const child = new THREE.Group();
+    parent.add(child);
+    return child;
+  }
+  const hallGroup = section();
+  const stairsGroup = section();
+  const bedroomDoor = section(root);
+  const batches = [hallGroup, stairsGroup, bedroomDoor];
+  let building = hallGroup;
   const plaster = new THREE.MeshStandardMaterial({ color: 0xb9b0a5, roughness: .93 });
   const ceilingPaint = new THREE.MeshStandardMaterial({ color: 0xd1c7b9, roughness: .95 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xe1d5c2, roughness: .79 });
@@ -88,11 +99,11 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   const metal = new THREE.MeshStandardMaterial({ color: 0xc7a87e, roughness: .34, metalness: .63 });
   const diffuser = new THREE.MeshStandardMaterial({ color: 0xffead5, emissive: 0xffc881, emissiveIntensity: .62 });
 
-  function box(w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent = group) {
+  function box(w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent = building) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
     mesh.position.set(x, y, z);
     // The room's existing static batching handles these meshes.
-    if (parent === group) mesh.userData.st = 1;
+    if (parent === building) mesh.userData.st = 1;
     parent.add(mesh);
     return mesh;
   }
@@ -103,20 +114,20 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     mesh.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
     mesh.rotation.x = y === wallHeight ? Math.PI / 2 : -Math.PI / 2;
     mesh.userData.st = 1;
-    group.add(mesh);
+    building.add(mesh);
   }
 
   function wallX(z: number, from: number, to: number, y0 = 0, y1 = wallHeight) {
     box(to - from, y1 - y0, wallThickness, (from + to) / 2, (y0 + y1) / 2, z, plaster);
   }
-  function wallZ(x: number, from: number, to: number, y0 = 0, y1 = wallHeight) {
-    box(wallThickness, y1 - y0, to - from, x, (y0 + y1) / 2, (from + to) / 2, plaster);
+  function wallZ(x: number, from: number, to: number, y0 = 0, y1 = wallHeight, thickness = wallThickness) {
+    box(thickness, y1 - y0, to - from, x, (y0 + y1) / 2, (from + to) / 2, plaster);
   }
 
   slab(hall, 0, floor);
   slab(hall, wallHeight, ceilingPaint);
   wallZ(hall.x1 - .1, hallNear, hallFar);
-  wallZ(hallEnd + .1, stairBottom - .1, hallFar, -steps * rise, wallHeight);
+  wallZ(hallEnd + .1, hallNear, hallFar);
   wallX(4.1, 4, bayStarts[1]);
   wallX(6.5, 4, bayStarts[1]);
   wallX(4.1, 16.45, 16.65);
@@ -125,20 +136,21 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   wallX(6.5, 24.65, hallEnd);
 
   const doors = rooms.map((r, i) => {
+    const interior = i === 0 ? null : section();
+    const threshold = i === 0 ? bedroomDoor : section();
+    if (interior) batches.push(interior, threshold);
+    let intensity: (() => number) | undefined;
     const left = r.doorX - doorWidth / 2;
     const right = r.doorX + doorWidth / 2;
-    if (i !== 0) {
+    if (interior) {
+      building = interior;
       slab(r, 0, floor);
       slab(r, wallHeight, ceilingPaint);
-      wallZ(r.x1 - .1, r.z1 - .1, r.z2 + .1);
-      const nextSharesWall = rooms.some(other =>
-        other.side === r.side && Math.abs(other.x1 - r.x2 - wallThickness) < .001);
-      if (!nextSharesWall) wallZ(r.x2 + .1, r.z1 - .1, r.z2 + .1);
+      // Each room keeps its own face when its neighbor is culled.
+      wallZ(r.x1 - .05, r.z1 - .1, r.z2 + .1, 0, wallHeight, .1);
+      wallZ(r.x2 + .05, r.z1 - .1, r.z2 + .1, 0, wallHeight, .1);
       wallX(r.side < 0 ? r.z1 - .1 : r.z2 + .1, r.x1, r.x2);
-      wallX(r.doorZ, r.x1, left);
-      wallX(r.doorZ, right, r.x2);
-      wallX(r.doorZ, left, right, doorHeight);
-      ceiling((r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2, () => state.interiorLights[i - 1]);
+      intensity = ceiling(interior, (r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2, () => state.interiorLights[i - 1]);
       const switchPos = { x: right + .22, y: 1.2, z: r.doorZ + r.side * .13 };
       box(.13, .20, .03, switchPos.x, switchPos.y, switchPos.z, trim);
       box(.052, .10, .02, switchPos.x, switchPos.y, switchPos.z + r.side * .02, metal);
@@ -149,6 +161,12 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
       interact([.7, .75, .7], { x: (r.x1 + r.x2) / 2, y: 2.63, z: (r.z1 + r.z2) / 2 },
         "Ceiling light", 4.5, inRoom, toggle);
     }
+    building = threshold;
+    if (interior) {
+      wallX(r.doorZ, r.x1, left);
+      wallX(r.doorZ, right, r.x2);
+      wallX(r.doorZ, left, right, doorHeight);
+    }
     slab({ x1: left, x2: right, z1: r.doorZ - .1, z2: r.doorZ + .1 }, 0, floor);
     // Trim on both faces of the threshold and a shared hinged door for each room.
     box(.07, doorHeight, .25, left - .033, doorHeight / 2, r.doorZ, trim);
@@ -156,7 +174,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     box(doorWidth + .14, .074, .25, r.doorX, doorHeight + .037, r.doorZ, trim);
     const hinge = new THREE.Group();
     hinge.position.set(left + .028, 0, r.doorZ + r.side * .055);
-    group.add(hinge);
+    threshold.add(hinge);
     const leaf = doorWidth - .056;
     box(leaf, doorHeight - .055, .054, leaf / 2, doorHeight / 2, 0, walnut, hinge);
     for (const face of [-1, 1]) {
@@ -170,9 +188,15 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
         state.interiorDoors[i] = state.interiorDoors[i] ? 0 : 1;
         doorSound(pos);
       });
-    return { room: r, hinge, angle: 0 };
+    return {
+      room: r, hinge, threshold, interior, intensity, angle: 0,
+      portal: new THREE.Box3(new THREE.Vector3(left, 0, r.doorZ - .14), new THREE.Vector3(right, doorHeight, r.doorZ + .14)),
+      lightPos: new THREE.Vector3((r.x1 + r.x2) / 2, wallHeight - .75, (r.z1 + r.z2) / 2),
+    };
   });
 
+  building = stairsGroup;
+  wallZ(hallEnd + .1, stairBottom - .1, hallNear, -steps * rise, wallHeight);
   wallZ(stairLeft - .1, stairBottom - .1, stairStart, -steps * rise, wallHeight);
   wallX(stairBottom - .1, stairLeft, hallEnd, -steps * rise, wallHeight);
   for (let i = 0; i < steps; i++) {
@@ -187,18 +211,115 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   rail.rotation.x = -Math.atan2(rise, tread);
 
   // Two pooled lights cover the corridor and stair flight without increasing the light count at every fixture.
+  building = hallGroup;
   const hallFixtures = [-2.25, 3.1, 8.6, 14.1, 19.6, 25.1].map(x => {
     box(.66, .055, .22, x, wallHeight - .032, 5.3, walnut);
     box(.58, .041, .15, x, wallHeight - .075, 5.3, diffuser);
     return { x, y: 2.85, z: 5.3 };
   });
+  building = stairsGroup;
   box(.20, .12, .08, hallEnd - .055, .5, 1.9, diffuser);
   const stairFixture = { x: hallEnd - .35, y: .65, z: 1.9 };
-  const hallLights = [0, 1].map(() => {
+  const lights = [0, 1].map(() => {
     const light = new THREE.PointLight(0xffd4a3, 0, 7);
     group.add(light);
     return light;
   });
+  // The renderer still walks matrices for hidden groups during scene updates.
+  // Cache the local transforms of architectural meshes and fixtures.
+  const moving = new Set<THREE.Object3D>([...lights, ...doors.map(door => door.hinge)]);
+  for (const section of [group, bedroomDoor]) {
+    section.traverse(object => {
+      if (moving.has(object)) return;
+      object.updateMatrix();
+      object.matrixAutoUpdate = false;
+    });
+  }
+  const frustum = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
+  const stairPortal = new THREE.Box3(
+    new THREE.Vector3(stairLeft, -.25, hallNear - .18),
+    new THREE.Vector3(hallEnd, wallHeight, hallNear + .18),
+  );
+  let wingVisible = false;
+
+  function setLight(i: number, pos?: Positions, intensity = .85, color = 0xffd4a3) {
+    const light = lights[i];
+    light.visible = !!pos;
+    if (!pos) return;
+    light.position.set(pos.x, pos.y, pos.z);
+    light.color.setHex(color);
+    light.intensity = intensity;
+  }
+
+  function nearestFixtures(x: number) {
+    let first = 0, second = 1;
+    if (Math.abs(hallFixtures[second].x - x) < Math.abs(hallFixtures[first].x - x)) {
+      first = 1;
+      second = 0;
+    }
+    for (let i = 2; i < hallFixtures.length; i++) {
+      const distance = Math.abs(hallFixtures[i].x - x);
+      if (distance < Math.abs(hallFixtures[first].x - x)) {
+        second = first;
+        first = i;
+      } else if (distance < Math.abs(hallFixtures[second].x - x)) {
+        second = i;
+      }
+    }
+    return [hallFixtures[first], hallFixtures[second]];
+  }
+
+  function view(camera: THREE.Camera, zone: string | null) {
+    const active = doors.find(door => door.room.id === zone);
+    const inHall = zone === "hall";
+    const onStairs = zone === "stairs";
+    const outside = isBalcony(camera.position.x, camera.position.z);
+    const legacy = !zone || zone === "bedroom";
+    if (legacy && doors[0].angle <= .025) {
+      bedroomDoor.visible = true;
+      group.visible = wingVisible = false;
+      return true;
+    }
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const portalVisible = (door: typeof doors[number]) => door.angle > .025 && frustum.intersectsBox(door.portal);
+    const showHall = inHall || (onStairs && frustum.intersectsBox(stairPortal)) || !!(active && portalVisible(active)) || (outside && portalVisible(doors[0]));
+    const showStairs = onStairs || (showHall && frustum.intersectsBox(stairPortal));
+    hallGroup.visible = showHall;
+    stairsGroup.visible = showStairs;
+    let nextRoom: typeof doors[number] | undefined;
+    let bestDistance = Infinity;
+    for (const door of doors) {
+      if (door === doors[0]) continue;
+      const showRoom = door === active || (showHall && portalVisible(door));
+      door.threshold.visible = door === active || showHall;
+      if (door.interior) door.interior.visible = showRoom;
+      if (showRoom && door !== active && door.intensity?.()) {
+        const distance = camera.position.distanceToSquared(door.lightPos);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          nextRoom = door;
+        }
+      }
+    }
+    bedroomDoor.visible = legacy || showHall;
+    wingVisible = showHall || showStairs || !!active?.interior;
+    group.visible = wingVisible;
+    if (!wingVisible) return legacy;
+    const [near, next] = nearestFixtures(camera.position.x);
+    if (active?.interior) {
+      setLight(0, active.lightPos, active.intensity?.() ?? 0, 0xffb86b);
+      setLight(1, showHall ? near : undefined);
+    } else if (onStairs) {
+      setLight(0, stairFixture);
+      setLight(1, showHall ? hallFixtures[5] : undefined);
+    } else {
+      setLight(0, near);
+      if (nextRoom) setLight(1, nextRoom.lightPos, nextRoom.intensity?.(), 0xffb86b);
+      else setLight(1, inHall ? next : undefined);
+    }
+    return legacy;
+  }
 
   function walkable(x: number, z: number) {
     if (contains(hall, x, z, playerMargin) || contains(stairs, x, z, playerMargin)) return true;
@@ -209,6 +330,14 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   }
 
   return {
+    batches,
+    view,
+    hideFromBedroomCaptures() {
+      group.visible = false;
+    },
+    restoreView() {
+      group.visible = wingVisible;
+    },
     move(p: Positions, oldX: number, oldZ: number) {
       const fromExtension = oldZ > 3.6 || houseZone(oldX, oldZ) === "stairs" || oldX >= bayStarts[1];
       const entering = Math.abs(p.x - rooms[0].doorX) < doorWidth / 2 &&
@@ -225,16 +354,10 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
         const inThreshold = Math.abs(player.x - room.doorX) < doorWidth / 2 &&
           Math.abs(player.z - room.doorZ) < .55;
         const target = state.interiorDoors[i] || inThreshold && door.angle > 1.12 ? 1.51 : 0;
-        door.angle += (target - door.angle) * Math.min(1, 7 * dt);
+        const remaining = target - door.angle;
+        if (remaining === 0) return;
+        door.angle = Math.abs(remaining) < .001 ? target : door.angle + remaining * Math.min(1, 7 * dt);
         door.hinge.rotation.y = -room.side * door.angle;
-      });
-      const zone = houseZone(player.x, player.z);
-      const positions = zone === "stairs" ? [stairFixture, hallFixtures[5]] :
-        hallFixtures.slice().sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x)).slice(0, 2);
-      hallLights.forEach((light, i) => {
-        const target = positions[i];
-        light.position.set(target.x, target.y, target.z);
-        light.intensity = zone === "hall" || zone === "stairs" ? .85 : 0;
       });
     },
   };

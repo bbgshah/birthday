@@ -132,6 +132,7 @@ ROADMAP
      2. `cubeStep()`: Renders `cubeCam` into double-buffered `WebGLCubeRenderTarget` (`cubeRT[0..1]`) for `rtMats[]`.
      3. `planarStep()`: Renders mirrored `vcam` into `reflRT` for wood floor specular (`RTFLOOR`).
      4. `extraPasses()`: Runs local cake-table cubemap (`lcStep`), balcony tile reflection (`balPass`), TV glass reflection (`tvPass`), and 24-tap frosted door blur (`frPass`).
+   * **House visibility:** `home.view()` shows rooms through open doorways in the camera frustum and enables at most two shared point lights. Bedroom auxiliary passes exclude the extension and pause in the hall, empty rooms, and stairwell. Bedroom environment probes retain their selected resolution and update at most eight times per second in Ray Tracing mode.
    * **Post-Processing (`blRender()` / `rtRender()`):** Renders `scene` into MSAA `BLM.rt`, runs threshold pre-pass (`BLP`), 5–8 mip downsamples (`BLD`), tent-filter upsamples (`BLU`), and final composite + auto-exposure (`BLC`).
    * **Static Batching (`optScene()`):** Deduplicates standard materials (`dedupeMats`), merges static meshes (`mergeByMat`), and batches sprite halos (`batchHalos`) at startup—skipping dynamic groups `[pg, dh, cg[0], cg[1]]`.
 4. **Interactive Raycasting & Proximity Popups:**

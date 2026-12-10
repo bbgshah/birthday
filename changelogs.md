@@ -2,6 +2,8 @@
 
 ## 2026-12-10 (expanded dock, access gate, performance, cleanup)
 
+* **Rendering performance:** Cull the house wing by doorway visibility, pool its lights, partition geometry batches, and skip bedroom reflection and shadow passes away from the furnished room and balcony.
+
 * **Expanded TV dock:** swiping up (or tapping the top hint, or ArrowDown on the last row) pulls the dock to full screen (`body.ex`, `setEx()`/`fitEx()` in `tvos.ts`). A whitened translucent layer (`#exw`) fades over the ambient wallpaper, rows cascade in, and swipe down, Escape or a tap on empty space closes it. Only `transform` and `opacity` animate on one 0.8 s curve (`--ex`); no `filter`/`backdrop-filter` is used because the TV document is projected with `matrix3d`.
 * **1:1 tvOS grid:** 6 columns (`COLS = 6`), tile 218x131 on a 1676 px reference, column pitch 260, row pitch 227, row 0 top at 86 px, with a translucent shelf panel behind row 0. Tokens: `--w: 13.0072vw`, `--g: 0.1927w`, `--lab: 0.093w`; rows have a fixed width so a short last row stays left-aligned.
 * **TV wallpaper:** repaints at about 30 fps and pauses while an app is open; `will-change` is scoped to the expanded dock.
