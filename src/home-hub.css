@@ -1,26 +1,5 @@
-#edev {
-  width: min(92dvh, 146vw, 1040px);
-  height: auto;
-  aspect-ratio: 16 / 10;
-  padding: clamp(9px, 1.6vw, 17px);
-  border: 1px solid #c5c4bd;
-  border-radius: clamp(20px, 4vw, 38px);
-  background: linear-gradient(142deg, #1c1f21, #090c0f 32%, #080a0c 76%, #17191b);
-  box-shadow:
-    0 0 0 2px #666961,
-    inset 0 1px 2px #ffffff60,
-    0 24px 85px #000a;
-}
-
-@media (orientation: landscape) {
-  #edev {
-    width: min(92vw, 144dvh, 1040px);
-  }
-}
-
 #escr {
   container-type: size;
-  border-radius: clamp(12px, 2.6vw, 25px);
   background: #1a2c39;
 }
 

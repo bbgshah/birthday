@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- Removed the Home Hub maximized view. The interface now sits on the 3D screen itself.
+
 - The bow intro now plays in full on every visit, even on fast loads.
 
 ### House and performance
