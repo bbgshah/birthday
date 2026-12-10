@@ -92,7 +92,6 @@ const CSS = `
 .swc .t .ib{width:24u;height:24u;border-radius:6u;box-shadow:none}
 .swc .swcd{width:245u;height:530u;border-radius:30u;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16u;box-shadow:0 10u 30u rgba(0,0,0,.4);font-size:20u;font-weight:700;touch-action:pan-x}
 .swc .swcd .ib{width:96u;height:96u;border-radius:22u}
-.swe{position:absolute;left:0;right:0;top:300u;text-align:center;font-size:22u;font-weight:600;opacity:.8;display:none}
 #pho-sp{position:absolute;inset:0;z-index:6;opacity:0;visibility:hidden;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);transition:opacity .3s,visibility 0s .3s;pointer-events:none}
 #pho-sp.on{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
 #pho-sp .col{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:393u}
@@ -220,9 +219,6 @@ const CSS = `
 .npb img{width:42u;height:42u;border-radius:7u;background:#222}
 .npb div{flex:1;min-width:0;font-size:15u}.npb div>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.npb small{color:#8e8e93;font-size:12.5u}
 .npb button{border:0;background:none;color:#fff;padding:4u;cursor:pointer}.npb svg{width:26u;height:26u;fill:#fff;display:block}
-.vc{background:#16161a;border-radius:14u;overflow:hidden;margin-bottom:16u;cursor:pointer}
-.vc img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#222}
-.vc p{margin:0;padding:10u 12u;font-size:15u;line-height:19u}.vc small{display:block;color:#8e8e93;font-size:12.5u;margin-top:3u}
 .shf{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;background:#000;scrollbar-width:none}
 .shs{height:100%;scroll-snap-align:start;position:relative;background:center/cover}
 .shs iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -433,9 +429,6 @@ if (sc) (function () {
     st: '<path d="M7 3h10v4l-4 5 4 5v4H7v-4l4-5-4-5z"/>',
   };
   const sico = (k) => `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`;
-  const SIDE = [
-    ["#ff9f0a", "air"], ["#0a84ff", "wifi"], ["#0a84ff", "bt"], ["#30d158", "cell"],
-  ];
 
   // ---------- native apps ----------
   function Nav(c, title, build) {
