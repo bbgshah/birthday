@@ -293,3 +293,24 @@
 #epg[data-p="gfx"] .sg button { min-width: 0; }
 #epg[data-p="gfx"] .rw { gap: 8px; }
 #epg[data-p="gfx"] .rw > span { min-width: 0; }
+
+/* Smooth turn; fade out only after the frame has turned back. */
+#echo { transition: opacity .3s .4s, visibility 0s .7s; }
+#echo.on { transition: opacity .3s, visibility 0s; }
+#edev { transition: transform .7s cubic-bezier(.65, 0, .35, 1); will-change: transform; }
+
+/* Switches: override the phone's global .sw rule. */
+#echo .sw { width: 36px; height: 22px; border-radius: 99px; background: #ffffff38; }
+#echo .sw.on { background: #30d158; }
+#echo .sw::after { left: 2px; top: 2px; width: 18px; height: 18px; }
+#echo .sw.on::after { transform: translateX(14px); }
+
+/* Settings pages scale with the Hub screen. */
+#epg:not([data-p="home"]) { padding: 4px 2.2cqw; }
+#epg:not([data-p="home"]) .lt { gap: 1.6cqw; }
+#epg:not([data-p="home"]) .lbl { font-size: clamp(9px, 1.8cqw, 13px); margin: 2px 0 4px; }
+#epg:not([data-p="home"]) .rw { gap: 6px; padding: 6px 8px; margin-bottom: 5px; border-radius: 10px; font-size: clamp(10px, 2.1cqw, 14px); }
+#epg:not([data-p="home"]) .rw b { display: block; line-height: 1.2; }
+#epg:not([data-p="home"]) .rw small { font-size: clamp(8.5px, 1.7cqw, 11px); line-height: 1.25; }
+#epg:not([data-p="home"]) .gp { margin-bottom: 5px; }
+#epg:not([data-p="home"]) .sg button, #epg:not([data-p="home"]) .rsel { font-size: clamp(9px, 1.8cqw, 12px); padding: 5px 4px; }
