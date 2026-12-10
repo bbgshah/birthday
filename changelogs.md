@@ -2,7 +2,7 @@
 
 ## 2026-12-10
 
-- Removed the Home Hub maximized view. The interface now sits on the 3D screen itself.
+- Removed the Home Hub maximized view.
 
 - The bow intro now plays in full on every visit, even on fast loads.
 
@@ -23,9 +23,8 @@
 
 ### TV and Home Hub
 
-- Tapping the Home Hub now rotates the whole camera into landscape, and the 3D screen matches the full-screen dashboard. It closes when you tap outside the frame.
-- Fixed missing Home Hub toggles and a white background behind the overlay.
-- Scaled settings text and spacing to the Hub screen.
+- The Home Hub interface is used directly on the 3D screen: the camera zooms in (rotating to landscape in portrait), and tapping outside the screen closes it.
+- Fixed missing Home Hub toggles and fitted settings text to the screen.
 - The TV is interactive on its projected screen in L1. Native search forms are used by Music, YouTube, Radio and Weather.
 - Expanded the TV dock to six columns and 20 apps, with rows generated from the app list. Swipe up to expand the dock. Added the Music Now Playing view and moved 14 standalone apps into `src/tvos/apps/`.
 - Raised the TV wallpaper target to 60 FPS on mobile and 120 FPS on desktop, with its animation loop paused while hidden or covered by an app. Cached clock formatters and updated the clock labels only when the minute changes.
