@@ -1,137 +1,52 @@
-# Change Log
-
-## 2026-12-10 (expanded dock, access gate, performance, cleanup)
-
-* **Rendering performance:** Cull the house wing by doorway visibility, pool its lights, partition geometry batches, and skip bedroom reflection and shadow passes away from the furnished room and balcony.
-
-* **Expanded TV dock:** swiping up (or tapping the top hint, or ArrowDown on the last row) pulls the dock to full screen (`body.ex`, `setEx()`/`fitEx()` in `tvos.ts`). A whitened translucent layer (`#exw`) fades over the ambient wallpaper, rows cascade in, and swipe down, Escape or a tap on empty space closes it. Only `transform` and `opacity` animate on one 0.8 s curve (`--ex`); no `filter`/`backdrop-filter` is used because the TV document is projected with `matrix3d`.
-* **1:1 tvOS grid:** 6 columns (`COLS = 6`), tile 218x131 on a 1676 px reference, column pitch 260, row pitch 227, row 0 top at 86 px, with a translucent shelf panel behind row 0. Tokens: `--w: 13.0072vw`, `--g: 0.1927w`, `--lab: 0.093w`; rows have a fixed width so a short last row stays left-aligned.
-* **TV wallpaper:** repaints at about 30 fps and pauses while an app is open; `will-change` is scoped to the expanded dock.
-* **Access gate:** `gate.ts` no longer locks iOS or iPadOS, only desktop. The screen is now OLED black with the system font, no emoji and reworded text.
-* **View culling:** `tick()` skips `cakeStepFn` (`cakeSeen()`) and `balStep` (`balG.visible`) while they are out of view; state stays in memory.
-* **Balls removed:** the four physics balls, their texture, collisions and thud sounds were deleted from `room.ts`; `stepPhysics` only moves the pendulum.
-* **Code split:** the phone styles moved from an embedded string in `phone.ts` to `src/phone.css` (imported at the top of `phone.ts`).
-* **Docs:** `CLAUDE.md` was removed; its dev commands now live at the top of the README.
-
-## 2026-12-10 (TV, hub and access fixes)
-
-* **TV black screen / unresponsive (fixed):** `mountTV()` built the dock from a hardcoded two-row array (10 apps max) but the Calculator, Timer, Tic-Tac-Toe, Memory, Maps, Twitch, Markets, Pets, Jokes and Photos apps took the list to 20, so mounting threw on app 11. Rows are now `Array.from({length: ceil(A.length / COLS)})` and down-navigation stops at `rows.length - 1` (`tvos.ts`).
-* **TV dock layout:** one shared translucent dock instead of one panel per row; tiles narrower so the five-tile row fits and centres in the 1120 px frame (`--w` 17vw -> 16vw), row padding 0.7 -> 0.9 x `--g`, focused tile scale 1.13 -> 1.08, dock lifted 3vh above the bottom edge so the app name fits, next row shows dimmed (`opacity .45`) under the focused one via `--peek`, rows two or more away hidden (`.row.h`). Values are listed in README section "TV OS" (`tvos.css`, `tvos.ts`).
-* **TV row-pull animation:** `#pan`, row opacity and the dock lift use `cubic-bezier(0.22, 1, 0.36, 1)` over 0.5-0.6 s; `body.lo` lifts the dock `translateY(-4vh)` when focus is below the first row. Approximation of tvOS (exact Apple values are not public).
-* **Home Hub screen (not maximized):** `SCecho` canvas raised from 512x320 to 1536x960 (3x, drawn through `ctx.scale(3,3)`), texture set to sRGB with `anisotropy = 8`, material `toneMapped:false`. Fixes the blur and the washed-out / wrong-HDR look (`room.ts`).
-* **Access lock now covers iOS:** `gate.ts` locks desktop and iOS (iPhone/iPad/iPod, plus iPadOS reporting as `MacIntel` with touch), same code and `sessionStorage` key `desk-unlock`; heading and text show "Desktop" or "iOS".
-* **TV code split:** moved the shared types, `webUrl()` and a new `Ctx` type to `src/tvos/types.ts` and extracted 14 apps (Weather, Wikipedia, Space, News, Calculator, Timer, Tic-Tac-Toe, Memory, Maps, Twitch, Markets, Pets, Jokes, Photos) to `src/tvos/apps/*.ts`; `tvos.ts` went from 1,706 to about 1,170 lines. Behaviour is unchanged. `WX` moved into `weather.ts`. A stubbed `tsc --strict` run shows the same errors before and after (none from this change); `npm run build` was not run.
-* **Repo cleanup:** removed `desktop/welcome.txt`.
-* **Docs:** README (topology, `gate.ts`, Home Hub screen, new "TV OS" section, split candidates) and this changelog updated. Not split yet: `room.ts` (about 160 KB of dense closure code), `phone.ts`, `windows.ts`, `style.css`; they are listed in README section 6.
+# Changelog
 
 ## 2026-12-10
 
-* **House expansion:** Add the passage door beside the desk, a lit hallway, five matching empty rooms, and a left-turning staircase. Doors and lights persist in saves.
+### House and performance
 
-* **TV direct interaction:** removed the tap-to-zoom TV focus (`tvOpen`/`tvClose`/`tvFocusPose`, the `"TV"` tap target, exit button, `S.tvOpen`) from `room.ts`; `tvos.ts` `update()` no longer takes `enabled`, and the iframe is interactive whenever the TV is on and in front, so tapping the TV in place operates its UI.
-* **Home Hub:** Add a fabric speaker base, silver-framed display, mountain wallpaper, and a dashboard with weather, scenes, and room controls.
-* **TV focus and search:** Frame the TV on tap, return to the room by tapping outside, and use native search forms in Music, YouTube, Radio, and Weather.
+- Added a passage door beside the desk, a lit hallway, five empty rooms matching the furnished bedroom, and a left-turning stairwell down to a landing. Door and light states are saved.
+- Assigned stable room IDs `L1`–`L3` and `R1`–`R3`, with the furnished bedroom at `L1`. Added room-local build callbacks and the `Room.rooms` console inspector. Existing saves keep their door and light slots.
+- Cull rooms through closed or off-screen doorways, batch static geometry by section, and share two point lights across the extension. Bedroom reflection and shadow passes pause outside the bedroom and balcony. Ray Tracing environment probes keep their selected resolution and update at most eight times per second.
+- Skip off-screen cake and balloon updates. Removed the four physics balls, their collision code and sounds.
+
+### Controls and interactions
+
+- Added desktop pointer lock and mouse look. WASD and arrow keys move the player. Click interacts at the center of the view.
+- Removed the desktop access gate from startup.
+- Added the balcony cake wish. Tap the cake to begin, then blow into the mic or tap again to extinguish the candles and trigger confetti.
+
+### TV and Home Hub
+
+- The TV is interactive on its projected screen in L1. Native search forms are used by Music, YouTube, Radio and Weather.
+- Expanded the TV dock to six columns and 20 apps, with rows generated from the app list. Swipe up to expand the dock. Added the Music Now Playing view and moved 14 standalone apps into `src/tvos/apps/`.
+- Throttled the TV wallpaper to about 30 fps and paused it while hidden or covered by an app. Cached clock formatters and updated the clock labels only when the minute changes.
+- Updated the Home Hub with a silver frame, fabric speaker base, mountain wallpaper and dashboard for weather, scenes and room controls. Increased the bedside display canvas to 1536 × 960 and made its material bypass scene tone mapping.
+
+### Phone
+
+- Added the phone passcode, Home Screen, app search and app switcher. Added a YouTube app and refined app transitions, passcode keys, screen clipping and notification layout.
+- Moved phone styles into `src/phone.css`.
 
 ## 2026-12-09
 
-* **Letter fix:** `inspectPaper()` now disables depth test/write and raises `renderOrder` while a paper is inspected, so the seated view no longer clips it against the table; restored on return (`room.ts`).
-* **Onboarding order:** Display Format → bow loading (`#s5`) → Graphics & Sound (`#s7`, via `gfxStage()`/`fromGfx()` in `setup.ts`) → wake-up. The bow shrinks/blurs out while `#s7` flows in (`fluIn`); the save is written on Continue. `#s7` uses smaller, left-aligned type (`style.css`).
-* **Cleanup:** removed stale `s6` comment, redundant wrapper/default in `prefs.ts`, and dead `gfx3`/`gfx4` key removal and unreachable `hdrx` startup branch in `room.ts`.
-* **Safari fullscreen removed:** iPhone Safari never entered fullscreen (black top/bottom bars stayed), so the Fullscreen API request, `webkitRequestFullscreen`, `screen.orientation.lock/unlock`, the `fullscreenchange` listener and the `fsOK` flag were deleted from `windows.ts`. Double-tap on the laptop screen still maximizes/minimizes using the in-page landscape layout (`setFull()` / `layoutFull()`).
-* **Docs:** README updated for the above (stale "Clicking requests fullscreen" on the bow intro removed) and a new section 6 "Split Candidates" lists what can be split out of `room.ts`, `phone.ts`, `setup.ts` and `windows.ts`, ordered by risk. No code was split in this change.
+- Fixed depth clipping on the balcony letters while inspecting them from a seat.
+- Moved Graphics & Sound after the display selection and bow transition, before the wake-up sequence.
+- Kept laptop maximize/minimize in-page and removed the browser fullscreen and orientation-lock requests. The landscape overlay rotates in a portrait viewport.
+- Removed obsolete graphics migration code and preference wrappers.
 
 ## 2026-12-08
 
-* **Ambience (continuous sounds off):** crickets and the low room-tone hum no longer play (they were always-on); with the wind and street beds already muted, only one-shot sounds remain (cars passing, horns, sirens) (`room.ts`).
-* **Ambience (follow-up):** muted the always-on street noise beds (low/mid/hiss, the remaining airy “breeze”-like loop); moving cars, crickets and horns are unchanged (`room.ts`, `amb.st` in `env()`).
-* **Ambience:** removed the constant “breeze” wind sound bed (3 `mkWind` layers in the night ambience) (`room.ts`).
-* **7.1 PCM audio option:** on devices without Dolby codec support (no Atmos/DD), the Audio screen now shows a third “7.1 PCM” card (uncompressed 8-channel) beside Stereo; it drives discrete 7.1 output via `route()` (falls back to 5.1 / stereo by device channel count) (`setup.ts`, `index.html`, `room.ts`).
-* **Cleanup:** removed the dead intro “Pick phone” pill (`#phpick` CSS/markup, `raise()`, `onPick`, `done`, `PhoneIntro.start`) from `phone.ts` and the unused `MOB` flag from `room.ts`; README API line updated. Scan found no other unreferenced functions, variables or CSS selectors.
-* **Optimization:** the check-phone popout and unread badge only touch the DOM when their visibility changes instead of every frame (`room.ts`).
-* **Hint order:** when the phone lights up with the notification unread, only “Click on the instructions notification.” shows; the double-tap maximize/minimize hint now appears 1 s after the notification is opened (and as before once it has been read) (`phone.ts`).
-* **Check-phone popout:** after getting up from the bed, a top-left popout with a red dot says “Check your phone for unread notifications” (hidden while the phone is held). When the notification is read the dot turns normal, the text changes to “No unread notifications”, and it fades out (`chkStep()`, `room.ts`).
-* **Bed Sit / Lay box animated:** pops up from below with a springy scale-in and shrinks back down with a quick fade on close (`bedPick()` / `bedHide()`, `room.ts`).
-* **Audio screen text:** Atmos reads “7.1.4 Channel • 128 Objects” (no “+”); the Stereo and Dolby separators use a larger dot “•” instead of “·” (`setup.ts`, `index.html`).
-* **Dolby Digital Plus removed:** the audio list now offers Dolby Atmos (7.1.4 Channel + 128 Objects) and Dolby Digital (5.1); `ddp` is gone from `AO` (`setup.ts`) and `AU.setFmt` (`room.ts`). A saved DD+ choice is migrated to Atmos on load.
-* **Stereo card:** shows “2 Channel” beside the Lossless icon (`index.html`, `setup.ts`).
-* **Multichannel audio:** with Dolby discrete output (6/8-ch PCM), non-positional sounds (phone notification, tea sip, sit, UI clicks) no longer go only to front L/R; they are spread over C, L/R and all surrounds plus LFE (`vox()`). Drawers and the laptop boot/shutdown now play from their real positions so the per-channel panner places them across all speakers (`room.ts`, `windows.ts`).
-* **No forced phone pick-up:** the wake-up intro no longer looks down at the phone or shows “Pick phone”; after looking around it goes straight to getting up (`sitUp()` → `getUp()`, `room.ts`). The phone stays on the bed and is picked up normally.
-* **Unread badge:** while the instructions notification is unread, an orange-red dot with “1 unread notification” floats above the phone on the bed (`nbStep()`); it clears when the notification is opened (`ntf:read` event from `phone.ts`).
-* **Sounds:** new synth cues in `AU` (now also `window.AU`): lamp on/off, TV on/off, laptop boot chime and shutdown (`windows.ts`), phone notification (when the phone lights up with an unread notification), drawer slide + bump (drawers were silent: they called the missing `window.AU`), tea sip, and a soft landing when sitting.
-* **Bed: Sit or Lay:** tapping the bed opens a translucent pink-tinted rounded box with Sit and Lay icons side by side; Lay lies back on the pillow looking up (`bedPick()`, `laySpot`).
-* **First-run hints fix:** the popups were rendered under the phone overlay (z-index 60 vs 110/120); now on top of everything. Phone hint reads “Click on the instructions notification.”; storage keys renamed (`…2`) so they show again (`phone.ts`, `room.ts`).
-* **First-run hints:** while the phone is held, a top-left popup says “Open the instructions notification on the phone” until the notification is opened (saved as `birthday-ntf-opened`, `phone.ts`). Sitting at the desk shows “Click on the screen to start the laptop” until the laptop is started once (`birthday-laptop-started`, `room.ts`); it hides on standing.
-* **Site icon:** the red bow from the start/loading screen is now the favicon (`public/favicon.png`, 64 px) and home-screen icon (`public/apple-touch-icon.png`, 180 px on white) (`index.html`).
-* **Site name:** page title and home-screen name changed from “Preferences” / “Setup” to “Zaina’s Birthday” (`index.html`).
-* **Default graphics:** Ultra, HW ray tracing on, Path Tracing off, Dynamic Resolution off, FPS Counter off, 16× texture sharpness on all devices. Settings key bumped to `birthday-gfx5` (old `birthday-gfx4` removed) so the new defaults apply once (`room.ts`).
-* **Graphics settings now affect FPS:** Render Scale was clamped by a megapixel budget (`gfxPR()`, floor `max(1,…)`, and a 1.1 MP cap with HW ray tracing), so every scale and preset rendered at the same size on phones; explicit scales are now absolute pixel ratios and the budget applies only to `auto`. The High preset had no `rt` key and kept Ultra's HW ray tracing; it now uses software RT, and Ultra/High clear Path Tracing. Dynamic Resolution only scaled the main pass while the RT passes (cube/local cube/TV/mirror reflections) stayed fixed and frames over 200 ms were ignored; it now also stretches RT update intervals, shrinks TV/mirror targets, drops HW RT to software from level 2, adds a 0.5 level and clamps slow frames instead of skipping them (`room.ts`).
-* **Cleanup / optimization pass:** audited every source file for unused functions, variables, CSS selectors and debug logging (none left; `tsc` and `vite build` pass). The one per-frame cost found was the stand-button tint sampler, which does a synchronous GPU `readPixels`; it now runs every 400 ms instead of 140 ms to cut frame stalls on phones (`room.ts`).
-* **Home Hub border:** now solid black matte, both the 3D screen border and the hub UI frame (`room.ts`, `style.css`).
-* **Curtain freeze:** closing the curtains no longer freezes the game for ~10 s. The moon spot light was toggled with `visible`, which changes the light count and forces every material to recompile; it now just fades to intensity 0 (`room.ts`).
-* **Laptop pop-up:** the laptop OS only reacts to double-taps inside its projected screen, and a degenerate/huge projection is hidden, so double-tapping elsewhere (e.g. near the curtains) can no longer open the fullscreen laptop UI and halt rendering (`windows.ts`).
-* **Phone:** the screen is isolated and masked to its rounded corners so no overlay content spills past the display; `T-Mobile` is shifted slightly left and its font increased to 15.5 (`phone.ts`).
-* **Home Hub:** the 3D screen border is matte (non-metallic, rough) instead of shiny silver (`room.ts`).
-* **TV player background:** a two-colour gradient taken from the song art replaces the blurred album art (`room.ts`).
-* **TV grey line:** the planar reflection on the TV is much weaker while it is on and fades out earlier near its edges, which hides the hard reflected seam that moved with the camera (`room.ts`).
-* **Tea cup:** the pink cup on the laptop desk is now a hollow cup (rim, inner wall, handle) filled with amber tea. Tapping it plays one sip cycle (lift to the face, tilt, tea level drops, return), ignores taps during the cycle and for 1 s after it, and refills when empty. A glass **Keep** button (same style as Stand up) appears during the cycle and puts the cup straight back (`room.ts`, `index.html`, `style.css`).
-* **Hint pills hide after 6 s:** the phone and laptop "double-tap to maximize / minimize" pills now close 6 s (was 5 s) after appearing or after the last touch (`phone.ts`, `windows.ts`).
-* **Dynamic Island:** the widened island is sized to the status bar (`fitIsl()` measures the carrier and the icons) so it never overlaps the carrier, clock or icons; pressing it squeezes (inhale) and springs open into the player controls; switching the lights on or off shows a glowing bulb with "Lights On / Off" in the island for ~2.3 s (`phone.ts`).
-* **Status bar:** the carrier `T-Mobile` is shown on the lock screen (SF font stack, 14.5 pt, centred between the screen edge and the island, shifted slightly right); the time shows in the small status bar only while an app is open. Fixed the icons overlapping the carrier by pinning them right with `margin-left:auto` (`phone.ts`).
-* **Maximized phone:** a double-tap anywhere on the maximized screen (not just empty areas; text inputs excepted) minimizes it (`phone.ts`).
-* **Home Hub:** the bedside hub's 3D screen has a slim rounded silver border (`room.ts`).
-* **Balcony table and tablecloth:** both are perfectly round now. Table top, pedestal and feet use finer lathe/tube geometry with a rounded edge; the cloth is a single lathe mesh with a rounded top corner, thickness, a flared drape and a rolled hem, with normal-only folds (`room.ts`).
-* **Docs:** the in-game Instructions tab (Laptop and Phone rows, new Tea cup row) and the README now match the above.
-* **Phone screen placement fixed:** the lock-screen DOM is now mapped using the WebGL canvas' real on-screen rectangle (not `innerWidth/innerHeight`), so it stays inside the 3D phone on mobile browsers where the visible height differs from `innerHeight` (`room.ts`). The maximized rect uses the overlay's own size.
-* **Maximize / minimize:** double-tapping the maximized screen (anywhere) now minimizes it back to the hand. Zoom in/out is one continuous animation: the screen, its rounded corners and the body frame (radius concentric with the screen's 55 pt corner) move together instead of in stages (`phone.ts`).
-* **Lock screen status bar:** the clock is large on the lock screen; the status bar's left side shows the carrier (see above) and the small clock appears only inside apps (`phone.ts`).
-* **Drawers / cabinet doors use the table wood:** the desk drawers, TV-console doors and window-bench doors (all tap-to-open/close with the slide animation) now share the exact `woodM` material (same colour, grain texture and bump) as the tables, and the drawer trays use it too (`room.ts`).
-* **Dynamic Island / status bar matched 1:1 to the reference render:** island 90.3 x 35.1 pt (full pill) centred 13.6 pt from the top, clock left at 62 pt (17.5 pt semibold), signal / Wi-Fi / battery right-aligned 40.1 pt from the edge with 8.6 pt gaps and the measured icon sizes, battery drawn as a solid level fill; screen corner radius now 55 pt-equivalent (0.14 of screen width) on both the DOM screen and the 3D phone model (`phone.ts`, `room.ts`).
-* **Performance:** touch devices now default to Dynamic Resolution on and anisotropy 8 (saved settings win); shaders are pre-compiled before the first frame to avoid first-look stutter; the 3D scene stops rendering while the laptop OS is maximized (`room.ts`, `windows.ts`).
-* **Balcony railing aligned with the house:** the north railing run used to sit 0.3 m past the house corner, leaving a gap at the wall; it now lines up with the north wall plane (`z = -4.2`), and the slab (shorter by 0.3 m), planter, flower row, string lights and floor reflection plane moved with it (`room.ts`). The frosted glass was left untouched.
-* **Home Hub rounded:** the overlay frame (`#edev`) and screen (`#escr`) corners are much rounder (36px / 31px), and the 3D Home Hub screen is now a rounded plane (`rrPlane`) inside a rounder frame (`room.ts`, `style.css`).
-* **Laptop block removed:** the white block in front of the laptop on the desk is gone (`room.ts`).
-* **Interactive drawers:** every drawer and cabinet door (2 on the desk, 3 on the TV stand, 3 on the window bench) slides out on tap and back in on the next tap, with eased animation, a visible tray and a dark cavity behind (`DR` / `DRW` in `room.ts`; no pop markers for them).
-* **Double-tap maximize / minimize:** the laptop and phone hints now say "maximize / minimize"; while the laptop is maximized, double-tapping any non-button area (including windows) minimizes it (`windows.ts`, `phone.ts`).
-* **Instructions, README, changelog:** Instructions page has a Furniture > Drawers row and updated laptop/phone rows; README documents drawers, the rounded hub and double-tap behaviour.
-* **Cake and UI polish (earlier today):** procedural satin bow with a matching stick, "Zaina" written on the plate in the bow's red with a slight HDR tweak, pickable phone tap priority over the bed, and a round Liquid Glass "stand up" button tinted by the scene colours (`room.ts`, `style.css`, `index.html`).
-* **Thinner bezels and laptop changes:** laptop, TV and Home Hub screens are larger inside thinner frames; the laptop lost its keyboard and sits ~8 cm closer to the chair; the Home Hub overlay frame (`#edev`) is thinner and its camera dot was removed (`room.ts`, `style.css`).
-* **Seated laptop view:** `chairFit()` places the camera along the screen normal so the laptop screen fills ~80% of the viewport with the room at the sides, adapting to the aspect ratio and resizes (`room.ts`).
-* **Phone closer to the face:** the held iPhone now sits nearer the camera (offset `(.01,-.045,-.22)` to `(.008,-.035,-.18)`).
-* **Smoother phone pick up / put down:** `PHN.step` uses a time-based smootherstep (800 ms up, 700 ms down) from the pose where the animation starts, then exponential follow; double-tap zoom in/out set to 550/490 ms; screen wake, hint and intro hand-off timings pushed back to match (`room.ts`, `phone.ts`).
-* **Calmer intro look-around:** `sitUp()` now uses `goS()` (new): duration follows angular/linear distance at a constant moderate speed (0.9 rad/s), smootherstep easing (`goTo` takes an optional easing), and short pauses between glances; the phone-raise head tilt lasts 1050 ms to match the phone animation (`room.ts`).
-* **Dismissable hint pills:** the phone and laptop "double-tap" pills have an X and close themselves 5 s after the last touch on the device; the X keeps them closed for the session (`phone.ts`, `windows.ts`, `windows.css`).
-* **Laptop double-tap fix:** double-tapping the 3D laptop no longer powers it off and on; a lone tap powers off after 350 ms, a second tap in that window maximizes the screen (`windows.ts`, `room:computer` handler).
-* **Closer laptop view:** the seated camera (`chairSpot`) moved closer (`z` 2.88 to 2.66) so the laptop screen is bigger.
-* **Laptop hint pill:** a top-left pill, same style as the phone one, says "Double-tap the screen to maximize it" while the laptop is on (`#winmsg`).
-* **User name:** the Windows user is now Zaina (was Birthday).
-* **Instructions page:** Laptop and Phone rows updated (laptop starts off, hint, double-tap maximize; phone maximizes face-on with the room at the sides).
-
-* **Laptop screen is the interface:** the Windows OS now runs on the 3D laptop screen itself. The laptop is off (black screen) by default; tapping it while seated powers it on or off, and Start > Shut down powers it off. When on, the whole OS is shown in landscape on the screen (mapped onto the 3D screen every frame via `window.LAP` / `window.LAPF`). Double-tapping the screen opens the fullscreen landscape view (rotated 90° on a portrait phone, with Fullscreen API + orientation lock where supported); double-tap again to go back. The OS renders on a fixed logical 1280x800 canvas with container units, so layout is identical on the laptop screen and in fullscreen.
-* **iPhone maximized view:** the maximized phone now shows the whole iPhone face-on and centred (screen, bezel and rounded body drawn by `#phfr`) with the room slightly dimmed and visible at the sides, instead of the screen filling the viewport.
-* **Windows fullscreen:** double-tapping an empty area of the laptop OS toggles fullscreen in landscape (Fullscreen API + orientation lock; in portrait without lock support the overlay is rotated 90°). Window dragging works in the rotated view.
-* **Cleanup:** removed the committed, stale `dist/` build output (CI builds it; added `.gitignore` for `node_modules` and `dist`); dropped the dead `body.tvf` CSS rule and an unused WGSL local (`ez`) in the bow shader; removed a duplicate desktop refresh in `windows.ts`; README no longer references the non-existent `.antigravity` files and documents `phone.ts`, `windows.ts`, `desktop/` and the full import order. A scan for unused functions/variables, imports, CSS selectors and DOM ids found nothing else removable; no features were changed.
-* **Windows laptop OS:** sitting at the desk and tapping the laptop now boots a Windows-style desktop (`src/windows.ts` + `src/windows.css`): boot logo > lock screen (clock/date) > PIN screen (PIN `0201`, on-screen keypad + keyboard, shake on a wrong PIN) > welcome screen > desktop with taskbar, Start menu (Lock / Shut down) and draggable file windows. Every step uses fluid cross-fade/zoom/slide transitions. Wallpaper is the cute pink heart pattern from the room walls and bed sheet (`mkWall`). Any file committed to `/desktop` appears on the desktop and in Start automatically (`desktop/welcome.txt` is the first one).
-* **Balcony table cloth:** now a matte pink cloth (rough, non-metallic, slightly thicker top and stronger weave bump); its ray/path-tracing environment intensity (`eiL`) dropped from `1.2` to `.9` and local reflection from `.52` to `.1`, so the area is a little less bright under HDR.
-* **Phone round 2:** instructions page layout fixed (class clashes with global styles caused the clipped, centred text), text left-aligned, back now returns to the note instead of the lock screen; larger and rounder phone; the held phone is directly interactive (double-tap a free area to fit it to the screen); "click here" is now a minimal pulsing underline; lock-screen widgets replaced by a Music widget (TVC) and a Lights widget (`window.LGT`); scroll areas run under a transparent bottom edge.
-* **Phone revamp:** thinner bezels on the 3D iPhone, smaller Dynamic Island (iPhone 18 Pro) with the Now Playing widget resized to match. The instructions notification now opens a dark Notes-style page (birthday message, animated "click here") with the iPhone-font time in the status bar instead of the carrier, and a sleek Instructions page covering controls, object icons/names, Graphics settings and autosave.
-* **Dynamic Island Now Playing:** while music plays on the TV, the phone's Dynamic Island widens to show the album art and an animated waveform; long-pressing it expands into iOS-style music controls (title/artist, previous, play/pause, next) that drive the TV player (`window.TVC` in `room.ts`).
-* **Dolby Atmos option text:** "7.1.4 Channel + 128 Objects Metadata" → "7.1.4 Channel + 128 Objects".
-* **Phone screen wired to the 3D phone:** the intro no longer spawns its own placeholder phone mesh; "Pick phone" raises the existing bedside iPhone model (`PHN`) into the holding pose, and the lock screen is rendered on that model's screen (DOM mapped with a per-frame `matrix3d` homography from the projected screen corners) instead of a separate overlay with a dark backdrop. Tapping the screen once zooms it from the hand to fill the browser; X zooms back to the hand and puts the phone down. In game, tapping the phone on the bed picks it up the same way (lock screen on the held phone, tap to go fullscreen).
-* **Wake-up intro changed:** after the eyes open the player now sits up on the bed and looks around for ~2.5s (nightstand, then the other side), then spots her phone lying on the bed (`sitUp()` in `room.ts`, small 3D phone mesh) instead of getting out of bed. A "Pick phone" popup appears; picking it up raises a phone that wakes like an iPhone (`src/phone.ts`, `window.PhoneIntro`): iOS-style lock screen (T-Mobile, random 1-4 signal bars, date/time, widgets, flashlight/camera buttons), an "instructions / tap to view." notification that opens a blank app with an iOS open animation (Back button or home bar closes it), and a top-left message; the first tap on the phone screen fits it to the whole browser screen. Lock screen rebuilt with iPhone proportions (Dynamic Island, carrier left, signal/Wi-Fi/battery right, tall gradient clock); the X button on the lock screen puts the phone down and continues into `getUp()`.
-* **Cake upper bow replaced:** the pink loops + knot on the cake are now the loading-screen bow image (`IMG.bow`, exposed as `window.BOW_IMG`) turned into a 3D puffy relief with its original colors. The draped tails and pearls stay; candles moved to the front corners of the cake top so they stay visible.
-* **Traffic car colors randomized:** each of the 38 traffic cars now gets a random paint from a 12-color palette (`CAR_PAINTS` in `src/bmw-m3.ts`) instead of all being teal. Paint is baked into vertex colors, so there is one cached geometry per color (not per car), still a single mesh and material per car.
-* **Cake replaced:** the two-tier Hello Kitty cake (wedges, "Happy Birthday" / "Zaina" text, topper, glow) is now a single round white cake with a pink fondant bow (two loops, knot, two draped pleated tails, sugar pearls) on a white pedestal cake stand. The 5 candles and tap-to-blow interaction are kept (candles sit on top behind the bow).
-* **Exposure stepped down on the cake and table:** cake, bow, pearls and stand use low `eiL` (0.6-0.9) instead of the default 1.6; table cloth `eiL` 2.3 -> 1.2, `mOn` .92 -> .65, `mOff` .55 -> .45; cake sparkle halos dimmed (max opacity .75 -> .5). The old emissive "Zaina" glow is gone.
-* **Audio tab removed:** the Home Hub Settings "Audio" page, the 8-channel output visualizer (`audPage()`, `meterTick()`, `#mtB0..7`) and the supporting analyser/meter code (`AU.meter()`, `AU.layout()`, per-channel analyser taps) were deleted.
-* **Graphics settings:** "Ray and Path Tracing Mode" renamed to "Ray / Path Tracing Mode"; all descriptions under the mode selector removed; the Path Tracing description now reads "Path Tracing simulates how light and reflections bounces off the room in real time. Path tracing is heavy, Recommend only for PC's with:" followed by dotted NVIDIA GeForce RTX 40 Series / AMD RADEON RX 7000 Series lines, in a smaller font.
-* **HDR Lighting and Reflections option removed** from Settings. The legacy `hdrx` key is forced to `0` on load.
-* **Cake:** "Zaina" text is now bolder with a high-contrast outline, glows (stronger emissive + halo) and sparkles (3 pre-rendered emissive sparkle maps cycled in `cakeStepFn`), brighter on HDR displays.
-* **Balcony chairs:** pink seat cushions removed.
+- Added discrete multichannel PCM routing where the audio device exposes 5.1 or 7.1 channels. Positioned drawer and laptop sounds in the room and added lamp, device, notification, tea and seating cues.
+- Muted the continuous wind, street and room-tone beds. Kept traffic pass-bys, horns and sirens.
+- Made explicit render scales control the internal pixel ratio. Dynamic Resolution can reduce reflection costs and switch hardware Ray Tracing to software at higher adaptation levels.
+- Reduced synchronous GPU reads for the Stand up button and paused 3D rendering while the maximized laptop covers the scene. Fixed a shader recompilation stall when closing the curtains.
+- Put the laptop OS on the 3D screen with a boot sequence, PIN, desktop and files loaded from `desktop/`. Added double-tap maximize and adapted the seated camera to the viewport.
+- Put the phone UI on the held 3D phone, added the notification and instructions flow, and introduced the Dynamic Island TV controls. Added the bed Sit / Lay chooser and unread indicator. The wake-up intro leaves the phone on the bed.
+- Added sliding drawers and cabinet doors, a refillable tea cup with an animated sip and Keep action, and a round tablecloth. Aligned the balcony railing with the house.
+- Replaced the tiered cake with a single round bow cake. Tuned cake and table reflections and added varied traffic-car paint.
+- Added the birthday page title, bow favicon and home-screen icon.
 
 ## Earlier
 
-* **Popup text removed:** all object-click toasts were deleted (Window, Photo frame, Bookshelf, Note, Laptop, Speaker, Balcony lights, "Drag to look around", "Move closer...", cake messages). Click targets that only existed to show text (Window, Photo frame, Bookshelf, Note) were removed along with their proximity markers. Speaker, balcony light, and laptop behavior is unchanged apart from the missing text.
-* **PS5 removed:** the console beside the TV wall (geometry, `"PS5"` raycast box and marker icon, `room:console` event, `Room.onConsole` hook) is gone. The `solids` collision box on the TV wall is unchanged.
-* **Cake simplified:** mic blow detection, cut/knife/slice/eat logic, and cut-face textures were removed. Tapping the cake now blows out all candles.
-* **Phone transitions smoothed:** the fit-to-screen zoom and the instructions notification → Notes page morph now animate `clip-path` instead of left/top/width/height (no per-frame relayout of the container-query UI), and the lock screen no longer animates a blur filter behind it.
-* **Phone music search:** the lock-screen music widget has a search button that opens a search sheet; results come from the same TV search (`TVC.search`) and tapping one plays it on the TV (`TVC.play`).
+- Removed the console prop beside the TV and the cake-slicing interaction.
+- Removed object-click text where the popup was the entire interaction.
