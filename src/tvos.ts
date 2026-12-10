@@ -409,11 +409,16 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     win.clearTimeout(nvTimer);
     nvTimer = win.setTimeout(() => nv.classList.remove("ui", "vo"), 4000);
   }
-  function nvClose() {
+  function nvClose(instant?: boolean) {
     win.clearTimeout(nvTimer);
     win.clearInterval(nvTick);
-    $("#nv")?.remove();
     nvId = "";
+    const el = $("#nv");
+    if (!el) return;
+    if (instant === true || !el.classList.contains("on")) { el.remove(); return; }
+    el.classList.remove("ui", "vo", "on");
+    el.classList.add("out");
+    win.setTimeout(() => { if (el.classList.contains("out")) el.remove(); }, 520);
   }
   function nvVol(v: number) {
     volume = Math.max(0, Math.min(1, v));
@@ -428,6 +433,8 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       d.className = "nv";
       d.innerHTML = `<div class="nvbg" id="nvbg"></div><div class="nvm"><div class="nvart"><div class="nvcov"><img id="nva" alt=""></div></div><div class="nvl"><h1 id="nvh"></h1><h2 id="nvh2"></h2></div></div><div class="nvc"><div class="nvbar"><div class="nvp" id="nvp"><i id="nvpf"></i><u id="nvpt"></u><span class="t0" id="nvc0">0:00</span></div><span class="t1" id="nvc1">-0:00</span></div><div class="nvrow"><button class="nvb nvback" data-n="x" aria-label="Back">${NI.back}<span>Back</span></button><div class="nvbt"><div class="nvvs" id="nvvs"><i id="nvvf"></i></div><button class="nvb" data-n="vol" aria-label="Volume">${NI.vol}</button><button class="nvb" data-n="prev" aria-label="Previous">${NI.prev}</button><button class="nvb nvbig" data-n="pp" id="nvpp" aria-label="Play or pause">${NI.play}</button><button class="nvb" data-n="next" aria-label="Next">${NI.next}</button></div></div></div>`;
       doc.body.appendChild(d);
+      void d.offsetWidth;
+      win.requestAnimationFrame(() => d.classList.add("on"));
       d.addEventListener("pointerdown", nvShow);
       d.addEventListener("click", (e) => {
         const t = (e.target as HTMLElement).closest<HTMLElement>("[data-n]");
@@ -459,7 +466,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
         (player as any).seekTo((dur * (e.clientX - r.left)) / r.width, true);
       });
       nvTick = win.setInterval(() => {
-        if (!$("#nv") || !$(".mus")) return nvClose();
+        if (!$("#nv") || !$(".mus")) return nvClose(true);
         if (!playerReady || !player) return;
         const cur = (player as any).getCurrentTime?.() || 0;
         const dur = (player as any).getDuration?.() || 0;
