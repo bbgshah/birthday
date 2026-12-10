@@ -731,15 +731,7 @@ input.q {
 
 /* Now Playing (Apple Music tvOS style) */
 .nv{position:fixed;inset:0;z-index:60;color:#fff;overflow:hidden;--ac:#f3b5b5}
-.nv{opacity:0;transition:opacity .5s cubic-bezier(.22,.61,.36,1)}
-.nv.on{opacity:1}.nv.out{opacity:0;pointer-events:none}
-.nvbg{position:absolute;inset:0;transition:background .8s,transform .9s cubic-bezier(.2,.9,.25,1);transform:scale(1.12)}
-.nv.on .nvbg{transform:none}
-.nv.on .nvcov{animation:nvIn .85s cubic-bezier(.2,.9,.25,1) both}
-.nv.on .nvl{animation:nvUp .8s .12s cubic-bezier(.2,.9,.25,1) both}
-.nv.out .nvm{transform:translate3d(0,5vh,0) scale(.86);transition:transform .5s cubic-bezier(.4,0,.6,1)}
-@keyframes nvIn{from{opacity:0;transform:translate3d(0,9vh,0) scale(.78)}to{opacity:1;transform:none}}
-@keyframes nvUp{from{opacity:0;transform:translate3d(0,4vh,0)}to{opacity:1;transform:none}}
+.nvbg{position:absolute;inset:0;transition:background .8s}
 .nvm{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,36%) 1fr;gap:6vw;align-items:center;padding:0 5vw;transform-origin:50% 50%;will-change:transform;transition:transform .6s cubic-bezier(.22,.61,.36,1)}
 .nv.ui .nvm{transform:translate3d(0,-6vh,0) scale(.72)}
 .nvcov{aspect-ratio:1;border-radius:18px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.5);background:#222}
