@@ -35,7 +35,7 @@ The [Pages workflow](.github/workflows/deploy.yml) uses Node 20 and builds `dist
 | Area | Files and entry points |
 | --- | --- |
 | Startup and settings | [`main.ts`](src/main.ts) loads `prefs → setup → bridge → room → phone → phoneos → hdrui`, then fires `app:ready`. [`setup.ts`](src/setup.ts) handles the bow, format selection and save resume. [`prefs.ts`](src/prefs.ts) builds Graphics & Sound onboarding. |
-| L1 and interactions | [`room.ts`](src/room.ts) owns the camera, bedroom, balcony and frame loop. `hit()` registers targets, `tap()` checks range and runs actions, and `showPops()` updates markers. |
+| L1 and interactions | [`room.ts`](src/room.ts) owns the camera, bedroom, balcony and frame loop. [`city-textures.ts`](src/city-textures.ts) generates the skyline textures. `hit()` registers targets, `tap()` checks range and runs actions, and `showPops()` updates markers. |
 | House wing | [`rooms/index.ts`](src/rooms/index.ts) defines the six rooms. [`house.ts`](src/house.ts) owns shared geometry, collision (`home.move()`), doors (`home.step()`), lights, and doorway visibility (`home.view()`). |
 | Graphics | [`tracing.ts`](src/tracing.ts) owns quality profiles and capture reuse. [`shaders.ts`](src/shaders.ts) holds lighting and bloom shaders. `rtPasses()` and `rtRender()` in [`room.ts`](src/room.ts) run the passes. |
 | HDR | [`bridge.ts`](src/bridge.ts) exposes `KittyBridge` and presents the WebGL scene on `#hdr` when supported. [`hdrui.ts`](src/hdrui.ts) applies HDR to selected DOM overlays, including the Hub screen (`#escr`). |

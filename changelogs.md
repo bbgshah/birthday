@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- Extracted skyline texture generation from the room and removed an unused TV mount parameter.
+
 - Stopped the hidden stopwatch animation and prevented stale camera requests from leaving extra streams active.
 
 - Aligned the hardware-check loading dots. Ultra adds bedroom moulding and fixture details, enables material and floor bump maps, and increases hardware tracing reflection quality and refresh rates. Stabilized the hanging fixture motion with damped physics substeps.

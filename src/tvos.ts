@@ -35,7 +35,7 @@ const markup = `<canvas id="wp"></canvas><div id="shade"></div>
 <button id="x" aria-label="Close app"><svg viewBox="0 0 20 20" fill="none"><path d="M3 3l14 14M17 3L3 17"/></svg></button>
 <div class="music-player" aria-hidden="true"><div id="ytp"></div></div>`;
 
-function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
+function mountTV(frame: HTMLIFrameElement) {
   const doc = frame.contentDocument!;
   const win = frame.contentWindow as TVWindow;
   const $ = (selector: string) => doc.querySelector<HTMLElement>(selector);
@@ -1197,7 +1197,7 @@ export function createTVOS(
   frame.addEventListener(
     "load",
     () => {
-      ui = mountTV(frame, options);
+      ui = mountTV(frame);
       ui.setState(powered, visible, interactive);
       ui.setVolume(gain);
     },
