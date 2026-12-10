@@ -215,13 +215,16 @@
 .yx svg.k{fill:#fff;stroke:none}
 .yx-bd{position:absolute;top:0;right:calc(var(--p)*-5);min-width:calc(var(--p)*22);height:calc(var(--p)*18);padding:0 calc(var(--p)*4);box-sizing:border-box;border-radius:calc(var(--p)*9);background:#e62117;border:calc(var(--p)*2) solid #161616;font-size:calc(var(--p)*11);font-weight:700;display:flex;align-items:center;justify-content:center}
 .yx-sf{position:absolute;left:calc(var(--p)*8);right:calc(var(--p)*12);top:0;bottom:0;display:flex;align-items:center;gap:calc(var(--p)*6);background:#161616;opacity:0;visibility:hidden;pointer-events:none;transform:translateX(calc(var(--p)*28));transition:opacity .2s ease,transform .42s cubic-bezier(.32,.72,0,1),visibility 0s .42s}
-.yx-sf input{flex:1;height:calc(var(--p)*36);border-radius:calc(var(--p)*18);border:0;background:#272727;color:#fff;font:400 calc(var(--p)*16) inherit;padding:0 calc(var(--p)*14);outline:0}
-.yx.ss .yx-sf{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .26s ease .04s,transform .42s cubic-bezier(.32,.72,0,1),visibility 0s}
+.yx-sf input{flex:1;height:calc(var(--p)*36);border-radius:calc(var(--p)*18);border:0;background:#272727;color:#fff;font:inherit;font-size:calc(var(--p)*16);min-width:0;padding:0 calc(var(--p)*14);outline:0}
+.yx.searching .yx-sf{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .26s ease .04s,transform .42s cubic-bezier(.32,.72,0,1),visibility 0s}
 .yx-lg,.yx-ra{transition:opacity .2s ease,transform .42s cubic-bezier(.32,.72,0,1)}
-.yx.ss .yx-lg{opacity:0;transform:translateX(calc(var(--p)*-16))}
-.yx.ss .yx-ra{opacity:0;transform:translateX(calc(var(--p)*-12)) scale(.92)}
-.yx-ch{display:flex;gap:calc(var(--p)*2);padding:calc(var(--p)*4) calc(var(--p)*10) calc(var(--p)*8);overflow-x:auto;scrollbar-width:none}
-.yx-ch span{transition:background .25s ease,transform .2s ease;flex:none;height:calc(var(--p)*40);padding:0 calc(var(--p)*14);border-radius:calc(var(--p)*14);font-size:calc(var(--p)*17.5);font-weight:500;display:flex;align-items:center;cursor:pointer}
+.yx.searching .yx-lg{opacity:0;transform:translateX(calc(var(--p)*-16))}
+.yx.searching .yx-ra{opacity:0;transform:translateX(calc(var(--p)*-12)) scale(.92)}
+.yx-topics{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .34s cubic-bezier(.32,.72,0,1),opacity .2s ease}
+.yx.searching .yx-topics{grid-template-rows:0fr;opacity:0;pointer-events:none}
+.yx-home-results:not([hidden]),.yx-search-results:not([hidden]),.yx-search-results .msg{animation:yxup .3s cubic-bezier(.32,.72,0,1) both}
+.yx-ch{min-height:0;display:flex;gap:calc(var(--p)*2);padding:0 calc(var(--p)*10);overflow:hidden;overflow-x:auto;scrollbar-width:none}
+.yx-ch span{margin-block:calc(var(--p)*4) calc(var(--p)*8);transition:background .25s ease,transform .2s ease;flex:none;height:calc(var(--p)*40);padding:0 calc(var(--p)*14);border-radius:calc(var(--p)*14);font-size:calc(var(--p)*17.5);font-weight:500;display:flex;align-items:center;cursor:pointer}
 .yx-ch span.on{background:#2e2e2e}
 .yx-v{cursor:pointer;margin-bottom:calc(var(--p)*14);animation:yxup .55s cubic-bezier(.32,.72,0,1) both;animation-delay:calc(var(--d,0)*55ms);transition:transform .25s ease}.yx-v:active{transform:scale(.975)}
 .yx-t{position:relative;aspect-ratio:16/9;background:#222}
@@ -253,6 +256,8 @@
 .yx-tp button.yx-ic.shown{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1);transition-delay:0s}
 @media(prefers-reduced-motion:reduce){
   .yx-tp button.yx-ic{transition:none;transform:translate(-50%,-50%)}
+  .yx .yx-topics,.yx .yx-sf,.yx .yx-lg,.yx .yx-ra{transition:none}
+  .yx-home-results:not([hidden]),.yx-search-results:not([hidden]),.yx-search-results .msg,.yx .yx-v,.yx .yx-sk.yx-v *{animation:none}
 }
 .yx-ic::after{content:"";position:absolute;left:calc(var(--p)*23);top:calc(var(--p)*17);border-left:calc(var(--p)*19) solid currentColor;border-top:calc(var(--p)*12) solid transparent;border-bottom:calc(var(--p)*12) solid transparent}
 .yx-ic.is-playing::after{left:calc(var(--p)*20);width:calc(var(--p)*18);height:calc(var(--p)*24);box-sizing:border-box;border:0;border-inline:calc(var(--p)*6) solid currentColor}
