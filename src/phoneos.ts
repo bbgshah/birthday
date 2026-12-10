@@ -90,8 +90,8 @@ const CSS = `
 .swc{flex:none;width:245u;scroll-snap-align:center;position:relative}
 .swc .t{display:flex;align-items:center;gap:8u;font-size:14u;font-weight:600;height:32u}
 .swc .t .ib{width:24u;height:24u;border-radius:6u;box-shadow:none}
-.swc .cd{width:245u;height:530u;border-radius:30u;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16u;box-shadow:0 10u 30u rgba(0,0,0,.4);font-size:20u;font-weight:700;touch-action:pan-x}
-.swc .cd .ib{width:96u;height:96u;border-radius:22u}
+.swc .swcd{width:245u;height:530u;border-radius:30u;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16u;box-shadow:0 10u 30u rgba(0,0,0,.4);font-size:20u;font-weight:700;touch-action:pan-x}
+.swc .swcd .ib{width:96u;height:96u;border-radius:22u}
 .swe{position:absolute;left:0;right:0;top:300u;text-align:center;font-size:22u;font-weight:600;opacity:.8;display:none}
 #pho-sp{position:absolute;inset:0;z-index:6;opacity:0;visibility:hidden;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);transition:opacity .3s,visibility 0s .3s;pointer-events:none}
 #pho-sp.on{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
@@ -238,6 +238,51 @@ const CSS = `
 .nfx{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18u;text-align:center;padding:0 40u}
 .nfx b{color:#e50914;font-size:46u;letter-spacing:1u;font-weight:900}.nfx p{color:#aaa;font-size:15u;margin:0}
 .nfx a{background:#e50914;color:#fff;text-decoration:none;font-weight:700;padding:12u 26u;border-radius:8u;font-size:16u}
+
+#phscr .lt{display:block;grid-template-columns:none;gap:0}
+#phscr .sws{display:block;grid-template-columns:none;gap:0}
+#phscr .sg{display:block;gap:0;padding:0;border:0;background:#1c1c1e;border-radius:12u}
+#phscr .sw{width:51u;height:31u;border-radius:16u;background:#39393d;box-shadow:none;position:relative;flex:none;transition:background .25s}
+#phscr .sw.on{background:#30d158}
+#phscr .sw::after{left:2u;top:2u;width:27u;height:27u;box-shadow:0 2u 4u rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
+#phscr .sw.on::after{transform:translateX(20u)}
+.yx{background:#0f0f0f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Roboto",sans-serif}
+.yx-h{position:absolute;top:54u;left:0;right:0;height:44u;display:flex;align-items:center;justify-content:space-between;padding:0 12u;z-index:3;background:#0f0f0f}
+.yx-lg{display:flex;align-items:center;gap:4u}.yx-lg svg{width:30u;height:21u;display:block}.yx-lg b{font-size:20u;font-weight:700;letter-spacing:-.9px}
+.yx-ra{display:flex;align-items:center;gap:16u}
+.yx-ra button,.yx-sf button{border:0;background:none;color:#fff;padding:0;display:flex;align-items:center;justify-content:center;width:32u;height:32u;cursor:pointer}
+.yx svg.i{width:24u;height:24u;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.yx-av{width:28u;height:28u;border-radius:50%;background:linear-gradient(135deg,#8e8e93,#48484a);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13u;font-weight:600}
+.yx-sf{position:absolute;left:8u;right:12u;top:0;bottom:0;display:none;align-items:center;gap:6u;background:#0f0f0f}
+.yx-sf input{flex:1;height:36u;border-radius:18u;border:0;background:#272727;color:#fff;font:400 16u inherit;padding:0 14u;outline:0}
+.yx.ss .yx-sf{display:flex}
+.yx-ch{position:absolute;top:98u;left:0;right:0;height:46u;z-index:3;background:#0f0f0f;display:flex;gap:8u;padding:6u 12u;overflow-x:auto;scrollbar-width:none;box-sizing:border-box}
+.yx-ch::-webkit-scrollbar{display:none}
+.yx-ch span{flex:none;height:32u;padding:0 12u;border-radius:8u;background:rgba(255,255,255,.1);font-size:14u;font-weight:500;display:flex;align-items:center;cursor:pointer}
+.yx-ch span.on{background:#fff;color:#0f0f0f}
+.yx-f{position:absolute;top:144u;bottom:83u;left:0;right:0;overflow-y:auto;scrollbar-width:none}
+.yx-f::-webkit-scrollbar,.yx-p::-webkit-scrollbar{display:none}
+.yx-v{cursor:pointer;margin-bottom:18u}
+.yx-t{position:relative;aspect-ratio:16/9;background:#222}
+.yx-t img{width:100%;height:100%;object-fit:cover;display:block}
+.yx-t span{position:absolute;right:8u;bottom:8u;background:rgba(0,0,0,.8);border-radius:4u;padding:1u 4u;font-size:12u;font-weight:600}
+.yx-m{display:flex;gap:12u;padding:12u 12u 0}
+.yx-m i{width:36u;height:36u;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15u;font-weight:600}
+.yx-m div{min-width:0}
+.yx-m p{margin:0;font-size:15u;line-height:20u;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.yx-m small{display:block;margin-top:3u;font-size:12u;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yx-tb{position:absolute;left:0;right:0;bottom:0;height:83u;background:#0f0f0f;border-top:.5px solid #272727;display:flex;padding:8u 0 0;z-index:3}
+.yx-tb div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3u;font-size:10u;color:#fff}
+.yx-tb svg{width:24u;height:24u;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.yx-tb .pl svg{width:38u;height:38u;stroke-width:1.2;margin-top:-4u}
+.yx-p{position:absolute;inset:0;z-index:5;background:#0f0f0f;overflow-y:auto;display:none;scrollbar-width:none}
+.yx-p.on{display:block}
+.yx-pv{position:sticky;top:0;z-index:2;background:#000;padding-top:54u}
+.yx-pb button{border:0;background:none;padding:0 12u;height:36u;display:flex;align-items:center;cursor:pointer}
+.yx-pv iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+.yx-pi{padding:12u}.yx-pi h2{margin:0 0 8u;font-size:17u;line-height:22u;font-weight:600}
+.yx-pc{display:flex;align-items:center;gap:10u;font-size:14u;font-weight:600}
+.yx-pc i{width:32u;height:32u;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14u}
 `;
 const st = document.createElement("style");
 st.textContent = CSS.replace(/(-?\d*\.?\d+)u\b/g, (_, n) => `calc(var(--p)*${n})`);
@@ -273,7 +318,7 @@ if (sc) (function () {
   // ---------- DOM ----------
   const os = E("div"); os.id = "phos";
   os.innerHTML = '<div class="hg" id="pho-hg"><div class="pgs"></div><div class="gd"><div class="dots"></div><div class="srch"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Search</div><div class="dock"></div></div></div>' +
-    '<div id="pho-wins"></div><div id="pho-sw"><div class="swr"></div><div class="swe">No Recent Apps</div></div>' +
+    '<div id="pho-wins"></div><div id="pho-sw"><div class="swr"></div></div>' +
     '<div id="pho-sp"><div class="col"><form><input placeholder="Search" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="cn">Cancel</button></form><div class="rs"></div></div></div>' +
     '<div id="pho-sb"><span class="tm"></span><div class="r"></div></div><div id="pho-hb"><i></i></div>';
   sc.insertBefore(os, phapp);
@@ -524,13 +569,26 @@ if (sc) (function () {
   }
 
   function youtubeApp(c) {
-    c.innerHTML = '<div class="nv"><div class="yt"><h1>YouTube</h1><form class="sbar"><input placeholder="Search YouTube or paste a link" autocomplete="off"><button style="background:#ff0000">Go</button></form><div class="rs"></div></div><div class="ytp"><button>‹ Back</button><div class="fr"></div></div></div>';
-    const rs = $(".rs", c), pl = $(".ytp", c), fr = $(".fr", c); let R = [], q = 0;
-    const watch = (id) => { try { window.TVC.pp && window.TVC.info() && window.TVC.info().pl && window.TVC.pp(); } catch (e) {} fr.innerHTML = `<iframe allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1"></iframe>`; pl.classList.add("on"); };
-    $(".ytp button", c).onclick = () => { pl.classList.remove("on"); fr.innerHTML = ""; };
-    async function go(v) { const id = ytId(v); if (id) return watch(id); const n = ++q; rs.innerHTML = '<div class="msg">Searching…</div>'; const r = await ytSearch(v); if (n !== q) return; R = r; rs.innerHTML = r.length ? r.map((x, i) => `<div class="vc nofit" data-i="${i}"><img alt="" loading="lazy" src="${thumb(x.id)}"><p>${esc(x.title)}<small>${esc(x.by)}</small></p></div>`).join("") : '<div class="msg">No results.</div>'; }
-    $("form", c).onsubmit = (e) => { e.preventDefault(); const v = $("input", c).value.trim(); if (v) go(v); };
-    rs.onclick = (e) => { const t = e.target.closest("[data-i]"); if (t && R[t.dataset.i]) watch(R[t.dataset.i].id); };
+    const CHIPS = ["All", "Music", "Gaming", "Live", "News", "Podcasts", "Sports", "Comedy", "Cooking"];
+    const I = (d) => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+    const SEARCH = I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'), BACK = I('<path d="M15 5l-7 7 7 7"/>'), DOWN = I('<path d="M5 9l7 7 7-7"/>');
+    const tab = (lbl, d, cls) => `<div class="${cls || ""}">${I(d).replace('class="i"', "")}${lbl}</div>`;
+    c.innerHTML = `<div class="nv yx"><div class="yx-h"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.5" fill="#f00"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button class="yx-s" aria-label="Search">${SEARCH}</button><i class="yx-av">Z</i></div><form class="yx-sf"><button type="button" class="yx-sb" aria-label="Back">${BACK}</button><input placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-ch">${CHIPS.map((x, i) => `<span class="${i ? "" : "on"}">${x}</span>`).join("")}</div><div class="yx-f rs"></div><div class="yx-tb">${tab("Home", '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>')}${tab("Shorts", '<path d="M8 4l8 5-3 1.500 3 1.500-8 5-1-3.500 3-1.500-3-1.500z"/>')}${tab("", '<circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>', "pl")}${tab("Subscriptions", '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6 5h12M8 2h8"/>')}${tab("You", '<circle cx="12" cy="9" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>')}</div><div class="yx-p"><div class="yx-pv"><div class="yx-pb"><button aria-label="Minimise">${DOWN}</button></div><div class="fr"></div></div><div class="yx-pi"></div><div class="yx-pu"></div></div></div>`;
+    const root = $(".yx", c), rs = $(".rs", c), pl = $(".yx-p", c), fr = $(".fr", c), pi = $(".yx-pi", c), pu = $(".yx-pu", c), inp = $("input", c); let R = [], q = 0;
+    const dur = (s) => { s = +s | 0; if (!s) return ""; const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, x = s % 60, p2 = (n) => String(n).padStart(2, "0"); return h ? `${h}:${p2(m)}:${p2(x)}` : `${m}:${p2(x)}`; };
+    const hue = (s) => { let h = 0; for (const ch of s || "") h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+    const av = (by) => `<i style="background:hsl(${hue(by)},45%,38%)">${esc((by || "?").trim().charAt(0).toUpperCase() || "?")}</i>`;
+    const card = (x, i) => `<div class="yx-v nofit" data-i="${i}"><div class="yx-t"><img alt="" loading="lazy" src="${thumb(x.id)}">${x.d ? `<span>${dur(x.d)}</span>` : ""}</div><div class="yx-m">${av(x.by)}<div><p>${esc(x.title)}</p><small>${esc(x.by || "")}</small></div></div></div>`;
+    const watch = (x) => { try { window.TVC.pp && window.TVC.info() && window.TVC.info().pl && window.TVC.pp(); } catch (e) {} fr.innerHTML = `<iframe allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${x.id}?autoplay=1&rel=0&playsinline=1"></iframe>`; pi.innerHTML = x.title ? `<h2>${esc(x.title)}</h2><div class="yx-pc">${av(x.by)}${esc(x.by || "")}</div>` : ""; pu.innerHTML = R.map((y, i) => (y.id === x.id ? "" : card(y, i))).join(""); pl.classList.add("on"); pl.scrollTop = 0; };
+    $(".yx-pb button", c).onclick = () => { pl.classList.remove("on"); fr.innerHTML = ""; };
+    async function go(v) { const id = ytId(v); if (id) return watch({ id }); const n = ++q; rs.innerHTML = '<div class="msg">Searching…</div>'; const r = await ytSearch(v); if (n !== q) return; R = r; rs.innerHTML = r.length ? r.map(card).join("") : '<div class="msg">No results.</div>'; rs.scrollTop = 0; }
+    $("form", c).onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) { root.classList.remove("ss"); inp.blur(); c.querySelectorAll(".yx-ch span").forEach((s) => s.classList.remove("on")); go(v); } };
+    $(".yx-s", c).onclick = () => { root.classList.add("ss"); setTimeout(() => inp.focus({ preventScroll: true }), 50); };
+    $(".yx-sb", c).onclick = () => { root.classList.remove("ss"); inp.blur(); };
+    $(".yx-ch", c).onclick = (e) => { const s = e.target.closest("span"); if (!s) return; c.querySelectorAll(".yx-ch span").forEach((x) => x.classList.toggle("on", x === s)); go(s.textContent === "All" ? "trending today" : s.textContent + " trending"); };
+    $(".yx-tb div", c).onclick = () => { rs.scrollTo({ top: 0, behavior: "smooth" }); };
+    const pick = (e) => { const t = e.target.closest("[data-i]"); if (t && R[t.dataset.i]) watch(R[t.dataset.i]); };
+    rs.onclick = pick; pu.onclick = pick;
     go("trending today"); return () => { q++; fr.innerHTML = ""; };
   }
 
@@ -679,21 +737,38 @@ if (sc) (function () {
   // ---------- app switcher ----------
   function openSw(fromWin) {
     swr.innerHTML = ""; const ids = order.filter((x) => wins.has(x));
-    $(".swe", sw).style.display = ids.length ? "none" : "block";
-    ids.forEach((id) => { const d = defs[id], cd = E("div", "swc"); cd.dataset.id = id; cd.innerHTML = `<div class="t"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div><div class="cd" style="background:radial-gradient(120% 60% at 50% 0,${TINT(d.bg)}88,#0a0a0c 75%)"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div>`; swr.appendChild(cd); });
+    ids.forEach((id) => { const d = defs[id], cd = E("div", "swc"); cd.dataset.id = id; cd.innerHTML = `<div class="t"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div><div class="swcd" style="background:radial-gradient(120% 60% at 50% 0,${TINT(d.bg)}88,#0a0a0c 75%)"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div>`; swr.appendChild(cd); });
     sw.classList.add("on"); const first = swr.firstElementChild; if (first) swr.scrollLeft = first.offsetLeft - swr.offsetWidth / 2 + first.offsetWidth / 2;
+    [...swr.children].forEach((cd, i) => { if (!i) cd.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 130, easing: "ease-out", fill: "backwards" }); else cd.animate([{ transform: `translateX(${(i * 0.5 + 0.4) * 100}%) scale(.9)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 680, delay: 50 + i * 40, easing: EO, fill: "backwards" }); });
     hg.style.opacity = ""; homeFx(true, 1);
   }
   function closeSw(now) { sw.classList.remove("on"); if (now) swr.innerHTML = ""; }
   let swDrag = null;
-  swr.addEventListener("pointerdown", (e) => { const cd = e.target.closest(".swc .cd"); if (!cd) return; swDrag = { el: cd.parentElement, y0: e.clientY, x0: e.clientX, dy: 0, t0: performance.now() }; });
-  addEventListener("pointermove", (e) => { if (!swDrag) return; const dy = e.clientY - swDrag.y0; if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(e.clientX - swDrag.x0)) { swDrag.dy = dy; swDrag.el.style.transition = "none"; swDrag.el.style.transform = `translateY(${Math.min(0, dy)}px)`; swDrag.el.style.opacity = 1 - Math.min(1, Math.max(0, -dy / 360)); } });
+  swr.addEventListener("pointerdown", (e) => { const cd = e.target.closest(".swc .swcd"); if (!cd) return; swDrag = { el: cd.parentElement, y0: e.clientY, x0: e.clientX, dy: 0, t0: performance.now() }; });
+  addEventListener("pointermove", (e) => {
+    if (!swDrag) return; const dy = e.clientY - swDrag.y0, now = performance.now();
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(e.clientX - swDrag.x0)) { swDrag.v = (e.clientY - (swDrag.ly ?? e.clientY)) / Math.max(1, now - (swDrag.lt || now)); swDrag.dy = dy; swDrag.el.getAnimations().forEach((a) => a.cancel()); swDrag.el.style.transition = "none"; swDrag.el.style.transform = `translateY(${dy < 0 ? dy : dy * 0.18}px)`; }
+    swDrag.ly = e.clientY; swDrag.lt = now;
+  });
   addEventListener("pointerup", (e) => {
     if (!swDrag) return; const d = swDrag; swDrag = null; const id = d.el.dataset.id, tap = Math.abs(e.clientY - d.y0) < 8 && Math.abs(e.clientX - d.x0) < 8;
-    if (tap) { const r = d.el.querySelector(".cd").getBoundingClientRect(); sw.classList.remove("on"); const p = os.offsetWidth / 393, W = os.offsetWidth; launchFromCard(id, { x: W * (1 - 245 / 393) / 2, y: 128 * p, w: 245 * p, h: 530 * p, rad: 30 }); return; }
-    if (d.dy < -110) { d.el.style.transition = "transform .3s,opacity .3s"; d.el.style.transform = "translateY(-420px)"; d.el.style.opacity = 0; setTimeout(() => { const w = wins.get(id); if (w) destroy(w); d.el.remove(); if (!swr.children.length) { $(".swe", sw).style.display = "block"; setTimeout(() => { closeSw(); homeFx(false, 400); }, 500); } }, 260); }
-    else { d.el.style.transition = "transform .3s,opacity .3s"; d.el.style.transform = ""; d.el.style.opacity = ""; }
+    if (tap) { sw.classList.remove("on"); const p = os.offsetWidth / 393, W = os.offsetWidth; launchFromCard(id, { x: W * (1 - 245 / 393) / 2, y: 128 * p, w: 245 * p, h: 530 * p, rad: 30 }); return; }
+    if (d.dy < -90 || (d.v < -0.5 && d.dy < -20)) dismissCard(d.el, d.v);
+    else { const cur = d.el.style.transform || "none"; d.el.style.transform = ""; d.el.animate([{ transform: cur }, { transform: "none" }], { duration: 520, easing: EO }); }
   });
+  function dismissCard(el, v) {
+    const w = wins.get(el.dataset.id), H = swr.offsetHeight, from = el.style.transform || "none", speed = Math.min(2.5, Math.max(0.9, Math.abs(v || 0)));
+    el.style.pointerEvents = "none";
+    el.animate([{ transform: from, opacity: 1 }, { transform: `translateY(${-(H + 140)}px)`, opacity: 0 }], { duration: Math.round(Math.max(240, 420 / speed)), easing: "cubic-bezier(.4,0,.9,.6)", fill: "forwards" });
+    const sibs = [...swr.children].filter((x) => x !== el), pre = sibs.map((x) => x.getBoundingClientRect().left);
+    setTimeout(() => {
+      el.style.position = "absolute"; el.style.left = el.offsetLeft + "px"; el.style.top = el.offsetTop + "px";
+      sibs.forEach((x, i) => { const dx = pre[i] - x.getBoundingClientRect().left; if (dx) x.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 560, easing: EO }); });
+      if (w) destroy(w);
+      if (!sibs.length) { closeSw(); homeFx(false, 520); setTimeout(() => { swr.innerHTML = ""; }, 600); }
+    }, 110);
+    setTimeout(() => el.remove(), 520);
+  }
   function launchFromCard(id, r) {
     const w = wins.get(id); if (!w) return closeSw(); busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid"); fit(); hook(w, "show");
     const W = os.offsetWidth, H = os.offsetHeight, s = r.w / W, p = W / 393;
