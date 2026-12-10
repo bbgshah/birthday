@@ -1,5 +1,5 @@
 #echo {
-  background: radial-gradient(ellipse at center, #121c258c, #0a0e15ed);
+  background: transparent;
 }
 
 #edev {
@@ -283,3 +283,17 @@
   background: #bccfe94d;
   box-shadow: inset 0 1px #ffffff5e;
 }
+
+/* Open upright, then turn to landscape; close plays it in reverse. */
+@media (orientation: portrait) {
+  #edev { transform: translate(-50%, -50%) rotate(0deg) scale(.6); }
+  #echo.on #edev { transform: translate(-50%, -50%) rotate(90deg) scale(1); }
+}
+
+/* Keep all three settings columns, and their toggles, inside the frame. */
+.lt { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lt > .col { min-width: 0; }
+#epg[data-p="gfx"] .sg { flex-wrap: wrap; }
+#epg[data-p="gfx"] .sg button { min-width: 0; }
+#epg[data-p="gfx"] .rw { gap: 8px; }
+#epg[data-p="gfx"] .rw > span { min-width: 0; }
