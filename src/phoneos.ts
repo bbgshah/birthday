@@ -250,10 +250,33 @@ if (sc) (function () {
 
   function cameraApp(c) {
     c.innerHTML = '<div class="nv cam"><div class="tp">●&nbsp;PHOTO</div><video autoplay muted playsinline></video><div class="cm-ms">Camera unavailable</div><div class="md"><div class="ml"><span>SLO-MO</span><span>VIDEO</span></div><b>PHOTO</b><div class="mr"><span>PORTRAIT</span><span>PANO</span></div></div><div class="th2"></div><button class="sht nofit" aria-label="Shutter"></button><div class="fl"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></div><div class="flash"></div></div>';
-    const v = $("video", c), msg = $(".cm-ms", c), fl = $(".flash", c), th = $(".th2", c); let s = null, on = true;
-    function start() { on = true; try { navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then((m) => { if (!on) { m.getTracks().forEach((t) => t.stop()); return; } s = m; v.srcObject = m; v.classList.add("on"); msg.style.display = "none"; }).catch(() => { msg.style.display = "block"; }); } catch (e) { msg.style.display = "block"; } }
-    function stop() { on = false; if (s) s.getTracks().forEach((t) => t.stop()); s = null; v.classList.remove("on"); }
-    $(".sht", c).onclick = () => { fl.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 300 }); try { if (s && v.videoWidth) { const cv = document.createElement("canvas"); cv.width = 120; cv.height = 120; cv.getContext("2d").drawImage(v, 0, 0, 120, 120); th.style.backgroundImage = `url(${cv.toDataURL()})`; } } catch (e) {} };
+    const v = $("video", c), msg = $(".cm-ms", c), fl = $(".flash", c), th = $(".th2", c);
+    let stream = null, request = 0;
+    function stop() {
+      request++;
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+      v.srcObject = null;
+      v.classList.remove("on");
+    }
+    async function start() {
+      stop();
+      const current = request;
+      try {
+        const next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        if (current !== request) {
+          next.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        stream = next;
+        v.srcObject = next;
+        v.classList.add("on");
+        msg.style.display = "none";
+      } catch {
+        if (current === request) msg.style.display = "block";
+      }
+    }
+    $(".sht", c).onclick = () => { fl.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 300 }); try { if (stream && v.videoWidth) { const cv = document.createElement("canvas"); cv.width = 120; cv.height = 120; cv.getContext("2d").drawImage(v, 0, 0, 120, 120); th.style.backgroundImage = `url(${cv.toDataURL()})`; } } catch (e) {} };
     start(); return { show: start, hide: stop, destroy: stop };
   }
 
@@ -263,16 +286,16 @@ if (sc) (function () {
     const Z = [["Local", Intl.DateTimeFormat().resolvedOptions().timeZone], ["London", "Europe/London"], ["Dubai", "Asia/Dubai"], ["Karachi", "Asia/Karachi"], ["Tokyo", "Asia/Tokyo"], ["Sydney", "Australia/Sydney"], ["New York", "America/New_York"]];
     const paint = () => { list.innerHTML = Z.map(([n, z]) => { const d = new Date(), t = d.toLocaleTimeString("en-US", { timeZone: z, hour: "numeric", minute: "2-digit" }), day = d.toLocaleDateString("en-US", { timeZone: z, weekday: "short" }); const [tm, ap] = t.split(" "); return `<div class="wc"><div><small>${day}</small><span>${n === "Local" ? "Here" : n}</span></div><div><b>${tm}</b> <span>${ap || ""}</span></div></div>`; }).join(""); };
     let iv = 0;
-    tb[0].onclick = () => { tb[0].classList.add("on"); tb[1].classList.remove("on"); list.style.display = ""; swp.style.display = "none"; lt.textContent = "World Clock"; };
-    tb[1].onclick = () => { tb[1].classList.add("on"); tb[0].classList.remove("on"); list.style.display = "none"; swp.style.display = ""; lt.textContent = "Stopwatch"; };
-    let t0 = 0, acc = 0, run = false, raf = 0, laps = [];
+    let t0 = 0, acc = 0, run = false, raf = 0, laps = [], stopwatchVisible = false;
+    tb[0].onclick = () => { stopwatchVisible = false; cancelAnimationFrame(raf); tb[0].classList.add("on"); tb[1].classList.remove("on"); list.style.display = ""; swp.style.display = "none"; lt.textContent = "World Clock"; };
+    tb[1].onclick = () => { cancelAnimationFrame(raf); stopwatchVisible = true; tb[1].classList.add("on"); tb[0].classList.remove("on"); list.style.display = "none"; swp.style.display = ""; lt.textContent = "Stopwatch"; if (run) loop(); };
     const fmt = (ms) => { const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, cs = Math.floor(ms / 10) % 100; return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") + "." + String(cs).padStart(2, "0"); };
     const disp = $(".sws", c), bs = $(".s", c), bl = $(".l", c), ll = $(".swl", c);
     const loop = () => { disp.textContent = fmt(acc + performance.now() - t0); raf = requestAnimationFrame(loop); };
     bs.onclick = () => { if (!run) { run = true; t0 = performance.now(); loop(); bs.textContent = "Stop"; bs.style.background = "#ff453a"; bl.textContent = "Lap"; } else { run = false; cancelAnimationFrame(raf); acc += performance.now() - t0; bs.textContent = "Start"; bs.style.background = "#30d158"; bl.textContent = "Reset"; } };
     bl.onclick = () => { if (run) { laps.unshift(acc + performance.now() - t0); } else { acc = 0; laps = []; disp.textContent = "00:00.00"; } ll.innerHTML = laps.map((l, i) => `<div><span>Lap ${laps.length - i}</span><span>${fmt(l)}</span></div>`).join(""); };
     const hide = () => { clearInterval(iv); iv = 0; cancelAnimationFrame(raf); };
-    const show = () => { hide(); paint(); iv = setInterval(paint, 5000); if (run) loop(); };
+    const show = () => { hide(); paint(); iv = setInterval(paint, 5000); if (run && stopwatchVisible) loop(); };
     show();
     return { show, hide, destroy: hide };
   }

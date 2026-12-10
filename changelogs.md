@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- Stopped the hidden stopwatch animation and prevented stale camera requests from leaving extra streams active.
+
 - Aligned the hardware-check loading dots. Ultra adds bedroom moulding and fixture details, enables material and floor bump maps, and increases hardware tracing reflection quality and refresh rates. Stabilized the hanging fixture motion with damped physics substeps.
 
 - Reduced mobile GPU work during phone and TV YouTube playback. The room caps its draw rate and skips lighting readbacks while the video stays on its own compositor.
