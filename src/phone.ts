@@ -305,7 +305,7 @@ export {};
   function show() {
     if (mode !== "off") return;
     timers.forEach(clearTimeout); timers = [];
-    mode = "hold"; ph.classList.remove("fit", "max", "off"); big = false; dev.style.visibility = "hidden"; if (!ntfSeen()) { try { window.AU && AU.notif(); } catch (e) {} }
+    mode = "hold"; ph.classList.remove("max", "off"); big = false; dev.style.visibility = "hidden"; if (!ntfSeen()) { try { window.AU && AU.notif(); } catch (e) {} }
     clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
     npK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(np, 400);
     ph.classList.add("on");
@@ -316,7 +316,7 @@ export {};
   // maximize / minimize: the same 3D phone glides face-on to the centre of the view and back; the screen DOM keeps following it
   function setBig(on) {
     if (mode !== "hold" || big === on) return;
-    big = on; ph.classList.toggle("max", on); ph.classList.toggle("fit", on);
+    big = on; ph.classList.toggle("max", on);
     if (window.PHN) PHN.mx = on ? 1 : 0;
     if (on) msgHide();
   }
@@ -327,7 +327,7 @@ export {};
     var d = big ? 260 : 0; setBig(false); mode = "down"; msg.classList.remove("on");
     T(function () { ph.classList.add("off"); }, d); // screen goes dark while the phone is lowered
     T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, d + 120);
-    T(function () { ph.classList.remove("on", "off", "fit", "max"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, d + 360);
+    T(function () { ph.classList.remove("on", "off", "max"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, d + 360);
   }
 
   scr.addEventListener("click", function (e) {

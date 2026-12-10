@@ -233,8 +233,10 @@ function openFile(k) {
   });
   bar.addEventListener("pointermove", (e) => {
     if (!on) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy, r = root.classList.contains("rot");
-    w.style.left = (l0 + (r ? dy : dx)) + "px"; w.style.top = (t0 + (r ? -dx : dy)) + "px";
+    const dx = (e.clientX - sx) / fullscreenScale;
+    const dy = (e.clientY - sy) / fullscreenScale;
+    w.style.left = (l0 + (fullscreenRotated ? dy : dx)) + "px";
+    w.style.top = (t0 + (fullscreenRotated ? -dx : dy)) + "px";
   });
   const end = () => { on = false; };
   bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
@@ -277,10 +279,16 @@ function place() {
   msg.classList.toggle("on", want && t < msgEnd);
 }
 // Fullscreen view: fixed 800px logical height; rotated 90° when the viewport is portrait.
+let fullscreenRotated = false, fullscreenScale = 1;
 function layoutFull() {
-  const W = innerWidth, H = LVH(), port = H > W, vw = port ? H : W, vh = port ? W : H, s = vh / SH;
-  root.style.width = vw / s + "px"; root.style.height = SH + "px";
-  root.style.transform = port ? "translate(" + W + "px,0) rotate(90deg) scale(" + s + ")" : "scale(" + s + ")";
+  const width = innerWidth, height = LVH();
+  fullscreenRotated = height > width;
+  fullscreenScale = (fullscreenRotated ? width : height) / SH;
+  root.style.width = (fullscreenRotated ? height : width) / fullscreenScale + "px";
+  root.style.height = SH + "px";
+  root.style.transform = fullscreenRotated
+    ? "translate(" + width + "px,0) rotate(90deg) scale(" + fullscreenScale + ")"
+    : "scale(" + fullscreenScale + ")";
 }
 function setFull(f) {
   full = f;
@@ -291,7 +299,13 @@ function setFull(f) {
   if (f) {
     projectedTransform = "";
     layoutFull();
-  } else { root.style.width = ""; root.style.height = ""; place(); }
+  } else {
+    fullscreenRotated = false;
+    fullscreenScale = 1;
+    root.style.width = "";
+    root.style.height = "";
+    place();
+  }
 }
 // Double-tap the screen: maximize in-page (landscape layout, rotated when the viewport is portrait). No Fullscreen API / screen lock (unsupported on iPhone Safari).
 function toggleFull() {
