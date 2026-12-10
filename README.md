@@ -163,7 +163,7 @@ Tap the laptop while seated to boot or shut it down. `windows.ts` owns the boot,
 
 ### Home Hub 3D screen
 * The bedside Home Hub uses a silver chassis and dark glass bezel above a woven, lathed speaker base. The `ep` screen draws the `SCecho` dashboard texture.
-* `SCecho` is drawn at 1536x960 (3x the 512x320 layout; `SCecho.def` wraps the original draw function in `ctx.scale(3,3)` so all coordinates stay in 512x320 units), refreshed at 2 fps. The texture uses `anisotropy = 8`, and the `ep` material sets `toneMapped: false` to bypass scene tone mapping.
+* `SCecho` is drawn at 1536x960 (3x the 512x320 layout; `SCecho.def` wraps the original draw function in `ctx.scale(3,3)` so all coordinates stay in 512x320 units), repainted only when the clock, date, weather or wallpaper changes, once after backing out, and never while the Hub is in use. The texture uses `anisotropy = 8`, and the `ep` material sets `toneMapped: false` to bypass scene tone mapping.
 
 ### Balcony furniture
 * Round table: pedestal `lathe` (72 segments), three tube feet (32 x 20 segments) and a bull-nose table top `lathe` (192 segments) at `(BX, .71, BZ)`. The tablecloth is one perfectly round `lathe` mesh (`skirt`, also `clothTop`, 192 segments, `userData.st = 0`, material `clothM`): rounded top corner, 9 mm thickness, a gently flared drape down to y = .42 and a rolled hem. Folds are normal-only (`sin(14a + ...)` tilt of the vertex normals below the top corner), so the silhouette and hem stay a true circle. The `solids` collision box is still a square.

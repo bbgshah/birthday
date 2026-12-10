@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- The idle Home Hub screen now repaints only when needed, such as when the minute changes.
+
 - Removed the Home Hub maximized view.
 
 - The bow intro now plays in full on every visit, even on fast loads.
