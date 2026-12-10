@@ -5,6 +5,7 @@
 - Animated every YouTube flow on the phone: the search bar slides in and out, results load behind shimmer placeholders and rise in one by one, chips glide into view, the watch page slides up over the dimmed feed with a thumbnail that fades into the player, and like or save taps pop.
 - Closing an app now flows like opening it: swipe velocity carries into the shrink, the Home Screen fades in from where the swipe left it, and the app content stays visible until it is almost an icon.
 - Removed stray `desktop/git.txt` and `desktop/test.txt` notes.
+- Removed unused phone OS leftovers (an unused helper and easing constant).
 
 - Phone bezels are now a uniform thin black ring inside a smoother metal rim, and the side buttons sit flush instead of bumping the edge.
 
