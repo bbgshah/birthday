@@ -321,7 +321,6 @@ if (sc) (function () {
   const EO = LIN ? SPR(1, 13.5, 620) : EASE, EC = LIN ? SPR(1, 15, 520) : EASE;
   const CH = '<svg class="ch" viewBox="0 0 8 14"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg>';
   const CHL = '<svg viewBox="0 0 12 20"><path d="M10 2L2.5 10 10 18"/></svg>';
-  const vib = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
 
   // ---------- DOM ----------
   const os = E("div"); os.id = "phos";
@@ -355,10 +354,10 @@ if (sc) (function () {
   const pcd = $(".pcd", pc), pcc = $(".pcc", pc);
   function pcDots() { pcd.querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i < digits.length)); pcc.textContent = digits ? "Delete" : "Cancel"; }
   function pcKey(d) {
-    if (digits.length >= 4) return; digits += d; pcDots(); vib(8);
+    if (digits.length >= 4) return; digits += d; pcDots();
     if (digits.length === 4) setTimeout(() => {
       if (digits === PIN) unlock();
-      else { vib([40, 30, 40]); pcd.classList.remove("sh"); void pcd.offsetWidth; pcd.classList.add("sh"); setTimeout(() => { digits = ""; pcDots(); }, 380); }
+      else { pcd.classList.remove("sh"); void pcd.offsetWidth; pcd.classList.add("sh"); setTimeout(() => { digits = ""; pcDots(); }, 380); }
     }, 130);
   }
   pc.addEventListener("click", (e) => {
@@ -487,16 +486,16 @@ if (sc) (function () {
         grp([row("#ff3b30", "bell", "Notifications", "", "gen"), row("#ff2d55", "snd", "Sounds & Haptics", "", "snd"), row("#5e5ce6", "moon", "Focus", "", "gen"), row("#5e5ce6", "st", "Screen Time", "", "gen")]) +
         grp([row("#8e8e93", "gear", "General", "", "general"), row("#636366", "cc", "Control Center", "", "gen"), row("#0a84ff", "sun", "Display & Brightness", "", "display"), row("#5e5ce6", "home", "Home Screen", "", "gen"), row("#0a84ff", "acc", "Accessibility", "", "gen"), row("#32ade6", "img", "Wallpaper", "", "wall")]) +
         grp([row("#ff3b30", "lock", "Face ID & Passcode", "", "pass"), row("#30d158", "bat", "Battery", "", "battery"), row("#0a84ff", "hand", "Privacy & Security", "", "gen")]);
-      b.onclick = (e) => { const t = e.target.closest(".sw"); if (t) { t.classList.toggle("on"); vib(6); return; } const r = e.target.closest("[data-go]"); if (r) go(r.dataset.go); };
+      b.onclick = (e) => { const t = e.target.closest(".sw"); if (t) { t.classList.toggle("on"); return; } const r = e.target.closest("[data-go]"); if (r) go(r.dataset.go); };
     });
-    function go(k) { nav.push(T[k] || "Settings", (b, p) => { pages[k] ? pages[k](b, p) : pages.gen(b); b.addEventListener("click", (e) => { const t = e.target.closest(".sw"); if (t) { t.classList.toggle("on"); vib(6); return; } const r = e.target.closest("[data-go]"); if (r) go(r.dataset.go); }); }); }
+    function go(k) { nav.push(T[k] || "Settings", (b, p) => { pages[k] ? pages[k](b, p) : pages.gen(b); b.addEventListener("click", (e) => { const t = e.target.closest(".sw"); if (t) { t.classList.toggle("on"); return; } const r = e.target.closest("[data-go]"); if (r) go(r.dataset.go); }); }); }
   }
 
   function phoneApp(c) {
     const kb = [1, 2, 3, 4, 5, 6, 7, 8, 9, "*", 0, "#"]; let num = "";
     c.innerHTML = '<div class="nv"><div class="ph-d"></div><div class="ph-g"></div><div class="tab"></div><div class="callv"><div class="n"></div><small>calling…</small><button class="end nofit" aria-label="End"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button></div></div>';
     const g = $(".ph-g", c), d = $(".ph-d", c), cv = $(".callv", c);
-    kb.forEach((k, i) => { const b = E("button", "pk nofit", `<b>${k}</b><small>${typeof k === "number" && k > 1 ? LET[k - 1] : k === 0 ? "+" : "&nbsp;"}</small>`); b.style.cssText = `left:${63.5 + (i % 3) * 95}u;top:${Math.floor(i / 3) * 86}u;width:72u;height:72u;position:absolute`; b.onclick = () => { if (num.length < 15) num += k; d.textContent = num; vib(6); }; g.appendChild(b); });
+    kb.forEach((k, i) => { const b = E("button", "pk nofit", `<b>${k}</b><small>${typeof k === "number" && k > 1 ? LET[k - 1] : k === 0 ? "+" : "&nbsp;"}</small>`); b.style.cssText = `left:${63.5 + (i % 3) * 95}u;top:${Math.floor(i / 3) * 86}u;width:72u;height:72u;position:absolute`; b.onclick = () => { if (num.length < 15) num += k; d.textContent = num; }; g.appendChild(b); });
     const call = E("button", "pk nofit ph-call", '<svg viewBox="0 0 24 24" style="width:34u;fill:#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>');
     call.style.cssText = "left:158.5u;top:344u;width:72u;height:72u;position:absolute"; g.appendChild(call);
     const del = E("button", "pcb nofit", "⌫"); del.style.cssText = "left:291.5u;top:362u;bottom:auto;font-size:26u"; del.onclick = () => { num = num.slice(0, -1); d.textContent = num; }; g.appendChild(del);
@@ -510,7 +509,7 @@ if (sc) (function () {
     const mb = $(".mb", c), f = $(".mi", c), inp = $("input", c);
     const add = (t, me) => { const b = E("div", "bub " + (me ? "me" : "th")); b.textContent = t; mb.appendChild(b); mb.scrollTop = mb.scrollHeight; return b; };
     ["happy birthday zaina 🎂", "i made you a little room, hope you like it", "make a wish 🕯️"].forEach((t, i) => setTimeout(() => add(t, 0), i * 120));
-    f.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.value = ""; mb.querySelectorAll(".dl").forEach((x) => x.remove()); add(v, 1); const dl = E("div", "dl", "Delivered"); mb.appendChild(dl); mb.scrollTop = mb.scrollHeight; vib(8); };
+    f.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.value = ""; mb.querySelectorAll(".dl").forEach((x) => x.remove()); add(v, 1); const dl = E("div", "dl", "Delivered"); mb.appendChild(dl); mb.scrollTop = mb.scrollHeight; };
   }
 
   function cameraApp(c) {
@@ -518,7 +517,7 @@ if (sc) (function () {
     const v = $("video", c), msg = $(".cm-ms", c), fl = $(".flash", c), th = $(".th2", c); let s = null, on = true;
     function start() { on = true; try { navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then((m) => { if (!on) { m.getTracks().forEach((t) => t.stop()); return; } s = m; v.srcObject = m; v.classList.add("on"); msg.style.display = "none"; }).catch(() => { msg.style.display = "block"; }); } catch (e) { msg.style.display = "block"; } }
     function stop() { on = false; if (s) s.getTracks().forEach((t) => t.stop()); s = null; v.classList.remove("on"); }
-    $(".sht", c).onclick = () => { vib(10); fl.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 300 }); try { if (s && v.videoWidth) { const cv = document.createElement("canvas"); cv.width = 120; cv.height = 120; cv.getContext("2d").drawImage(v, 0, 0, 120, 120); th.style.backgroundImage = `url(${cv.toDataURL()})`; } } catch (e) {} };
+    $(".sht", c).onclick = () => { fl.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 300 }); try { if (s && v.videoWidth) { const cv = document.createElement("canvas"); cv.width = 120; cv.height = 120; cv.getContext("2d").drawImage(v, 0, 0, 120, 120); th.style.backgroundImage = `url(${cv.toDataURL()})`; } } catch (e) {} };
     start(); return { show: start, hide: stop, destroy: stop };
   }
 
@@ -752,7 +751,7 @@ if (sc) (function () {
     order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid"); fit();
     const r = fromRect || rel($(".ib", iconEls[id])); const kf = zoomKf(r);
     const a = w.el.animate([kf.from, kf.to], { duration: 620, easing: EO }); w.c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 40, easing: "ease-out", fill: "backwards" });
-    homeFx(true, 620); if (!fresh) hook(w, "show"); vib(6);
+    homeFx(true, 620); if (!fresh) hook(w, "show");
     a.onfinish = () => { busy = false; };
   }
   function closeToHome(from, fast, v, hf) {

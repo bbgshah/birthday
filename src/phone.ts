@@ -299,7 +299,7 @@ export {};
   isl.addEventListener("pointerdown", function () {
     if (!isl.classList.contains("np") || isl.classList.contains("exp")) return;
     lpFired = false; clearTimeout(lpT);
-    lpT = setTimeout(function () { lpFired = true; isl.classList.add("exp"); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }, 450);
+    lpT = setTimeout(function () { lpFired = true; isl.classList.add("exp"); }, 450);
   });
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { isl.addEventListener(n, function () { clearTimeout(lpT); }); });
   isl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
@@ -341,7 +341,7 @@ export {};
       else if (!(c && c.closest("#phisl"))) collapse();
       return;
     }
-    if (c && c.closest("#phisl.np") && mode === "hold") { e.stopPropagation(); e.preventDefault(); isl.classList.remove("prs"); isl.classList.add("exp"); try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} return; } // tap on the island springs it open
+    if (c && c.closest("#phisl.np") && mode === "hold") { e.stopPropagation(); e.preventDefault(); isl.classList.remove("prs"); isl.classList.add("exp"); return; } // tap on the island springs it open
     if (e.target.closest && e.target.closest("#phx")) return;
     if (mode === "hold") {
       // double-tap a free spot on the screen to maximize it, and again to minimize it

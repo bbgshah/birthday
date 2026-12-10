@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- Removed Android vibration and wired iOS room-object taps to native switch haptics.
+
 - The maximized phone is now the same 3D phone as the held one, gliding face-on to the centre of the view, instead of a separate flat frame. Removed the old frame, zoom and flat code.
 - YouTube: the feed no longer drifts or rubber-bands, videos start on their own without tapping the logo, and the player shows no YouTube overlays. Tap the video to pause or play.
 

@@ -16,9 +16,10 @@ const GDEF = { q: "ultra", res: "2", an: "16", fps: "0", meter: 0, drs: 0, rt: 1
 const ADEF = { vol: "100", sfx: 1, amb: 1, spatial: 1, hdrb: 0, capt: 0, hap: 1, silent: 0, p3: 0, lowlat: 1, surr: "auto", sr: "48", hrtf: 0 };
 let G, A, tab = "g";
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k)) || {}); } catch (e) { return Object.assign({}, d); } };
-A = load(AK, ADEF); A.plat = plat; window.AV = A;
-let hl;
-window.HAP = () => { try { if (!A.hap || plat === "pc") return; if (navigator.vibrate) { navigator.vibrate(12); return; } if (iosDev) { if (!hl) { hl = document.createElement("label"); hl.style.cssText = "position:fixed;left:-99px;top:0;opacity:0;pointer-events:none"; hl.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(hl); } hl.click(); } } catch (e) {} };
+A = load(AK, ADEF);
+A.plat = plat;
+if (!iosDev) delete A.hap;
+window.AV = A;
 
 const BAT = { fps: "60", drs: 1, res: "1.5" }, BATOFF = { fps: "0", drs: 0, res: "2" };
 const isBat = () => G.fps === "60" && G.drs && G.res === "1.5";
@@ -57,12 +58,11 @@ const AVO = [
   { ...at("hdrb", "HDR Highlight Boost", "Brighter TV screen on HDR displays") },
   { ...at("capt", "Captions", "Show captions on TV videos when available") },
   { h: "iPhone", p: "ios" },
-  { p: "ios", ...at("hap", "Haptic Feedback", "Taptic Engine tap when you touch objects") },
+  { p: "ios", ...at("hap", "Haptic Feedback", "Taptic Engine feedback on supported room taps") },
   { p: "ios", ...at("silent", "Play Over Silent Switch", "Keep sound on when the ringer is muted") },
   { p: "ios", ...at("p3", "Vivid Colors (Display P3)", "Richer colors on iPhone screens") },
   { h: "Android", p: "and" },
   { p: "and", ...at("lowlat", "Low-Latency Audio", "Faster sound response") },
-  { p: "and", ...at("hap", "Vibration Feedback", "Short vibration when you touch objects") },
   { p: "and", ...at("p3", "Vivid Colors (Display P3)", "Richer colors on wide-gamut screens") },
   { h: "PC", p: "pc" },
   { p: "pc", t: "seg", k: "surr", store: "a", title: "Speaker Layout", sub: "Auto follows your Dolby choice", ch: [["auto", "Auto"], ["stereo", "Stereo"], ["5.1", "5.1"], ["7.1", "7.1"]] },
