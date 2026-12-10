@@ -2,7 +2,7 @@
 
 ## 2026-12-10
 
-- Removed dead code: the unused desktop gate module and unused phone styles and constants.
+- Phone bezels are now a uniform thin black ring inside a smoother metal rim, and the side buttons sit flush instead of bumping the edge.
 
 - The held phone now sits closer to the camera.
 
