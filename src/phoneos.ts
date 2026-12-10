@@ -54,7 +54,7 @@ const CSS = `
 .ib svg{width:56%;height:56%;fill:#fff;display:block}
 .ib.f svg{width:100%;height:100%}
 .ib b{font-size:15u;font-weight:800}
-.ic span{font-size:11.5u;font-weight:500;line-height:13u;max-width:80u;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1u 4u rgba(0,0,0,.35)}
+.ic span{font-size:12u;font-weight:500;line-height:14u;max-width:80u;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1u 4u rgba(0,0,0,.35)}
 .ib.cal{background:#fff!important;flex-direction:column;color:#000;gap:0}
 .ib.cal i{font-style:normal;font-size:10.5u;font-weight:600;color:#ff3b30;letter-spacing:.3u;line-height:13u;margin-top:5u}
 .ib.cal b{font-size:33u;font-weight:300;line-height:34u;letter-spacing:-1u}
@@ -63,12 +63,9 @@ const CSS = `
 .ib.nts{background:linear-gradient(#ffd60a 0 26%,#fff 26%)!important}
 .ib.nts::after{content:"";position:absolute;left:8u;right:8u;top:19u;bottom:8u;background:repeating-linear-gradient(transparent 0 8u,#e0e0e4 8u 9u)}
 .dock{position:absolute;left:11u;right:11u;bottom:27u;height:88u;border-radius:35u;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12)}
-.dots{position:absolute;left:0;right:0;bottom:164u;display:flex;justify-content:center;gap:9u}
+.dots{position:absolute;left:0;right:0;bottom:129u;display:flex;justify-content:center;gap:9u}
 .dots i{width:7u;height:7u;border-radius:50%;background:rgba(255,255,255,.35);transition:background .25s,transform .25s}
 .dots i.on{background:#fff}
-.srch{position:absolute;left:50%;margin-left:-40u;bottom:124u;width:80u;height:33u;border-radius:17u;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);display:flex;align-items:center;justify-content:center;gap:5u;font-size:13.5u;font-weight:500;pointer-events:auto;cursor:pointer}
-.srch:active{background:rgba(255,255,255,.3)}
-.srch svg{width:13u;height:13u;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
 #pho-wins{position:absolute;inset:0;pointer-events:none}
 .pw{position:absolute;inset:0;pointer-events:auto;overflow:hidden;transform-origin:0 0;background:#000;touch-action:pan-y;will-change:transform,clip-path;backface-visibility:hidden;contain:layout paint}
 .pw.hid{visibility:hidden;pointer-events:none}
@@ -92,16 +89,6 @@ const CSS = `
 .swc .t .ib{width:24u;height:24u;border-radius:6u;box-shadow:none}
 .swc .swcd{width:245u;height:530u;border-radius:30u;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16u;box-shadow:0 10u 30u rgba(0,0,0,.4);font-size:20u;font-weight:700;touch-action:pan-x}
 .swc .swcd .ib{width:96u;height:96u;border-radius:22u}
-#pho-sp{position:absolute;inset:0;z-index:6;opacity:0;visibility:hidden;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);transition:opacity .3s,visibility 0s .3s;pointer-events:none}
-#pho-sp.on{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
-#pho-sp .col{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;width:393u}
-#pho-sp form{position:absolute;top:70u;left:16u;right:16u;display:flex;gap:10u;align-items:center}
-#pho-sp input{flex:1;height:38u;border-radius:11u;border:0;background:rgba(255,255,255,.18);color:#fff;font:400 17u inherit;padding:0 12u;outline:0}
-#pho-sp input::placeholder{color:rgba(255,255,255,.55)}
-#pho-sp button.cn{border:0;background:none;color:#fff;font:400 17u inherit}
-#pho-sp .rs{position:absolute;top:124u;left:16u;right:16u;bottom:60u;overflow-y:auto;scrollbar-width:none}
-#pho-sp .ri{display:flex;align-items:center;gap:14u;padding:9u 6u;font-size:17u;border:0;background:none;color:#fff;width:100%;font-family:inherit;text-align:left}
-#pho-sp .ri .ib{width:40u;height:40u;border-radius:9.5u}
 #pho-toast{position:absolute;z-index:6;left:50%;transform:translate(-50%,-12u);top:62u;max-width:330u;padding:10u 16u;border-radius:20u;background:rgba(60,60,67,.5);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font-size:13.5u;font-weight:500;text-align:center;opacity:0;pointer-events:none;transition:opacity .4s,transform .5s cubic-bezier(.2,.9,.25,1);color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
 #pho-toast.on{opacity:1;transform:translate(-50%,0)}
 .pho-side{position:absolute;right:-7px;top:24%;width:5px;height:11%;border-radius:0 3px 3px 0;background:#8a8578;pointer-events:auto;cursor:pointer}
@@ -285,8 +272,6 @@ const CSS = `
 .yx-pcm div{display:flex;gap:12u;font-size:15u;line-height:21u}
 .yx-pcm p{margin:0;flex:1;min-width:0;color:#f1f1f1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .yx-pcm .yx-a{width:30u;height:30u;font-size:14u}
-.bkr{position:absolute;right:14u;bottom:124u;height:33u;padding:0 12u;border-radius:17u;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);display:flex;align-items:center;gap:5u;font-size:13.5u;font-weight:500;pointer-events:auto;cursor:pointer}
-.bkr svg{width:13u;height:13u;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 `;
 const st = document.createElement("style");
 st.textContent = CSS.replace(/(-?\d*\.?\d+)u\b/g, (_, n) => `calc(var(--p)*${n})`);
@@ -321,19 +306,17 @@ if (sc) (function () {
 
   // ---------- DOM ----------
   const os = E("div"); os.id = "phos";
-  os.innerHTML = '<div class="hg" id="pho-hg"><div class="pgs"></div><div class="gd"><div class="dots"></div><div class="srch"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Search</div><div class="bkr" role="button" aria-label="Back to room"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back to room</div><div class="dock"></div></div></div>' +
+  os.innerHTML = '<div class="hg" id="pho-hg"><div class="pgs"></div><div class="gd"><div class="dots"></div><div class="dock"></div></div></div>' +
     '<div id="pho-wins"></div><div id="pho-sw"><div class="swr"></div></div>' +
-    '<div id="pho-sp"><div class="col"><form><input placeholder="Search" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="cn">Cancel</button></form><div class="rs"></div></div></div>' +
     '<div id="pho-sb"><span class="tm"></span><div class="r"></div></div><div id="pho-hb"><i></i></div>';
   sc.insertBefore(os, phapp);
   const pc = E("div"); pc.id = "phpc";
   sc.insertBefore(pc, os);
   const dim = E("div"); dim.id = "pho-dim"; sc.appendChild(dim);
   const toast = E("div"); toast.id = "pho-toast"; sc.appendChild(toast);
-  const hg = $("#pho-hg"), pgs = $(".pgs", os), dock = $(".dock", os), dots = $(".dots", os), wins$ = $("#pho-wins"), sw = $("#pho-sw"), swr = $(".swr", os), hb = $("#pho-hb"), sp = $("#pho-sp");
+  const hg = $("#pho-hg"), pgs = $(".pgs", os), dock = $(".dock", os), dots = $(".dots", os), wins$ = $("#pho-wins"), sw = $("#pho-sw"), swr = $(".swr", os), hb = $("#pho-hb");
   const fr = $("#phfr"); if (fr) { const sb = E("i", "pho-side"); sb.title = "Side button"; fr.appendChild(sb); sb.addEventListener("click", () => { if (sc.classList.contains("os") || sc.classList.contains("pc")) lockPhone(); else { const x = $("#phx"); x && x.click(); } }); }
 
-  $(".bkr", os).addEventListener("click", () => { try { window.PhoneIntro.close(); } catch (e) {} });
   const P = () => os.offsetWidth / 393;
   function fit() {
     const W = os.offsetWidth, H = os.offsetHeight; if (!W) return;
@@ -378,9 +361,10 @@ if (sc) (function () {
     if (!welcomed) { welcomed = true; setTimeout(() => say("Press the side button (or Esc) to lock the phone"), 900); }
     if (pending === "note") { pending = null; setTimeout(launchNote, 700); }
   }
+  const leaveRoom = () => { try { window.PhoneIntro.close(); } catch (e) {} };
   function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove("on"), 3800); }
   function lockPhone() {
-    killAll(); sc.classList.remove("os", "pc"); hg.classList.remove("on", "in"); closeSw(true); closeSp(true); locked = true; digits = ""; pcDots(); page = 0; setPage(0, true); hg.style.transform = ""; hg.style.opacity = "";
+    killAll(); sc.classList.remove("os", "pc"); hg.classList.remove("on", "in"); closeSw(true); locked = true; digits = ""; pcDots(); page = 0; setPage(0, true); hg.style.transform = ""; hg.style.opacity = "";
   }
   ntf.addEventListener("click", (e) => { if (locked) { e.stopImmediatePropagation(); e.preventDefault(); pending = "note"; openPc(); } }, true);
   new MutationObserver(() => { if (!ph.classList.contains("on") && (!locked || sc.classList.contains("pc"))) lockPhone(); }).observe(ph, { attributes: true, attributeFilter: ["class"] });
@@ -664,10 +648,11 @@ if (sc) (function () {
   N("shorts", "Shorts", "linear-gradient(#ff4e50,#c4002b)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="4"/><path d="M10.5 9v6l4.5-3z" fill="#fff"/></svg>', shortsApp);
   N("radio", "Radio", "linear-gradient(#7f5af0,#3b2bb5)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="#fff"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>', radioApp);
   N("netflix", "Netflix", "#000", '<b style="color:#e50914;font-size:30u;font-weight:900">N</b>', netflixApp);
-  const PAGES = [["calendar", "photos", "camera", "maps", "weather", "clock", "notes", "settings", "youtube", "netflix", "shorts", "radio", "calculator", "news", "wikipedia", "markets"], ["space", "timer", "tictactoe", "memory", "twitch", "pets", "jokes"]], DOCK = ["phone", "safari", "messages", "music"];
+  N("room", "Room", "linear-gradient(#ff8fb4,#e2487f)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:62%;height:62%"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg>', null);
+  const PAGES = [["calendar", "photos", "camera", "maps", "weather", "clock", "notes", "settings", "youtube", "netflix", "shorts", "radio", "calculator", "news", "wikipedia", "markets", "room"], ["space", "timer", "tictactoe", "memory", "twitch", "pets", "jokes"]], DOCK = ["phone", "safari", "messages", "music"];
   const iconEls = {}; let page = 0, pageN = PAGES.length;
   function mkIcon(d) {
-    const b = E("button", "ic nofit"); b.dataset.id = d.id; b.innerHTML = `<div class="ib ${d.cls || ""} ${!d.cls && /gradient|#fff|#000/.test(d.bg) && d.run ? "" : ""}" style="background:${d.bg}">${iconInner(d)}</div><span>${d.n}</span>`;
+    const b = E("button", "ic nofit"); b.dataset.id = d.id; b.innerHTML = `<div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div><span>${d.n}</span>`;
     iconEls[d.id] = b; return b;
   }
   function iconInner(d) {
@@ -680,18 +665,14 @@ if (sc) (function () {
   const clkHtml = () => { const n = new Date(), s = n.getSeconds(), m = n.getMinutes() + s / 60, h = (n.getHours() % 12) + m / 60; let t = ""; for (let i = 0; i < 12; i++) t += `<line x1="30" y1="${i % 3 ? 7 : 6}" x2="30" y2="${i % 3 ? 9 : 10}" stroke="#222" stroke-width="${i % 3 ? 1 : 1.8}" transform="rotate(${i * 30} 30 30)"/>`; return `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="29" fill="#fff"/>${t}<line x1="30" y1="30" x2="30" y2="17" stroke="#111" stroke-width="2.6" stroke-linecap="round" transform="rotate(${h * 30} 30 30)"/><line x1="30" y1="30" x2="30" y2="9" stroke="#111" stroke-width="2" stroke-linecap="round" transform="rotate(${m * 6} 30 30)"/><line x1="30" y1="34" x2="30" y2="8" stroke="#ff9500" stroke-width="1" transform="rotate(${s * 6} 30 30)"/><circle cx="30" cy="30" r="1.8" fill="#ff9500"/></svg>`; };
   let lastCal = "";
   function calTick() { const c = iconEls.calendar, k = calHtml(); if (c && k !== lastCal) { lastCal = k; $(".ib", c).innerHTML = k; } const l = iconEls.clock; if (l && sc.classList.contains("os")) $(".ib", l).innerHTML = clkHtml(); }
-  // layout
-  PAGES.forEach((ids, pi) => {
+  // layout: iOS metrics on a 393u screen (60u icons, 27u side margins, 93u column pitch, 97u row pitch)
+  const GX = 19, GP = 93, GY = 99, GR = 97, at = (v) => `calc(var(--p)*${v})`;
+  PAGES.forEach((ids) => {
     const pg = E("div", "pg"), gr = E("div", "gr"); pg.appendChild(gr);
-    ids.forEach((id, i) => { const b = mkIcon(defs[id]); b.style.left = 25.5 + (i % 4) * 88.8 + "u"; b.style.top = 80 + Math.floor(i / 4) * 97 + "u"; b.style.setProperty("left", `calc(var(--p)*${25.5 + (i % 4) * 88.8})`); gr.appendChild(b); });
+    ids.forEach((id, i) => { const b = mkIcon(defs[id]); b.style.left = at(GX + (i % 4) * GP); b.style.top = at(GY + Math.floor(i / 4) * GR); gr.appendChild(b); });
     pgs.appendChild(pg); dots.appendChild(E("i"));
   });
-  DOCK.forEach((id, i) => { const b = mkIcon(defs[id]); b.style.left = `calc(var(--p)*${14.5 + i * 88.8 - 11 + 0})`; b.style.top = `calc(var(--p)*${14})`; $("span", b).style.display = "none"; dock.appendChild(b); });
-  // dock icons are positioned relative to the dock (left 11u): align them to the grid columns
-  DOCK.forEach((id, i) => { iconEls[id].style.left = `calc(var(--p)*${25.5 + i * 88.8 - 11})`; iconEls[id].style.top = `calc(var(--p)*14)`; });
-  // fix generated absolute positions that used the "u" suffix (inline styles are not preprocessed)
-  Object.keys(iconEls).forEach((id) => { const b = iconEls[id]; if (/u$/.test(b.style.top)) b.style.top = ""; });
-  PAGES.forEach((ids) => ids.forEach((id, i) => { iconEls[id].style.top = `calc(var(--p)*${80 + Math.floor(i / 4) * 97})`; }));
+  DOCK.forEach((id, i) => { const b = mkIcon(defs[id]); b.style.left = at(GX + i * GP - 11); b.style.top = at(14); $("span", b).style.display = "none"; dock.appendChild(b); });
   lastCal = ""; calTick();
   function setPage(i, now) { page = i; pgs.style.transition = now ? "none" : "transform .45s " + EASE; pgs.style.transform = `translate3d(${-i * os.offsetWidth}px,0,0)`; dots.querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === i)); }
   setPage(0, true);
@@ -700,12 +681,12 @@ if (sc) (function () {
   // ---------- home paging ----------
   let swiped = false;
   hg.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".srch,.bkr")) return; const x0 = e.clientX, t0 = performance.now(), W = os.offsetWidth, k = sc.clientWidth ? sc.clientWidth / 393 : 1; let dx = 0; swiped = false;
+    const x0 = e.clientX, t0 = performance.now(), W = os.offsetWidth, k = sc.clientWidth ? sc.clientWidth / 393 : 1; let dx = 0; swiped = false;
     const mv = (ev) => { dx = (ev.clientX - x0); if (Math.abs(dx) > 8) swiped = true; if (!swiped) return; let off = dx; if ((page === 0 && dx > 0) || (page === pageN - 1 && dx < 0)) off = dx * 0.35; pgs.style.transition = "none"; pgs.style.transform = `translate3d(${-page * W + off}px,0,0)`; };
     const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); const v = Math.abs(dx) / Math.max(1, performance.now() - t0); let n = page; if (swiped && (Math.abs(dx) > W * 0.2 || v > 0.4)) n = Math.max(0, Math.min(pageN - 1, page + (dx < 0 ? 1 : -1))); setPage(n); setTimeout(() => (swiped = false), 30); };
     addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });
-  hg.addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); return; } const b = e.target.closest(".ic"); if (b) launch(b.dataset.id); }, true);
+  hg.addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); return; } const b = e.target.closest(".ic"); if (b) b.dataset.id === "room" ? leaveRoom() : launch(b.dataset.id); }, true);
 
   // ---------- windows ----------
   const wins = new Map(); let cur = null, order = [], busy = false, noteOpen = false;
@@ -798,15 +779,6 @@ if (sc) (function () {
     const from = { transform: `translate(${r.x}px,${r.y}px) scale(${s})`, clipPath: `inset(0px 0px 0px 0px round ${30 * p / s}px)` }, to = { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` };
     homeFx(true, 1); const a = w.el.animate([from, to], { duration: 620, easing: EO }); a.onfinish = () => { busy = false; };
   }
-
-  // ---------- spotlight ----------
-  const spI = $("input", sp), spR = $(".rs", sp);
-  function openSp() { sp.classList.add("on"); spI.value = ""; spRender(""); setTimeout(() => spI.focus({ preventScroll: true }), 250); }
-  function closeSp(now) { sp.classList.remove("on"); spI.blur(); }
-  function spRender(q) { q = q.toLowerCase(); const all = [...PAGES.flat(), ...DOCK].map((id) => defs[id]).filter((d) => !q || d.n.toLowerCase().includes(q)).sort((a, b) => a.n.localeCompare(b.n)); spR.innerHTML = all.map((d) => `<button class="ri nofit" data-id="${d.id}"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</button>`).join(""); }
-  spI.oninput = () => spRender(spI.value); $(".cn", sp).onclick = () => closeSp(); $("form", sp).onsubmit = (e) => { e.preventDefault(); const f = spR.firstElementChild; if (f) f.click(); };
-  spR.onclick = (e) => { const b = e.target.closest("[data-id]"); if (!b) return; closeSp(); setTimeout(() => { const id = b.dataset.id, pi = PAGES.findIndex((p) => p.includes(id)); if (pi >= 0) setPage(pi, true); launch(id); }, 260); };
-  $(".srch", os).addEventListener("click", openSp);
 
   // ---------- bottom gesture bar: unlock / go home / switcher ----------
   let g = null;
