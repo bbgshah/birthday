@@ -2,7 +2,7 @@ import type { Ctx, TVApp, Article } from "../types";
 import { webUrl } from "../types";
 
 export default function wikipediaApp(ctx: Ctx): TVApp {
-  const { getFrom, esc, on, jget } = ctx;
+  const { getFrom, esc, jget } = ctx;
   return {
       n: "Wikipedia",
       bg: "linear-gradient(135deg,#f5f5f5,#cfd3da)",
