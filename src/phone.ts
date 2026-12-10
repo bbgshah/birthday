@@ -292,6 +292,7 @@ export {};
   isl.append(islandPill, islandCard);
   function closeIslandVideo() {
     clearTimeout(islandMount);
+    islandMount = 0;
     islandFrame?.remove();
     islandFrame = null;
     islandAd = false;
@@ -309,6 +310,7 @@ export {};
     islandCard.querySelector("b").textContent = islandVideo.title || "YouTube";
     islandPlayer.style.backgroundImage = `url(https://i.ytimg.com/vi/${islandVideo.id}/hqdefault.jpg)`;
     islandMount = setTimeout(function () {
+      islandMount = 0;
       if (!islandVideo || mode !== "hold" || !isl.classList.contains("video-open")) return;
       var frame = document.createElement("iframe");
       frame.title = islandVideo.title || "YouTube video";

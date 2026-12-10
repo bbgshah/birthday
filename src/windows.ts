@@ -253,17 +253,23 @@ function hom(q) {
   const a = (x1 - x0 + g * x1) / SW, b = (x3 - x0 + h * x3) / SH, d = (y1 - y0 + g * y1) / SW, e = (y3 - y0 + h * y3) / SH;
   return "matrix3d(" + [a, d, 0, g / SW, b, e, 0, h / SH, 0, 0, 1, 0, x0, y0, 0, 1].join(",") + ")";
 }
+let projectedTransform = "";
 // Called every frame from room.ts (window.LAPF): pins the OS onto the 3D laptop screen.
 function place() {
   if (!root || full || !on) return;
   const q = window.LAP && window.LAP.q(), m = q && hom(q);
   let ok = !!m, tiny = true;
   if (ok) { const W = innerWidth, H = LVH(); ok = q.every((p) => Math.abs(p[0] - W / 2) < 2 * W && Math.abs(p[1] - H / 2) < 2 * H); }
-  lq = ok ? q : null;
   if (ok) {
     const w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
-    ok = w > 24; tiny = w < 170; if (ok && root.style.transform !== m) root.style.transform = m;
+    ok = w > 24;
+    tiny = w < 170;
+    if (ok && projectedTransform !== m) {
+      root.style.transform = m;
+      projectedTransform = m;
+    }
   }
+  lq = ok ? q : null;
   root.classList.toggle("hid", !ok); root.classList.toggle("tiny", tiny);
   const want = ok && state !== "boot" && !msgOff, t = Date.now();
   if (want && !msgWas) msgEnd = t + 6000;
@@ -282,7 +288,10 @@ function setFull(f) {
   root.classList.toggle("fl", f); root.classList.toggle("scr", !f);
   if (f) msg.classList.remove("on");
   root.classList.remove("hid", "tiny", "sw"); void root.offsetWidth; root.classList.add("sw");
-  if (f) layoutFull(); else { root.style.width = ""; root.style.height = ""; place(); }
+  if (f) {
+    projectedTransform = "";
+    layoutFull();
+  } else { root.style.width = ""; root.style.height = ""; place(); }
 }
 // Double-tap the screen: maximize in-page (landscape layout, rotated when the viewport is portrait). No Fullscreen API / screen lock (unsupported on iPhone Safari).
 function toggleFull() {

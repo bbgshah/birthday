@@ -25,11 +25,11 @@ const screenHeight = 630;
 const markup = `<canvas id="wp"></canvas><div id="shade"></div>
 <div id="home">
  <div id="exw"></div>
- <button id="hint" type="button"><svg viewBox="0 0 34 14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l14-8 14 8"/></svg>Swipe up for fullscreen</button>
+ <button id="hint" type="button"><svg viewBox="0 0 34 14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l14-8 14 8"/></svg>Browse all apps</button>
  <div id="clk"></div>
  <div id="dock"><div id="pan"></div></div>
 </div>
-<div id="big"><div id="bt"></div><div id="bd"></div><div id="bnp"></div></div><button id="bh" type="button">Swipe down to go back</button>
+<div id="big"><div id="bt"></div><div id="bd"></div><div id="bnp"></div></div><button id="bh" type="button">Back to apps</button>
 <div id="app"></div>
 <button id="x" aria-label="Close app"><svg viewBox="0 0 20 20" fill="none"><path d="M3 3l14 14M17 3L3 17"/></svg></button>
 <div class="music-player" aria-hidden="true"><div id="ytp"></div></div>`;
@@ -997,43 +997,50 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     foc(fr, Math.max(0, Math.min(COLS - 1, fc + d)));
   };
   win.addEventListener("keydown", (e) => {
-    const k = e.key,
-      ae = doc.activeElement;
-    if (k == "Escape" || (k == "Backspace" && ae?.tagName != "INPUT")) {
+    if (!interactive || e.defaultPrevented) return;
+    const k = e.key;
+    const editing = doc.activeElement?.matches("input, textarea, select, [contenteditable]");
+    if (k === "Escape" || (k === "Backspace" && !editing)) {
       e.preventDefault();
       if (cur != null) close();
       else if (full) setFull(false);
       else if (ex) setEx(false);
-      else if (k === "Escape") options.exit();
-      return;
-    }
-    if (cur != null) {
-      if (
-        ae?.tagName != "INPUT" &&
-        (k == "ArrowUp" || k == "ArrowDown") &&
-        A[cur].key
-      ) {
-        e.preventDefault();
-        A[cur].key?.(k == "ArrowUp" ? -1 : 1);
+      else if (k === "Escape") {
+        (doc.activeElement as HTMLElement | null)?.blur();
+        frame.blur();
       }
       return;
     }
+    if (cur != null) {
+      if (!editing && (k === "ArrowUp" || k === "ArrowDown")) {
+        const direction = k === "ArrowUp" ? -1 : 1;
+        const navigate = A[cur].key;
+        e.preventDefault();
+        if (navigate) navigate(direction);
+        else get("#app .body").scrollBy({ top: direction * 48, behavior: "smooth" });
+      }
+      return;
+    }
+    if (editing) return;
     if (k == "ArrowUp") {
       e.preventDefault();
       vert(-1);
     } else if (k == "ArrowDown") {
       e.preventDefault();
       vert(1);
-    } else if (k == "ArrowLeft") horiz(-1);
-    else if (k == "ArrowRight") horiz(1);
-    else if (k == "Enter" && !full) {
+    } else if (k === "ArrowLeft" || k === "ArrowRight") {
+      e.preventDefault();
+      horiz(k === "ArrowLeft" ? -1 : 1);
+    } else if (k === "Enter" && !full && !doc.activeElement?.matches("button:not(.t)")) {
       e.preventDefault();
       open(fr * COLS + fc);
     }
   });
   let px: number | null = null,
-    py = 0,
-    wl = 0;
+    py = 0;
+  let wheelDelta = 0;
+  let lastWheel = -Infinity;
+  let lastWheelStep = -Infinity;
   win.addEventListener("pointerdown", (e) => {
     px = e.clientX;
     py = e.clientY;
@@ -1056,10 +1063,18 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   win.addEventListener(
     "wheel",
     (e) => {
-      if (cur != null || Date.now() - wl < 700 || Math.abs(e.deltaY) < 20)
-        return;
-      wl = Date.now();
-      vert(e.deltaY);
+      if (!interactive || cur != null || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? win.innerHeight : 1;
+      const dy = e.deltaY * scale;
+      if (!dy) return;
+      const now = win.performance.now();
+      if (now - lastWheel > 180 || Math.sign(wheelDelta) !== Math.sign(dy)) wheelDelta = 0;
+      lastWheel = now;
+      wheelDelta += dy;
+      if (Math.abs(wheelDelta) < 36 || now - lastWheelStep < 330) return;
+      lastWheelStep = now;
+      vert(Math.sign(wheelDelta));
+      wheelDelta = 0;
     },
     { passive: true },
   );
@@ -1068,7 +1083,6 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     if (ex && !swiped && !(e.target as HTMLElement).closest(".t")) setEx(false);
   });
   get("#bh").onclick = () => setFull(false);
-  get("#big").style.pointerEvents = "none";
   win.addEventListener("resize", () => (ex ? fitEx() : foc(fr, fc)));
   const tf = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
   const df = new Intl.DateTimeFormat([], { weekday: "long", month: "long", day: "numeric" });
@@ -1107,6 +1121,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       }
       if (visible !== shown) {
         visible = shown;
+        doc.body.classList.toggle("visible", shown);
         syncWallpaper();
         syncClock();
       }
@@ -1120,10 +1135,11 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
         close();
       if (interactive !== enabled) {
         interactive = enabled;
-        if (enabled) {
-          doc.body.tabIndex = -1;
-          doc.body.focus({ preventScroll: true });
-        } else (doc.activeElement as HTMLElement | null)?.blur();
+        if (!enabled) {
+          (doc.activeElement as HTMLElement | null)?.blur();
+          frame.blur();
+          wheelDelta = 0;
+        }
       }
     },
     setVolume(value: number) {
@@ -1186,6 +1202,8 @@ export function createTVOS(
   layer.append(frame);
 
   const clip = new Matrix4();
+  const previousClip = new Matrix4();
+  let previousWidth = -1, previousHeight = -1, projected = false;
   const origin = new Vector4();
   const right = new Vector4();
   const bottom = new Vector4();
@@ -1198,6 +1216,13 @@ export function createTVOS(
     clip
       .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       .multiply(screen.matrixWorld);
+    const layerWidth = layer.clientWidth;
+    const layerHeight = layer.clientHeight;
+    if (layerWidth === previousWidth && layerHeight === previousHeight && clip.equals(previousClip)) return projected;
+    previousWidth = layerWidth;
+    previousHeight = layerHeight;
+    previousClip.copy(clip);
+    projected = false;
     origin.set(-width / 2, height / 2, 0, 1).applyMatrix4(clip);
     right.set(width / screenWidth, 0, 0, 0).applyMatrix4(clip);
     bottom.set(0, -height / screenHeight, 0, 0).applyMatrix4(clip);
@@ -1229,8 +1254,8 @@ export function createTVOS(
       Math.max(...y) <= -1
     )
       return false;
-    const halfWidth = layer.clientWidth / 2;
-    const halfHeight = layer.clientHeight / 2;
+    const halfWidth = layerWidth / 2;
+    const halfHeight = layerHeight / 2;
     const column = (point: Vector4) => [
       ((point.x + point.w) * halfWidth) / origin.w,
       ((point.w - point.y) * halfHeight) / origin.w,
@@ -1238,21 +1263,24 @@ export function createTVOS(
       point.w / origin.w,
     ];
     frame.style.transform = `matrix3d(${[...column(right), ...column(bottom), 0, 0, 1, 0, ...column(origin)].join(",")})`;
-    return true;
+    projected = true;
+    return projected;
   }
 
   return {
-    update(camera: Camera, power: boolean, inFront: boolean) {
+    update(camera: Camera, power: boolean, inFront: boolean, cursorFree: boolean) {
+      const shown = power && inFront && project(camera);
+      if (visible !== shown) frame.style.visibility = shown ? "visible" : "hidden";
+      const nextInteractive = shown && cursorFree;
+      if (powered === power && visible === shown && interactive === nextInteractive) return;
       powered = power;
-      visible = power && inFront && project(camera);
-      const nextInteractive = power && inFront;
+      visible = shown;
       if (interactive !== nextInteractive) {
         interactive = nextInteractive;
         frame.inert = !interactive;
         frame.tabIndex = interactive ? 0 : -1;
         frame.classList.toggle("interactive", interactive);
       }
-      frame.style.visibility = visible ? "visible" : "hidden";
       ui?.setState(powered, visible, interactive);
     },
     setVolume(value: number) {

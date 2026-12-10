@@ -73,6 +73,11 @@ body.app #home {
   margin: 0 auto 4px;
   animation: bob 1.8s ease-in-out infinite;
 }
+body:not(.visible) #hint svg,
+body.app #hint svg,
+body.full #hint svg {
+  animation-play-state: paused;
+}
 @keyframes bob {
   50% {
     translate: 0 -5px;

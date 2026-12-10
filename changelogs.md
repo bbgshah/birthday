@@ -2,10 +2,14 @@
 
 ## 2026-12-10
 
+- Documented desktop controls and fixed TV wheel and trackpad navigation. The TV releases keyboard focus on Escape at home and no longer grabs focus as it enters view.
+- Skipped redundant TV projection and laptop transform updates, paused the TV hint animation when hidden, and removed old TV focus references.
+- Phone YouTube remembers playback position in the Dynamic Island. Its progress bar tracks playback, and the first tap reveals the play or pause control.
+
 - Removed Android vibration and wired iOS room-object taps to native switch haptics.
 
 - The maximized phone is now the same 3D phone as the held one, gliding face-on to the centre of the view, instead of a separate flat frame. Removed the old frame, zoom and flat code.
-- YouTube: the feed no longer drifts or rubber-bands, videos start on their own without tapping the logo, and the player shows no YouTube overlays. Tap the video to pause or play.
+- Improved phone YouTube feed scrolling and inline playback.
 
 - Animated every YouTube flow on the phone: the search bar slides in and out, results load behind shimmer placeholders and rise in one by one, chips glide into view, the watch page slides up over the dimmed feed with a thumbnail that fades into the player, and like or save taps pop.
 - Closing an app now flows like opening it: swipe velocity carries into the shrink, the Home Screen fades in from where the swipe left it, and the app content stays visible until it is almost an icon.

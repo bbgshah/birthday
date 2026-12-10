@@ -4,8 +4,20 @@
 
 A first-person birthday room with a furnished bedroom, balcony, interactive devices, and a six-room house wing.
 
-- **Desktop** uses mouse look and WASD or arrow keys. Click the scene to capture the mouse, click again to interact at the center of the view, and press Escape to release the mouse.
-- **Touch** uses horizontal drags to turn, vertical drags to walk, and taps to interact. The passage door beside the desk leads to the hallway.
+## Controls
+
+| Context | Desktop |
+| --- | --- |
+| Walk | **W / ↑** forward, **S / ↓** back, **A / ←** left, **D / →** right. |
+| Look and interact | Click the room to capture the mouse, move it to look, and left-click a nearby object at the centre of the view. Press **Esc** to free the cursor. Click **Stand up** to get out of a chair or bed. |
+| Use the TV | Switch the TV on from the **Home Hub**. Face the screen in L1, press **Esc** if the mouse is captured, then click the TV with the cursor. Click an app, or use **arrow keys** to highlight one and **Enter** to open it. |
+| Scroll the TV | Hover over the TV and use the **mouse wheel** or a **two-finger trackpad scroll**. On the home screen, scroll down through the app rows to expand the dock, or up from the top row for the clock. Click **Browse all apps** to expand the dock directly. In scrollable apps, use the wheel or **↑ / ↓**. In Shorts, **↑ / ↓** switches clips. |
+| Back out of the TV | Click **×** or press **Esc** or **Backspace** to close the app, clock, or expanded dock. At the TV home screen, **Esc** releases keyboard focus. Click the room outside the TV to recapture the mouse. |
+| Phone | Click to pick it up. Double-click the held phone to maximize or restore its size. Click or drag inside the phone and use the wheel or trackpad on scrollable pages. Use the side control to lock or put it down. Hold the Dynamic Island for the saved YouTube preview. |
+| Laptop | Sit in the desk chair and click the laptop to switch it on. Double-click its screen to maximize or restore it. Use the mouse and keyboard inside the OS. In the maximized view, **Esc** closes the Start menu, top window, or laptop in that order. |
+| Home Hub | Click the Hub to open it. Use the on-screen controls and click **×** or press **Esc** to close. |
+
+On touch, drag horizontally to turn and vertically to walk. Tap nearby objects to interact. Swipe inside apps to scroll, swipe up on the TV home screen to expand the dock, and swipe down to collapse it. The passage door beside the desk leads to the hallway.
 
 ## Develop and deploy
 
@@ -52,7 +64,7 @@ L1 furniture is built in [`src/room.ts`](src/room.ts). The desk group `dk` is at
 - **Rendering.** The wing batches geometry by section and pools two point lights. Bedroom captures exclude the wing and pause outside the bedroom and balcony. Shadow maps update in rotation, probes run on separate frames, and stationary reflections reuse recent captures. The powered TV uses the projected interface and skips the dedicated TV-glass reflection pass.
 - **Home Hub.** `openEcho()` and `closeEcho()` control the overlay. `NAV` selects `home`, `lights`, `dev`, `scn`, `gfx`, or `av`. `setGfx()` applies graphics changes and `avSet()` saves Audio & Video settings.
 - **Phone.** `PhoneIntro.place()` maps the DOM onto the 3D `PHN` model. Double-tap maximizes the same model by setting `PHN.mx`. The side control locks or puts it down. The Room app calls `PhoneIntro.close()`. The Dynamic Island and Music app use `TVC` for TV playback. The instructions notification clears the unread marker through `ntf:read`. The YouTube app uses Piped and Invidious for search, then controls its embedded watch player through the iframe API. Tap the video once to reveal playback controls and again to play or pause. Leaving the watch view keeps the video and its position in the Dynamic Island. Hold the Island to reopen playback in a rounded preview. The collapsed Island keeps the player unloaded.
-- **TV.** Use the 1120 × 630 projected iframe directly from L1. `tvStep()` synchronizes the camera projection and spatial volume. The wallpaper targets 60 FPS on mobile and 120 FPS on desktop, and pauses when hidden or covered by an app. Native search forms share `bindSearch()`. Swipe up to expand the six-column dock.
+- **TV.** Use the 1120 × 630 projected iframe directly from L1. `tvStep()` synchronizes the camera projection and spatial volume. The wallpaper targets 60 FPS on mobile and 120 FPS on desktop, and pauses when hidden or covered by an app. Native search forms share `bindSearch()`. TV input is enabled only while the screen is visible and the mouse is free.
 - **Laptop.** Tap while seated to boot, then double-tap to maximize in-page. `LAP.q()` returns the projected corners and `LAPF` updates the overlay. Keep CSS filters off the projected `#win.scr` to avoid oversized raster surfaces. `WINFULL` pauses room rendering while maximized.
 - **iOS room haptics.** [`haptics.ts`](src/haptics.ts) forwards accepted room-object taps to a native switch when Haptic Feedback is enabled. Safari requires a trusted tap, so movement-loop footsteps cannot trigger this feedback.
 - **Furniture and cake.** `DRW.step()` animates drawers. `cupSip()` runs the tea animation. `inspectPaper()` brings letters to the camera. Both the tea cup and letters use `#keep`. Tap the cake to start the wish, then blow into the mic or tap again.

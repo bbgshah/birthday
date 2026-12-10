@@ -91,7 +91,7 @@ export type YouTubeAPI = {
 };
 export type TVWindow = Window &
   typeof globalThis & { YT?: YouTubeAPI; onYouTubeIframeAPIReady?: () => void };
-export type TVOptions = { exit(): void; powerOn(): void };
+export type TVOptions = { powerOn(): void };
 
 export type Ctx = {
   doc: Document;
