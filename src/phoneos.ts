@@ -73,7 +73,7 @@ const CSS = `
 .pw{position:absolute;inset:0;pointer-events:auto;overflow:hidden;transform-origin:0 0;background:#000;touch-action:pan-y;will-change:transform,clip-path;backface-visibility:hidden;contain:layout paint}
 .pw.hid{visibility:hidden;pointer-events:none}
 .pwc{position:absolute;inset:0;overflow:hidden;background:#000}
-.pw iframe{position:absolute;left:0;top:0;border:0;width:393px;transform-origin:0 0;transform:scale(var(--k,1));background:#000}
+.pwc>iframe{position:absolute;left:0;top:0;border:0;width:393px;transform-origin:0 0;transform:scale(var(--k,1));background:#000}
 #pho-sb{position:absolute;z-index:6;top:0;bottom:0;left:0;right:0;margin:auto;width:393u;pointer-events:none;opacity:0;transition:opacity .3s}
 #phscr.os #pho-sb{opacity:1}
 #pho-sb .tm{position:absolute;top:13u;height:37u;left:62u;display:flex;align-items:center;font-size:17.5u;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
@@ -342,7 +342,7 @@ if (sc) (function () {
   function fit() {
     const W = os.offsetWidth, H = os.offsetHeight; if (!W) return;
     const k = W / 393; os.style.setProperty("--k", k);
-    os.querySelectorAll(".pw iframe").forEach((f) => (f.style.height = H / k + "px"));
+    os.querySelectorAll(".pwc>iframe").forEach((f) => (f.style.height = H / k + "px"));
   }
   new ResizeObserver(fit).observe(os);
 
