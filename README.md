@@ -176,7 +176,7 @@ Tap the laptop while seated to boot or shut it down. `windows.ts` owns the boot,
 - `createTVOS()` projects a 1120 × 630 iframe onto the TV through `matrix3d`. `tvStep()` updates its position, input state and spatial volume. Operate the TV directly on the screen in L1 when it is on. The phone, Home Hub and maximized laptop take priority over TV input.
 - `mountTV()` provides the shared `Ctx` to the apps. Music, YouTube, Shorts, Radio, Netflix and Settings live in `tvos.ts` alongside shared TV state. The other 14 apps live in `src/tvos/apps/`. Register a new app by exporting a `TVApp` factory and adding it to the `A` array.
 - `bindSearch()` handles native search form submission in Music, YouTube, Radio and Weather. The dock has six columns, generates rows from the app count, and expands with an up-swipe or ArrowDown on the last row. The first row uses icons with accessible labels. Lower rows show names.
-- The wallpaper uses a throttled canvas loop and pauses while the TV is hidden or an app covers it. The clock checks the time every five seconds while the document is visible and updates its labels when the displayed minute changes.
+- The wallpaper targets 60 FPS on mobile devices and 120 FPS on desktop via the TV iframe’s animation loop. It pauses when the TV or tab is hidden or an app covers it. DOM animations follow the browser’s refresh cadence, and the TV projection follows the 3D camera. The clock checks the time every five seconds while the document is visible and updates its labels when the displayed minute changes.
 
 ## 6. Split Candidates (for easier development)
 

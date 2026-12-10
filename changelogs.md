@@ -19,7 +19,7 @@
 
 - The TV is interactive on its projected screen in L1. Native search forms are used by Music, YouTube, Radio and Weather.
 - Expanded the TV dock to six columns and 20 apps, with rows generated from the app list. Swipe up to expand the dock. Added the Music Now Playing view and moved 14 standalone apps into `src/tvos/apps/`.
-- Throttled the TV wallpaper to about 30 fps and paused it while hidden or covered by an app. Cached clock formatters and updated the clock labels only when the minute changes.
+- Raised the TV wallpaper target to 60 FPS on mobile and 120 FPS on desktop, with its animation loop paused while hidden or covered by an app. Cached clock formatters and updated the clock labels only when the minute changes.
 - Updated the Home Hub with a silver frame, fabric speaker base, mountain wallpaper and dashboard for weather, scenes and room controls. Increased the bedside display canvas to 1536 × 960 and made its material bypass scene tone mapping.
 
 ### Phone

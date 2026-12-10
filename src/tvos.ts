@@ -104,31 +104,59 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   };
   rs();
   win.addEventListener("resize", rs);
-  let lastP = 0;
-  (function paintWallpaper(t: number) {
-    if (visible && t - lastP >= 33 && !doc.hidden && !doc.getElementById("nv") && !doc.body.classList.contains("app")) {
-      lastP = t;
-      cc.forEach((c, i) =>
-        c.forEach((v, j) => (c[j] += (tc[i][j] - v) * 0.08)),
-      );
-      cx.globalCompositeOperation = "source-over";
-      cx.fillStyle = `rgb(${cc[0].map(Math.round)})`;
+  const { userAgent, maxTouchPoints } = win.navigator;
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) ||
+    (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+  const frameInterval = 1000 / (mobile ? 60 : 120);
+  let wallpaperFrame: number | undefined;
+  let lastPaint: number | undefined;
+  let nextPaint = 0;
+
+  function paintWallpaper(t: number) {
+    wallpaperFrame = win.requestAnimationFrame(paintWallpaper);
+    // Retain the frame budget across callbacks so timestamp rounding at
+    // 60/120 Hz doesn't turn a single late frame into a sustained half rate.
+    const due = t + 0.25 - nextPaint;
+    if (due < 0) return;
+    nextPaint = lastPaint === undefined ? t + frameInterval :
+      nextPaint + (Math.floor(due / frameInterval) + 1) * frameInterval;
+    const elapsed = lastPaint === undefined ? frameInterval : t - lastPaint;
+    lastPaint = t;
+    const blend = 1 - Math.pow(0.92, elapsed / (1000 / 30));
+    cc.forEach((c, i) =>
+      c.forEach((v, j) => (c[j] += (tc[i][j] - v) * blend)),
+    );
+    cx.globalCompositeOperation = "source-over";
+    cx.fillStyle = `rgb(${cc[0].map(Math.round)})`;
+    cx.fillRect(0, 0, W, H);
+    cx.globalCompositeOperation = "lighter";
+    for (let k = 0; k < 5; k++) {
+      const c = cc[1 + (k % 3)].map(Math.round),
+        x = W * (0.5 + 0.42 * Math.sin(t * 0.00021 * (k + 1) + k * 2)),
+        y = H * (0.5 + 0.42 * Math.cos(t * 0.00017 * (k + 2) + k)),
+        r = Math.max(W, H) * (0.42 + 0.1 * Math.sin(t * 0.0004 + k)),
+        g = cx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${c},.55)`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      cx.fillStyle = g;
       cx.fillRect(0, 0, W, H);
-      cx.globalCompositeOperation = "lighter";
-      for (let k = 0; k < 5; k++) {
-        const c = cc[1 + (k % 3)].map(Math.round),
-          x = W * (0.5 + 0.42 * Math.sin(t * 0.00021 * (k + 1) + k * 2)),
-          y = H * (0.5 + 0.42 * Math.cos(t * 0.00017 * (k + 2) + k)),
-          r = Math.max(W, H) * (0.42 + 0.1 * Math.sin(t * 0.0004 + k)),
-          g = cx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(${c},.55)`);
-        g.addColorStop(1, `rgba(${c},0)`);
-        cx.fillStyle = g;
-        cx.fillRect(0, 0, W, H);
-      }
     }
-    win.requestAnimationFrame(paintWallpaper);
-  })(0);
+  }
+
+  function syncWallpaper() {
+    const active = visible && !doc.hidden &&
+      !doc.body.classList.contains("app") && !$("#nv");
+    if (active) {
+      wallpaperFrame ??= win.requestAnimationFrame(paintWallpaper);
+    } else if (wallpaperFrame !== undefined) {
+      win.cancelAnimationFrame(wallpaperFrame);
+      wallpaperFrame = undefined;
+      lastPaint = undefined;
+      nextPaint = 0;
+    }
+  }
+  doc.addEventListener("visibilitychange", syncWallpaper);
+
   /* ---------- data helpers ---------- */
   const piped = [
     "https://pipedapi.kavin.rocks",
@@ -415,15 +443,19 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     nvId = "";
     const el = $("#nv") as HTMLElement | null;
     if (!el) return;
-    if (instant === true || (el as any)._out) { if (instant === true) el.remove(); return; }
+    const remove = () => {
+      el.remove();
+      syncWallpaper();
+    };
+    if (instant === true || (el as any)._out) { if (instant === true) remove(); return; }
     (el as any)._out = 1;
     el.style.pointerEvents = "none";
     const e = "cubic-bezier(.3,0,.2,1)";
     el.querySelector(".nvm")?.animate([{ transform: getComputedStyle(el.querySelector(".nvm")!).transform, opacity: 1 }, { transform: "translate3d(0,3vh,0) scale(.9)", opacity: 0 }], { duration: 260, easing: e, fill: "forwards" });
     el.querySelector(".nvc")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
     const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "ease-out", fill: "forwards" });
-    a.onfinish = () => el.remove();
-    win.setTimeout(() => el.remove(), 450);
+    a.onfinish = remove;
+    win.setTimeout(remove, 450);
   }
   function nvVol(v: number) {
     volume = Math.max(0, Math.min(1, v));
@@ -438,6 +470,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       d.className = "nv";
       d.innerHTML = `<div class="nvbg" id="nvbg"></div><div class="nvm"><div class="nvart"><div class="nvcov"><img id="nva" alt=""></div></div><div class="nvl"><h1 id="nvh"></h1><h2 id="nvh2"></h2></div></div><div class="nvc"><div class="nvbar"><div class="nvp" id="nvp"><i id="nvpf"></i><u id="nvpt"></u><span class="t0" id="nvc0">0:00</span></div><span class="t1" id="nvc1">-0:00</span></div><div class="nvrow"><button class="nvb nvback" data-n="x" aria-label="Back">${NI.back}<span>Back</span></button><div class="nvbt"><div class="nvvs" id="nvvs"><i id="nvvf"></i></div><button class="nvb" data-n="vol" aria-label="Volume">${NI.vol}</button><button class="nvb" data-n="prev" aria-label="Previous">${NI.prev}</button><button class="nvb nvbig" data-n="pp" id="nvpp" aria-label="Play or pause">${NI.play}</button><button class="nvb" data-n="next" aria-label="Next">${NI.next}</button></div></div></div>`;
       doc.body.appendChild(d);
+      syncWallpaper();
       d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
       d.querySelector(".nvcov")?.animate([{ opacity: 0, transform: "translate3d(0,5vh,0) scale(.88)" }, { opacity: 1, transform: "none" }], { duration: 560, easing: "cubic-bezier(.2,.9,.25,1)" });
       d.querySelector(".nvl")?.animate([{ opacity: 0, transform: "translate3d(0,3vh,0)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: 60, easing: "cubic-bezier(.2,.9,.25,1)", fill: "backwards" });
@@ -866,6 +899,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     app.className = "";
     app.innerHTML = `<div class="ic">${a.ic}</div><div class="body"></div>`;
     doc.body.classList.add("app");
+    syncWallpaper();
     home.inert = true;
     cleanupApp = a.run(get("#app .body")) || undefined;
     app.animate(
@@ -901,6 +935,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       t = tiles[i];
     app.classList.remove("on");
     doc.body.classList.remove("app");
+    syncWallpaper();
     const go = () => {
       const r = t.getBoundingClientRect(),
         an = app.animate(
@@ -1059,7 +1094,10 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
         requestedSong = undefined;
         if (cur !== null) close();
       }
-      visible = shown;
+      if (visible !== shown) {
+        visible = shown;
+        syncWallpaper();
+      }
       powered = power;
       if (
         interactive &&
