@@ -3,6 +3,7 @@
 // iOS layer for the bedside phone: passcode (0201), home screen, app windows, app switcher and apps.
 // Lives inside #phscr (see phone.ts); the lock screen, status bar and Dynamic Island stay as they were.
 import tvCss from "./tvos.css?inline";
+import { setPhoneVideo } from "./video-render";
 import phoneStyles from "./phoneos.css?inline";
 import weatherApp from "./tvos/apps/weather";
 import wikipediaApp from "./tvos/apps/wikipedia";
@@ -334,18 +335,22 @@ if (sc) (function () {
     const tp = $(".yx-tp", c), control = $(".yx-ic", c), bar = $(".yx-bar i", c), badge = $(".yx-ad", c);
     let duration = 0, position = 0, controlsVisible = false, hideControls = 0;
     let playerRetries = [];
+    let playerFrame = null, overlayState = -1;
     [c, root].forEach((n) => n.addEventListener("scroll", () => { n.scrollTop = 0; n.scrollLeft = 0; }));
     // clean playback: no embed chrome (cropped, non-interactive iframe), muted autoplay that unmutes once playing, our own tap to play / pause
     const playerOrigin = "https://www.youtube.com";
     const post = (func, args = []) => {
-      fr.querySelector("iframe")?.contentWindow?.postMessage(
+      playerFrame?.contentWindow?.postMessage(
         JSON.stringify({ event: "command", func, args }), playerOrigin,
       );
     };
     const updateOverlay = () => {
       const playing = ps === 1;
-      badge.hidden = !adPlaying;
       const showControl = controlsVisible && !adPlaying;
+      const state = (adPlaying ? 4 : 0) | (showControl ? 2 : 0) | (playing ? 1 : 0);
+      if (state === overlayState) return;
+      overlayState = state;
+      badge.hidden = !adPlaying;
       control.classList.toggle("shown", showControl);
       control.inert = !showControl;
       control.classList.toggle("is-playing", playing);
@@ -373,7 +378,7 @@ if (sc) (function () {
       updateOverlay();
     };
     const onMsg = (e) => {
-      const player = fr.querySelector("iframe")?.contentWindow;
+      const player = playerFrame?.contentWindow;
       if (!player || e.source !== player || e.origin !== playerOrigin) return;
       let message;
       try { message = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
@@ -396,15 +401,16 @@ if (sc) (function () {
       }
       if (!adPlaying) {
         // YouTube can send duration only once, followed by time-only updates.
+        const previousDuration = duration, previousPosition = position;
         if (Number.isFinite(info?.duration) && info.duration > 0) duration = info.duration;
         if (Number.isFinite(info?.currentTime) && info.currentTime >= 0) position = info.currentTime;
-        updateProgress();
+        if (duration !== previousDuration || position !== previousPosition) updateProgress();
       }
       updateOverlay();
     };
     window.addEventListener("message", onMsg);
     tp.onclick = () => {
-      if (adPlaying || !fr.querySelector("iframe")) return;
+      if (adPlaying || !playerFrame) return;
       if (!controlsVisible) {
         controlsVisible = true;
         updateOverlay();
@@ -432,13 +438,16 @@ if (sc) (function () {
     const stopPlayback = () => {
       playerRetries.forEach(clearTimeout);
       playerRetries = [];
+      playerFrame = null;
+      setPhoneVideo(null);
       fr.replaceChildren();
       resetPlayback();
     };
     const attachVideo = (id) => {
       stopPlayback();
       fr.innerHTML = `<iframe onload="this.style.opacity=1" allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1${/^https?:/.test(location.origin) ? "&origin=" + encodeURIComponent(location.origin) : ""}"></iframe>`;
-      const ifr = fr.querySelector("iframe");
+      const ifr = playerFrame = fr.querySelector("iframe");
+      setPhoneVideo(ifr);
       const hello = () => {
         if (!ifr.isConnected) return;
         ifr.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), playerOrigin);

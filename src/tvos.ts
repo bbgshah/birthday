@@ -2,6 +2,7 @@
 import { Camera, Matrix4, Mesh, Vector4 } from "three";
 import type { PlaneGeometry } from "three";
 import styles from "./tvos.css?inline";
+import { isMobileScreen } from "./video-render";
 import type { Ctx, TVApp, YouTubePlayer, YouTubeAPI, TVWindow, TVOptions, MediaItem, RadioStation } from "./tvos/types";
 import { webUrl } from "./tvos/types";
 import weatherApp from "./tvos/apps/weather";
@@ -71,6 +72,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   let powered = false;
   let visible = false;
   let interactive = false;
+  let videoFrame: HTMLIFrameElement | null = null;
   /* ---------- wallpaper ---------- */
   const PAL = [
     ["Aurora", "#05121f", "#25f4a8", "#7b5cff", "#00b4ff"],
@@ -104,10 +106,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
   };
   rs();
   win.addEventListener("resize", rs);
-  const { userAgent, maxTouchPoints } = win.navigator;
-  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) ||
-    (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-  const frameInterval = 1000 / (mobile ? 60 : 120);
+  const frameInterval = 1000 / (isMobileScreen(win.navigator) ? 60 : 120);
   let wallpaperFrame: number | undefined;
   let lastPaint: number | undefined;
   let nextPaint = 0;
@@ -585,7 +584,11 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
           const d = doc.createElement("div");
           d.className = "pl";
           d.innerHTML = `<button class="bt" data-back>‹ Back</button><iframe allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1"></iframe>`;
-          on(d, "[data-back]", () => d.remove());
+          videoFrame = d.querySelector("iframe");
+          on(d, "[data-back]", () => {
+            videoFrame = null;
+            d.remove();
+          });
           b.appendChild(d);
         };
         let videoQuery = 0;
@@ -930,6 +933,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
     closing = true;
     cleanupApp?.();
     cleanupApp = undefined;
+    videoFrame = null;
     app.querySelectorAll("iframe").forEach((frame) => frame.remove());
     const i = cur,
       t = tiles[i];
@@ -1148,6 +1152,7 @@ function mountTV(frame: HTMLIFrameElement, options: TVOptions) {
       rad.volume = value;
       if (playerReady) player?.setVolume(value * 100);
     },
+    hasVideo: () => visible && !!videoFrame?.isConnected,
     info() {
       const track = M.q[M.i];
       return track
@@ -1287,6 +1292,7 @@ export function createTVOS(
       gain = value;
       ui?.setVolume(value);
     },
+    hasVideo: () => ui?.hasVideo() ?? false,
     info: () => ui?.info() ?? null,
     pp: () => ui?.pp(),
     next: () => ui?.next(),

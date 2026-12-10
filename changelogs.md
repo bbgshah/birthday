@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- Reduced mobile GPU work during phone and TV YouTube playback. The room caps its draw rate and skips lighting readbacks while the video stays on its own compositor.
+
 - Phone YouTube keeps the search bar and query visible on the results screen. The header and results animate between Home and Search, and Back restores the previous Home feed and scroll position.
 
 - Documented desktop controls and fixed TV wheel and trackpad navigation. The TV releases keyboard focus on Escape at home and no longer grabs focus as it enters view.
