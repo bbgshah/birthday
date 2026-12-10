@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- The bow intro now plays in full on every visit, even on fast loads.
+
 ### House and performance
 
 - Reduced Ray and Path Tracing GPU work with cached and staggered shadow and reflection passes, smaller auxiliary targets, fewer blur and lighting samples, and a four-sample anti-aliasing cap.

@@ -62,7 +62,7 @@ GitHub Pages builds on pushes to `main`. The [deploy workflow](.github/workflows
 ## 3. DOM & Screen Lifecycle (`index.html` ↔ `setup.ts` ↔ `room.ts`)
 
 ### Boot & Onboarding Flow (`setup.ts`)
-1. `#cur` (z-index 50): Pink bow intro (`IMG.bow`). Auto-fades after `2000ms`.
+1. `#cur` (z-index 50): Pink bow intro (`IMG.bow`). Starts once `main.ts` fires `app:ready` and the image has decoded, then fades after `2000ms`.
 2. `caps = detect()`: Checks `ac-3`, `ec-3`, `dvh1.05.06`/`dvhe.05.06`, `(dynamic-range: high)`, `navigator.gpu`.
 3. `#sv` *(if `"birthday-save1"` exists)*: `#cCont` calls `resumeSave(SV)` (skips onboarding & wake-up animation, jumps straight to `#wake`); `#cNew` clears save and continues.
 4. `#s1` (`3800ms`): Hardware pipeline check spinner → `#s2` (`2300ms`): `"Preferences"` title with peeking bow (`#peek`).

@@ -133,7 +133,8 @@ canvas{dynamic-range-limit:no-limit}
 #s3 .card h3,#s4 .card h3,#sv .card h3{font-family:var(--dfont)}
 /* intro: just the bow, which vanishes after 2 seconds */
 #cur{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#000;transition:opacity .55s ease .4s}
-#cur img.bw{width:min(64vw,380px);height:auto;animation:bowIn .8s cubic-bezier(.2,.9,.25,1.15) both;will-change:transform,opacity,filter}
+#cur img.bw{width:min(64vw,380px);height:auto;opacity:0;will-change:transform,opacity,filter}
+#cur.in img.bw{animation:bowIn .8s cubic-bezier(.2,.9,.25,1.15) both}
 #cur.open{pointer-events:none;opacity:0}
 #cur.open img.bw{animation:bowOut .95s cubic-bezier(.45,0,.7,.4) both}
 @keyframes bowIn{0%{transform:scale(.55) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
