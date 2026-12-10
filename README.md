@@ -58,6 +58,7 @@ ROADMAP
 
 ### `localStorage` Keys & Schemas
 * `"birthday-save1"`: `{ v: 1, st: { a, d }, mode: number, room: { L: RoomState, x: number, z: number, yaw: number } | null }` — Saved every `2500ms` (when `awake && !sitting && !echoOpen`) and on `pagehide`/`visibilitychange`.
+* `room.L.interiorDoors` and `room.L.interiorLights` save the six door states and five added ceiling lights. Older saves default to closed doors and lit new rooms.
 * `"birthday-gfx5"`: `{ q: "low"|"med"|"high"|"ultra", res: "auto"|"0.75"|"1"|"1.5"|"2", an: "1"|"2"|"8"|"16", fps: "0"|"30"|"60", meter: 0|1, drs: 0|1, rt: 0|1, rtm: "sw"|"hw", pt: 0|1, hdrx: 0 }` (`hdrx` is a legacy key with no settings UI; forced to `0` on load).
 * `"birthday-hdr-try"` & `"birthday-hdr-off"`: Boot-loop protection. If enabling `pt` crashes WebGL within 15s, next reload sets `"birthday-hdr-off"="1"` and disables `pt`.
 
@@ -95,6 +96,7 @@ ROADMAP
   * Bed (`bedSpot`): `(3.2, *, 2.95)` | Nightstand (`bd`): `(1.95, 0, 3.4)` (Home Hub `ed`, thin bezel; the `#edev` overlay frame matches it and has no camera dot; Bedside lamp)
   * Photo Frame: `(1.15, 1.75, 3.985)` | Bookshelf: `(3.82, 0.95, 0.7)` | Balcony Light Switch: `(3.97, 1.3, -0.55)`
   * Sliding Glass Balcony Door (`dh` on `dg`): `x = 4`, `z ∈ [-2.9, -0.9]` (`DPOS = { x: 4.25, y: 1.2, z: -1.9 }`).
+* **Hall and bedrooms (`src/house.ts`):** The passage door left of the desk opens into a lit hallway. Three 8 × 8 × 3.2 m rooms open on either side, with the furnished bedroom first on the left. The second bay starts beyond the balcony. The stairwell at the far end turns left and descends to a lower landing. All six rooms use the same ceiling-light controls.
 * **Balcony Exterior:** `x ∈ [4.2, 8.2]`, `z ∈ [-4.2, 0.5]` (the north railing line sits flush with the house's north wall plane `z = -4.2`; slab, planters, bulbs and the floor mirror plane follow it).
   * Table & Cake (`BX = 6.1, BZ = -1.9, TY = 0.762`), Note `(BX+0.02, TY, BZ+0.43)`, Chairs `(BX, BZ±0.8)`.
 * **City Exterior (Active when `QI() >= 2` / High & Ultra):**

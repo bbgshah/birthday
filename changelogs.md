@@ -24,6 +24,8 @@
 
 ## 2026-12-10
 
+* **House expansion:** Add the passage door beside the desk, a lit hallway, five matching empty rooms, and a left-turning staircase. Doors and lights persist in saves.
+
 * **TV direct interaction:** removed the tap-to-zoom TV focus (`tvOpen`/`tvClose`/`tvFocusPose`, the `"TV"` tap target, exit button, `S.tvOpen`) from `room.ts`; `tvos.ts` `update()` no longer takes `enabled`, and the iframe is interactive whenever the TV is on and in front, so tapping the TV in place operates its UI.
 * **Home Hub:** Add a fabric speaker base, silver-framed display, mountain wallpaper, and a dashboard with weather, scenes, and room controls.
 * **TV focus and search:** Frame the TV on tap, return to the room by tapping outside, and use native search forms in Music, YouTube, Radio, and Weather.
