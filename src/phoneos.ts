@@ -236,13 +236,16 @@ const CSS = `
 .yx svg.i{width:26u;height:26u;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .yx svg.k{fill:#fff;stroke:none}
 .yx-bd{position:absolute;top:0;right:-5u;min-width:22u;height:18u;padding:0 4u;box-sizing:border-box;border-radius:9u;background:#e62117;border:2u solid #161616;font-size:11u;font-weight:700;display:flex;align-items:center;justify-content:center}
-.yx-sf{position:absolute;left:8u;right:12u;top:0;bottom:0;display:none;align-items:center;gap:6u;background:#161616}
+.yx-sf{position:absolute;left:8u;right:12u;top:0;bottom:0;display:flex;align-items:center;gap:6u;background:#161616;opacity:0;visibility:hidden;pointer-events:none;transform:translateX(28u);transition:opacity .2s ease,transform .42s cubic-bezier(.32,.72,0,1),visibility 0s .42s}
 .yx-sf input{flex:1;height:36u;border-radius:18u;border:0;background:#272727;color:#fff;font:400 16u inherit;padding:0 14u;outline:0}
-.yx.ss .yx-sf{display:flex}
+.yx.ss .yx-sf{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .26s ease .04s,transform .42s cubic-bezier(.32,.72,0,1),visibility 0s}
+.yx-lg,.yx-ra{transition:opacity .2s ease,transform .42s cubic-bezier(.32,.72,0,1)}
+.yx.ss .yx-lg{opacity:0;transform:translateX(-16u)}
+.yx.ss .yx-ra{opacity:0;transform:translateX(-12u) scale(.92)}
 .yx-ch{display:flex;gap:2u;padding:4u 10u 8u;overflow-x:auto;scrollbar-width:none}
-.yx-ch span{flex:none;height:40u;padding:0 14u;border-radius:14u;font-size:17.5u;font-weight:500;display:flex;align-items:center;cursor:pointer}
+.yx-ch span{transition:background .25s ease,transform .2s ease;flex:none;height:40u;padding:0 14u;border-radius:14u;font-size:17.5u;font-weight:500;display:flex;align-items:center;cursor:pointer}
 .yx-ch span.on{background:#2e2e2e}
-.yx-v{cursor:pointer;margin-bottom:14u}
+.yx-v{cursor:pointer;margin-bottom:14u;animation:yxup .55s cubic-bezier(.32,.72,0,1) both;animation-delay:calc(var(--d,0)*55ms);transition:transform .25s ease}.yx-v:active{transform:scale(.975)}
 .yx-t{position:relative;aspect-ratio:16/9;background:#222}
 .yx-t img{width:100%;height:100%;object-fit:cover;display:block}
 .yx-t span{position:absolute;right:10u;bottom:10u;background:rgba(0,0,0,.72);border-radius:7u;padding:2u 6u;font-size:12.5u;font-weight:600}
@@ -255,10 +258,13 @@ const CSS = `
 .yx-cn small{display:flex;align-items:center;gap:5u;font-size:13.5u;line-height:18u;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yx-cn svg{width:12u;height:12u;flex:none;fill:none;stroke:#aaa;stroke-width:2;stroke-linejoin:round}
 .yx-ca{display:flex;gap:16u}.yx-ca svg.i{width:24u;height:24u}
-.yx-p{position:absolute;inset:0;z-index:5;background:#0f0f0f;overflow-y:auto;display:none;scrollbar-width:none}
-.yx-p.on{display:block}
+.yx-p{position:absolute;inset:0;z-index:5;background:#0f0f0f;overflow-y:auto;scrollbar-width:none;visibility:hidden;pointer-events:none;transform:translateY(100%);border-radius:18u 18u 0 0;box-shadow:0 -10u 40u rgba(0,0,0,.5);transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s .5s;will-change:transform}
+.yx-p.on{visibility:visible;pointer-events:auto;transform:none;border-radius:0;transition:transform .5s cubic-bezier(.32,.72,0,1),border-radius .5s ease,visibility 0s}
+.yx-f{transition:transform .5s cubic-bezier(.32,.72,0,1),filter .5s ease,border-radius .5s ease;transform-origin:50% 0}
+.yx.pl .yx-f{transform:scale(.93);filter:brightness(.55);border-radius:22u;pointer-events:none}
 .yx-pv{position:sticky;top:0;z-index:2;background:#000}
-.yx-pv iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+.yx-pv .fr{aspect-ratio:16/9;background:#000 center/cover no-repeat}
+.yx-pv iframe{width:100%;aspect-ratio:16/9;border:0;display:block;opacity:0;transition:opacity .45s ease}
 .yx-pv .yx-mn{position:absolute;top:50u;left:6u;z-index:3;width:34u;height:34u;border-radius:50%;background:rgba(0,0,0,.4)}
 .yx-pi{padding:14u 14u 0}.yx-pi h2{margin:0 0 6u;font-size:18u;line-height:24u;font-weight:600}
 .yx-pm{display:flex;gap:8u;font-size:13.5u;color:#aaa;white-space:nowrap}
@@ -266,12 +272,19 @@ const CSS = `
 .yx-pa{display:flex;align-items:center;gap:10u;padding:14u 6u 14u 0}
 .yx-bl{height:36u;padding:0 12u;border-radius:18u;background:#272727;display:flex;align-items:center;gap:2u}.yx-bl svg.i{width:22u;height:22u}
 .yx-pk{display:flex;margin-left:auto}.yx-pk svg.i{width:24u;height:24u;margin:0 8u}
-.yx-pcm{margin:0 12u 14u;padding:14u;border-radius:16u;background:#1f1f1f;display:none}
+.yx-pcm{margin:0 12u 14u;padding:14u;border-radius:16u;background:#1f1f1f;display:none;animation:yxup .5s cubic-bezier(.32,.72,0,1) both}
 .yx-pcm h3{margin:0 0 10u;font-size:16u;font-weight:600;display:flex;align-items:center;gap:8u}.yx-pcm h3 small{font-size:14u;color:#aaa;font-weight:400}
 .yx-pcm s{margin-left:auto;display:flex;gap:5u;text-decoration:none}.yx-pcm s i{width:7u;height:7u;border-radius:50%;background:#555}.yx-pcm s i:first-child{width:18u;border-radius:4u;background:#f1f1f1}
 .yx-pcm div{display:flex;gap:12u;font-size:15u;line-height:21u}
 .yx-pcm p{margin:0;flex:1;min-width:0;color:#f1f1f1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .yx-pcm .yx-a{width:30u;height:30u;font-size:14u}
+.yx-pi.ani>*{animation:yxup .5s cubic-bezier(.32,.72,0,1) both}.yx-pi.ani>:nth-child(2){animation-delay:.05s}.yx-pi.ani>:nth-child(3){animation-delay:.1s}
+.yx-pu .yx-v{animation-delay:calc(.18s + var(--d,0)*55ms)}
+.yx-sk{pointer-events:none;animation:none}.yx-sk .yx-t,.yx-sk p{background:linear-gradient(100deg,#222 30%,#2f2f2f 50%,#222 70%) 0 0/300% 100%;animation:yxsh 1.3s linear infinite}.yx-sk p{height:16u;border-radius:6u;margin-bottom:10u}.yx-sk p+p{width:55%}
+.yx svg.i{transition:transform .2s ease,fill .2s ease}.yx svg.i.lk{fill:#fff;animation:yxpop .4s cubic-bezier(.3,1.5,.5,1)}.yx-ra button:active,.yx-pk svg.i:active,.yx-ca svg.i:active{transform:scale(.85)}.yx-ch span:active{transform:scale(.94)}
+@keyframes yxup{from{opacity:0;transform:translateY(18u)}}
+@keyframes yxsh{to{background-position:-300% 0}}
+@keyframes yxpop{40%{transform:scale(1.35)}}
 `;
 const st = document.createElement("style");
 st.textContent = CSS.replace(/(-?\d*\.?\d+)u\b/g, (_, n) => `calc(var(--p)*${n})`);
@@ -299,6 +312,7 @@ if (sc) (function () {
   // iOS-style critically damped springs sampled into CSS linear() easings (compositor friendly, no overshoot jitter)
   const SPR = (z, w, ms) => { const n = 72, o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * ms / 1000; let x; if (z >= 1) x = 1 - (1 + w * t) * Math.exp(-w * t); else { const wd = w * Math.sqrt(1 - z * z); x = 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)); } o.push(i === n ? 1 : +x.toFixed(4)); } return "linear(" + o.join(",") + ")"; };
   const LIN = typeof CSS !== "undefined" && CSS.supports && CSS.supports("animation-timing-function", "linear(0,1)");
+  const SPV = (w, ms, v) => { if (!LIN) return EASE; const n = 72, o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * ms / 1000; o.push(i === n ? 1 : +(1 - (1 + (w - v) * t) * Math.exp(-w * t)).toFixed(4)); } return "linear(" + o.join(",") + ")"; };
   const EO = LIN ? SPR(1, 13.5, 620) : EASE, EC = LIN ? SPR(1, 15, 520) : EASE, EF = LIN ? SPR(1, 18, 440) : EASE;
   const CH = '<svg class="ch" viewBox="0 0 8 14"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg>';
   const CHL = '<svg viewBox="0 0 12 20"><path d="M10 2L2.5 10 10 18"/></svg>';
@@ -565,15 +579,15 @@ if (sc) (function () {
     const SPARK = I('<path d="M12 2c.8 5.200 4.800 9.200 10 10-5.200.8-9.200 4.800-10 10-.8-5.200-4.800-9.200-10-10 5.200-.8 9.200-4.800 10-10z"/>', "k"), KEB = I('<circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/>', "k");
     const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>';
     c.innerHTML = `<div class="nv yx"><div class="yx-f"><div class="yx-h"><div class="yx-r1"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.500" fill="#f00"/><path d="M11 5.500v9l8-4.500z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button aria-label="Notifications">${BELL}<span class="yx-bd">9+</span></button><button class="yx-s" aria-label="Search">${SEARCH}</button></div><form class="yx-sf"><button type="button" class="yx-sb" aria-label="Back">${BACK}</button><input placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-ch">${TABS.map((x, i) => `<span class="${i ? "" : "on"}" data-q="${x[1]}">${x[0]}</span>`).join("")}</div></div><div class="rs"></div></div><div class="yx-p"><div class="yx-pv"><button class="yx-mn" aria-label="Minimise">${DOWN}</button><div class="fr"></div></div><div class="yx-pi"></div><div class="yx-pcm"></div><div class="yx-pu"></div></div></div>`;
-    const root = $(".yx", c), f = $(".yx-f", c), rs = $(".rs", c), pl = $(".yx-p", c), fr = $(".fr", c), pi = $(".yx-pi", c), cm = $(".yx-pcm", c), pu = $(".yx-pu", c), inp = $("input", c); let R = [], q = 0, w = 0;
+    const root = $(".yx", c), f = $(".yx-f", c), rs = $(".rs", c), pl = $(".yx-p", c), fr = $(".fr", c), pi = $(".yx-pi", c), cm = $(".yx-pcm", c), pu = $(".yx-pu", c), inp = $("input", c); let R = [], q = 0, w = 0, tm = 0;
     const dur = (s) => { s = +s | 0; if (!s) return ""; const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, x = s % 60, p2 = (n) => String(n).padStart(2, "0"); return h ? `${h}:${p2(m)}:${p2(x)}` : `${m}:${p2(x)}`; };
     const num = (n) => { n = +n; if (!(n >= 0)) return ""; const t = (v, u) => (v < 10 ? v.toFixed(1).replace(".0", "") : Math.round(v)) + u; return n >= 1e9 ? t(n / 1e9, "B") : n >= 1e6 ? t(n / 1e6, "M") : n >= 1e3 ? t(n / 1e3, "K") : String(n); };
     const ago = (t) => { const s = (Date.now() - t) / 1000; if (!(t > 0) || !(s >= 0)) return ""; const U = [[31536000, "y"], [2592000, "mo"], [604800, "w"], [86400, "d"], [3600, "h"], [60, "m"]]; for (const [k, u] of U) if (s >= k) return `${Math.floor(s / k)}${u} ago`; return "now"; };
     const hue = (s) => { let h = 0; for (const ch of s || "") h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
     const av = (by, src) => `<i class="yx-a" style="background:hsl(${hue(by)},45%,38%)">${esc((by || "?").trim().charAt(0).toUpperCase() || "?")}${src ? `<img alt="" referrerpolicy="no-referrer" src="${esc(src)}" onerror="this.remove()">` : ""}</i>`;
     const handle = (by) => (by ? "@" + by.replace(/\s+/g, "") : "");
-    const card = (x, i) => `<div class="yx-v nofit" data-i="${i}"><div class="yx-t"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg" onerror="this.onerror=null;this.src='${thumb(x.id)}'">${x.d > 0 ? `<span>${dur(x.d)}</span>` : ""}</div><div class="yx-c"><p>${esc(x.title)}</p><div class="yx-cr">${av(x.by, x.av)}<div class="yx-cn"><small>${esc(handle(x.by))}</small><small>${PLAY}${[num(x.v), ago(x.t)].filter(Boolean).join("&nbsp;&nbsp;")}</small></div><div class="yx-ca">${LIKE}${CMT}${SAVE}${KEB}</div></div></div></div>`;
-    const paint = (x) => { const m = [x.l >= 0 ? num(x.l) + " likes" : "", x.v >= 0 ? num(x.v) + " views" : "", ago(x.t)].filter(Boolean).join("&nbsp;&nbsp;"); pi.innerHTML = `${x.title ? `<h2>${esc(x.title)}</h2>` : ""}<div class="yx-pm"><span class="e"><b>${esc(handle(x.by))}</b>&nbsp;&nbsp;${m}</span><b>more</b></div><div class="yx-pa">${av(x.by, x.av)}<div class="yx-bl">${BELL}${CHEV}</div><div class="yx-pk">${LIKE}${DISL}${SHARE}${SPARK}${KEB}</div></div>`; };
+    const card = (x, i) => `<div class="yx-v nofit" data-i="${i}" style="--d:${Math.min(i, 7)}"><div class="yx-t"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg" onerror="this.onerror=null;this.src='${thumb(x.id)}'">${x.d > 0 ? `<span>${dur(x.d)}</span>` : ""}</div><div class="yx-c"><p>${esc(x.title)}</p><div class="yx-cr">${av(x.by, x.av)}<div class="yx-cn"><small>${esc(handle(x.by))}</small><small>${PLAY}${[num(x.v), ago(x.t)].filter(Boolean).join("&nbsp;&nbsp;")}</small></div><div class="yx-ca">${LIKE}${CMT}${SAVE}${KEB}</div></div></div></div>`;
+    const paint = (x, first) => { pi.classList.toggle("ani", !!first); const m = [x.l >= 0 ? num(x.l) + " likes" : "", x.v >= 0 ? num(x.v) + " views" : "", ago(x.t)].filter(Boolean).join("&nbsp;&nbsp;"); pi.innerHTML = `${x.title ? `<h2>${esc(x.title)}</h2>` : ""}<div class="yx-pm"><span class="e"><b>${esc(handle(x.by))}</b>&nbsp;&nbsp;${m}</span><b>more</b></div><div class="yx-pa">${av(x.by, x.av)}<div class="yx-bl">${BELL}${CHEV}</div><div class="yx-pk">${LIKE}${DISL}${SHARE}${SPARK}${KEB}</div></div>`; };
     const stripHtml = (h) => new DOMParser().parseFromString(h || "", "text/html").body.textContent.trim();
     async function info(id) {
       const get = (p) => Promise.any(PIPED.map((b) => jget(`${b}/${p}/${id}`))).catch(() => null);
@@ -581,8 +595,8 @@ if (sc) (function () {
     }
     const watch = (x) => {
       try { window.TVC.pp && window.TVC.info() && window.TVC.info().pl && window.TVC.pp(); } catch (e) {}
-      const n = ++w; fr.innerHTML = `<iframe allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${x.id}?autoplay=1&rel=0&playsinline=1"></iframe>`;
-      paint(x); cm.style.display = "none"; pu.innerHTML = R.map((y, i) => (y.id === x.id ? "" : card(y, i))).join(""); pl.classList.add("on"); pl.scrollTop = 0;
+      clearTimeout(tm); const n = ++w; fr.style.backgroundImage = `url(https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg),url(${thumb(x.id)})`; fr.innerHTML = `<iframe onload="this.style.opacity=1" allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${x.id}?autoplay=1&rel=0&playsinline=1"></iframe>`;
+      paint(x, 1); cm.style.display = "none"; pu.innerHTML = R.map((y, i) => (y.id === x.id ? "" : card(y, i))).join(""); root.classList.add("pl"); pl.classList.add("on"); pl.scrollTop = 0;
       info(x.id).then(({ d, k }) => {
         if (n !== w) return;
         if (d) { x = { ...x, title: x.title || d.title, by: x.by || d.uploader, av: x.av || d.uploaderAvatar, v: d.views >= 0 ? d.views : x.v, l: d.likes, t: x.t > 0 ? x.t : Date.parse(d.uploadDate) || 0 }; paint(x); }
@@ -590,14 +604,14 @@ if (sc) (function () {
         cm.innerHTML = `<h3>Comments${k.commentCount > 0 ? `<small>${num(k.commentCount)}</small>` : ""}<s><i></i><i></i><i></i></s></h3><div>${av(t.author, t.thumbnail)}<p>${esc(stripHtml(t.commentText))}</p></div>`; cm.style.display = "block";
       });
     };
-    $(".yx-mn", c).onclick = () => { w++; pl.classList.remove("on"); fr.innerHTML = ""; };
-    async function go(v) { const id = ytId(v); if (id) return watch({ id }); const n = ++q; rs.innerHTML = '<div class="msg">Searching…</div>'; const r = await ytSearch(v); if (n !== q) return; R = r; rs.innerHTML = r.length ? r.map(card).join("") : '<div class="msg">No results.</div>'; f.scrollTop = 0; }
+    $(".yx-mn", c).onclick = () => { w++; pl.classList.remove("on"); root.classList.remove("pl"); fr.innerHTML = ""; clearTimeout(tm); tm = setTimeout(() => { fr.style.backgroundImage = ""; }, 560); };
+    async function go(v) { const id = ytId(v); if (id) return watch({ id }); const n = ++q; rs.innerHTML = '<div class="yx-v yx-sk"><div class="yx-t"></div><div class="yx-c"><p></p><p></p></div></div>'.repeat(3); f.scrollTo({ top: 0, behavior: "smooth" }); const r = await ytSearch(v); if (n !== q) return; R = r; rs.innerHTML = r.length ? r.map(card).join("") : '<div class="msg">No results.</div>'; }
     $("form", c).onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) { root.classList.remove("ss"); inp.blur(); c.querySelectorAll(".yx-ch span").forEach((s) => s.classList.remove("on")); go(v); } };
     $(".yx-s", c).onclick = () => { root.classList.add("ss"); setTimeout(() => inp.focus({ preventScroll: true }), 50); };
     $(".yx-sb", c).onclick = () => { root.classList.remove("ss"); inp.blur(); };
-    $(".yx-ch", c).onclick = (e) => { const s = e.target.closest("span"); if (!s || !s.dataset.q) return; c.querySelectorAll(".yx-ch span").forEach((x) => x.classList.toggle("on", x === s)); go(s.dataset.q); };
-    const pick = (e) => { const t = e.target.closest("[data-i]"); if (t && R[t.dataset.i]) watch(R[t.dataset.i]); };
-    rs.onclick = pick; pu.onclick = pick;
+    $(".yx-ch", c).onclick = (e) => { const s = e.target.closest("span"); if (!s || !s.dataset.q) return; c.querySelectorAll(".yx-ch span").forEach((x) => x.classList.toggle("on", x === s)); s.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); go(s.dataset.q); };
+    const pick = (e) => { const ic = e.target.closest(".yx-ca svg.i:nth-child(1),.yx-ca svg.i:nth-child(3),.yx-pk svg.i:nth-child(-n+2)"); if (ic) { ic.classList.toggle("lk"); return; } if (e.target.closest(".yx-ca")) return; const t = e.target.closest("[data-i]"); if (t && R[t.dataset.i]) watch(R[t.dataset.i]); };
+    rs.onclick = pick; pu.onclick = pick; pi.onclick = pick;
     go("trending today"); return () => { q++; w++; fr.innerHTML = ""; };
   }
 
@@ -726,12 +740,13 @@ if (sc) (function () {
     homeFx(true, 620); if (!fresh) hook(w, "show"); vib(6);
     a.onfinish = () => { busy = false; };
   }
-  function closeToHome(from, fast) {
+  function closeToHome(from, fast, v, hf) {
     if (!cur) return; const w = cur; cur = null; busy = true; hook(w, "hide");
-    const iconEl = iconEls[w.id] || iconEls.phone; const r = rel($(".ib", iconEl)), kf = zoomKf(r);
-    w.el.getAnimations().forEach((a) => a.cancel());
-    const a = w.el.animate([from || kf.to, kf.from], { duration: fast ? 440 : 520, easing: fast ? EF : EC, fill: "forwards" }); w.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: fast ? 110 : 160, easing: "ease-in", fill: "forwards" });
-    homeFx(false, fast ? 440 : 520);
+    const iconEl = iconEls[w.id] || iconEls.phone; const r = rel($(".ib", iconEl)), kf = zoomKf(r), D = fast ? 480 : 560, ez = SPV(14, D, Math.min(10, v || 0));
+    w.el.getAnimations().forEach((a) => a.cancel()); hg.getAnimations().forEach((a) => a.cancel());
+    const a = w.el.animate([from || kf.to, kf.from], { duration: D, easing: ez, fill: "forwards" });
+    w.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D * 0.38, delay: D * 0.42, easing: "ease-in-out", fill: "forwards" });
+    hg.animate([hf || { transform: "scale(1.14)", opacity: 0 }, { transform: "scale(1.07)", opacity: 1, offset: 0.45 }, { transform: "scale(1)", opacity: 1 }], { duration: D, easing: ez, fill: "both" });
     a.onfinish = () => { w.el.classList.add("hid"); w.el.getAnimations().forEach((x) => x.cancel()); w.c.getAnimations().forEach((x) => x.cancel()); busy = false; };
   }
   function launchNote() {
@@ -804,7 +819,7 @@ if (sc) (function () {
     const w = cur, W = os.offsetWidth, H = os.offsetHeight, p = W / 393;
     if (tap || d.dy < 10) { w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; homeFx(true, 1); return; }
     const s = d.s || 1, from = { transform: w.el.style.transform, clipPath: w.el.style.clipPath };
-    if (d.v > 0.45 || d.dy > 260) { w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; cur = w; closeToHome(from, true); }
+    if (d.v > 0.45 || d.dy > 260) { w.el.style.transform = ""; w.el.style.clipPath = ""; const hf = { transform: hg.style.transform || "scale(1.14)", opacity: hg.style.opacity || "0" }; hg.style.transform = ""; hg.style.opacity = ""; cur = w; closeToHome(from, true, Math.max(0, d.v) * 1000 / (H / p) * 1.4, hf); }
     else if (d.dy > 90) {
       // hold -> app switcher: shrink the app into the centre card position
       w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; busy = true; cur = null; hook(w, "hide");

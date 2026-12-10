@@ -1,7 +1,0 @@
- git. / github
-bbgshah/birthday
- root
-main/desktop
-  put = desktop/
-
-#files will appear on desktop
