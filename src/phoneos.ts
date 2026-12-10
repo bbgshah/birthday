@@ -313,7 +313,7 @@ if (sc) (function () {
   const SPR = (z, w, ms) => { const n = 72, o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * ms / 1000; let x; if (z >= 1) x = 1 - (1 + w * t) * Math.exp(-w * t); else { const wd = w * Math.sqrt(1 - z * z); x = 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)); } o.push(i === n ? 1 : +x.toFixed(4)); } return "linear(" + o.join(",") + ")"; };
   const LIN = typeof CSS !== "undefined" && CSS.supports && CSS.supports("animation-timing-function", "linear(0,1)");
   const SPV = (w, ms, v) => { if (!LIN) return EASE; const n = 72, o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * ms / 1000; o.push(i === n ? 1 : +(1 - (1 + (w - v) * t) * Math.exp(-w * t)).toFixed(4)); } return "linear(" + o.join(",") + ")"; };
-  const EO = LIN ? SPR(1, 13.5, 620) : EASE, EC = LIN ? SPR(1, 15, 520) : EASE, EF = LIN ? SPR(1, 18, 440) : EASE;
+  const EO = LIN ? SPR(1, 13.5, 620) : EASE, EC = LIN ? SPR(1, 15, 520) : EASE;
   const CH = '<svg class="ch" viewBox="0 0 8 14"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg>';
   const CHL = '<svg viewBox="0 0 12 20"><path d="M10 2L2.5 10 10 18"/></svg>';
   const vib = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
@@ -331,7 +331,6 @@ if (sc) (function () {
   const hg = $("#pho-hg"), pgs = $(".pgs", os), dock = $(".dock", os), dots = $(".dots", os), wins$ = $("#pho-wins"), sw = $("#pho-sw"), swr = $(".swr", os), hb = $("#pho-hb");
   const fr = $("#phfr"); if (fr) { const sb = E("i", "pho-side"); sb.title = "Side button"; fr.appendChild(sb); sb.addEventListener("click", () => { if (sc.classList.contains("os") || sc.classList.contains("pc")) lockPhone(); else { const x = $("#phx"); x && x.click(); } }); }
 
-  const P = () => os.offsetWidth / 393;
   function fit() {
     const W = os.offsetWidth, H = os.offsetHeight; if (!W) return;
     const k = W / 393; os.style.setProperty("--k", k);
@@ -708,7 +707,7 @@ if (sc) (function () {
   const TINT = (bg) => { const m = (bg.match(/#[0-9a-f]{6}/i) || [])[0]; return m || "#444444"; };
   const OVR = "html,body{height:100%;background:#000!important}#app{display:block!important;position:absolute!important;inset:0;background:radial-gradient(120% 55% at 50% -8%,TINT77,#000 72%)!important}#app::before,#app .ic,#x{display:none!important}.body{opacity:1!important;translate:none!important;transition:none!important;padding:62px 14px 40px!important;position:absolute!important;inset:0;overflow:auto;scrollbar-width:none}.body::-webkit-scrollbar{display:none}";
   function mkWin(d) {
-    const el = E("div", "pw nofit"); el.style.background = d.bg === "#fff" || d.bg === "#000" ? d.bg : d.bg; const c = E("div", "pwc"); el.appendChild(c); wins$.appendChild(el);
+    const el = E("div", "pw nofit"); el.style.background = d.bg; const c = E("div", "pwc"); el.appendChild(c); wins$.appendChild(el);
     const w = { id: d.id, d, el, c, cl: null };
     if (d.fac) {
       const f = document.createElement("iframe"); f.title = d.n; f.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
@@ -803,7 +802,7 @@ if (sc) (function () {
     if (locked) { const t = Math.max(0, dy); lk.style.transform = `translateY(${-t * 0.5 * k}px) scale(${1 - Math.min(0.06, t / 2000)})`; lk.style.opacity = Math.max(0.2, 1 - t / 260); }
     else if (cur && !busy) {
       const W = os.offsetWidth, H = os.offsetHeight, p = W / 393, d = Math.max(0, dy) * p, s = Math.max(0.3, 1 - d / (H * 0.9)); cur.el.getAnimations().forEach((a) => a.cancel());
-      cur.el.style.transform = `translate(${(W / 2) * (1 - s)}px,${H * (1 - s) - d * 0.35}px) scale(${s})`; cur.el.style.clipPath = `inset(0px round ${Math.min(120, 55 + (1 - s) * 90) * p}px)`; g.s = s; hg.style.opacity = ""; hg.style.transform = `scale(${1.14 - 0.14 * Math.min(1, (1 - s) * 3)})`; hg.style.opacity = Math.min(1, (1 - s) * 3);
+      cur.el.style.transform = `translate(${(W / 2) * (1 - s)}px,${H * (1 - s) - d * 0.35}px) scale(${s})`; cur.el.style.clipPath = `inset(0px round ${Math.min(120, 55 + (1 - s) * 90) * p}px)`; g.s = s; hg.style.transform = `scale(${1.14 - 0.14 * Math.min(1, (1 - s) * 3)})`; hg.style.opacity = Math.min(1, (1 - s) * 3);
     }
   });
   function endG(e) {
