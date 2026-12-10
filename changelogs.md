@@ -10,7 +10,7 @@
 
 - Rebuilt the phone's YouTube app to match the iOS app: header with notification badge, Home/Subs/Music/Live/Podcasts/More chips, full-width cards with views and age, and a watch page with the video at the very top, channel actions row and top comment. Removed the unused legacy YouTube styles.
 
-- Added a Back to room button on the unlocked Home Screen.
+- Replaced the Back to room button with a Room app on the Home Screen, removed the Search bar and its panel, and re-spaced the icons to iOS sizes.
 
 - The idle Home Hub screen now repaints only when needed, such as when the minute changes.
 
