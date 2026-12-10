@@ -309,9 +309,10 @@ if (sc) (function () {
     const LIKE = I(LIKE_D), DISL = I(`<g transform="rotate(180 12 12)">${LIKE_D}</g>`), CMT = I('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'), SAVE = I('<path d="M6 3h12v18l-6-4.500L6 21z"/>'), SHARE = I('<path d="M14 4l7 6-7 6v-4c-6 0-9 2-11 6 1-6 4-10 11-10z"/>');
     const SPARK = I('<path d="M12 2c.8 5.200 4.800 9.200 10 10-5.200.8-9.200 4.800-10 10-.8-5.200-4.800-9.200-10-10 5.200-.8 9.200-4.800 10-10z"/>', "k"), KEB = I('<circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/>', "k");
     const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>';
-    c.innerHTML = `<div class="nv yx"><div class="yx-f"><div class="yx-h"><div class="yx-r1"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.500" fill="#f00"/><path d="M11 5.500v9l8-4.500z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button aria-label="Notifications">${BELL}<span class="yx-bd">9+</span></button><button class="yx-s" aria-label="Search">${SEARCH}</button></div><form class="yx-sf"><button type="button" class="yx-sb" aria-label="Back">${BACK}</button><input placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-ch">${TABS.map((x, i) => `<span class="${i ? "" : "on"}" data-q="${x[1]}">${x[0]}</span>`).join("")}</div></div><div class="rs"></div></div><div class="yx-p"><div class="yx-pv"><button class="yx-mn" aria-label="Minimise">${DOWN}</button><div class="fr"></div><div class="yx-tp"><i class="yx-ic"></i><span class="yx-ad" role="status" hidden>Ad</span><div class="yx-bar"><i></i></div></div></div><div class="yx-pi"></div><div class="yx-pcm"></div><div class="yx-pu"></div></div></div>`;
-    const root = $(".yx", c), f = $(".yx-f", c), rs = $(".rs", c), pl = $(".yx-p", c), fr = $(".fr", c), pi = $(".yx-pi", c), cm = $(".yx-pcm", c), pu = $(".yx-pu", c), inp = $("input", c); let R = [], q = 0, w = 0, tm = 0, ps = -1, mu = true, adPlaying = false, userPaused = false, autoplayBlocked = false;
-    const tp = $(".yx-tp", c), bar = $(".yx-bar i", c), badge = $(".yx-ad", c);
+    c.innerHTML = `<div class="nv yx"><div class="yx-f"><div class="yx-h"><div class="yx-r1"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.500" fill="#f00"/><path d="M11 5.500v9l8-4.500z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button aria-label="Notifications">${BELL}<span class="yx-bd">9+</span></button><button class="yx-s" aria-label="Search">${SEARCH}</button></div><form class="yx-sf"><button type="button" class="yx-sb" aria-label="Back">${BACK}</button><input placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-ch">${TABS.map((x, i) => `<span class="${i ? "" : "on"}" data-q="${x[1]}">${x[0]}</span>`).join("")}</div></div><div class="rs"></div></div><div class="yx-p"><div class="yx-pv"><button class="yx-mn" aria-label="Minimise">${DOWN}</button><div class="fr"></div><div class="yx-tp nofit"><button type="button" class="yx-ic" aria-label="Play" hidden></button><span class="yx-ad" role="status" hidden>Ad</span><div class="yx-bar"><i></i></div></div></div><div class="yx-pi"></div><div class="yx-pcm"></div><div class="yx-pu"></div></div></div>`;
+    const root = $(".yx", c), f = $(".yx-f", c), rs = $(".rs", c), pl = $(".yx-p", c), fr = $(".fr", c), pi = $(".yx-pi", c), cm = $(".yx-pcm", c), pu = $(".yx-pu", c), inp = $("input", c); let R = [], q = 0, w = 0, tm = 0, ps = -1, mu = true, adPlaying = false;
+    const tp = $(".yx-tp", c), control = $(".yx-ic", c), bar = $(".yx-bar i", c), badge = $(".yx-ad", c);
+    let duration = 0, position = 0, controlsVisible = false, hideControls = 0;
     [c, root].forEach((n) => n.addEventListener("scroll", () => { n.scrollTop = 0; n.scrollLeft = 0; }));
     // clean playback: no embed chrome (cropped, non-interactive iframe), muted autoplay that unmutes once playing, our own tap to play / pause
     const playerOrigin = "https://www.youtube.com";
@@ -321,44 +322,73 @@ if (sc) (function () {
       );
     };
     const updateOverlay = () => {
+      const playing = ps === 1;
       badge.hidden = !adPlaying;
-      tp.classList.toggle("pz", !adPlaying && (userPaused || autoplayBlocked || ps === 0));
+      control.hidden = adPlaying || !controlsVisible;
+      control.classList.toggle("is-playing", playing);
+      control.setAttribute("aria-label", playing ? "Pause" : "Play");
+    };
+    const refreshHideTimer = () => {
+      clearTimeout(hideControls);
+      if (controlsVisible && (ps === 1 || ps === 3)) {
+        hideControls = setTimeout(() => {
+          controlsVisible = false;
+          updateOverlay();
+        }, 2500);
+      }
+    };
+    const updateProgress = () => {
+      bar.style.transform = `scaleX(${duration > 0 ? Math.min(1, position / duration) : 0})`;
     };
     const resetPlayback = () => {
+      clearTimeout(hideControls);
       ps = -1;
       mu = true;
-      adPlaying = userPaused = autoplayBlocked = false;
+      adPlaying = controlsVisible = false;
+      duration = position = 0;
+      updateProgress();
       updateOverlay();
     };
     const onMsg = (e) => {
       const player = fr.querySelector("iframe")?.contentWindow;
       if (!player || e.source !== player || e.origin !== playerOrigin) return;
       let message;
-      try { message = JSON.parse(e.data); } catch { return; }
-      if (message?.event === "onAdStart") adPlaying = true;
-      if (message?.event === "onAdEnd") adPlaying = false;
-      if (message?.event === "onAutoplayBlocked" && !adPlaying) autoplayBlocked = true;
-      const info = message?.info;
-      if (typeof info?.playerState === "number") {
-        const started = ps !== 1 && info.playerState === 1;
-        ps = info.playerState;
-        if (ps === 1) {
-          if (started && !adPlaying) userPaused = autoplayBlocked = false;
-          if (mu) { mu = false; post("unMute"); post("setVolume", [100]); }
-        }
+      try { message = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+      if (message?.event === "onAdStart") {
+        adPlaying = true;
+        controlsVisible = false;
+        refreshHideTimer();
       }
-      if (!adPlaying && info?.duration > 0 && info.currentTime >= 0) {
-        bar.style.transform = `scaleX(${Math.min(1, info.currentTime / info.duration)})`;
+      if (message?.event === "onAdEnd") adPlaying = false;
+      if (message?.event === "onAutoplayBlocked" && !adPlaying) controlsVisible = true;
+      const info = message?.info;
+      const state = message?.event === "onStateChange" ? message.data ?? info : info?.playerState;
+      if (typeof state === "number" && state !== ps && (!adPlaying || state === 1)) {
+        if (!adPlaying) {
+          ps = state;
+          if (ps === 0) controlsVisible = true;
+          refreshHideTimer();
+        }
+        if (state === 1 && mu) { mu = false; post("unMute"); post("setVolume", [100]); }
+      }
+      if (!adPlaying) {
+        // YouTube can send duration only once, followed by time-only updates.
+        if (Number.isFinite(info?.duration) && info.duration > 0) duration = info.duration;
+        if (Number.isFinite(info?.currentTime) && info.currentTime >= 0) position = info.currentTime;
+        updateProgress();
       }
       updateOverlay();
     };
     window.addEventListener("message", onMsg);
     tp.onclick = () => {
-      if (adPlaying) return;
-      userPaused = ps === 1 && !userPaused;
-      autoplayBlocked = false;
-      updateOverlay();
-      if (userPaused) return post("pauseVideo");
+      if (adPlaying || !fr.querySelector("iframe")) return;
+      if (!controlsVisible) {
+        controlsVisible = true;
+        updateOverlay();
+        refreshHideTimer();
+        return;
+      }
+      if (ps === 1) return post("pauseVideo");
       if (ps === 0) post("seekTo", [0, true]);
       if (mu) { mu = false; post("unMute"); }
       post("playVideo");
@@ -380,13 +410,12 @@ if (sc) (function () {
       try { window.TVC.pp && window.TVC.info() && window.TVC.info().pl && window.TVC.pp(); } catch (e) {}
       clearTimeout(tm); const n = ++w; fr.style.backgroundImage = `url(https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg),url(${thumb(x.id)})`; fr.innerHTML = `<iframe onload="this.style.opacity=1" allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${x.id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1${/^https?:/.test(location.origin) ? "&origin=" + encodeURIComponent(location.origin) : ""}"></iframe>`;
       resetPlayback();
-      bar.style.transform = "scaleX(0)";
       const ifr = fr.querySelector("iframe");
       const hello = () => {
         if (!ifr.isConnected) return;
         ifr.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), playerOrigin);
         // The embed may omit these ad events. Unconfirmed states stay unlabeled.
-        for (const event of ["onAdStart", "onAdEnd", "onAutoplayBlocked"]) post("addEventListener", [event]);
+        for (const event of ["onStateChange", "onAdStart", "onAdEnd", "onAutoplayBlocked"]) post("addEventListener", [event]);
       };
       ifr.addEventListener("load", () => { hello(); setTimeout(hello, 500); setTimeout(hello, 1500); });
       paint(x, 1); cm.style.display = "none"; pu.innerHTML = R.map((y, i) => (y.id === x.id ? "" : card(y, i))).join(""); root.classList.add("pl"); pl.classList.add("on"); pl.scrollTop = 0;
@@ -405,7 +434,11 @@ if (sc) (function () {
     $(".yx-ch", c).onclick = (e) => { const s = e.target.closest("span"); if (!s || !s.dataset.q) return; c.querySelectorAll(".yx-ch span").forEach((x) => x.classList.toggle("on", x === s)); { const ch = s.parentNode, rc = s.getBoundingClientRect(), rp = ch.getBoundingClientRect(); ch.scrollBy({ left: (rc.left + rc.width / 2 - rp.left - rp.width / 2) * (ch.offsetWidth / rp.width), behavior: "smooth" }); } go(s.dataset.q); };
     const pick = (e) => { const ic = e.target.closest(".yx-ca svg.i:nth-child(1),.yx-ca svg.i:nth-child(3),.yx-pk svg.i:nth-child(-n+2)"); if (ic) { ic.classList.toggle("lk"); return; } if (e.target.closest(".yx-ca")) return; const t = e.target.closest("[data-i]"); if (t && R[t.dataset.i]) watch(R[t.dataset.i]); };
     rs.onclick = pick; pu.onclick = pick; pi.onclick = pick;
-    go("trending today"); return () => { q++; w++; clearTimeout(tm); window.removeEventListener("message", onMsg); fr.innerHTML = ""; };
+    go("trending today"); return () => {
+      q++; w++; clearTimeout(tm); resetPlayback();
+      window.removeEventListener("message", onMsg);
+      fr.innerHTML = "";
+    };
   }
 
   function shortsApp(c) {
