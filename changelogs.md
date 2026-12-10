@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- Removed dead code: the unused desktop gate module and unused phone styles and constants.
+
 - The held phone now sits closer to the camera.
 
 - Fixed the YouTube and Shorts players being squeezed and scaled by the sandboxed-app iframe rule; it now only targets direct app iframes.
