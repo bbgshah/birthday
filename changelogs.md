@@ -19,7 +19,7 @@
 
 ### TV and Home Hub
 
-- The Home Hub now rotates smoothly into landscape with the room visible behind it, and closes when you tap outside the frame.
+- Tapping the Home Hub now rotates the whole camera into landscape, and the 3D screen matches the full-screen dashboard. It closes when you tap outside the frame.
 - Fixed missing Home Hub toggles and a white background behind the overlay.
 - Scaled settings text and spacing to the Hub screen.
 - The TV is interactive on its projected screen in L1. Native search forms are used by Music, YouTube, Radio and Weather.
