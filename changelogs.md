@@ -4,6 +4,8 @@
 
 ### House and performance
 
+- Reduced Ray and Path Tracing GPU work with cached and staggered shadow and reflection passes, smaller auxiliary targets, fewer blur and lighting samples, and a four-sample anti-aliasing cap.
+
 - Added a passage door beside the desk, a lit hallway, five empty rooms matching the furnished bedroom, and a left-turning stairwell down to a landing. Door and light states are saved.
 - Assigned stable room IDs `L1`–`L3` and `R1`–`R3`, with the furnished bedroom at `L1`. Added room-local build callbacks and the `Room.rooms` console inspector. Existing saves keep their door and light slots.
 - Cull rooms through closed or off-screen doorways, batch static geometry by section, and share two point lights across the extension. Bedroom reflection and shadow passes pause outside the bedroom and balcony. Ray Tracing environment probes keep their selected resolution and update at most eight times per second.
