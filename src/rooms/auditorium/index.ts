@@ -81,8 +81,8 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
     axis: "x", leaves: 1, slide: -1, glass: false,
     near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y < 3.2,
   }));
-  const underDoor = buildUnder(kit);
-  const sliders = [entrance, roofDoor, ...silver, underDoor];
+  const underSlider = buildUnder(kit);
+  const sliders = [entrance, roofDoor, ...silver, underSlider];
 
   buildDecor(kit);
   const screen = buildScreen(kit, { interact, toggleScreen, inRoom });
@@ -112,7 +112,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
     door: {
       open: entrance.open,
       roof: roofDoor.open,
-      under: underDoor.open,
+      under: underSlider.open,
       update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); },
     },
   };
