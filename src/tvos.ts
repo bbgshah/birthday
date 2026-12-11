@@ -1184,11 +1184,17 @@ export function createTVOS(
   screen: Mesh<PlaneGeometry>,
   options: TVOptions,
 ) {
+  // Size the OS to the screen's own aspect so ultrawide panels are filled, not stretched.
+  const fit = (s: Mesh<PlaneGeometry>): [number, number] => {
+    const p = s.geometry.parameters, a = p.width / p.height;
+    return Math.abs(a - screenWidth / screenHeight) < 0.02 ? [screenWidth, screenHeight] : [Math.round(screenHeight * a), screenHeight];
+  };
+  let [sw, sh] = fit(screen);
   const frame = document.createElement("iframe");
   frame.title = "Living-room TV";
   frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
-  frame.width = String(screenWidth);
-  frame.height = String(screenHeight);
+  frame.width = String(sw);
+  frame.height = String(sh);
   frame.tabIndex = -1;
   frame.inert = true;
 
@@ -1211,8 +1217,8 @@ export function createTVOS(
   // The box is what moves on screen, so the HDR layer can sit over the frame from this document.
   const box = document.createElement("div");
   box.className = "tvbox";
-  box.style.width = `${screenWidth}px`;
-  box.style.height = `${screenHeight}px`;
+  box.style.width = `${sw}px`;
+  box.style.height = `${sh}px`;
   box.append(frame);
   layer.append(box);
 
@@ -1223,8 +1229,8 @@ export function createTVOS(
   const right = new Vector4();
   const bottom = new Vector4();
   let { width, height } = screen.geometry.parameters;
-  const cornerU = [0, screenWidth, 0, screenWidth];
-  const cornerV = [0, 0, screenHeight, screenHeight];
+  const cornerU = [0, sw, 0, sw];
+  const cornerV = [0, 0, sh, sh];
 
   function project(camera: Camera) {
     // The CSS matrix uses clip-space w as its perspective divisor, just like WebGL.
@@ -1241,12 +1247,12 @@ export function createTVOS(
     previousClip.copy(clip);
     projected = false;
     origin.set(-width / 2, height / 2, 0, 1).applyMatrix4(clip);
-    right.set(width / screenWidth, 0, 0, 0).applyMatrix4(clip);
-    bottom.set(0, -height / screenHeight, 0, 0).applyMatrix4(clip);
+    right.set(width / sw, 0, 0, 0).applyMatrix4(clip);
+    bottom.set(0, -height / sh, 0, 0).applyMatrix4(clip);
     const minW =
       origin.w +
-      Math.min(0, right.w * screenWidth) +
-      Math.min(0, bottom.w * screenHeight);
+      Math.min(0, right.w * sw) +
+      Math.min(0, bottom.w * sh);
     if (minW <= 0.1) return false;
     // Plain loop instead of per-frame arrays: this runs on every camera move while the TV is up.
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -1276,6 +1282,14 @@ export function createTVOS(
       if (next === screen) return;
       screen = next;
       ({ width, height } = next.geometry.parameters);
+      const [nw, nh] = fit(next);
+      if (nw !== sw || nh !== sh) {
+        sw = nw; sh = nh;
+        frame.width = String(sw); frame.height = String(sh);
+        box.style.width = `${sw}px`; box.style.height = `${sh}px`;
+        cornerU[1] = cornerU[3] = sw; cornerV[2] = cornerV[3] = sh;
+        frame.contentWindow?.dispatchEvent(new Event("resize"));
+      }
       previousWidth = -1;
       projected = false;
     },
