@@ -1,5 +1,5 @@
 import {
-  AUDITORIUM as a, CTRL_X, DECK_Y, DOWN, DOWN_RUN, FLIGHT, FOYER, FRONT_X, POCKETS, RAILS, SIDE_STAIRS, STAIR_X, TERRACE, TIER_X, TIER_Y, WALL,
+  AUDITORIUM as a, CTRL_X, DECK_Y, FAN_W, FLIGHT, FOYER, FRONT_X, POCKETS, RAILS, SIDE_STAIRS, STAIR_X, TERRACE, TIER_X, TIER_Y, WALL,
 } from "./layout";
 import type { Kit } from "./kit";
 
@@ -8,11 +8,10 @@ const RAIL_H = 1.05;
 // Everything above the ground floor: the flight of stairs from the foyer, the levitated deck with its open front edge and
 // the wide steps down from it, the side stairs, the terrace tier and the roof terrace. All static boxes on a few shared materials.
 export function buildLevels({ box, slab, mats: m }: Kit) {
-  // Deck: one slab with a straight, open front edge and a wide flight of steps down to the ground.
+  // Deck: one slab with a straight front edge, closed below beside the fan of stairs (see under.ts) that leads down from it.
   const x0 = CTRL_X - WALL, w = a.z2 - a.z1;
   box(x0 - FRONT_X, .24, w, (x0 + FRONT_X) / 2, DECK_Y - .12, a.z, m.deck);
-  const dRun = DOWN.run, dRise = DECK_Y / DOWN.steps;
-  for (let i = 0; i < DOWN.steps; i++) box(dRun, dRise * (i + 1), w, FRONT_X - DOWN_RUN + dRun * (i + .5), (dRise * (i + 1)) / 2, a.z, m.deck);
+  for (const [z1, z2] of [[a.z1, a.z - FAN_W], [a.z + FAN_W, a.z2]]) box(.1, DECK_Y - .24, z2 - z1, FRONT_X, (DECK_Y - .24) / 2, (z1 + z2) / 2, m.base);
   for (const p of POCKETS) slab(p, DECK_Y, m.deck);
 
   // Terrace tier: slab, carpet and a lit lip under its front edge. Closed fascia where it floats over the control-room roofs.
