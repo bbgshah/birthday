@@ -6,10 +6,10 @@ type Tgt = { sel: string; k: number; need?: string; el?: HTMLElement; cv?: HTMLC
 // #tvl spans the room viewport. Its TV iframe owns the screen bounds.
 const T: Tgt[] = [
   { sel: "#win", k: 0.5 }, { sel: "#escr", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
-  { sel: "#toast", k: 0.5 }, { sel: "#phscr", k: 0.5 }, { sel: "#tvl iframe", k: 0.5 },
+  { sel: "#toast", k: 0.5 },
 ];
 const W = window as any;
-let dev: any = null, busy = false, dead = false, fails = 0;
+let dev: any = null, busy = false, dead = false, last = -1;
 const st = document.createElement("style");
 st.textContent = ".hdrx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply;border-radius:inherit;z-index:2147483647;dynamic-range-limit:no-limit}.hdrh{dynamic-range-limit:no-limit}";
 document.head.appendChild(st);
@@ -35,29 +35,25 @@ async function sync() {
     try { const a = await (navigator as any).gpu?.requestAdapter(); dev = a && (await a.requestDevice()); } catch { dev = null; }
     busy = false;
     if (!dev) { dead = true; return; }
-    dev.lost.then(() => { T.forEach(drop); dev = null; });
+    dev.lost.then(() => { T.forEach(drop); dev = null; last = -1; });
   }
   const pk = W.KittyBridge?.peak?.(m) || 1;
   for (const t of T) {
     let el = document.querySelector(t.sel) as HTMLElement | null;
-    // A frame's screen lives in its own document; the canvas has to go inside it.
-    if (el instanceof HTMLIFrameElement) el = el.contentDocument?.querySelector("body > *") ? el.contentDocument.body : null;
     if (el && t.need && !el.classList.contains(t.need)) el = null;
     if (t.el && (t.el !== el || !t.el.isConnected || m === 0)) drop(t);
     if (!el || m === 0 || !dev) continue;
     if (!t.el) {
-      const cv = el.ownerDocument.createElement("canvas");
-      cv.width = cv.height = 1; cv.className = "hdrx";
-      if (el.ownerDocument !== document) cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply;z-index:2147483647;dynamic-range-limit:no-limit"; cv.setAttribute("aria-hidden", "true");
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 1; cv.className = "hdrx"; cv.setAttribute("aria-hidden", "true");
       const ctx = cv.getContext("webgpu");
       if (!ctx) { dead = true; return; }
-      if (el.ownerDocument === document && getComputedStyle(el).position === "static") el.style.position = "relative";
+      if (getComputedStyle(el).position === "static") el.style.position = "relative";
       Object.assign(t, { el, cv, ctx }); el.classList.add("hdrh"); el.appendChild(cv);
-      }
-    // Repaint the 1x1 canvas every pass: browsers can discard it while its screen is hidden.
-    if (paint(t, 1 + (pk - 1) * t.k)) fails = 0;
-    else { drop(t); if (++fails > 20) { dead = true; T.forEach(drop); return; } }
+      if (!paint(t, 1 + (pk - 1) * t.k)) { drop(t); dead = true; T.forEach(drop); return; }
+    } else if (last !== m) paint(t, 1 + (pk - 1) * t.k);
   }
+  last = m;
 }
 if ((navigator as any).gpu) { sync(); setInterval(sync, 1000); }
 export {};
