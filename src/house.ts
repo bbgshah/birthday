@@ -216,12 +216,13 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   const stairFixture = { x: hallEnd - .35, y: .65, z: 1.9 };
   const lights = [0, 1].map(() => {
     const light = new THREE.PointLight(0xffd4a3, 0, 7);
-    group.add(light);
+    // Always in the scene and never hidden: changing the light count makes Three.js rebuild every shader.
+    root.add(light);
     return light;
   });
   // The renderer still walks matrices for hidden groups during scene updates.
   // Cache the local transforms of architectural meshes and fixtures.
-  const moving = new Set<THREE.Object3D>([...lights, ...doors.map(door => door.hinge)]);
+  const moving = new Set<THREE.Object3D>(doors.map(door => door.hinge));
   for (const section of [group, bedroomDoor]) {
     section.traverse(object => {
       if (moving.has(object)) return;
@@ -246,7 +247,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
 
   function setLight(i: number, pos?: Positions, intensity = .85, color = 0xffd4a3) {
     const light = lights[i];
-    light.visible = !!pos;
+    light.intensity = 0;
     if (!pos) return;
     light.position.set(pos.x, pos.y, pos.z);
     light.color.setHex(color);
@@ -271,7 +272,11 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     return [hallFixtures[first], hallFixtures[second]];
   }
 
+  const captureDim = [0, 0];
+
   function view(camera: THREE.Camera, zone: HouseZone) {
+    setLight(0);
+    setLight(1);
     const active = zone && zone !== "hall" && zone !== "stairs" ? byId.get(zone) : undefined;
     const inHall = zone === "hall";
     const onStairs = zone === "stairs";
@@ -351,9 +356,11 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     },
     hideFromBedroomCaptures() {
       group.visible = false;
+      lights.forEach((light, i) => { captureDim[i] = light.intensity; light.intensity = 0; });
     },
     restoreView() {
       group.visible = wingVisible;
+      lights.forEach((light, i) => { light.intensity = captureDim[i]; });
     },
     move(p: Positions, oldX: number, oldZ: number) {
       const fromExtension = oldZ > 3.6 || houseZone(oldX, oldZ) === "stairs" || oldX >= bayStarts[1];
