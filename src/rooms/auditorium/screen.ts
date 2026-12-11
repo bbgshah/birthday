@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { SCREEN } from "./layout";
+import { createCurvedOS } from "./curvedos";
 import type { Kit } from "./kit";
 import type { Point } from "./layout";
 
@@ -19,9 +20,11 @@ export function buildScreen({ parent, mats: m }: Kit, o: { interact: Interact; t
     mesh.name = name;
     mesh.position.set(SCREEN.apex + R, y, SCREEN.z);
     parent.add(mesh);
+    return mesh;
   };
   const cy = SCREEN.bottom + SCREEN.panelHeight / 2;
-  section(SCREEN.panelHeight, cy, m.panel, "Auditorium screen panel");
+  const panel = section(SCREEN.panelHeight, cy, m.panel, "Auditorium screen panel");
+  const os = createCurvedOS(panel, m.panel, { toggle: o.toggleScreen });
   section(.3, SCREEN.bottom - .15, m.frame, "Auditorium screen frame");
   section(.3, SCREEN.bottom + SCREEN.panelHeight + .15, m.frame, "Auditorium screen frame");
 
@@ -34,7 +37,9 @@ export function buildScreen({ parent, mats: m }: Kit, o: { interact: Interact; t
 
   // Look at the screen to switch the TV on when it is off (the OS overlay takes clicks once on).
   if (o.toggleScreen) {
-    o.interact([.6, SCREEN.panelHeight, SCREEN.panelWidth], { x: SCREEN.apex + .5, y: cy, z: SCREEN.z }, "TV", 45, o.inRoom, o.toggleScreen);
+    o.interact([.6, SCREEN.panelHeight, SCREEN.panelWidth], { x: SCREEN.apex + .5, y: cy, z: SCREEN.z }, "TV", 45, p => o.inRoom(p) && !os.on, o.toggleScreen);
   }
+  // Curved UI: room.ts drives it through screen.userData.os. The flat plane above only hosts the TV OS apps.
+  screen.userData.os = os;
   return screen;
 }
