@@ -21,7 +21,7 @@ class Surf {
   }
 }
 const P = (r: number, phi: number, y: number) => { const p = polar(r, phi); return [p.x, y, p.z]; };
-const slices = (p0: number, p1: number) => Math.max(1, Math.ceil((p1 - p0) / .04));
+const slices = (p0: number, p1: number) => Math.max(1, Math.ceil((p1 - p0) / .06));
 // Horizontal ring sector between radii r1 and r2 at height y.
 function tread(s: Surf, r1: number, r2: number, y: number, p0: number, p1: number) {
   const n = slices(p0, p1);
