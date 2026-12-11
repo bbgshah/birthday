@@ -3,7 +3,7 @@ import * as THREE from "three";
 // Native curved UI for the auditorium. The TV OS is a DOM iframe and can only be projected flat,
 // so this draws its own interface on a canvas and wraps it around the cylinder panel itself.
 type Hit = { id: string; x: number; y: number; w: number; h: number };
-const W = 2240, H = 1024, FONT = "-apple-system, 'SF Pro Display', Inter, system-ui, sans-serif";
+const W = 2240, H = 1024, K = .8, FONT = "-apple-system, 'SF Pro Display', Inter, system-ui, sans-serif";
 const APPS = [
   { id: "wishes", n: "Wishes", e: "🎂", c: ["#ff6b81", "#ff2d6f"] },
   { id: "clock", n: "Clock", e: "🕒", c: ["#4facfe", "#0080ff"] },
@@ -19,16 +19,17 @@ function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
 
 export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { toggle?: () => void }) {
   const cv = document.createElement("canvas");
-  cv.width = W; cv.height = H;
+  // Drawn in 2240×1024 logical units on a 0.8× backing canvas: the texture upload is the main cost.
+  cv.width = Math.round(W * K); cv.height = Math.round(H * K);
   const c = cv.getContext("2d")!;
   const tex = new THREE.CanvasTexture(cv);
   tex.encoding = THREE.sRGBEncoding;
-  tex.anisotropy = 8;
+  tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
   // The panel is seen from inside, where u runs right-to-left: mirror it back.
   tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; tex.offset.x = 1;
   const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false });
 
-  let view = "home", hover = "", cx = -1, cy = -1, hits: Hit[] = [], variant = 0, last = 0, lt = 0;
+  let settling = false, view = "home", hover = "", cx = -1, cy = -1, hits: Hit[] = [], variant = 0, last = 0, lt = 0;
   let active = false, locked = false, cam: THREE.Camera | null = null, mx = 0, my = 0, down: number[] | null = null;
   const hv: Record<string, number> = {};
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -41,7 +42,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
       r: 8 + Math.random() * 14, h: Math.random() * 360, a: Math.random() * 6,
     });
   };
-  spawn(220, false);
+  spawn(140, false);
 
   const text = (s: string, x: number, y: number, size: number, w = "600", al: CanvasTextAlign = "left", col: string | CanvasGradient = "#fff") => {
     c.font = `${w} ${size}px ${FONT}`; c.textAlign = al; c.fillStyle = col; c.fillText(s, x, y);
@@ -59,16 +60,20 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
     hover = hits.find(t => cx >= t.x && cx <= t.x + t.w && cy >= t.y && cy <= t.y + t.h)?.id ?? "";
   };
 
+  const bc = document.createElement("canvas");
+  bc.width = 112; bc.height = 51;
+  const b = bc.getContext("2d")!;
   const bg = (t: number) => {
-    c.globalCompositeOperation = "source-over";
-    c.fillStyle = "#04050b"; c.fillRect(0, 0, W, H);
+    b.fillStyle = "#04050b"; b.fillRect(0, 0, 112, 51);
     const hue = (t * 6 + variant * 80) % 360;
     for (let i = 0; i < 3; i++) {
-      const x = W * (.15 + .35 * i + .08 * Math.sin(t * .3 + i)), y = H * (.5 + .25 * Math.cos(t * .25 + i * 2));
-      const g = c.createRadialGradient(x, y, 0, x, y, H * .95);
+      const x = 112 * (.15 + .35 * i + .08 * Math.sin(t * .3 + i)), y = 51 * (.5 + .25 * Math.cos(t * .25 + i * 2));
+      const g = b.createRadialGradient(x, y, 0, x, y, 48);
       g.addColorStop(0, `hsla(${hue + i * 60},75%,50%,.38)`); g.addColorStop(1, "hsla(0,0%,0%,0)");
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      b.fillStyle = g; b.fillRect(0, 0, 112, 51);
     }
+    c.globalCompositeOperation = "source-over";
+    c.drawImage(bc, 0, 0, W, H);
   };
 
   const pill = (id: string, x: number, y: number, w: number, h: number) => {
@@ -77,6 +82,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
   };
 
   const home = () => {
+    settling = false;
     const d = new Date();
     text(d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), 110, 230, 150, "700");
     text(d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }), 116, 295, 44, "500", "left", "rgba(255,255,255,.65)");
@@ -88,13 +94,14 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
     APPS.forEach((a, i) => {
       const x = x0 + i * (S + G);
       hit(a.id, x, y0, S, S + 90);
-      const k = hv[a.id] = (hv[a.id] || 0) + ((hover === a.id ? 1 : 0) - (hv[a.id] || 0)) * .25, s = 1 + .1 * k;
+      const to = hover === a.id ? 1 : 0, k = hv[a.id] = (hv[a.id] || 0) + (to - (hv[a.id] || 0)) * .25, s = 1 + .1 * k;
+      if (Math.abs(to - k) > .01) settling = true;
       c.save(); c.translate(x + S / 2, y0 + S / 2); c.scale(s, s);
       const g = c.createLinearGradient(-S / 2, -S / 2, S / 2, S / 2);
       g.addColorStop(0, a.c[0]); g.addColorStop(1, a.c[1]);
-      c.shadowColor = a.c[1]; c.shadowBlur = 20 + 50 * k;
       c.fillStyle = g; rr(c, -S / 2, -S / 2, S, S, 64); c.fill();
-      c.shadowBlur = 0; text(a.e, 0, 52, 150, "400", "center");
+      if (k > .02) { c.lineWidth = 8; c.strokeStyle = `rgba(255,255,255,${k * .85})`; c.stroke(); }
+      text(a.e, 0, 52, 150, "400", "center");
       c.restore();
       text(a.n, x + S / 2, y0 + S + 75, 40, hover === a.id ? "700" : "500", "center", hover === a.id ? "#fff" : "rgba(255,255,255,.7)");
     });
@@ -111,7 +118,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
         c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = `hsl(${p.h},90%,60%)`;
         c.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); c.restore();
       }
-      if (conf.length > 420) conf.splice(0, conf.length - 420);
+      if (conf.length > 260) conf.splice(0, conf.length - 260);
       const g = c.createLinearGradient(0, 0, W, 0);
       for (let i = 0; i <= 4; i++) g.addColorStop(i / 4, `hsl(${(t * 40 + i * 70) % 360},95%,68%)`);
       text("Happy Birthday", W / 2, H / 2 + 80, 320, "800", "center", g);
@@ -125,15 +132,15 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
     } else if (view === "aurora") {
       c.globalCompositeOperation = "lighter";
       if (variant === 2) {
-        for (let i = 0; i < 360; i++) {
-          const z = ((t * .12 + i / 360) % 1), a = (i * 2.399) % (Math.PI * 2), r = z * z * W * .7;
+        for (let i = 0; i < 220; i++) {
+          const z = ((t * .12 + i / 220) % 1), a = (i * 2.399) % (Math.PI * 2), r = z * z * W * .7;
           const x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r * .55;
           c.fillStyle = `rgba(255,255,255,${z})`; c.fillRect(x, y, 2 + z * 8, 2 + z * 8);
         }
       } else {
         for (let k = 0; k < 6; k++) {
           c.beginPath();
-          for (let x = 0; x <= W; x += 16) {
+          for (let x = 0; x <= W; x += 32) {
             const y = H * (.3 + .09 * k) + 90 * Math.sin(x * .003 + t * .6 + k) + 60 * Math.sin(x * .007 - t * .4 + k * 2);
             x ? c.lineTo(x, y) : c.moveTo(x, y);
           }
@@ -154,6 +161,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
 
   const draw = (t: number) => {
     const dt = Math.min(.1, t - lt); lt = t; hits = [];
+    c.setTransform(K, 0, 0, K, 0, 0);
     bg(t);
     view === "home" ? home() : app(t, dt);
     if (cx >= 0) {
@@ -168,13 +176,13 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
     if (hover === "power") return o.toggle?.();
     if (hover === "back") { view = "home"; return; }
     if (view === "home") {
-      if (hover === "flat") os.flat = true; else { view = hover; if (view === "wishes") spawn(140, true); }
+      if (hover === "flat") os.flat = true; else { view = hover; if (view === "wishes") spawn(90, true); }
       return;
     }
-    if (view === "aurora") variant = (variant + 1) % 3; else if (view === "wishes") spawn(140, true);
+    if (view === "aurora") variant = (variant + 1) % 3; else if (view === "wishes") spawn(90, true);
   };
 
-  addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; });
+  addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; }, { passive: true });
   addEventListener("pointerdown", e => { mx = e.clientX; my = e.clientY; down = [e.clientX, e.clientY]; });
   addEventListener("pointerup", e => {
     const d = down; down = null;
@@ -197,8 +205,9 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
       panel.material = os.flat ? off : mat;
       active = inFront && !os.flat;
       if (!active) return;
-      pick();
-      if (now - last > 33) { draw(now / 1000); tex.needsUpdate = true; last = now; }
+      // Static home only needs ~15 FPS; animated views and hover easing get ~30. Aim and redraw share the tick.
+      if (now - last < (view !== "home" || settling ? 33 : 66)) return;
+      last = now; pick(); draw(now / 1000); tex.needsUpdate = true;
     },
   };
   return os;
