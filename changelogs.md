@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Garage: the door under the screen now leads through a tunnel to a 22 × 19 × 4.5 m parking hall with ten cars in two rows, bay lines and light strips. Built from a few merged meshes, hidden unless seen, with its own lights.
 - Auditorium: deck stairs are now a fan around the screen's focal point. The screen floats 3.6 m up; the stairs land on a platform before a curved wall (11.2 m arc) with an auto curved glass door. Behind it is empty. Hall 2 m longer and 12 m high; plinth removed; deck edge closed with a low silver bar (0.5 m); seated view tilted up.
 - Cleanup: removed unused plinth and stage materials; stair, deck-edge and wall collision is only tested near the screen; coarser curve tessellation.
 - Auditorium seats: moved from the tier to the deck, 1.6 m behind its front edge (about 12 m from the screen), with room to walk past.
