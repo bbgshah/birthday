@@ -502,7 +502,7 @@ for(i=0;i<b.attributes.length;i++){t=b.attributes[i];a.getAttribute(t.name)!==t.
 // Pin the Hub's 512x320 DOM interface onto the four projected corners of the 3D screen.
 /* Idle Hub: show the real DOM dashboard on the wall panel, so it is sharp and HDR. It repaints only when its content changes. */
 var hubIdle=!1,hubKey="";
-function hubShow(on){if(on===hubIdle)return;hubIdle=on;eEl.classList.toggle("idle",on);if(on){ePage="home";epg.dataset.p="";hubKey="";hubSync()}}
+function hubShow(on){if(on===hubIdle)return;hubIdle=on;eEl.classList.toggle("idle",on);ep.material.color.setHex(on?0:16777215);if(on){ePage="home";epg.dataset.p="";hubKey="";hubSync()}}
 function hubSync(){var k=hubTime(new Date);k!==hubKey&&(hubKey=k,epg.dataset.p="",epg.innerHTML='<div class="hub-home"><div id="ebig">'+k+"</div></div>")}
 function hubOff(e){for(var x=0,y=0,s=$("#escr"),n=e;n&&n!==s;n=n.offsetParent)x+=n.offsetLeft,y+=n.offsetTop;return{x:x,y:y,w:e.offsetWidth}}
 function hubFly(a){var b=$("#ebig");if(a&&b&&a.w){var z=hubOff(b),s=b.style;s.transition="none";s.transformOrigin="0 0";s.transform="translate("+(a.x-z.x)+"px,"+(a.y-z.y)+"px) scale("+a.w/z.w+")";b.offsetWidth;s.transition="transform 1.15s cubic-bezier(.22,1,.3,1)";s.transform="none";eEl.classList.add("fl");setTimeout(function(){s.transition=s.transform=s.transformOrigin="";eEl.classList.remove("fl")},1700)}}
