@@ -125,8 +125,9 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   const vestibule: Bounds = { x1: AUDITORIUM_DOOR.x - .1, x2: hall.x1, z1: hallNear, z2: hallFar };
   slab(vestibule, 0, floor);
   slab(vestibule, wallHeight, ceilingPaint);
-  wallX(hallNear - .1, vestibule.x1, vestibule.x2);
-  wallX(hallFar + .1, vestibule.x1, vestibule.x2);
+  // Start the side walls at the auditorium wall's hall face: their end caps used to sit exactly on its auditorium face and z-fought.
+  wallX(hallNear - .1, AUDITORIUM_DOOR.x + .1, vestibule.x2);
+  wallX(hallFar + .1, AUDITORIUM_DOOR.x + .1, vestibule.x2);
   wallZ(hallEnd + .1, hallNear, hallFar);
   wallX(4.1, 4, bayStarts[1]);
   wallX(hallFar + .1, 4, bayStarts[1]);
