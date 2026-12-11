@@ -16,7 +16,7 @@ export function buildControlRoom({ box, slab, parent, mats: m }: Kit, r: Control
   box(left - x0, H, WALL, (x0 + left) / 2, H / 2, wz, m.wood);
   box(r.x2 - right, H, WALL, (right + r.x2) / 2, H / 2, wz, m.wood);
   box(door.width, H - door.height, WALL, r.doorX, (H + door.height) / 2, wz, m.wood);
-  for (const x of [left - .03, right + .03]) box(.06, door.height, WALL + .04, x, door.height / 2, wz, m.silver);
+  for (const x of [left + .03, right - .03]) box(.06, door.height, WALL + .04, x, door.height / 2, wz, m.silver);
 
   // Auditorium-side wall with a long window
   const wx = r.x1 - WALL / 2;
