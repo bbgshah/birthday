@@ -68,6 +68,10 @@ export function createKit(parent: THREE.Group) {
     stageBack: new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: .6, side: THREE.BackSide }),
     slats: new THREE.MeshStandardMaterial({ map: slatTexture(), roughness: .85, side: THREE.BackSide }),
     grill: new THREE.MeshStandardMaterial({ map: grillTexture(), roughness: .5, metalness: .55 }),
+    // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).
+    solid: new THREE.MeshStandardMaterial({ color: 0x2a2125, roughness: .65, side: THREE.DoubleSide }),
+    underWall: new THREE.MeshStandardMaterial({ color: 0x232127, roughness: .8, side: THREE.DoubleSide }),
+    silverBoth: new THREE.MeshStandardMaterial({ color: 0xcfd3d8, roughness: .24, metalness: .85, side: THREE.DoubleSide }),
     // Unlit emissive-looking materials: free to render, no real lights.
     lamp: new THREE.MeshBasicMaterial({ color: 0xe8cfa0 }),
     exit: new THREE.MeshBasicMaterial({ color: 0x2bd96a }),
