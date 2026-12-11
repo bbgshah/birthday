@@ -2,6 +2,7 @@
 
 ## 2026-12-11
 
+- Added HDR to the phone screen using the same layer as the laptop and TV. It exists only while the phone is raised and visible, has an opaque black backdrop, and turns off backdrop blur on the phone while HDR is active to avoid Safari GPU crashes.
 - Phone model: removed the unused old-design materials, shared the lens materials and merged all parts into one mesh per material (16 draw calls instead of about 100). Background timers (weather, hub clock, paper HDR, autosave, phone and laptop clocks, now-playing) now skip work while the tab is hidden.
 - Replaced the 3D phone with an iPhone 17 Pro style model: aluminium unibody, full-width camera plateau with three lenses, flash, LiDAR and mic, frosted glass back panel with Apple logo, Action button, volume pair, side button, Camera Control, USB-C and speaker holes, antenna bands. Screen size and position are unchanged, so the phone UI still lines up.
 - Idle Home Hub is now just a white time on black. Tapping it glides the time into the interface header while the dashboard fades in. The idle hub no longer builds or repaints the dashboard.

@@ -2,11 +2,13 @@
 // canvas in extended tone-mapping mode is stretched over each target and blended
 // with mix-blend-mode:multiply, lifting the UI above SDR white by a gain derived
 // from KittyBridge.peak(). Inactive in SDR, or when extended mode is unsupported.
-type Tgt = { sel: string; k: number; need?: string; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
+type Tgt = { sel: string; k: number; need?: string; on?: (e: HTMLElement) => boolean; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
 // #tvl spans the room viewport. Its .tvbox owns the TV screen bounds.
 const T: Tgt[] = [
   { sel: "#win", k: 0.5 }, { sel: "#escr", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
   { sel: "#toast", k: 0.5 }, { sel: "#tvl .tvbox", k: 0.5 },
+  // Phone screen: only while the phone is up in front of the camera, so no layer exists when it is hidden.
+  { sel: "#phscr", k: 0.5, on: (e) => !!e.closest("#ph.on") && (e.closest("#phdev") as HTMLElement | null)?.style.visibility === "visible" },
 ];
 const W = window as any;
 let dev: any = null, busy = false, dead = false, last = -1;
@@ -42,6 +44,7 @@ async function sync() {
   for (const t of T) {
     let el = document.querySelector(t.sel) as HTMLElement | null;
     if (el && t.need && !el.classList.contains(t.need)) el = null;
+    if (el && t.on && !t.on(el)) el = null;
     if (t.el && (t.el !== el || !t.el.isConnected || m === 0)) drop(t);
     if (!el || m === 0 || !dev) continue;
     if (!t.el) {
