@@ -5,6 +5,7 @@ import { populateControlNorth } from "./control-north";
 import { populateControlSouth } from "./control-south";
 import { buildControlRoom } from "./control";
 import { buildDecor } from "./decor";
+import { buildGarage } from "./garage";
 import { buildSlider } from "./door";
 import { buildUnder } from "./under";
 import { createKit } from "./kit";
@@ -12,10 +13,11 @@ import { buildLevels } from "./levels";
 import { buildScreen } from "./screen";
 import { buildSeats } from "./seats";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, CONTROL_ROOMS, ROOF_DOOR, TIER_Y, WALL, controlDoorZ, type Point, type SeatSpot,
+  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, CONTROL_ROOMS, ROOF_DOOR, TIER_Y, TUNNEL, WALL, controlDoorZ, type Point, type SeatSpot,
 } from "./layout";
 
-export { AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, ROOF_DOOR, SCREEN, TERRACE, TIER_Y, audLevel, floorAt, isBlocked } from "./layout";
+export { garageBlocked } from "./garage";
+export { AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, GARAGE, GARAGE_LIGHTS, ROOF_DOOR, TUNNEL, SCREEN, TERRACE, TIER_Y, audLevel, floorAt, isBlocked } from "./layout";
 export type { SeatSpot } from "./layout";
 
 // Cinema auditorium at the west end of the hall, entered through a sliding glass door. house.ts only wires up
@@ -42,7 +44,10 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   // Shell: west, north and south walls, plus the east wall with the entrance and, above the tier, the roof door.
   const zStart = a.z1 - WALL, zEnd = a.z2 + WALL, zMid = (a.z1 + a.z2) / 2;
   const xFrom = a.x1 - WALL, xTo = door.x + WALL / 2;
-  box(WALL, H, zEnd - zStart, a.x1 - WALL / 2, H / 2, zMid, m.wall);
+  const tz1 = TUNNEL.z - TUNNEL.half, tz2 = TUNNEL.z + TUNNEL.half; // west wall with the tunnel opening
+  box(WALL, H, tz1 - zStart, a.x1 - WALL / 2, H / 2, (zStart + tz1) / 2, m.wall);
+  box(WALL, H, zEnd - tz2, a.x1 - WALL / 2, H / 2, (tz2 + zEnd) / 2, m.wall);
+  box(WALL, H - TUNNEL.height, tz2 - tz1, a.x1 - WALL / 2, (H + TUNNEL.height) / 2, TUNNEL.z, m.wall);
   box(xTo - xFrom, H, WALL, (xFrom + xTo) / 2, H / 2, a.z1 - WALL / 2, m.wall);
   box(xTo - xFrom, H, WALL, (xFrom + xTo) / 2, H / 2, a.z2 + WALL / 2, m.wall);
   const wall = (z1: number, z2: number, y1: number, y2: number) => box(WALL, y2 - y1, z2 - z1, door.x, (y1 + y2) / 2, (z1 + z2) / 2, m.wall);
@@ -85,6 +90,9 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   buildLevels(kit);
   const controls = CONTROL_ROOMS.map(room => buildControlRoom(kit, room));
 
+  const garage = buildGarage();
+  parent.add(garage);
+
   const contents = new THREE.Group();
   contents.name = "AUD contents";
   contents.position.set(a.x, 0, a.z);
@@ -93,6 +101,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   return {
     leaves: sliders.flatMap(s => s.leaves),
     screen,
+    garage,
     contents,
     controls,
     populate() {
@@ -103,6 +112,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
     door: {
       open: entrance.open,
       roof: roofDoor.open,
+      under: underDoor.open,
       update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); },
     },
   };
