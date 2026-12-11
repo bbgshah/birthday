@@ -2,11 +2,11 @@
 
 ## 2026-12-12
 
-- Auditorium seats: moved forward to 1.6 m behind the deck's front edge (about 12 m from the screen), next to the steps down, with room to walk past.
-- Fixed the frame-rate drop when looking at the room TV: the overlay occlusion check (`tvos.ts`) was ray-testing every solid mesh in the scene, including the huge merged wall and city meshes, about 11 times a second. It now tests only small props within 8 m of the screen, and rests while the camera is still.
-- Cleanup: no unused variables, imports, exports or assets found in a full strict scan (`noUnusedLocals`, `noUnusedParameters`) apart from what was already removed.
-- Auditorium seats: on tall (portrait) screens the seated view now widens (up to 100° vertical) so the 18 m screen is not cropped at the sides; it returns to normal on standing.
-- Auditorium seats: moved from the tier to the deck (second floor), facing the screen. The deck's curved glass border is gone: it now ends in a straight open edge (about 10 m from the screen) with a full-width flight of 16 steps down to the ground, so nothing hides the bottom of the screen and you can walk down. The unused arc, glass and rim code is removed. The tier keeps the side stairs and the roof door; its rail has a handrail again.
+- Auditorium seats: moved from the tier to the deck, 1.6 m behind its front edge (about 12 m from the screen), with room to walk past.
+- Auditorium deck: curved glass border removed. The front edge is straight and open, with a full-width flight of 16 steps down to the ground, so nothing hides the bottom of the screen.
+- Auditorium seated view: on portrait screens it widens (up to 100° vertical) so the screen is not cropped at the sides; resets on standing.
+- Auditorium tier: now only the terrace landing, still reached by the side stairs; its rail has a handrail again.
+- Fixed the FPS drop when looking at the room TV: the overlay occlusion check ray-tested every solid mesh in the scene, including the huge merged ones. It now tests only small props within 8 m of the screen and pauses while the camera is still.
 - Auditorium deck: shorter (glass edge now about 7.8 m from the screen, was about 12 m) so the screen is no longer cropped from it.
 - Auditorium tier: raised from 4 m to 6.4 m so the seats see the whole screen over the deck edge, with a slightly lowered seated view. The short side stairs are now long 12-step flights (`STAIR_X` to `TIER_X`) with stepped glass rails, the gap under the tier is closed, and the tier's front rail has no handrail across the view.
 - Roof glass door: 8 m wide (was 4.2 m); the terrace widened to match.
