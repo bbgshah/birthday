@@ -1,5 +1,11 @@
 import type { Group } from "three";
 
+import { buildL2 } from "./l2";
+import { buildL3 } from "./l3";
+import { buildR1 } from "./r1";
+import { buildR2 } from "./r2";
+import { buildR3 } from "./r3";
+
 export const ROOM_IDS = ["L1", "L2", "L3", "R1", "R2", "R3"] as const;
 export type RoomId = typeof ROOM_IDS[number];
 
@@ -19,11 +25,11 @@ type RoomDefinition = {
 
 const definitions: Record<RoomId, RoomDefinition> = {
   L1: { bay: 0, side: -1, doorX: -3.02 },
-  L2: { bay: 1, side: -1 },
-  L3: { bay: 2, side: -1 },
-  R1: { bay: 0, side: 1 },
-  R2: { bay: 1, side: 1 },
-  R3: { bay: 2, side: 1 },
+  L2: { bay: 1, side: -1, build: buildL2 },
+  L3: { bay: 2, side: -1, build: buildL3 },
+  R1: { bay: 0, side: 1, build: buildR1 },
+  R2: { bay: 1, side: 1, build: buildR2 },
+  R3: { bay: 2, side: 1, build: buildR3 },
 };
 
 // Save slots follow the order used by existing versions of the game.

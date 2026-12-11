@@ -2,6 +2,13 @@
 
 ## 2026-12-11
 
+- Hall: 2.6 m wide (was 2.2 m). The R rooms moved 0.4 m north (centres now z = 11), and the hall lights are re-centred.
+- Auditorium: new room at the west end of the hall, 20 m long, 6.4 m high, spanning the bedroom, hall and opposite bedroom. It has a slightly curved screen on the west wall and six seats you can sit on and stand from. It is empty otherwise. Lives in `rooms/auditorium.ts`; add assets in `populateAuditorium()`.
+- Silver-framed double sliding glass door (push rails and pull handles) at the west end of the hall. It opens as you approach and only lets you through once open.
+- Auditorium has its own visibility, dim warm lighting, collision and zone (`"auditorium"`) in `house.ts`. `house.sit` hook added so rooms can offer seats.
+- Rooms: each of L2, L3, R1, R2 and R3 now has its own file with an empty `build(contents)`, so props for different rooms stay separate.
+- Phone YouTube: the centre play/pause is smaller and translucent, with no black halo.
+- Fixed the deploy build: a `close` parameter in `tvos.ts` shadowed the `close()` function.
 - YouTube player: the gear now matches the minimise button’s height, uses a real settings icon, and the minimise button hides with the other controls. Removed the unused HDR target filter and an unused export.
 - Idle Home Hub is now a canvas clock texture redrawn once a minute: no DOM, blur or per-frame projection while idle. Closing the Hub flies the time back onto the clock face with the dashboard fading to black.
 - TV: input needs you within 3.4 m, and the wallpaper drops to 15 FPS from farther away.
