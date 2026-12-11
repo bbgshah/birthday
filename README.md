@@ -37,6 +37,7 @@ The [Pages workflow](.github/workflows/deploy.yml) builds `dist/` from `main` on
 | Startup and settings | [`main.ts`](src/main.ts) loads `prefs → setup → bridge → room → phone → phoneos → hdrui`, then fires `app:ready`. [`setup.ts`](src/setup.ts) handles bow, formats, and resume. [`prefs.ts`](src/prefs.ts) builds Graphics & Sound onboarding. |
 | L1 and interactions | [`room.ts`](src/room.ts) owns camera, bedroom, balcony, and frame loop. [`city-textures.ts`](src/city-textures.ts) generates skyline textures. `hit()` registers targets, `tap()` checks range and acts, and `showPops()` updates markers. |
 | House wing | [`rooms/index.ts`](src/rooms/index.ts) defines all six rooms. [`house.ts`](src/house.ts) owns shared geometry and lights, plus `home.move()` (collision), `home.step()` (doors), and `home.view()` (doorway visibility). |
+| Auditorium | [`rooms/auditorium.ts`](src/rooms/auditorium.ts) owns the cinema room at the west end of the hall: shell, curved screen, six seats, and the sliding glass door. Add assets in `populateAuditorium()`. `house.ts` only wires visibility, lighting, collision and the door. |
 | Graphics | [`tracing.ts`](src/tracing.ts) sets profiles and capture reuse. [`shaders.ts`](src/shaders.ts) holds lighting and bloom. [`room.ts`](src/room.ts) runs `rtPasses()` and `rtRender()`. |
 | HDR | [`bridge.ts`](src/bridge.ts) exposes `KittyBridge` and presents WebGL on `#hdr` where supported. [`hdrui.ts`](src/hdrui.ts) applies HDR to DOM screens and overlays. |
 | Home Hub | [`home-hub.css`](src/home-hub.css) and [`home-hub.webp`](src/assets/home-hub.webp) style the dashboard. `hubPose()` frames it and `hubStep()` projects `#escr`, both when open and while idle in L1. Outside L1 the panel shows only the wallpaper. |
@@ -51,11 +52,13 @@ Rooms measure 8 × 8 × 3.2 m, numbered from the furnished bedroom toward the st
 
 | Bay | Left | Right |
 | --- | --- | --- |
-| 1 | `L1` (0, 0), furnished bedroom | `R1` (0, 10.6) |
-| 2 | `L2` (12.45, 0) | `R2` (12.45, 10.6) |
-| 3 | `L3` (20.65, 0) | `R3` (20.65, 10.6) |
+| 1 | `L1` (0, 0), furnished bedroom | `R1` (0, 11) |
+| 2 | `L2` (12.45, 0) | `R2` (12.45, 11) |
+| 3 | `L3` (20.65, 0) | `R3` (20.65, 11) |
 
 Add `build(contents)` in [`src/rooms/index.ts`](src/rooms/index.ts) and place objects relative to the floor centre (`y` up). Use `Room.rooms.current()` for the camera zone, or `Room.rooms.inspect("R2")` for bounds, lighting, door state, visibility, and authored objects.
+
+The hall is 2.6 m wide (`HALL_NEAR`/`HALL_FAR` in `rooms/index.ts`). The auditorium (zone `"auditorium"`) spans `x = -24.3 – -4.3`, `z = -4 – 15`, 6.4 m high, through the glass door at the west end of the hall.
 
 L1 anchors in [`src/room.ts`](src/room.ts) are the desk `dk` at `(-1, 0, 3.6)`, TV wall `tg` at `(-3.72, 0, 0.5)`, and nightstand `bd` at `(1.95, 0, 3.4)`. Balcony bounds are `x = 4.2–8.2`, `z = -4.2–0.5`, with table centre `(BX, BZ) = (6.1, -1.9)`. Both city streets appear on High and Ultra.
 

@@ -66,6 +66,7 @@ var home = createHouse({
   root:scene,
   floor:new THREE.MeshStandardMaterial({color:0xffffff,map:plT,roughness:.63}),
   state:L,
+  sit:function(s){sit(s)},
   interact:function(size,pos,label,range,available,action){
     var target=hit(size[0],size[1],size[2],pos.x,pos.y,pos.z,null,label,range,action);
     target.userData.available=available;

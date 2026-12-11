@@ -3,6 +3,8 @@ import type { Group } from "three";
 export const ROOM_IDS = ["L1", "L2", "L3", "R1", "R2", "R3"] as const;
 export type RoomId = typeof ROOM_IDS[number];
 
+export const HALL_NEAR = 4.2;
+export const HALL_FAR = 6.8;
 const ROOM_SIZE = 8;
 export const ROOM_HEIGHT = 3.2;
 export const BAY_STARTS = [-4, 8.45, 16.65] as const;
@@ -28,14 +30,14 @@ const definitions: Record<RoomId, RoomDefinition> = {
 function layout(id: RoomId, doorSlot: number) {
   const { bay, side, doorX, build } = definitions[id];
   const x1 = BAY_STARTS[bay];
-  const z1 = side === -1 ? -4 : 6.6;
+  const z1 = side === -1 ? -4 : HALL_FAR + .2;
   const x = x1 + ROOM_SIZE / 2;
   const z = z1 + ROOM_SIZE / 2;
   return {
     id, side, build, doorSlot,
     lightSlot: id === "L1" ? null : doorSlot - 1,
     x1, x2: x1 + ROOM_SIZE, z1, z2: z1 + ROOM_SIZE,
-    x, z, doorX: doorX ?? x, doorZ: side === -1 ? 4.1 : 6.5,
+    x, z, doorX: doorX ?? x, doorZ: side === -1 ? HALL_NEAR - .1 : HALL_FAR + .1,
   };
 }
 
