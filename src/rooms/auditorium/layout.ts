@@ -56,8 +56,8 @@ export const SIDE_STAIRS: Bounds[] = [
 export const ROOF_DOOR = { x: AUDITORIUM_DOOR.x, z: AUDITORIUM_DOOR.z, width: 8, height: 2.6 };
 export const TERRACE = { x1: eastX + WALL, x2: eastX + WALL + 2.2, z1: ROOF_DOOR.z - ROOF_DOOR.width / 2 - .1, z2: ROOF_DOOR.z + ROOF_DOOR.width / 2 + .1 };
 
-// The deck's west edge and its low glass lip follow the screen's arc around CENTER.
-export const FRONT_RAIL_H = .45; // below seated eye level, so the lip never crosses the view of the screen
+// The deck's west edge follows the screen's arc around CENTER. Its front barrier is invisible (solid for the player,
+// not drawn) so nothing hides the bottom of the screen from the seats.
 const GR = 3.4, GH = (70 * Math.PI) / 180, ARC_Z = GR * Math.sin(GH);
 export const GLASS = { r: GR, half: GH, x: CENTER.x - GR * Math.cos(GH) };
 export function deckOutline(): [number, number][] {
@@ -70,7 +70,7 @@ export function deckOutline(): [number, number][] {
   return pts;
 }
 
-// Straight glass rails [x1, z1, x2, z2, base y]; drawn by levels.ts and also solid for the player.
+// Straight glass rails [x1, z1, x2, z2, base y]; drawn by levels.ts (except the two on the deck's front edge) and solid for the player.
 const zN = AUDITORIUM.z1 + SIDE_W, zS = AUDITORIUM.z2 - SIDE_W;
 export const RAILS: [number, number, number, number, number][] = [
   [GLASS.x, AUDITORIUM.z1, GLASS.x, CENTER.z - ARC_Z, DECK_Y],
@@ -102,7 +102,7 @@ export const AUDITORIUM_LIGHTS: Point[] = [
 ];
 
 // Six seats in one row on the deck, facing the screen.
-export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: CTRL_X - 1.7, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
+export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: CTRL_X - 1.1, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   return {
     k: "bench", n: `auditorium seat ${i + 1}`, fit: true, // fit: widen the view on tall (portrait) screens so the wide panel is not cropped
