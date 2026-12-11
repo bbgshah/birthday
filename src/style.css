@@ -190,3 +190,11 @@ html,body{height:100lvh}
 
 #echo.idle{opacity:1;visibility:visible;pointer-events:none;z-index:81;transition:none}
 #echo.idle *{pointer-events:none!important;animation:none!important}
+#echo.idle #etop,#echo.idle #enav{display:none}
+#echo.idle #escr{background:#000}
+#ebig{position:relative;z-index:3;width:max-content}
+#echo.idle #ebig{position:absolute;inset:0;margin:auto;height:max-content;font-size:28cqw;color:#fff;text-shadow:none}
+#escr::before{content:"";position:absolute;inset:0;z-index:1;background:#000;opacity:0;pointer-events:none;transition:opacity .9s ease .1s}
+#echo.idle #escr::before{opacity:1;transition:none}
+#echo.fl #etop,#echo.fl #hub-date,#echo.fl .hub-greeting,#echo.fl .hub-widgets,#echo.fl #enav{animation:hubIn .8s cubic-bezier(.2,.8,.2,1) .45s backwards}
+@keyframes hubIn{from{opacity:0;transform:translateY(8px)}}
