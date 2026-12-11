@@ -549,7 +549,9 @@ function tvStep(now) {
   var p = camera.position, aud = houseZone(p.x,p.z) === "auditorium", AS = home.auditorium;
   tv.setScreen(aud ? AS.screen : tvs);
   var idle = !(window.PHN && PHN.held) && !echoOpen && !window.WINFULL;
-  tv.update(camera, !!L.tv, aud ? idle && p.x > AS.x + 1 : p.x > -3.65 && p.x < 4.15 && houseZone(p.x,p.z)==="L1" && idle, document.pointerLockElement !== stage, aud || Math.hypot(p.x + 3.55, p.z - .5) < 3.4);
+  var os = aud ? AS.screen.userData.os : null;
+  if (os) os.update(camera, !!L.tv, idle && p.x > AS.x + 1, document.pointerLockElement === stage, now);
+  tv.update(camera, !!L.tv, aud ? idle && p.x > AS.x + 1 && os.flat : p.x > -3.65 && p.x < 4.15 && houseZone(p.x,p.z)==="L1" && idle, document.pointerLockElement !== stage, aud || Math.hypot(p.x + 3.55, p.z - .5) < 3.4);
   if (now - tvGainAt < 60) return;
   tvGainAt = now;
   var dx = (aud ? AS.x : -3.55) - p.x, dz = (aud ? AS.z : .5) - p.z;
