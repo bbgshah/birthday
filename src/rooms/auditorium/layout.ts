@@ -14,9 +14,10 @@ const eastX = -4.3;
 const southZ = ROOM_LAYOUT.get("R1")!.z2;
 
 // Spans the bedroom, the hall and the opposite bedroom (z), and runs west from the hall (x).
+const EXTRA = 2; // hall pushed this much further west to make room for the stairs under the screen
 export const AUDITORIUM = {
-  x1: eastX - 22, x2: eastX, z1: -4, z2: southZ,
-  x: eastX - 12.5, z: (southZ - 4) / 2, height: 10,
+  x1: eastX - 22 - EXTRA, x2: eastX, z1: -4, z2: southZ,
+  x: eastX - 12.5 - EXTRA / 2, z: (southZ - 4) / 2, height: 12,
 };
 export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: (HALL_NEAR + HALL_FAR) / 2, width: 2.2, height: 2.6 };
 
@@ -29,15 +30,27 @@ const PANEL_WIDTH = 18;
 const APEX = AUDITORIUM.x1 + .9;
 const OS_WIDTH = 11.6;
 export const SCREEN = {
-  panelWidth: PANEL_WIDTH, panelHeight: 8, bottom: 1, apex: APEX, z: AUDITORIUM.z, radius: SCREEN_RADIUS,
-  osWidth: OS_WIDTH, osHeight: 6.5, osBottom: 1.75,
+  panelWidth: PANEL_WIDTH, panelHeight: 8, bottom: 3.6, apex: APEX, z: AUDITORIUM.z, radius: SCREEN_RADIUS,
+  osWidth: OS_WIDTH, osHeight: 6.5, osBottom: 4.35,
   x: APEX + SCREEN_RADIUS - Math.sqrt(SCREEN_RADIUS ** 2 - (OS_WIDTH / 2) ** 2) + .04,
 };
 export const CENTER = { x: APEX + SCREEN_RADIUS, z: AUDITORIUM.z };
 export const BACKDROP = { radius: SCREEN_RADIUS + .6, half: (48 * Math.PI) / 180 };
 // Side-wall dressing and ceiling features start where the backdrop ends.
 export const WALL_FROM = AUDITORIUM.x1 + 4.6;
-export const PLINTH = { r1: SCREEN_RADIUS - 2.4, r2: SCREEN_RADIUS + .5, height: .6, half: BACKDROP.half };
+export const PLINTH = { r1: SCREEN_RADIUS - 2.4, r2: SCREEN_RADIUS + .5, height: .6, half: BACKDROP.half }; // unused: replaced by the underside below
+
+// The screen floats (bottom 3.6 m). Under it a curved wall (same arc as the screen, 0.8 m closer to the seats) closes a platform
+// behind an auto-opening glass door. A fan of stairs, rotated around CENTER like the screen, runs from the deck down to it.
+export const UNDER = {
+  half: PANEL_WIDTH / SCREEN_RADIUS / 2,   // the fan spans the screen's wrap
+  rTop: 3, rBot: SCREEN_RADIUS - 1.8, rDoor: SCREEN_RADIUS - .8, steps: 16,
+  top: SCREEN.bottom - .3, endHalf: BACKDROP.half, doorW: 3, doorH: 2.6,
+};
+export const FAN_W = UNDER.rTop * Math.sin(UNDER.half); // half-width of the fan where it meets the deck
+export const underDoor = { open: () => 1 };             // set by under.ts: door progress, used for collision
+// Point at radius r and angle phi (0 = straight toward the screen, + toward +z) around CENTER.
+export const polar = (r: number, phi: number) => ({ x: CENTER.x - r * Math.cos(phi), z: CENTER.z + r * Math.sin(phi) });
 
 // Levels, from the entrance: ground foyer -> flight of stairs -> levitated deck (flush with the control-room roofs, with
 // the seats) -> long side stairs at both ends -> terrace tier against the east wall -> long glass door onto the roof.
@@ -56,11 +69,8 @@ export const SIDE_STAIRS: Bounds[] = [
 export const ROOF_DOOR = { x: AUDITORIUM_DOOR.x, z: AUDITORIUM_DOOR.z, width: 8, height: 2.6 };
 export const TERRACE = { x1: eastX + WALL, x2: eastX + WALL + 2.2, z1: ROOF_DOOR.z - ROOF_DOOR.width / 2 - .1, z2: ROOF_DOOR.z + ROOF_DOOR.width / 2 + .1 };
 
-// The deck ends in a straight front edge; a wide flight of steps runs down from it to the ground, toward the screen.
-// Nothing stands on the edge, so the whole screen is visible from the seats.
-export const FRONT_X = CENTER.x - 2;
-export const DOWN = { steps: 16, run: .3 };
-export const DOWN_RUN = DOWN.steps * DOWN.run;
+// The deck ends in a straight front edge with a fan of stairs (UNDER) leading down toward the screen. Glass rails close the rest of the edge.
+export const FRONT_X = CENTER.x - UNDER.rTop * Math.cos(UNDER.half);
 
 // Straight glass rails [x1, z1, x2, z2, base y]; drawn by levels.ts and also solid for the player.
 const zN = AUDITORIUM.z1 + SIDE_W, zS = AUDITORIUM.z2 - SIDE_W;
@@ -73,6 +83,8 @@ export const RAILS: [number, number, number, number, number][] = [
   [TERRACE.x2, TERRACE.z1, TERRACE.x2, TERRACE.z2, TIER_Y],
   [TERRACE.x1, TERRACE.z1, TERRACE.x2, TERRACE.z1, TIER_Y],
   [TERRACE.x1, TERRACE.z2, TERRACE.x2, TERRACE.z2, TIER_Y],
+  [FRONT_X, AUDITORIUM.z1, FRONT_X, AUDITORIUM.z - FAN_W, DECK_Y],
+  [FRONT_X, AUDITORIUM.z + FAN_W, FRONT_X, AUDITORIUM.z2, DECK_Y],
 ];
 
 // Two control rooms flank the entrance foyer (x runs west from the entrance wall). Their roofs are the deck level.
@@ -91,12 +103,12 @@ export const AUDITORIUM_LIGHTS: Point[] = [
   { x: AUDITORIUM.x - 6, y: AUDITORIUM.height - 1.2, z: AUDITORIUM.z },
 ];
 
-// Six seats in one row on the deck, facing the screen, 1.6 m behind the front edge so there is room to walk past them.
-export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: FRONT_X + 1.6, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
+// Six seats in one row on the deck, facing the screen, at the screen's focal point.
+export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: CENTER.x - .4, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   return {
     k: "bench", n: `auditorium seat ${i + 1}`, fit: true, // fit: widen the view on tall (portrait) screens so the wide panel is not cropped
-    x: seat.x - .05, y: DECK_Y + 1.12, z: seat.z, yaw: Math.PI / 2, pitch: .02,
+    x: seat.x - .05, y: DECK_Y + 1.12, z: seat.z, yaw: Math.PI / 2, pitch: .25,
     out: { x: seat.x + 1, z: seat.z, yaw: Math.PI / 2 },
   };
 }
@@ -110,7 +122,12 @@ function surfaces(x: number, z: number): number[] {
   if (x > eastX || x >= FLIGHT.x2 || (x > CTRL_X && !foyer)) s.push(0);
   if (foyer && x > CTRL_X && x < FLIGHT.x2) s.push((DECK_Y * (FLIGHT.x2 - x)) / (FLIGHT.x2 - CTRL_X));
   if (x <= CTRL_X && x >= FRONT_X && z >= AUDITORIUM.z1 && z <= AUDITORIUM.z2) s.push(DECK_Y);
-  if (x < FRONT_X && x >= FRONT_X - DOWN_RUN && z >= AUDITORIUM.z1 && z <= AUDITORIUM.z2) s.push((DECK_Y * (x - (FRONT_X - DOWN_RUN))) / DOWN_RUN);
+  const dx = CENTER.x - x, dz = z - CENTER.z, r = Math.hypot(dx, dz), fan = Math.abs(Math.atan2(dz, dx)) <= UNDER.half;
+  if (fan && r >= UNDER.rTop && r <= UNDER.rBot) { // fan of stairs: a ramp through the tread centres
+    const run = (UNDER.rBot - UNDER.rTop) / UNDER.steps, rise = DECK_Y / UNDER.steps;
+    s.push(Math.min(DECK_Y, ((UNDER.rBot - r) / run + .5) * rise));
+  }
+  if (fan && r < UNDER.rTop && x < FRONT_X) s.push(DECK_Y); // deck apron between the front edge and the first step
   if (x > CTRL_X && x < TIER_X && !foyer) {
     s.push(DECK_Y);
   }
@@ -145,7 +162,34 @@ for (const r of CONTROL_ROOMS) {
   solid({ x1: r.doorX + CONTROL_DOOR.width / 2, x2: r.x2, z1: wz1, z2: wz2 }, 0, UP);
 }
 
+// Fan stairs: solid side walls, one block per step.
+{
+  const run = (UNDER.rBot - UNDER.rTop) / UNDER.steps;
+  for (let k = 0; k < UNDER.steps; k++) for (const sgn of [-1, 1]) {
+    const a = polar(UNDER.rTop + k * run, sgn * UNDER.half), b = polar(UNDER.rTop + (k + 1) * run, sgn * UNDER.half);
+    solid({ x1: Math.min(a.x, b.x) - .05, x2: Math.max(a.x, b.x) + .05, z1: Math.min(a.z, b.z) - .05, z2: Math.max(a.z, b.z) + .05 }, 0, 99);
+  }
+  // The deck's closed front edge beside the fan, and the curved wall under the screen (door gap in the middle) with its end plates.
+  solid({ x1: FRONT_X - .1, x2: FRONT_X + .1, z1: AUDITORIUM.z1, z2: AUDITORIUM.z - FAN_W }, 0, UP);
+  solid({ x1: FRONT_X - .1, x2: FRONT_X + .1, z1: AUDITORIUM.z + FAN_W, z2: AUDITORIUM.z2 }, 0, UP);
+  const gap = UNDER.doorW / UNDER.rDoor, d = .035;
+  for (const sgn of [-1, 1]) {
+    for (let p = gap / 2; p < UNDER.endHalf; p += d) {
+      const a = polar(UNDER.rDoor, sgn * p), b = polar(UNDER.rDoor, sgn * (p + d));
+      solid({ x1: Math.min(a.x, b.x) - .08, x2: Math.max(a.x, b.x) + .08, z1: Math.min(a.z, b.z) - .08, z2: Math.max(a.z, b.z) + .08 }, 0, UP);
+    }
+    for (let r = UNDER.rDoor; r <= BACKDROP.radius; r += .4) {
+      const a = polar(r, sgn * UNDER.endHalf);
+      solid({ x1: a.x - .1, x2: a.x + .1, z1: a.z - .1, z2: a.z + .1 }, 0, UP);
+    }
+  }
+}
+
 export function isBlocked(x: number, z: number, margin: number) {
+  if (level < UP && underDoor.open() < .85) { // closed door under the screen
+    const dx = CENTER.x - x, dz = z - CENTER.z;
+    if (Math.abs(Math.hypot(dx, dz) - UNDER.rDoor) < .12 + margin && Math.abs(Math.atan2(dz, dx)) < UNDER.doorW / UNDER.rDoor / 2) return true;
+  }
   for (const b of BLOCKS) {
     if (level >= b.lo && level < b.hi && x > b.x1 - margin && x < b.x2 + margin && z > b.z1 - margin && z < b.z2 + margin) return true;
   }
