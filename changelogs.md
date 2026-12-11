@@ -2,8 +2,10 @@
 
 ## 2026-12-12
 
-- Auditorium screen: tighter curve (radius 20 m, was 45 m) and a native curved UI (`curvedos.ts`) drawn on a canvas and mapped onto the panel, so the interface wraps the whole screen. YouTube and Music stay in the flat TV OS behind the **TV Apps** tile (press **C** after Esc to return). The TV OS iframe is sized to each screen's own aspect, and home tile size is capped by height as well as width.
-- Performance: the curved UI texture has no mipmaps, is drawn at 0.8× resolution, redraws at 15–30 FPS only while you are in front of the screen, uses a tiny upscaled background instead of full-size gradients, and has no shadow blur. The panel and frames use 32 segments (was 64).
+- Auditorium screen: much stronger curve (radius 12 m, 86° wrap, 18 × 8 m) around a focal point where the seats now sit. A curved walnut slat backdrop, a curved plinth with a lit lip, lit panel edges and concentric light rings on the ceiling follow the same arc, so the curve is obvious from the seats. The rectangular stage and straight coffered beams are gone.
+- Auditorium ceiling: round perforated speaker grills (static-batched, one shared material) between the light rings.
+- Auditorium screen UI: a native curved interface (`curvedos.ts`) drawn on a canvas and mapped onto the panel, so it wraps the whole screen. YouTube and Music stay in the flat TV OS behind the **TV Apps** tile (press **C** after Esc to return), shown as a 16:9 window in front of the curve.
+- Performance: the curved UI texture has no mipmaps, is drawn at 0.8× resolution and redraws at 15–30 FPS only while you are in front of the screen. Hidden geometry behind the backdrop (wall panels, ceiling beams) is no longer built, and the TV OS iframe no longer resizes between screens.
 
 ## 2026-12-11
 
