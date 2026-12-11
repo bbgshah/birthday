@@ -4,7 +4,7 @@ import { HALL_FAR, HALL_NEAR, ROOM_LAYOUT } from "../index";
 export type Point = { x: number; y: number; z: number };
 export type Bounds = { x1: number; x2: number; z1: number; z2: number };
 export type SeatSpot = {
-  k: string; n: string; x: number; y: number; z: number; yaw: number; pitch: number;
+  k: string; n: string; fit?: boolean; x: number; y: number; z: number; yaw: number; pitch: number;
   out: { x: number; z: number; yaw: number };
 };
 export type ControlRoom = Bounds & { id: string; side: -1 | 1; doorX: number };
@@ -105,7 +105,7 @@ export const AUDITORIUM_LIGHTS: Point[] = [
 export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: CTRL_X - 1.7, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   return {
-    k: "bench", n: `auditorium seat ${i + 1}`,
+    k: "bench", n: `auditorium seat ${i + 1}`, fit: true, // fit: widen the view on tall (portrait) screens so the wide panel is not cropped
     x: seat.x - .05, y: DECK_Y + 1.12, z: seat.z, yaw: Math.PI / 2, pitch: .02,
     out: { x: seat.x + 1, z: seat.z, yaw: Math.PI / 2 },
   };
