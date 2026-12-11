@@ -2,6 +2,7 @@
 
 ## 2026-12-11
 
+- Fixed white dots and the white band on the HDR TV: the TV box now has an opaque black backdrop, clips its HDR layer and is contained. HDR layer sync skips hidden tabs and SDR.
 - Idle Home Hub shows the live dashboard, slightly softened; removed the old canvas copy.
 - Added HDR to the TV screen, layered from the main page to target a Safari crash.
 - Fixed door and outdoor stutter: constant light count and a scene warm-up before play. Skipped lighting work for lights that add nothing to a pixel.

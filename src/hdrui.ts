@@ -11,7 +11,7 @@ const T: Tgt[] = [
 const W = window as any;
 let dev: any = null, busy = false, dead = false, last = -1;
 const st = document.createElement("style");
-st.textContent = ".hdrx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply;border-radius:inherit;z-index:2147483647;dynamic-range-limit:no-limit}.hdrh{dynamic-range-limit:no-limit}";
+st.textContent = ".hdrx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply;border-radius:inherit;z-index:2147483647;dynamic-range-limit:no-limit;max-width:100%;max-height:100%}.hdrh{dynamic-range-limit:no-limit}";
 document.head.appendChild(st);
 const mode = () => (W.KittyBridge?.settings?.mode as number) || 0;
 function paint(t: Tgt, g: number): boolean {
@@ -28,8 +28,9 @@ function paint(t: Tgt, g: number): boolean {
 }
 function drop(t: Tgt) { t.cv?.remove(); t.el?.classList.remove("hdrh"); t.cv = t.el = t.ctx = undefined; }
 async function sync() {
-  if (busy || dead) return;
+  if (busy || dead || document.hidden) return;
   const m = mode();
+  if (m === 0 && last === 0) return;
   if (m > 0 && !dev) {
     busy = true;
     try { const a = await (navigator as any).gpu?.requestAdapter(); dev = a && (await a.requestDevice()); } catch { dev = null; }
@@ -55,5 +56,5 @@ async function sync() {
   }
   last = m;
 }
-if ((navigator as any).gpu) { sync(); setInterval(sync, 1000); }
+if ((navigator as any).gpu) { sync(); const iv = setInterval(() => (dead ? clearInterval(iv) : sync()), 1500); }
 export {};

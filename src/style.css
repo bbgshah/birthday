@@ -108,7 +108,7 @@ canvas{dynamic-range-limit:no-limit}
 
 /* The iframe is projected into the room from the TV mesh's local plane. */
 #tvl{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
-.tvbox{position:absolute;top:0;left:0;transform-origin:0 0;visibility:hidden;isolation:isolate}#tvl iframe{border:0;display:block;pointer-events:none;color-scheme:dark;dynamic-range-limit:no-limit}
+.tvbox{position:absolute;top:0;left:0;transform-origin:0 0;visibility:hidden;isolation:isolate;overflow:hidden;background:#000;contain:layout paint size}#tvl iframe{border:0;display:block;pointer-events:none;color-scheme:dark;dynamic-range-limit:no-limit}
 #tvl iframe.interactive{pointer-events:auto}
 .sg{display:flex;gap:4px;padding:3px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}.sg.v{flex-direction:column}
 .sg button{flex:1;border:0;background:none;color:#cfcfd8;border-radius:11px;padding:8px 4px;font-weight:600;font-size:12px;transition:background .3s,color .3s,transform .18s}.sg button.on{background:rgba(255,255,255,.9);color:#111}.gp{margin-bottom:10px}#epg.pg .gp{animation:hrRise .55s cubic-bezier(.2,.8,.2,1) both}
