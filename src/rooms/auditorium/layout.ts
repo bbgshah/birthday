@@ -14,7 +14,7 @@ const eastX = -4.3;
 const southZ = ROOM_LAYOUT.get("R1")!.z2;
 
 // Spans the bedroom, the hall and the opposite bedroom (z), and runs west from the hall (x).
-export const AUDITORIUM_LENGTH = 32;
+export const AUDITORIUM_LENGTH = 25;
 export const AUDITORIUM_HEIGHT = 10;
 export const AUDITORIUM = {
   x1: eastX - AUDITORIUM_LENGTH, x2: eastX, z1: -4, z2: southZ,
