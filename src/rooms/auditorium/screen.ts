@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { SCREEN } from "./layout";
+import { CENTER, SCREEN } from "./layout";
 import { createCurvedOS } from "./curvedos";
 import type { Kit } from "./kit";
 import type { Point } from "./layout";
@@ -13,17 +13,20 @@ type Interact = (
 // Big curved ultrawide panel (a cylinder section seen from inside) with curved top and bottom frames.
 // The panel shows the native curved UI (curvedos.ts), driven by room.ts through `screen.userData.os`.
 // The flat TV OS (a DOM iframe) is only used by the "TV Apps" mode: it is projected onto the invisible
-// `screen` plane returned here, a flat chord-sized inset just in front of the curve.
-export function buildScreen({ parent, mats: m }: Kit, o: { interact: Interact; toggleScreen?: () => void; inRoom: (p: Point) => boolean }) {
+// `screen` plane returned here, a flat 16:9 window just in front of the curve.
+export function buildScreen({ parent, mats: m, band }: Kit, o: { interact: Interact; toggleScreen?: () => void; inRoom: (p: Point) => boolean }) {
   const R = SCREEN.radius, arc = SCREEN.panelWidth / R, theta = -Math.PI / 2 - arc / 2;
   const section = (height: number, y: number, mat: THREE.Material, name: string) => {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(R, R, height, 32, 1, true, theta, arc), mat);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(R, R, height, 40, 1, true, theta, arc), mat);
     mesh.name = name;
     mesh.position.set(SCREEN.apex + R, y, SCREEN.z);
     parent.add(mesh);
     return mesh;
   };
   const cy = SCREEN.bottom + SCREEN.panelHeight / 2;
+  // Thin lit edges along the top and bottom of the panel, on the same arc.
+  band(CENTER, R - .03, .05, SCREEN.bottom - .02, theta, arc, m.glow);
+  band(CENTER, R - .03, .05, SCREEN.bottom + SCREEN.panelHeight + .02, theta, arc, m.glow);
   const panel = section(SCREEN.panelHeight, cy, m.panel, "Auditorium screen panel");
   const os = createCurvedOS(panel, m.panel, { toggle: o.toggleScreen });
   section(.3, SCREEN.bottom - .15, m.frame, "Auditorium screen frame");
