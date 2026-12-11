@@ -4,6 +4,39 @@ import type { Bounds } from "./layout";
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
+function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  draw(cv.getContext("2d")!);
+  const t = new THREE.CanvasTexture(cv);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  return t;
+}
+// Round perforated speaker grill with a silver rim.
+const grillTexture = () => paint(256, 256, c => {
+  c.fillStyle = "#15171b"; c.fillRect(0, 0, 256, 256);
+  const dot = (r: number, col: string, x = 128, y = 128) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  dot(127, "#aeb4bc"); dot(117, "#22252b");
+  for (let y = -104; y <= 104; y += 12) {
+    for (let x = -104 + ((y / 12) & 1) * 6; x <= 104; x += 12) if (x * x + y * y <= 104 * 104) dot(3.4, "#050608", 128 + x, 128 + y);
+  }
+  dot(20, "#8d939b"); dot(15, "#2d3037");
+});
+// Two walnut slat tones with dark gaps; repeated around the backdrop.
+const slatTexture = () => {
+  const t = paint(128, 64, c => {
+    c.fillStyle = "#120d0a"; c.fillRect(0, 0, 128, 64);
+    ([[4, "#5a4030", "#4a3226"], [68, "#3b2a21", "#2f221b"]] as const).forEach(([x, a, b]) => {
+      const g = c.createLinearGradient(x, 0, x + 56, 0); g.addColorStop(0, a); g.addColorStop(1, b);
+      c.fillStyle = g; c.fillRect(x, 0, 56, 64);
+      c.fillStyle = "rgba(255,255,255,.05)";
+      for (let i = 0; i < 6; i++) c.fillRect(x + 6 + i * 9, 0, 1, 64);
+    });
+  });
+  t.wrapS = THREE.RepeatWrapping; t.repeat.x = 48;
+  return t;
+};
+
 export function createKit(parent: THREE.Group) {
   const std = (color: number, roughness = .9, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -28,9 +61,13 @@ export function createKit(parent: THREE.Group) {
     tint: new THREE.MeshStandardMaterial({
       color: 0x20303a, transparent: true, opacity: .35, roughness: .05, metalness: .2, depthWrite: false,
     }),
+    stageBack: new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: .6, side: THREE.BackSide }),
+    slats: new THREE.MeshStandardMaterial({ map: slatTexture(), roughness: .85, side: THREE.BackSide }),
+    grill: new THREE.MeshStandardMaterial({ map: grillTexture(), roughness: .5, metalness: .55 }),
     // Unlit emissive-looking materials: free to render, no real lights.
     lamp: new THREE.MeshBasicMaterial({ color: 0xe8cfa0 }),
     exit: new THREE.MeshBasicMaterial({ color: 0x2bd96a }),
+    glow: new THREE.MeshBasicMaterial({ color: 0xbfe3ff, side: THREE.BackSide }),
   };
 
   function box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, to: THREE.Object3D = parent) {
@@ -48,6 +85,31 @@ export function createKit(parent: THREE.Group) {
     parent.add(mesh);
     return mesh;
   }
-  return { parent, mats, box, slab };
+  // Curved helpers around a focal point `c`. All static, so they batch with the rest of the room.
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(x, y, z);
+    mesh.userData.st = 1;
+    parent.add(mesh);
+    return mesh;
+  };
+  const segs = (len: number, r: number) => Math.max(8, Math.ceil((len * r) / .35));
+  // Flat annular sector. Up-facing: polar angle t = π + φ (φ measured from the -x axis); down-facing: t is the plain xz polar angle.
+  function ring(c: { x: number; z: number }, r1: number, r2: number, y: number, t0: number, len: number, m: THREE.Material, down: boolean) {
+    const g = new THREE.RingGeometry(r1, r2, segs(len, r2), 1, t0, len);
+    g.rotateX(down ? Math.PI / 2 : -Math.PI / 2);
+    return add(g, m, c.x, y, c.z);
+  }
+  // Vertical cylinder section of radius r; t0 is three's thetaStart (-π/2 + φ is the same arc as the screen).
+  function band(c: { x: number; z: number }, r: number, h: number, y: number, t0: number, len: number, m: THREE.Material) {
+    return add(new THREE.CylinderGeometry(r, r, h, segs(len, r), 1, true, t0, len), m, c.x, y, c.z);
+  }
+  // Round plate facing down (ceiling speaker grills).
+  function disc(x: number, y: number, z: number, r: number, m: THREE.Material) {
+    const g = new THREE.CircleGeometry(r, 24);
+    g.rotateX(Math.PI / 2);
+    return add(g, m, x, y, z);
+  }
+  return { parent, mats, box, slab, ring, band, disc };
 }
 export type Kit = ReturnType<typeof createKit>;
