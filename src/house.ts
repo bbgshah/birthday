@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { BAY_STARTS as bayStarts, HALL_FAR, HALL_NEAR, ROOM_HEIGHT as wallHeight, ROOM_LAYOUT, type RoomId } from "./rooms";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, buildAuditorium, isSeatBlocked, type SeatSpot,
+  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, SCREEN, buildAuditorium, isBlocked, type SeatSpot,
 } from "./rooms/auditorium";
 const wallThickness = .2;
 const playerMargin = .28;
@@ -66,9 +66,10 @@ type Controls = {
   toggleLight: (state: () => number, set: (value: number) => void, pos: Positions) => void;
   doorSound: (pos: Positions) => void;
   sit?: (spot: SeatSpot) => void;
+  toggleScreen?: () => void;
 };
 
-export function createHouse({ root, floor, state, interact, ceiling, toggleLight, doorSound, sit }: Controls) {
+export function createHouse({ root, floor, state, interact, ceiling, toggleLight, doorSound, sit, toggleScreen }: Controls) {
   const group = new THREE.Group();
   group.name = "Hall, bedrooms, stairwell and auditorium";
   group.visible = false;
@@ -236,7 +237,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   });
   batches.push(auditoriumGroup);
   const aud = buildAuditorium(auditoriumGroup, {
-    interact, sit,
+    interact, sit, toggleScreen,
     inRoom: p => houseZone(p.x, p.z) === "auditorium",
   });
   const audPortal = new THREE.Box3(
@@ -280,6 +281,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     light.intensity = intensity;
   }
 
+  const nearest = [hallFixtures[0], hallFixtures[1]];
   function nearestFixtures(x: number) {
     let first = 0, second = 1;
     if (Math.abs(hallFixtures[second].x - x) < Math.abs(hallFixtures[first].x - x)) {
@@ -295,10 +297,13 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
         second = i;
       }
     }
-    return [hallFixtures[first], hallFixtures[second]];
+    nearest[0] = hallFixtures[first];
+    nearest[1] = hallFixtures[second];
   }
 
   const captureDim = [0, 0];
+
+  const portalVisible = (door: typeof doors[number]) => door.angle > .025 && frustum.intersectsBox(door.portal);
 
   function view(camera: THREE.Camera, zone: HouseZone) {
     setLight(0);
@@ -316,7 +321,6 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
       return true;
     }
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const portalVisible = (door: typeof doors[number]) => door.angle > .025 && frustum.intersectsBox(door.portal);
     const audSeen = frustum.intersectsBox(audPortal);
     const showHall = inHall || (inAud && audSeen) || (onStairs && frustum.intersectsBox(stairPortal)) || !!(active && portalVisible(active)) || (outside && portalVisible(l1));
     const showStairs = onStairs || (showHall && frustum.intersectsBox(stairPortal));
@@ -344,7 +348,8 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     wingVisible = showHall || showStairs || showAud || !!active?.interior;
     group.visible = wingVisible;
     if (!wingVisible) return legacy;
-    const [near, next] = nearestFixtures(camera.position.x);
+    nearestFixtures(camera.position.x);
+    const near = nearest[0], next = nearest[1];
     if (active?.interior) {
       setLight(0, active.lightPos, active.intensity?.() ?? 0, 0xffb86b);
       setLight(1, showHall ? near : undefined);
@@ -366,7 +371,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   function walkable(x: number, z: number) {
     if (contains(hall, x, z, playerMargin) || contains(stairs, x, z, playerMargin)) return true;
     if (rooms.some(r => contains(r, x, z, r.id === "L1" ? .4 : playerMargin))) return true;
-    if (contains(AUDITORIUM, x, z, playerMargin)) return !isSeatBlocked(x, z, playerMargin);
+    if (contains(AUDITORIUM, x, z, playerMargin)) return !isBlocked(x, z, playerMargin);
     // The sliding glass door only lets the player through once it is open.
     if (aud.door.open() > .85 && x >= AUDITORIUM.x2 - .3 && x <= hall.x1 + playerMargin + .1 &&
       Math.abs(z - AUDITORIUM_DOOR.z) <= AUDITORIUM_DOOR.width / 2 - playerMargin) return true;
@@ -377,6 +382,8 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
 
   return {
     batches,
+    // The auditorium screen the TV OS can be projected onto (see tvStep in room.ts).
+    auditorium: { screen: aud.screen, x: SCREEN.x, z: SCREEN.z },
     view,
     inspectRoom(id: RoomId) {
       const door = byId.get(id);

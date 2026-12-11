@@ -3,7 +3,10 @@
 ## 2026-12-11
 
 - Hall: 2.6 m wide (was 2.2 m). The R rooms moved 0.4 m north (centres now z = 11), and the hall lights are re-centred.
-- Auditorium: new room at the west end of the hall, 20 m long, 6.4 m high, spanning the bedroom, hall and opposite bedroom. It has a slightly curved screen on the west wall and six seats you can sit on and stand from. It is empty otherwise. Lives in `rooms/auditorium.ts`; add assets in `populateAuditorium()`.
+- Auditorium: new cinema room at the west end of the hall, 26 m long and 9 m high, spanning the bedroom, hall and opposite bedroom. It has a stage, acoustic wall panels, a coffered ceiling with light strips, sconces, step lights, aisle carpet, an exit sign and six seats you can sit on and stand from. Lives in `rooms/auditorium/`; add assets in `contents.ts`.
+- Auditorium screen: a large 12.8 × 7.2 m screen running the same TV OS as the main bedroom, in front of a gently curved backing wall. One OS instance is retargeted between the two screens (`tv.setScreen`), so there is no second iframe. The OS projects flat, so the screen itself is flat. Look at it to switch the TV on or off.
+- Two spacious control rooms flank the entrance foyer (`AUD-N`, `AUD-S`), each with a doorway, a tinted window onto the hall, and an empty contents hook (`control-north.ts`, `control-south.ts`).
+- Performance: the TV overlay projection no longer allocates arrays on every camera move, the hall-light lookup and portal check no longer allocate per frame, and the auditorium is static-batched, uses unlit glow materials, adds no lights, and is hidden unless visible.
 - Silver-framed double sliding glass door (push rails and pull handles) at the west end of the hall. It opens as you approach and only lets you through once open.
 - Auditorium has its own visibility, dim warm lighting, collision and zone (`"auditorium"`) in `house.ts`. `house.sit` hook added so rooms can offer seats.
 - Rooms: each of L2, L3, R1, R2 and R3 now has its own file with an empty `build(contents)`, so props for different rooms stay separate.

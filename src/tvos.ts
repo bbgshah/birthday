@@ -1222,7 +1222,9 @@ export function createTVOS(
   const origin = new Vector4();
   const right = new Vector4();
   const bottom = new Vector4();
-  const { width, height } = screen.geometry.parameters;
+  let { width, height } = screen.geometry.parameters;
+  const cornerU = [0, screenWidth, 0, screenWidth];
+  const cornerV = [0, 0, screenHeight, screenHeight];
 
   function project(camera: Camera) {
     // The CSS matrix uses clip-space w as its perspective divisor, just like WebGL.
@@ -1246,43 +1248,37 @@ export function createTVOS(
       Math.min(0, right.w * screenWidth) +
       Math.min(0, bottom.w * screenHeight);
     if (minW <= 0.1) return false;
-    const corners = [
-      [0, 0],
-      [screenWidth, 0],
-      [0, screenHeight],
-      [screenWidth, screenHeight],
-    ];
-    const x = corners.map(
-      ([u, v]) =>
-        (origin.x + u * right.x + v * bottom.x) /
-        (origin.w + u * right.w + v * bottom.w),
-    );
-    const y = corners.map(
-      ([u, v]) =>
-        (origin.y + u * right.y + v * bottom.y) /
-        (origin.w + u * right.w + v * bottom.w),
-    );
-    if (
-      Math.min(...x) >= 1 ||
-      Math.max(...x) <= -1 ||
-      Math.min(...y) >= 1 ||
-      Math.max(...y) <= -1
-    )
-      return false;
+    // Plain loop instead of per-frame arrays: this runs on every camera move while the TV is up.
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < 4; i++) {
+      const u = cornerU[i], v = cornerV[i];
+      const w = origin.w + u * right.w + v * bottom.w;
+      const px = (origin.x + u * right.x + v * bottom.x) / w;
+      const py = (origin.y + u * right.y + v * bottom.y) / w;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+    if (minX >= 1 || maxX <= -1 || minY >= 1 || maxY <= -1) return false;
     const halfWidth = layerWidth / 2;
     const halfHeight = layerHeight / 2;
-    const column = (point: Vector4) => [
-      ((point.x + point.w) * halfWidth) / origin.w,
-      ((point.w - point.y) * halfHeight) / origin.w,
-      0,
-      point.w / origin.w,
-    ];
-    box.style.transform = `matrix3d(${[...column(right), ...column(bottom), 0, 0, 1, 0, ...column(origin)].join(",")})`;
+    const column = (point: Vector4) =>
+      `${((point.x + point.w) * halfWidth) / origin.w},${((point.w - point.y) * halfHeight) / origin.w},0,${point.w / origin.w}`;
+    box.style.transform = `matrix3d(${column(right)},${column(bottom)},0,0,1,0,${column(origin)})`;
     projected = true;
     return projected;
   }
 
   return {
+    // One OS, several screens: point it at whichever screen the player is in front of.
+    setScreen(next: Mesh<PlaneGeometry>) {
+      if (next === screen) return;
+      screen = next;
+      ({ width, height } = next.geometry.parameters);
+      previousWidth = -1;
+      projected = false;
+    },
     update(camera: Camera, power: boolean, inFront: boolean, cursorFree: boolean, isNear = true) {
       const shown = power && inFront && project(camera);
       if (visible !== shown) box.style.visibility = shown ? "visible" : "hidden";
