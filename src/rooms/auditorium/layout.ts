@@ -15,7 +15,7 @@ const southZ = ROOM_LAYOUT.get("R1")!.z2;
 
 // Spans the bedroom, the hall and the opposite bedroom (z), and runs west from the hall (x).
 export const AUDITORIUM = {
-  x1: eastX - 25, x2: eastX, z1: -4, z2: southZ,
+  x1: eastX - 22, x2: eastX, z1: -4, z2: southZ,
   x: eastX - 12.5, z: (southZ - 4) / 2, height: 10,
 };
 export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: (HALL_NEAR + HALL_FAR) / 2, width: 2.2, height: 2.6 };
@@ -46,7 +46,7 @@ export const TIER_Y = 6.4;                         // high enough to look over t
 export const CTRL_X = eastX - 6;                       // west face of the control rooms = start of the deck
 export const TIER_X = eastX - 4.1;                     // front edge of the tier
 export const FOYER = { z1: AUDITORIUM_DOOR.z - 3, z2: AUDITORIUM_DOOR.z + 3 };
-export const STAIR_X = TIER_X - 6;                    // low end of the long side flights (they climb 6 m along the walls)
+export const STAIR_X = TIER_X - 5;                    // low end of the long side flights (they climb 5 m along the walls)
 export const FLIGHT = { x1: CTRL_X, x2: eastX - 2.1, steps: 17 }; // first tread is ~3 steps inside the door
 const SIDE_W = 1.6;
 export const SIDE_STAIRS: Bounds[] = [
@@ -101,7 +101,7 @@ export const AUDITORIUM_LIGHTS: Point[] = [
 ];
 
 // Six seats in one row on the tier, facing the screen.
-export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: TIER_X + 1.9, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
+export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: TIER_X + 1.2, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   return {
     k: "bench", n: `auditorium seat ${i + 1}`,
