@@ -2,7 +2,8 @@ import * as THREE from "three";
 
 import { BAY_STARTS as bayStarts, HALL_FAR, HALL_NEAR, ROOM_HEIGHT as wallHeight, ROOM_LAYOUT, type RoomId } from "./rooms";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, ROOF_DOOR, SCREEN, TERRACE, TIER_Y, audLevel, buildAuditorium, floorAt, isBlocked,
+  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, GARAGE, GARAGE_LIGHTS, ROOF_DOOR, SCREEN, TERRACE, TIER_Y, TUNNEL,
+  audLevel, buildAuditorium, floorAt, garageBlocked, isBlocked,
   type SeatSpot,
 } from "./rooms/auditorium";
 const wallThickness = .2;
@@ -30,6 +31,7 @@ export const bedroomOpening = [
 const hall: Bounds = { x1: -4, x2: hallEnd, z1: hallNear, z2: hallFar };
 const stairs: Bounds = { x1: stairLeft, x2: hallEnd, z1: stairBottom, z2: stairStart + 2 * playerMargin + .01 };
 const audZone: Bounds = { x1: AUDITORIUM.x1, x2: AUDITORIUM_DOOR.x + .1, z1: AUDITORIUM.z1, z2: AUDITORIUM.z2 };
+const garageZone: Bounds = { x1: GARAGE.x1, x2: AUDITORIUM.x1, z1: GARAGE.z1, z2: GARAGE.z2 };
 const contains = (b: Bounds, x: number, z: number, margin = 0) =>
   x >= b.x1 + margin && x <= b.x2 - margin && z >= b.z1 + margin && z <= b.z2 - margin;
 
@@ -45,7 +47,7 @@ export function houseZone(x: number, z: number): HouseZone {
   // Include the wall thresholds so controls remain usable while crossing them.
   const room = rooms.find(r => contains(r, x, z, -.11));
   if (room) return room.id;
-  if (contains(audZone, x, z, -.12)) return "auditorium";
+  if (contains(audZone, x, z, -.12) || contains(garageZone, x, z, -.12)) return "auditorium";
   if (contains(hall, x, z, -.12)) return "hall";
   if (contains(stairs, x, z, -.12)) return "stairs";
   return null;
@@ -333,6 +335,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     hallGroup.visible = showHall;
     stairsGroup.visible = showStairs;
     auditoriumGroup.visible = showAud;
+    aud.garage.visible = inAud && (camera.position.x < AUDITORIUM.x1 + 1 || aud.door.under() > .02);
     let nextRoom: typeof doors[number] | undefined;
     let bestDistance = Infinity;
     for (const door of doors) {
@@ -359,8 +362,13 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
       setLight(0, active.lightPos, active.intensity?.() ?? 0, 0xffb86b);
       setLight(1, showHall ? near : undefined);
     } else if (inAud) {
-      setLight(0, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 26);
-      setLight(1, AUDITORIUM_LIGHTS[1], .45, 0xffb070, 26);
+      if (camera.position.x < AUDITORIUM.x1) {
+        setLight(0, GARAGE_LIGHTS[0], .7, 0xfff0d8, 24);
+        setLight(1, GARAGE_LIGHTS[1], .6, 0xfff0d8, 24);
+      } else {
+        setLight(0, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 26);
+        setLight(1, AUDITORIUM_LIGHTS[1], .45, 0xffb070, 26);
+      }
     } else if (onStairs) {
       setLight(0, stairFixture);
       setLight(1, showHall ? hallFixtures[5] : undefined);
@@ -381,6 +389,9 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     }
     if (contains(hall, x, z, playerMargin) || contains(stairs, x, z, playerMargin)) return true;
     if (rooms.some(r => contains(r, x, z, r.id === "L1" ? .4 : playerMargin))) return true;
+    if (contains(GARAGE, x, z, playerMargin)) return !garageBlocked(x, z, playerMargin);
+    // Tunnel from the platform under the screen to the garage.
+    if (x > GARAGE.x2 - .1 && x < AUDITORIUM.x1 + playerMargin + .1 && Math.abs(z - TUNNEL.z) <= TUNNEL.half - playerMargin) return true;
     if (contains(AUDITORIUM, x, z, playerMargin)) return !isBlocked(x, z, playerMargin);
     // The sliding glass door only lets the player through once it is open.
     if (aud.door.open() > .85 && x >= AUDITORIUM.x2 - .3 && x <= hall.x1 + playerMargin + .1 &&
