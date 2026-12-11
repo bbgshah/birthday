@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import {
-  AUDITORIUM as a, CENTER, CTRL_X, DECK_Y, FLIGHT, FOYER, GLASS, POCKETS, RAILS, SIDE_STAIRS, TERRACE, TIER_X, TIER_Y, deckOutline,
+  AUDITORIUM as a, CENTER, DECK_Y, FLIGHT, FOYER, GLASS, POCKETS, RAILS, SIDE_STAIRS, STAIR_X, TERRACE, TIER_X, TIER_Y, deckOutline,
 } from "./layout";
 import type { Kit } from "./kit";
 
@@ -28,26 +28,32 @@ export function buildLevels({ box, slab, band, add, mats: m }: Kit) {
   box(tier.x2 - tier.x1, .2, a.z2 - a.z1, (tier.x1 + tier.x2) / 2, TIER_Y - .1, a.z, m.deck);
   slab(tier, TIER_Y + .004, m.aisle);
   box(.04, .04, zS - zN, TIER_X - .01, TIER_Y - .22, (zN + zS) / 2, m.glow);
-  for (const [z1, z2] of [[zN, FOYER.z1 - .2], [FOYER.z2 + .2, zS]]) box(.1, .4, z2 - z1, TIER_X, TIER_Y - .4, (z1 + z2) / 2, m.base);
+  // Closed fascia from the control-room roofs up to the tier, so nothing shows underneath it.
+  for (const [z1, z2] of [[zN, FOYER.z1 - .2], [FOYER.z2 + .2, zS]]) box(.1, TIER_Y - DECK_Y, z2 - z1, TIER_X, (TIER_Y + DECK_Y) / 2, (z1 + z2) / 2, m.base);
 
   // Flight from the foyer up to the deck.
   const run = (FLIGHT.x2 - FLIGHT.x1) / FLIGHT.steps, rise = DECK_Y / FLIGHT.steps;
   for (let i = 0; i < FLIGHT.steps; i++) {
     box(run, rise * (i + 1), FOYER.z2 - FOYER.z1, FLIGHT.x2 - run * (i + .5), (rise * (i + 1)) / 2, a.z, m.deck);
   }
-  // Side stairs from the deck up to the tier, at both ends.
-  const n = 5, sRun = (TIER_X - CTRL_X) / n, sRise = (TIER_Y - DECK_Y) / n;
+  // Long side stairs from the deck up to the tier, at both ends. Their inner glass rail steps up with them.
+  const n = 12, sRun = (TIER_X - STAIR_X) / n, sRise = (TIER_Y - DECK_Y) / n;
   for (const s of SIDE_STAIRS) {
+    const inner = s.z1 < a.z ? s.z2 : s.z1;
     for (let i = 0; i < n; i++) {
-      box(sRun, sRise * (i + 1), s.z2 - s.z1, CTRL_X + sRun * (i + .5), DECK_Y + (sRise * (i + 1)) / 2, (s.z1 + s.z2) / 2, m.deck);
+      const cx = STAIR_X + sRun * (i + .5), top = DECK_Y + sRise * (i + 1);
+      box(sRun, sRise * (i + 1), s.z2 - s.z1, cx, DECK_Y + (sRise * (i + 1)) / 2, (s.z1 + s.z2) / 2, m.deck);
+      box(sRun, RAIL_H, .03, cx, top + RAIL_H / 2, inner, m.rail);
+      box(sRun, .05, .07, cx, top + RAIL_H, inner, m.silver);
     }
   }
 
   // Straight glass rails with a silver handrail.
   for (const [x1, z1, x2, z2, y] of RAILS) {
+    if (x1 === STAIR_X) continue; // stair rails are drawn with the steps above
     const alongX = Math.abs(x2 - x1) > Math.abs(z2 - z1), l = Math.max(Math.abs(x2 - x1), Math.abs(z2 - z1)), cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
     box(alongX ? l : .03, RAIL_H, alongX ? .03 : l, cx, y + RAIL_H / 2, cz, m.rail);
-    box(alongX ? l : .07, .05, alongX ? .07 : l, cx, y + RAIL_H, cz, m.silver);
+    if (!(x1 === TIER_X && x2 === TIER_X)) box(alongX ? l : .07, .05, alongX ? .07 : l, cx, y + RAIL_H, cz, m.silver); // no handrail across the view from the seats
   }
 
   // Roof terrace behind the glass door.
