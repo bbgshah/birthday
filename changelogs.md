@@ -2,6 +2,7 @@
 
 ## 2026-12-11
 
+- YouTube player: the gear now matches the minimise button’s height, uses a real settings icon, and the minimise button hides with the other controls. Removed the unused HDR target filter and an unused export.
 - Idle Home Hub is now a canvas clock texture redrawn once a minute: no DOM, blur or per-frame projection while idle. Closing the Hub flies the time back onto the clock face with the dashboard fading to black.
 - TV: input needs you within 3.4 m, and the wallpaper drops to 15 FPS from farther away.
 - Ultra no longer turns Ray Tracing on by itself, and Ray Tracing is off by default. On phones, ray and path tracing use 256 probes, 25% smaller TV captures, 1.6× slower refresh and fewer bloom levels.

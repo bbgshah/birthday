@@ -2,7 +2,7 @@
 // canvas in extended tone-mapping mode is stretched over each target and blended
 // with mix-blend-mode:multiply, lifting the UI above SDR white by a gain derived
 // from KittyBridge.peak(). Inactive in SDR, or when extended mode is unsupported.
-type Tgt = { sel: string; k: number; need?: string; on?: (e: HTMLElement) => boolean; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
+type Tgt = { sel: string; k: number; on?: (e: HTMLElement) => boolean; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
 // #tvl spans the room viewport. Its .tvbox owns the TV screen bounds.
 const T: Tgt[] = [
   { sel: "#win", k: 0.5 }, { sel: "#escr", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
@@ -43,7 +43,6 @@ async function sync() {
   const pk = W.KittyBridge?.peak?.(m) || 1;
   for (const t of T) {
     let el = document.querySelector(t.sel) as HTMLElement | null;
-    if (el && t.need && !el.classList.contains(t.need)) el = null;
     if (el && t.on && !t.on(el)) el = null;
     if (t.el && (t.el !== el || !t.el.isConnected || m === 0)) drop(t);
     if (!el || m === 0 || !dev) continue;

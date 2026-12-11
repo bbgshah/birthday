@@ -3,7 +3,7 @@ import type { Group } from "three";
 export const ROOM_IDS = ["L1", "L2", "L3", "R1", "R2", "R3"] as const;
 export type RoomId = typeof ROOM_IDS[number];
 
-export const ROOM_SIZE = 8;
+const ROOM_SIZE = 8;
 export const ROOM_HEIGHT = 3.2;
 export const BAY_STARTS = [-4, 8.45, 16.65] as const;
 
