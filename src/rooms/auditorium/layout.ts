@@ -42,21 +42,22 @@ export const PLINTH = { r1: SCREEN_RADIUS - 2.4, r2: SCREEN_RADIUS + .5, height:
 // Levels, from the entrance: ground foyer -> flight of stairs -> levitated deck (flush with the control-room roofs)
 // -> a few steps at both ends -> seating tier against the east wall -> long glass door onto the roof terrace.
 export const DECK_Y = 3.4;
-export const TIER_Y = 4;
+export const TIER_Y = 6.4;                         // high enough to look over the deck edge at the whole screen
 export const CTRL_X = eastX - 6;                       // west face of the control rooms = start of the deck
 export const TIER_X = eastX - 4.1;                     // front edge of the tier
 export const FOYER = { z1: AUDITORIUM_DOOR.z - 3, z2: AUDITORIUM_DOOR.z + 3 };
+export const STAIR_X = TIER_X - 6;                    // low end of the long side flights (they climb 6 m along the walls)
 export const FLIGHT = { x1: CTRL_X, x2: eastX - 2.1, steps: 17 }; // first tread is ~3 steps inside the door
 const SIDE_W = 1.6;
 export const SIDE_STAIRS: Bounds[] = [
-  { x1: CTRL_X, x2: TIER_X, z1: AUDITORIUM.z1, z2: AUDITORIUM.z1 + SIDE_W },
-  { x1: CTRL_X, x2: TIER_X, z1: AUDITORIUM.z2 - SIDE_W, z2: AUDITORIUM.z2 },
+  { x1: STAIR_X, x2: TIER_X, z1: AUDITORIUM.z1, z2: AUDITORIUM.z1 + SIDE_W },
+  { x1: STAIR_X, x2: TIER_X, z1: AUDITORIUM.z2 - SIDE_W, z2: AUDITORIUM.z2 },
 ];
-export const TERRACE = { x1: eastX + WALL, x2: eastX + WALL + 2.2, z1: AUDITORIUM_DOOR.z - 2.1, z2: AUDITORIUM_DOOR.z + 2.1 };
-export const ROOF_DOOR = { x: AUDITORIUM_DOOR.x, z: AUDITORIUM_DOOR.z, width: 4.2, height: 2.6 };
+export const ROOF_DOOR = { x: AUDITORIUM_DOOR.x, z: AUDITORIUM_DOOR.z, width: 8, height: 2.6 };
+export const TERRACE = { x1: eastX + WALL, x2: eastX + WALL + 2.2, z1: ROOF_DOOR.z - ROOF_DOOR.width / 2 - .1, z2: ROOF_DOOR.z + ROOF_DOOR.width / 2 + .1 };
 
 // The deck's west edge and its glass border follow the screen's arc around CENTER.
-const GR = 8.2, GH = (70 * Math.PI) / 180, ARC_Z = GR * Math.sin(GH);
+const GR = 4.2, GH = (70 * Math.PI) / 180, ARC_Z = GR * Math.sin(GH);
 export const GLASS = { r: GR, half: GH, x: CENTER.x - GR * Math.cos(GH) };
 export function deckOutline(): [number, number][] {
   const a = AUDITORIUM, pts: [number, number][] = [[CTRL_X - WALL, a.z1], [GLASS.x, a.z1]];
@@ -74,8 +75,8 @@ export const RAILS: [number, number, number, number, number][] = [
   [GLASS.x, AUDITORIUM.z1, GLASS.x, CENTER.z - ARC_Z, DECK_Y],
   [GLASS.x, CENTER.z + ARC_Z, GLASS.x, AUDITORIUM.z2, DECK_Y],
   [TIER_X, zN, TIER_X, zS, TIER_Y],
-  [CTRL_X, zN, TIER_X, zN, DECK_Y + .25],
-  [CTRL_X, zS, TIER_X, zS, DECK_Y + .25],
+  [STAIR_X, zN, TIER_X, zN, DECK_Y + .25],
+  [STAIR_X, zS, TIER_X, zS, DECK_Y + .25],
   [CTRL_X, FOYER.z1 - WALL / 2, TIER_X, FOYER.z1 - WALL / 2, DECK_Y],
   [CTRL_X, FOYER.z2 + WALL / 2, TIER_X, FOYER.z2 + WALL / 2, DECK_Y],
   [TERRACE.x2, TERRACE.z1, TERRACE.x2, TERRACE.z2, TIER_Y],
@@ -104,7 +105,7 @@ export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: TIER_X + 1.9, z: 
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   return {
     k: "bench", n: `auditorium seat ${i + 1}`,
-    x: seat.x - .05, y: TIER_Y + 1.12, z: seat.z, yaw: Math.PI / 2, pitch: 0,
+    x: seat.x - .05, y: TIER_Y + 1.12, z: seat.z, yaw: Math.PI / 2, pitch: -.08,
     out: { x: seat.x + 1, z: seat.z, yaw: Math.PI / 2 },
   };
 }
@@ -122,8 +123,10 @@ function surfaces(x: number, z: number): number[] {
     if (x >= west) s.push(DECK_Y);
   }
   if (x > CTRL_X && x < TIER_X && !foyer) {
-    const side = SIDE_STAIRS.some(b => z >= b.z1 && z <= b.z2);
-    s.push(side ? DECK_Y + ((x - CTRL_X) / (TIER_X - CTRL_X)) * (TIER_Y - DECK_Y) : DECK_Y);
+    s.push(DECK_Y);
+  }
+  if (x >= STAIR_X && x < TIER_X && SIDE_STAIRS.some(b => z >= b.z1 && z <= b.z2)) {
+    s.push(DECK_Y + ((x - STAIR_X) / (TIER_X - STAIR_X)) * (TIER_Y - DECK_Y));
   }
   if (x >= TIER_X && x <= eastX) s.push(TIER_Y);
   if (x > eastX && x <= TERRACE.x2 && z >= TERRACE.z1 && z <= TERRACE.z2) s.push(TIER_Y);
