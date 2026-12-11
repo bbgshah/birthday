@@ -1,4 +1,4 @@
-import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, WALL, WALL_FROM } from "./layout";
+import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, TUNNEL, WALL, WALL_FROM } from "./layout";
 import type { Kit } from "./kit";
 
 // Cinema dressing: slat backdrop and plinth curved around the screen, acoustic wall panels,
@@ -9,7 +9,11 @@ export function buildDecor({ box, ring, band, disc, mats: m }: Kit) {
   const controlX = CONTROL_ROOMS[0].x1 - WALL - .2; // side-wall dressing stops at the control rooms
 
   // Curved backdrop behind the screen (the stairs and wall under it are in under.ts)
-  band(C, BACKDROP.radius, H, H / 2, -Math.PI / 2 - BACKDROP.half, 2 * BACKDROP.half, m.slats);
+  // (with the tunnel opening to the garage in the middle)
+  const gap = (2 * TUNNEL.half) / BACKDROP.radius, side = BACKDROP.half - gap / 2, t0 = -Math.PI / 2;
+  band(C, BACKDROP.radius, H, H / 2, t0 - BACKDROP.half, side, m.slats);
+  band(C, BACKDROP.radius, H, H / 2, t0 + gap / 2, side, m.slats);
+  band(C, BACKDROP.radius, H - TUNNEL.height, (H + TUNNEL.height) / 2, t0 - gap / 2, gap, m.slats);
 
   // Acoustic panels on the north and south walls, from where the backdrop ends
   const span = controlX - WALL_FROM;
