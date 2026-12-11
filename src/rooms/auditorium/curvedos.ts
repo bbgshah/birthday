@@ -3,7 +3,7 @@ import * as THREE from "three";
 // Native curved UI for the auditorium. The TV OS is a DOM iframe and can only be projected flat,
 // so this draws its own interface on a canvas and wraps it around the cylinder panel itself.
 type Hit = { id: string; x: number; y: number; w: number; h: number };
-const W = 2304, H = 1024, K = .8, FONT = "-apple-system, 'SF Pro Display', Inter, system-ui, sans-serif";
+const W = 2304, H = 1024, K = .6, FONT = "-apple-system, 'SF Pro Display', Inter, system-ui, sans-serif";
 const APPS = [
   { id: "wishes", n: "Wishes", e: "🎂", c: ["#ff6b81", "#ff2d6f"] },
   { id: "clock", n: "Clock", e: "🕒", c: ["#4facfe", "#0080ff"] },
@@ -19,7 +19,7 @@ function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
 
 export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { toggle?: () => void }) {
   const cv = document.createElement("canvas");
-  // Drawn in 2304×1024 logical units on a 0.8× backing canvas: the texture upload is the main cost.
+  // Drawn in 2304×1024 logical units on a 0.6× backing canvas: the texture upload is the main cost.
   cv.width = Math.round(W * K); cv.height = Math.round(H * K);
   const c = cv.getContext("2d")!;
   const tex = new THREE.CanvasTexture(cv);
@@ -29,7 +29,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
   tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; tex.offset.x = 1;
   const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false });
 
-  let settling = false, view = "home", hover = "", cx = -1, cy = -1, hits: Hit[] = [], variant = 0, last = 0, lt = 0;
+  let settling = false, dirty = true, view = "home", hover = "", cx = -1, cy = -1, pcx = -1, pcy = -1, hits: Hit[] = [], variant = 0, last = 0, lastPick = 0, lt = 0;
   let active = false, locked = false, cam: THREE.Camera | null = null, mx = 0, my = 0, down: number[] | null = null;
   const hv: Record<string, number> = {};
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -171,6 +171,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
   };
 
   const click = () => {
+    dirty = true;
     pick();
     if (!hover) return;
     if (hover === "power") return o.toggle?.();
@@ -192,7 +193,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
   });
   addEventListener("keydown", e => {
     if (e.code === "KeyC" && os.flat) os.flat = false;
-    else if (e.code === "Backspace" && active && view !== "home") view = "home";
+    else if (e.code === "Backspace" && active && view !== "home") { view = "home"; dirty = true; }
   });
 
   const os = {
@@ -203,11 +204,21 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
       cam = camera; locked = lock; os.on = power;
       if (!power) { os.flat = false; view = "home"; active = false; panel.material = off; return; }
       panel.material = os.flat ? off : mat;
+      const was = active;
       active = inFront && !os.flat;
       if (!active) return;
-      // Static home only needs ~15 FPS; animated views and hover easing get ~30. Aim and redraw share the tick.
-      if (now - last < (view !== "home" || settling ? 33 : 66)) return;
-      last = now; pick(); draw(now / 1000); tex.needsUpdate = true;
+      if (!was) dirty = true;
+      // Aim at ~15 Hz; redraw (and re-upload the texture, the costly part) only when something changed:
+      // animated views and hover easing ~24 FPS, an idle home screen ~4 FPS.
+      if (now - lastPick >= 66) {
+        lastPick = now;
+        const h = hover;
+        pick();
+        if (h !== hover || Math.hypot(cx - pcx, cy - pcy) > 4) { dirty = true; pcx = cx; pcy = cy; }
+      }
+      if (!dirty && now - last < (view !== "home" || settling ? 42 : 250)) return;
+      last = now; dirty = false;
+      draw(now / 1000); tex.needsUpdate = true;
     },
   };
   return os;
