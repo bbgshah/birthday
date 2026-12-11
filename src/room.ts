@@ -13,6 +13,11 @@ import { createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "./video-rende
 import { ICN } from "./icons";
 import { createCaptureGate, getTracingQuality } from "./tracing";
 import { RTDECL, RTMAIN, BLP, BLC } from "./shaders";
+
+// Skip lighting maths for lights that add nothing to a pixel (switched off or out of range). Same image, less GPU work.
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
+  /RE_Direct\( directLight, geometry, material, reflectedLight \);/g,
+  "if ( directLight.visible ) { RE_Direct( directLight, geometry, material, reflectedLight ); }");
 const KittyBridge = window.KittyBridge;
 !function(){if(window.THREE){
 var RUGIMG="img/rug.png"
