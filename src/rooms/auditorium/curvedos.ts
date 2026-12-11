@@ -3,7 +3,7 @@ import * as THREE from "three";
 // Native curved UI for the auditorium. The TV OS is a DOM iframe and can only be projected flat,
 // so this draws its own interface on a canvas and wraps it around the cylinder panel itself.
 type Hit = { id: string; x: number; y: number; w: number; h: number };
-const W = 2240, H = 1024, K = .8, FONT = "-apple-system, 'SF Pro Display', Inter, system-ui, sans-serif";
+const W = 2304, H = 1024, K = .8, FONT = "-apple-system, 'SF Pro Display', Inter, system-ui, sans-serif";
 const APPS = [
   { id: "wishes", n: "Wishes", e: "🎂", c: ["#ff6b81", "#ff2d6f"] },
   { id: "clock", n: "Clock", e: "🕒", c: ["#4facfe", "#0080ff"] },
@@ -19,7 +19,7 @@ function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
 
 export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { toggle?: () => void }) {
   const cv = document.createElement("canvas");
-  // Drawn in 2240×1024 logical units on a 0.8× backing canvas: the texture upload is the main cost.
+  // Drawn in 2304×1024 logical units on a 0.8× backing canvas: the texture upload is the main cost.
   cv.width = Math.round(W * K); cv.height = Math.round(H * K);
   const c = cv.getContext("2d")!;
   const tex = new THREE.CanvasTexture(cv);
