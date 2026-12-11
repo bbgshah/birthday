@@ -295,7 +295,7 @@ if (sc) (function () {
     bs.onclick = () => { if (!run) { run = true; t0 = performance.now(); loop(); bs.textContent = "Stop"; bs.style.background = "#ff453a"; bl.textContent = "Lap"; } else { run = false; cancelAnimationFrame(raf); acc += performance.now() - t0; bs.textContent = "Start"; bs.style.background = "#30d158"; bl.textContent = "Reset"; } };
     bl.onclick = () => { if (run) { laps.unshift(acc + performance.now() - t0); } else { acc = 0; laps = []; disp.textContent = "00:00.00"; } ll.innerHTML = laps.map((l, i) => `<div><span>Lap ${laps.length - i}</span><span>${fmt(l)}</span></div>`).join(""); };
     const hide = () => { clearInterval(iv); iv = 0; cancelAnimationFrame(raf); };
-    const show = () => { hide(); paint(); iv = setInterval(paint, 5000); if (run && stopwatchVisible) loop(); };
+    const show = () => { hide(); paint(); iv = setInterval(() => { if (!document.hidden) paint(); }, 5000); if (run && stopwatchVisible) loop(); };
     show();
     return { show, hide, destroy: hide };
   }
@@ -333,7 +333,7 @@ if (sc) (function () {
     function np() { let t = null; try { t = window.TVC.info(); } catch (e) {} npb.classList.toggle("on", !!t); if (!t) return; $("img", npb).src = t.art || ""; $("b", npb).textContent = t.title; $("small", npb).textContent = t.by || "TV"; $('[data-c="pp"]', npb).innerHTML = t.pl ? PA : PL; }
     let iv = 0;
     const hide = () => { clearInterval(iv); iv = 0; };
-    const show = () => { hide(); np(); iv = setInterval(np, 700); };
+    const show = () => { hide(); np(); iv = setInterval(() => { if (!document.hidden) np(); }, 700); };
     show();
     return { show, hide, destroy: hide };
   }

@@ -344,7 +344,7 @@ function powerOn() {
   try { window.AU && AU.boot({ x: 0, y: .95, z: 3.4 }); } catch (e) {}
   q(".wp").style.backgroundImage = "url(" + wallpaper() + ")"; q(".wpb").style.backgroundImage = "url(" + wallBlur + ")";
   fillDesk(); reset(); tick();
-  clockT = setInterval(tick, 1000);
+  clockT = setInterval(() => { if (!document.hidden) tick(); }, 1000);
   window.addEventListener("keydown", kd, true);
   window.addEventListener("keyup", ku, true);
   window.LAPF = place; place();

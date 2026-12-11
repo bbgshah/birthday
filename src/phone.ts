@@ -306,8 +306,8 @@ export {};
     if (mode !== "off") return;
     timers.forEach(clearTimeout); timers = [];
     mode = "hold"; ph.classList.remove("max", "off"); big = false; dev.style.visibility = "hidden"; if (!ntfSeen()) { try { window.AU && AU.notif(); } catch (e) {} }
-    clock(); clearInterval(tmr); tmr = setInterval(clock, 1000);
-    npK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(np, 400);
+    clock(); clearInterval(tmr); tmr = setInterval(() => { if (!document.hidden) clock(); }, 1000);
+    npK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(() => { if (!document.hidden) np(); }, 400);
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
     T(function () { scr.classList.add("lit"); }, 680);

@@ -2,6 +2,7 @@
 
 ## 2026-12-11
 
+- Phone model: removed the unused old-design materials, shared the lens materials and merged all parts into one mesh per material (16 draw calls instead of about 100). Background timers (weather, hub clock, paper HDR, autosave, phone and laptop clocks, now-playing) now skip work while the tab is hidden.
 - Replaced the 3D phone with an iPhone 17 Pro style model: aluminium unibody, full-width camera plateau with three lenses, flash, LiDAR and mic, frosted glass back panel with Apple logo, Action button, volume pair, side button, Camera Control, USB-C and speaker holes, antenna bands. Screen size and position are unchanged, so the phone UI still lines up.
 - Idle Home Hub is now just a white time on black. Tapping it glides the time into the interface header while the dashboard fades in. The idle hub no longer builds or repaints the dashboard.
 - Fixed white dots and the white band on the HDR TV: the TV box now has an opaque black backdrop, clips its HDR layer and is contained. HDR layer sync skips hidden tabs and SDR.
