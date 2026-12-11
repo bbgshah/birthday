@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- Fixed the frame-rate drop when looking at the room TV: the overlay occlusion check (`tvos.ts`) was ray-testing every solid mesh in the scene, including the huge merged wall and city meshes, about 11 times a second. It now tests only small props within 8 m of the screen, and rests while the camera is still.
+- Cleanup: no unused variables, imports, exports or assets found in a full strict scan (`noUnusedLocals`, `noUnusedParameters`) apart from what was already removed.
 - Auditorium seats: on tall (portrait) screens the seated view now widens (up to 100° vertical) so the 18 m screen is not cropped at the sides; it returns to normal on standing.
 - Auditorium seats: moved from the tier to the deck (second floor), facing the screen. The deck's curved glass border is gone: it now ends in a straight open edge (about 10 m from the screen) with a full-width flight of 16 steps down to the ground, so nothing hides the bottom of the screen and you can walk down. The unused arc, glass and rim code is removed. The tier keeps the side stairs and the roof door; its rail has a handrail again.
 - Auditorium deck: shorter (glass edge now about 7.8 m from the screen, was about 12 m) so the screen is no longer cropped from it.
