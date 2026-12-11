@@ -17,7 +17,7 @@ Explore a first-person birthday room with a furnished bedroom, balcony, interact
 | Laptop | Sit at the desk and click to power on. Double-click to maximize or restore. Use mouse and keyboard in the OS. Maximized **Esc** closes Start, the top window, or the laptop, in that order. |
 | Home Hub | Click to open and use the on-screen controls. **×** or **Esc** closes it. |
 
-On touch, drag sideways to turn or vertically to walk, and tap nearby objects. Swipe within apps to scroll. On TV Home, swipe up to expand the dock or down to collapse it. The door beside the desk leads to the hallway.
+On touch, drag sideways to turn or vertically to walk, and tap nearby objects. Swipe within apps to scroll. On TV Home, swipe up to expand the dock or down to collapse it. The door beside the desk leads to the hallway. In the auditorium, doors open automatically as you approach; climb the foyer stairs to the deck, take the side stairs at either end up to the tier, and sit from there. The long glass door at the back of the tier leads to the roof terrace.
 
 ## Develop and deploy
 
@@ -64,7 +64,7 @@ Levels, from the entrance: three steps inside the door a 17-step flight climbs b
 
 The auditorium screen is a big curved 18 × 8 m ultrawide panel (radius 12 m, 86° wrap) around a focal point `CENTER` where the seats sit. A curved slat backdrop, a curved plinth with a lit lip, lit panel edges and concentric ceiling rings all follow the same arc, so the curve reads from the seats. It shows a native curved UI, `curvedos.ts`, drawn on a canvas and mapped straight onto the cylinder. `tvStep` in `room.ts` calls `screen.userData.os.update()` only while you stand in front of the screen; aiming (crosshair, mouse or touch) is a raycast onto the panel. The TV OS iframe is a DOM overlay and can only be projected flat, so the **TV Apps** tile (`os.flat`) retargets it with `tv.setScreen()` onto an invisible 16:9 plane (`aud.screen`) in front of the curve. Press **C** (after Esc) to return to the curved UI. The curved texture has no mipmaps, is drawn at 0.6× resolution and redraws only when something changes (about 4 FPS idle, 24 FPS animated), and nothing runs outside the auditorium. The round speaker grills share one textured material and are static-batched with the rest of the wing.
 
-Performance notes for this wing: auditorium geometry is static and shares a few materials (the house batches it), glow is unlit basic materials rather than lights, the room is hidden whenever you cannot see into it, and it adds no lights beyond the existing pool of two.
+Performance notes for this wing: auditorium geometry is static and shares a few materials (the house batches it); the deck is one extruded mesh and the stairs, rails and tier are plain boxes; the doors (`door.ts`) are the only moving meshes, a few per leaf, and only update while opening or closing; glow is unlit basic materials rather than lights, the room is hidden whenever you cannot see into it, and it adds no lights beyond the existing pool of two.
 
 L1 anchors in [`src/room.ts`](src/room.ts) are the desk `dk` at `(-1, 0, 3.6)`, TV wall `tg` at `(-3.72, 0, 0.5)`, and nightstand `bd` at `(1.95, 0, 3.4)`. Balcony bounds are `x = 4.2–8.2`, `z = -4.2–0.5`, with table centre `(BX, BZ) = (6.1, -1.9)`. Both city streets appear on High and Ultra.
 
