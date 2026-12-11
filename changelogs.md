@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12
+
+- Auditorium screen: tighter curve (radius 20 m, was 45 m) and a native curved UI (`curvedos.ts`) drawn on a canvas and mapped onto the panel, so the interface wraps the whole screen. YouTube and Music stay in the flat TV OS behind the **TV Apps** tile (press **C** after Esc to return). The TV OS iframe is sized to each screen's own aspect, and home tile size is capped by height as well as width.
+- Performance: the curved UI texture has no mipmaps, is drawn at 0.8× resolution, redraws at 15–30 FPS only while you are in front of the screen, uses a tiny upscaled background instead of full-size gradients, and has no shadow blur. The panel and frames use 32 segments (was 64).
+
 ## 2026-12-11
 
 - Hall: 2.6 m wide (was 2.2 m). The R rooms moved 0.4 m north (centres now z = 11), and the hall lights are re-centred.
