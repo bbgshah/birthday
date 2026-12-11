@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
-import { Camera, Matrix4, Mesh, Vector4 } from "three";
-import type { PlaneGeometry } from "three";
+import { Camera, Matrix4, Mesh, Raycaster, Vector3, Vector4 } from "three";
+import type { Material, Object3D, PlaneGeometry } from "three";
 import styles from "./tvos.css?inline";
 import { isMobileScreen } from "./video-render";
 import type { Ctx, TVApp, YouTubePlayer, YouTubeAPI, TVWindow, TVOptions, MediaItem, RadioStation } from "./tvos/types";
@@ -1226,6 +1226,41 @@ export function createTVOS(
   const cornerU = [0, screenWidth, 0, screenWidth];
   const cornerV = [0, 0, screenHeight, screenHeight];
 
+  // The overlay is DOM, so it always paints over WebGL. Hide it while solid scenery sits between the camera and the
+  // screen (checked a few times a second with rays to nine points on the screen) so it never draws over other assets.
+  const ray = new Raycaster();
+  const rayTo = new Vector3(), rayFrom = new Vector3(), rayDir = new Vector3();
+  const spots: [number, number][] = [[0, 0], [-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4], [0, -.45], [0, .45], [-.46, 0], [.46, 0]];
+  let blockers: Object3D[] = [], blockersAt = -1e9, checkedAt = -1e9, occluded = false;
+  const solid = (m: Material | Material[]) => (Array.isArray(m) ? m : [m]).some(x => x.visible && x.colorWrite && x.depthWrite && !(x.transparent && x.opacity < .95));
+  const shownInScene = (o: Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  function blocked(camera: Camera, now: number) {
+    if (!options.scene) return false;
+    if (now - checkedAt < 90) return occluded;
+    checkedAt = now;
+    if (now - blockersAt > 3000) {
+      blockersAt = now;
+      blockers = [];
+      options.scene.traverse(o => {
+        const m = o as Mesh;
+        if (m.isMesh && m !== screen && m.material && solid(m.material)) blockers.push(m);
+      });
+    }
+    screen.updateWorldMatrix(true, false);
+    camera.getWorldPosition(rayFrom);
+    let count = 0;
+    for (const [u, v] of spots) {
+      rayTo.set(u * width, v * height, 0).applyMatrix4(screen.matrixWorld);
+      rayDir.subVectors(rayTo, rayFrom);
+      const dist = rayDir.length();
+      ray.set(rayFrom, rayDir.divideScalar(dist || 1));
+      ray.near = .1;
+      ray.far = dist - .12;
+      if (ray.intersectObjects(blockers, false).some(h => shownInScene(h.object))) count++;
+    }
+    return (occluded = count >= (occluded ? 2 : 3));
+  }
+
   function project(camera: Camera) {
     // The CSS matrix uses clip-space w as its perspective divisor, just like WebGL.
     screen.updateWorldMatrix(true, false);
@@ -1280,7 +1315,7 @@ export function createTVOS(
       projected = false;
     },
     update(camera: Camera, power: boolean, inFront: boolean, cursorFree: boolean, isNear = true) {
-      const shown = power && inFront && project(camera);
+      const shown = power && inFront && project(camera) && !blocked(camera, performance.now());
       if (visible !== shown) box.style.visibility = shown ? "visible" : "hidden";
       const nextInteractive = shown && cursorFree && isNear;
       if (powered === power && visible === shown && interactive === nextInteractive && nearTv === isNear) return;
