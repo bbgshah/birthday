@@ -347,7 +347,11 @@ if (sc) (function () {
     const LIKE = I(LIKE_D), DISL = I(`<g transform="rotate(180 12 12)">${LIKE_D}</g>`), CMT = I('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'), SAVE = I('<path d="M6 3h12v18l-6-4.500L6 21z"/>'), SHARE = I('<path d="M14 4l7 6-7 6v-4c-6 0-9 2-11 6 1-6 4-10 11-10z"/>');
     const SPARK = I('<path d="M12 2c.8 5.200 4.800 9.200 10 10-5.200.8-9.200 4.800-10 10-.8-5.200-4.800-9.200-10-10 5.200-.8 9.200-4.800 10-10z"/>', "k"), KEB = I('<circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/>', "k");
     const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>';
-    c.innerHTML = `<div class="nv yx"><div class="yx-f"><div class="yx-h"><div class="yx-r1"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.500" fill="#f00"/><path d="M11 5.500v9l8-4.500z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button aria-label="Notifications">${BELL}<span class="yx-bd">9+</span></button><button class="yx-s" aria-label="Search">${SEARCH}</button></div><form class="yx-sf" role="search" inert><button type="button" class="yx-sb" aria-label="Back to YouTube home">${BACK}</button><input type="search" aria-label="Search YouTube" placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-topics"><div class="yx-ch">${TABS.map((x, i) => `<span class="${i ? "" : "on"}" data-q="${x[1]}">${x[0]}</span>`).join("")}</div></div></div><div class="rs yx-home-results"></div><div class="rs yx-search-results" hidden></div></div><div class="yx-p"><div class="yx-pv"><button class="yx-mn" aria-label="Minimise">${DOWN}</button><div class="fr"></div><div class="yx-tp nofit"><button type="button" class="yx-ic" aria-label="Play" inert></button><span class="yx-ad" role="status" hidden>Ad</span><div class="yx-bar"><i></i></div></div></div><div class="yx-pi"></div><div class="yx-pcm"></div><div class="yx-pu"></div></div></div>`;
+    const GEAR = I('<circle cx="12" cy="12" r="3"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/>');
+    const QUAL = [["Auto", "default"], ["1080p", "hd1080"], ["720p", "hd720"], ["480p", "large"], ["360p", "medium"]], RATES = [["0.5×", 0.5], ["1×", 1], ["1.25×", 1.25], ["1.5×", 1.5], ["2×", 2]];
+    const chips = (k, list, cur) => list.map(([l, v]) => `<button type="button" data-k="${k}" data-v="${v}"${String(v) === String(cur) ? ' class="on"' : ""}>${l}</button>`).join("");
+    const SETTINGS = `<div><small>Quality</small><p>${chips("q", QUAL, "hd720")}</p></div><div><small>Speed</small><p>${chips("r", RATES, 1)}</p></div><div><small>Playback</small><p><button type="button" data-k="loop">Loop</button><button type="button" data-k="ao">Audio only</button></p></div>`;
+    c.innerHTML = `<div class="nv yx"><div class="yx-f"><div class="yx-h"><div class="yx-r1"><div class="yx-lg"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.500" fill="#f00"/><path d="M11 5.500v9l8-4.500z" fill="#fff"/></svg><b>YouTube</b></div><div class="yx-ra"><button aria-label="Notifications">${BELL}<span class="yx-bd">9+</span></button><button class="yx-s" aria-label="Search">${SEARCH}</button></div><form class="yx-sf" role="search" inert><button type="button" class="yx-sb" aria-label="Back to YouTube home">${BACK}</button><input type="search" aria-label="Search YouTube" placeholder="Search YouTube" autocomplete="off"><button aria-label="Search">${SEARCH}</button></form></div><div class="yx-topics"><div class="yx-ch">${TABS.map((x, i) => `<span class="${i ? "" : "on"}" data-q="${x[1]}">${x[0]}</span>`).join("")}</div></div></div><div class="rs yx-home-results"></div><div class="rs yx-search-results" hidden></div></div><div class="yx-p"><div class="yx-pv"><button class="yx-mn" aria-label="Minimise">${DOWN}</button><div class="fr"></div><div class="yx-tp nofit"><i class="yx-z l" data-s="-10"></i><i class="yx-z r" data-s="10"></i><b class="yx-sk" hidden></b><button type="button" class="yx-ic" aria-label="Play" inert></button><button type="button" class="yx-gr" aria-label="Settings" inert>${GEAR}</button><div class="yx-set" inert>${SETTINGS}</div><span class="yx-ad" role="status" hidden>Ad</span><div class="yx-bar"><i></i></div></div></div><div class="yx-pi"></div><div class="yx-pcm"></div><div class="yx-pu"></div></div></div>`;
     const root = $(".yx", c), f = $(".yx-f", c), pl = $(".yx-p", c), fr = $(".fr", c), pi = $(".yx-pi", c), cm = $(".yx-pcm", c), pu = $(".yx-pu", c);
     const form = $(".yx-sf", c), input = $("input", form), searchButton = $(".yx-s", c), homeActions = $(".yx-ra", c), topics = $(".yx-topics", c);
     const homeFeed = { node: $(".yx-home-results", c), items: [], request: 0 };
@@ -355,10 +359,11 @@ if (sc) (function () {
     let homeScrollTop = 0;
     let related = [];
     let w = 0, tm = 0, ps = -1, mu = true, adPlaying = false;
-    const tp = $(".yx-tp", c), control = $(".yx-ic", c), bar = $(".yx-bar i", c), badge = $(".yx-ad", c);
+    const tp = $(".yx-tp", c), control = $(".yx-ic", c), gear = $(".yx-gr", c), panel = $(".yx-set", c), skip = $(".yx-sk", c), bar = $(".yx-bar i", c), badge = $(".yx-ad", c);
     let duration = 0, position = 0, controlsVisible = false, hideControls = 0;
     let playerRetries = [];
     let playerFrame = null, overlayState = -1;
+    let loop = false, audioOnly = false, quality = "hd720", rate = 1, setOpen = false, qApplied = false, tapAt = 0, tapTimer = 0, skTimer = 0, chain = 0, dimTimer = 0;
     [c, root].forEach((n) => n.addEventListener("scroll", () => { n.scrollTop = 0; n.scrollLeft = 0; }));
     // clean playback: no embed chrome (cropped, non-interactive iframe), muted autoplay that unmutes once playing, our own tap to play / pause
     const playerOrigin = "https://www.youtube.com";
@@ -370,22 +375,26 @@ if (sc) (function () {
     const updateOverlay = () => {
       const playing = ps === 1;
       const showControl = controlsVisible && !adPlaying;
-      const state = (adPlaying ? 4 : 0) | (showControl ? 2 : 0) | (playing ? 1 : 0);
+      const open = setOpen && showControl;
+      const state = (adPlaying ? 4 : 0) | (showControl ? 2 : 0) | (playing ? 1 : 0) | (open ? 8 : 0);
       if (state === overlayState) return;
       overlayState = state;
       badge.hidden = !adPlaying;
       control.classList.toggle("shown", showControl);
-      control.inert = !showControl;
+      control.inert = gear.inert = !showControl;
+      gear.classList.toggle("shown", showControl);
+      panel.classList.toggle("open", open);
+      panel.inert = !open;
       control.classList.toggle("is-playing", playing);
       control.setAttribute("aria-label", playing ? "Pause" : "Play");
     };
     const refreshHideTimer = () => {
       clearTimeout(hideControls);
-      if (controlsVisible && (ps === 1 || ps === 3)) {
+      if (controlsVisible && !setOpen && (ps === 1 || ps === 3)) {
         hideControls = setTimeout(() => {
-          controlsVisible = false;
+          controlsVisible = setOpen = false;
           updateOverlay();
-        }, 2500);
+        }, 3000);
       }
     };
     const updateProgress = () => {
@@ -395,7 +404,7 @@ if (sc) (function () {
       clearTimeout(hideControls);
       ps = -1;
       mu = true;
-      adPlaying = controlsVisible = false;
+      adPlaying = controlsVisible = setOpen = qApplied = false;
       duration = position = 0;
       updateProgress();
       updateOverlay();
@@ -417,10 +426,12 @@ if (sc) (function () {
       if (typeof state === "number" && state !== ps && (!adPlaying || state === 1)) {
         if (!adPlaying) {
           ps = state;
-          if (ps === 0) controlsVisible = true;
+          if (ps === 0 || ps === 2) controlsVisible = true;
+          if (ps === 0 && loop) { post("seekTo", [0, true]); post("playVideo"); }
           refreshHideTimer();
         }
         if (state === 1 && mu) { mu = false; post("unMute"); post("setVolume", [100]); }
+        if (state === 1 && !qApplied) { qApplied = true; applyQuality(); if (rate !== 1) post("setPlaybackRate", [rate]); }
       }
       if (!adPlaying) {
         // YouTube can send duration only once, followed by time-only updates.
@@ -432,18 +443,68 @@ if (sc) (function () {
       updateOverlay();
     };
     window.addEventListener("message", onMsg);
-    tp.onclick = () => {
-      if (adPlaying || !playerFrame) return;
-      if (!controlsVisible) {
-        controlsVisible = true;
-        updateOverlay();
-        refreshHideTimer();
-        return;
-      }
+    // 720p default: the phone screen is 393 pt wide, so HDR 4K decoding only heats the device.
+    const applyQuality = () => {
+      const q = audioOnly ? "tiny" : quality;
+      post("setPlaybackQuality", [q]);
+      post("setPlaybackQualityRange", q === "default" ? ["tiny", "highres"] : [q, q]);
+    };
+    const syncSettings = () => panel.querySelectorAll("button[data-k]").forEach((b) => {
+      const k = b.dataset.k, v = b.dataset.v;
+      b.classList.toggle("on", k === "q" ? v === quality : k === "r" ? +v === rate : k === "loop" ? loop : audioOnly);
+    });
+    const togglePlay = () => {
       if (ps === 1) return post("pauseVideo");
       if (ps === 0) post("seekTo", [0, true]);
       if (mu) { mu = false; post("unMute"); }
       post("playVideo");
+    };
+    const flashSkip = (s) => {
+      skip.hidden = false;
+      skip.className = "yx-sk " + (s < 0 ? "l" : "r");
+      skip.textContent = (s < 0 ? "« " : "» ") + Math.abs(chain) + " s";
+      void skip.offsetWidth;
+      skip.classList.add("go");
+      clearTimeout(skTimer);
+      skTimer = setTimeout(() => { skip.hidden = true; chain = 0; }, 700);
+    };
+    panel.onclick = (e) => {
+      const b = e.target.closest("button[data-k]");
+      if (!b) return;
+      e.stopPropagation();
+      const k = b.dataset.k, v = b.dataset.v;
+      if (k === "q") { quality = v; applyQuality(); }
+      else if (k === "r") { rate = +v; post("setPlaybackRate", [rate]); }
+      else if (k === "loop") loop = !loop;
+      else { audioOnly = !audioOnly; fr.classList.toggle("ao", audioOnly); applyQuality(); }
+      syncSettings();
+      refreshHideTimer();
+    };
+    tp.onclick = (e) => {
+      if (adPlaying || !playerFrame || e.target.closest(".yx-set")) return;
+      if (e.target.closest(".yx-ic")) { togglePlay(); refreshHideTimer(); return; }
+      if (e.target.closest(".yx-gr")) { setOpen = !setOpen; controlsVisible = true; updateOverlay(); refreshHideTimer(); return; }
+      const z = e.target.closest(".yx-z"), now = performance.now();
+      if (z && (now - tapAt < 300 || !skip.hidden)) {
+        clearTimeout(tapTimer);
+        tapAt = now;
+        const s = +z.dataset.s;
+        if (chain && Math.sign(chain) !== Math.sign(s)) chain = 0;
+        chain += s;
+        position = Math.max(0, Math.min(duration || Infinity, position + s));
+        post("seekTo", [position, true]);
+        updateProgress();
+        flashSkip(s);
+        return;
+      }
+      tapAt = now;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => {
+        if (setOpen) setOpen = false;
+        else controlsVisible = !controlsVisible;
+        updateOverlay();
+        refreshHideTimer();
+      }, 300);
     };
     const dur = (s) => { s = +s | 0; if (!s) return ""; const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, x = s % 60, p2 = (n) => String(n).padStart(2, "0"); return h ? `${h}:${p2(m)}:${p2(x)}` : `${m}:${p2(x)}`; };
     const num = (n) => { n = +n; if (!(n >= 0)) return ""; const t = (v, u) => (v < 10 ? v.toFixed(1).replace(".0", "") : Math.round(v)) + u; return n >= 1e9 ? t(n / 1e9, "B") : n >= 1e6 ? t(n / 1e6, "M") : n >= 1e3 ? t(n / 1e3, "K") : String(n); };
@@ -469,6 +530,7 @@ if (sc) (function () {
     const attachVideo = (id) => {
       stopPlayback();
       fr.innerHTML = `<iframe onload="this.style.opacity=1" allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1${/^https?:/.test(location.origin) ? "&origin=" + encodeURIComponent(location.origin) : ""}"></iframe>`;
+      fr.classList.toggle("ao", audioOnly);
       const ifr = playerFrame = fr.querySelector("iframe");
       setPhoneVideo(ifr);
       const hello = () => {
@@ -488,7 +550,10 @@ if (sc) (function () {
       w++;
       stopPlayback();
       pl.classList.remove("on");
-      root.classList.remove("pl");
+      root.classList.remove("pl", "pls");
+      window.PHVID = 0;
+      document.documentElement.classList.remove("phvid");
+      clearTimeout(dimTimer);
       clearTimeout(tm);
       tm = setTimeout(() => { fr.style.backgroundImage = ""; }, 560);
     };
@@ -499,6 +564,8 @@ if (sc) (function () {
       fr.style.backgroundImage = `url(https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg),url(${thumb(x.id)})`;
       attachVideo(x.id);
       paint(x, 1); cm.style.display = "none"; pu.innerHTML = related.map((y, i) => (y.id === x.id ? "" : card(y, i))).join(""); root.classList.add("pl"); pl.classList.add("on"); pl.scrollTop = 0;
+      window.PHVID = 1; document.documentElement.classList.add("phvid");
+      clearTimeout(dimTimer); dimTimer = setTimeout(() => root.classList.add("pls"), 560);
       info(x.id).then(({ d, k }) => {
         if (n !== w) return;
         if (d) { x = { ...x, title: x.title || d.title, by: x.by || d.uploader, av: x.av || d.uploaderAvatar, v: d.views >= 0 ? d.views : x.v, l: d.likes, t: x.t > 0 ? x.t : Date.parse(d.uploadDate) || 0 }; paint(x); }
@@ -589,7 +656,12 @@ if (sc) (function () {
       homeFeed.request++;
       searchFeed.request++;
       w++;
+      window.PHVID = 0;
+      document.documentElement.classList.remove("phvid");
       clearTimeout(tm);
+      clearTimeout(dimTimer);
+      clearTimeout(tapTimer);
+      clearTimeout(skTimer);
       stopPlayback();
       window.removeEventListener("message", onMsg);
     } };

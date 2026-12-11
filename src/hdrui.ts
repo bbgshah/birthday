@@ -7,8 +7,8 @@ type Tgt = { sel: string; k: number; need?: string; on?: (e: HTMLElement) => boo
 const T: Tgt[] = [
   { sel: "#win", k: 0.5 }, { sel: "#escr", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
   { sel: "#toast", k: 0.5 }, { sel: "#tvl .tvbox", k: 0.5 },
-  // Phone screen: only while the phone is up in front of the camera, so no layer exists when it is hidden.
-  { sel: "#phscr", k: 0.5, on: (e) => !!e.closest("#ph.on") && (e.closest("#phdev") as HTMLElement | null)?.style.visibility === "visible" },
+  // Phone screen: only while the phone is up in front of the camera and no video is open (the video is HDR on its own; a multiply layer over it forces a blended composite every frame).
+  { sel: "#phscr", k: 0.5, on: (e) => !!e.closest("#ph.on") && (e.closest("#phdev") as HTMLElement | null)?.style.visibility === "visible" && !W.PHVID },
 ];
 const W = window as any;
 let dev: any = null, busy = false, dead = false, last = -1;
