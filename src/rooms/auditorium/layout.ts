@@ -38,7 +38,6 @@ export const CENTER = { x: APEX + SCREEN_RADIUS, z: AUDITORIUM.z };
 export const BACKDROP = { radius: SCREEN_RADIUS + .6, half: (48 * Math.PI) / 180 };
 // Side-wall dressing and ceiling features start where the backdrop ends.
 export const WALL_FROM = AUDITORIUM.x1 + 4.6;
-export const PLINTH = { r1: SCREEN_RADIUS - 2.4, r2: SCREEN_RADIUS + .5, height: .6, half: BACKDROP.half }; // unused: replaced by the underside below
 
 // The screen floats (bottom 3.6 m). Under it a curved wall (same arc as the screen, 0.8 m closer to the seats) closes a platform
 // behind an auto-opening glass door. A fan of stairs, rotated around CENTER like the screen, runs from the deck down to it.
@@ -162,35 +161,41 @@ for (const r of CONTROL_ROOMS) {
   solid({ x1: r.doorX + CONTROL_DOOR.width / 2, x2: r.x2, z1: wz1, z2: wz2 }, 0, UP);
 }
 
-// Fan stairs: solid side walls, one block per step.
+// Fan stairs, deck edge and the wall under the screen: kept apart and only tested near the screen.
+const NEAR: Block[] = [];
+const near = (b: Bounds, lo: number, hi: number) => { NEAR.push({ ...b, lo, hi }); };
 {
   const run = (UNDER.rBot - UNDER.rTop) / UNDER.steps;
   for (let k = 0; k < UNDER.steps; k++) for (const sgn of [-1, 1]) {
     const a = polar(UNDER.rTop + k * run, sgn * UNDER.half), b = polar(UNDER.rTop + (k + 1) * run, sgn * UNDER.half);
-    solid({ x1: Math.min(a.x, b.x) - .05, x2: Math.max(a.x, b.x) + .05, z1: Math.min(a.z, b.z) - .05, z2: Math.max(a.z, b.z) + .05 }, 0, 99);
+    near({ x1: Math.min(a.x, b.x) - .05, x2: Math.max(a.x, b.x) + .05, z1: Math.min(a.z, b.z) - .05, z2: Math.max(a.z, b.z) + .05 }, 0, 99);
   }
   // The deck's closed front edge beside the fan, and the curved wall under the screen (door gap in the middle) with its end plates.
-  solid({ x1: FRONT_X - .1, x2: FRONT_X + .1, z1: AUDITORIUM.z1, z2: AUDITORIUM.z - FAN_W }, 0, UP);
-  solid({ x1: FRONT_X - .1, x2: FRONT_X + .1, z1: AUDITORIUM.z + FAN_W, z2: AUDITORIUM.z2 }, 0, UP);
+  near({ x1: FRONT_X - .1, x2: FRONT_X + .1, z1: AUDITORIUM.z1, z2: AUDITORIUM.z - FAN_W }, 0, UP);
+  near({ x1: FRONT_X - .1, x2: FRONT_X + .1, z1: AUDITORIUM.z + FAN_W, z2: AUDITORIUM.z2 }, 0, UP);
   const gap = UNDER.doorW / UNDER.rDoor, d = .035;
   for (const sgn of [-1, 1]) {
     for (let p = gap / 2; p < UNDER.endHalf; p += d) {
       const a = polar(UNDER.rDoor, sgn * p), b = polar(UNDER.rDoor, sgn * (p + d));
-      solid({ x1: Math.min(a.x, b.x) - .08, x2: Math.max(a.x, b.x) + .08, z1: Math.min(a.z, b.z) - .08, z2: Math.max(a.z, b.z) + .08 }, 0, UP);
+      near({ x1: Math.min(a.x, b.x) - .08, x2: Math.max(a.x, b.x) + .08, z1: Math.min(a.z, b.z) - .08, z2: Math.max(a.z, b.z) + .08 }, 0, UP);
     }
     for (let r = UNDER.rDoor; r <= BACKDROP.radius; r += .4) {
       const a = polar(r, sgn * UNDER.endHalf);
-      solid({ x1: a.x - .1, x2: a.x + .1, z1: a.z - .1, z2: a.z + .1 }, 0, UP);
+      near({ x1: a.x - .1, x2: a.x + .1, z1: a.z - .1, z2: a.z + .1 }, 0, UP);
     }
   }
 }
 
 export function isBlocked(x: number, z: number, margin: number) {
-  if (level < UP && underDoor.open() < .85) { // closed door under the screen
+  if (x < FRONT_X + .5 && level < UP && underDoor.open() < .85) { // closed door under the screen
     const dx = CENTER.x - x, dz = z - CENTER.z;
     if (Math.abs(Math.hypot(dx, dz) - UNDER.rDoor) < .12 + margin && Math.abs(Math.atan2(dz, dx)) < UNDER.doorW / UNDER.rDoor / 2) return true;
   }
-  for (const b of BLOCKS) {
+  if (x < FRONT_X + .5 && hit(NEAR, x, z, margin)) return true;
+  return hit(BLOCKS, x, z, margin);
+}
+function hit(list: Block[], x: number, z: number, margin: number) {
+  for (const b of list) {
     if (level >= b.lo && level < b.hi && x > b.x1 - margin && x < b.x2 + margin && z > b.z1 - margin && z < b.z2 + margin) return true;
   }
   return false;
