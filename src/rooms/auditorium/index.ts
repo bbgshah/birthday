@@ -6,6 +6,7 @@ import { populateControlSouth } from "./control-south";
 import { buildControlRoom } from "./control";
 import { buildDecor } from "./decor";
 import { buildSlider } from "./door";
+import { buildUnder } from "./under";
 import { createKit } from "./kit";
 import { buildLevels } from "./levels";
 import { buildScreen } from "./screen";
@@ -75,7 +76,8 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
     axis: "x", leaves: 1, slide: -1, glass: false,
     near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y < 3.2,
   }));
-  const sliders = [entrance, roofDoor, ...silver];
+  const underDoor = buildUnder(kit);
+  const sliders = [entrance, roofDoor, ...silver, underDoor];
 
   buildDecor(kit);
   const screen = buildScreen(kit, { interact, toggleScreen, inRoom });
