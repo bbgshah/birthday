@@ -1117,8 +1117,8 @@ function mountTV(frame: HTMLIFrameElement) {
   foc(0, 0);
 
   return {
-    setState(power: boolean, shown: boolean, enabled: boolean, close = true) {
-      const interval = close ? nearInterval : 1000 / 15;
+    setState(power: boolean, shown: boolean, enabled: boolean, near = true) {
+      const interval = near ? nearInterval : 1000 / 15;
       if (interval !== frameInterval) { frameInterval = interval; nextPaint = 0; }
       if (powered && !power) {
         player?.pauseVideo();
