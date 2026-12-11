@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Auditorium seats: moved from the tier to the deck (second floor), facing the screen. The deck is slightly shorter (glass edge about 8.6 m from the screen, was 7.8 m), and its front glass is now a 0.45 m lip with no handrail, below seated eye level, so it no longer crosses the view. The tier keeps the side stairs and the roof door; its rail has a handrail again.
 - Auditorium deck: shorter (glass edge now about 7.8 m from the screen, was about 12 m) so the screen is no longer cropped from it.
 - Auditorium tier: raised from 4 m to 6.4 m so the seats see the whole screen over the deck edge, with a slightly lowered seated view. The short side stairs are now long 12-step flights (`STAIR_X` to `TIER_X`) with stepped glass rails, the gap under the tier is closed, and the tier's front rail has no handrail across the view.
 - Roof glass door: 8 m wide (was 4.2 m); the terrace widened to match.

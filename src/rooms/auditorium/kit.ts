@@ -62,7 +62,6 @@ export function createKit(parent: THREE.Group) {
     rail: new THREE.MeshStandardMaterial({
       color: 0xbfd8e6, transparent: true, opacity: .22, roughness: .05, metalness: .1, depthWrite: false, side: THREE.DoubleSide,
     }),
-    rim: new THREE.MeshStandardMaterial({ color: 0xcfd3d8, roughness: .24, metalness: .85, side: THREE.DoubleSide }),
     tint: new THREE.MeshStandardMaterial({
       color: 0x20303a, transparent: true, opacity: .35, roughness: .05, metalness: .2, depthWrite: false,
     }),

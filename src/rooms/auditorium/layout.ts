@@ -39,12 +39,12 @@ export const BACKDROP = { radius: SCREEN_RADIUS + .6, half: (48 * Math.PI) / 180
 export const WALL_FROM = AUDITORIUM.x1 + 4.6;
 export const PLINTH = { r1: SCREEN_RADIUS - 2.4, r2: SCREEN_RADIUS + .5, height: .6, half: BACKDROP.half };
 
-// Levels, from the entrance: ground foyer -> flight of stairs -> levitated deck (flush with the control-room roofs)
-// -> a few steps at both ends -> seating tier against the east wall -> long glass door onto the roof terrace.
+// Levels, from the entrance: ground foyer -> flight of stairs -> levitated deck (flush with the control-room roofs, with
+// the seats) -> long side stairs at both ends -> terrace tier against the east wall -> long glass door onto the roof.
 export const DECK_Y = 3.4;
-export const TIER_Y = 6.4;                         // high enough to look over the deck edge at the whole screen
+export const TIER_Y = 6.4;                         // terrace landing above the foyer
 export const CTRL_X = eastX - 6;                       // west face of the control rooms = start of the deck
-export const TIER_X = eastX - 4.1;                     // front edge of the tier
+export const TIER_X = eastX - 4.1;                     // front edge of the terrace tier
 export const FOYER = { z1: AUDITORIUM_DOOR.z - 3, z2: AUDITORIUM_DOOR.z + 3 };
 export const STAIR_X = TIER_X - 5;                    // low end of the long side flights (they climb 5 m along the walls)
 export const FLIGHT = { x1: CTRL_X, x2: eastX - 2.1, steps: 17 }; // first tread is ~3 steps inside the door
@@ -56,8 +56,9 @@ export const SIDE_STAIRS: Bounds[] = [
 export const ROOF_DOOR = { x: AUDITORIUM_DOOR.x, z: AUDITORIUM_DOOR.z, width: 8, height: 2.6 };
 export const TERRACE = { x1: eastX + WALL, x2: eastX + WALL + 2.2, z1: ROOF_DOOR.z - ROOF_DOOR.width / 2 - .1, z2: ROOF_DOOR.z + ROOF_DOOR.width / 2 + .1 };
 
-// The deck's west edge and its glass border follow the screen's arc around CENTER.
-const GR = 4.2, GH = (70 * Math.PI) / 180, ARC_Z = GR * Math.sin(GH);
+// The deck's west edge and its low glass lip follow the screen's arc around CENTER.
+export const FRONT_RAIL_H = .45; // below seated eye level, so the lip never crosses the view of the screen
+const GR = 3.4, GH = (70 * Math.PI) / 180, ARC_Z = GR * Math.sin(GH);
 export const GLASS = { r: GR, half: GH, x: CENTER.x - GR * Math.cos(GH) };
 export function deckOutline(): [number, number][] {
   const a = AUDITORIUM, pts: [number, number][] = [[CTRL_X - WALL, a.z1], [GLASS.x, a.z1]];
@@ -100,12 +101,12 @@ export const AUDITORIUM_LIGHTS: Point[] = [
   { x: AUDITORIUM.x - 6, y: AUDITORIUM.height - 1.2, z: AUDITORIUM.z },
 ];
 
-// Six seats in one row on the tier, facing the screen.
-export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: TIER_X + 1.2, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
+// Six seats in one row on the deck, facing the screen.
+export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: CTRL_X - 1.7, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   return {
     k: "bench", n: `auditorium seat ${i + 1}`,
-    x: seat.x - .05, y: TIER_Y + 1.12, z: seat.z, yaw: Math.PI / 2, pitch: -.08,
+    x: seat.x - .05, y: DECK_Y + 1.12, z: seat.z, yaw: Math.PI / 2, pitch: .02,
     out: { x: seat.x + 1, z: seat.z, yaw: Math.PI / 2 },
   };
 }
@@ -144,7 +145,7 @@ type Block = Bounds & { lo: number; hi: number };
 const BLOCKS: Block[] = [];
 const UP = DECK_Y - .1;
 const solid = (b: Bounds, lo: number, hi: number) => { BLOCKS.push({ ...b, lo, hi }); };
-for (const s of SEATS) solid({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 }, TIER_Y - .1, 99);
+for (const s of SEATS) solid({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 }, DECK_Y - .1, DECK_Y + 1);
 for (const [x1, z1, x2, z2] of RAILS) {
   solid({ x1: Math.min(x1, x2) - .04, x2: Math.max(x1, x2) + .04, z1: Math.min(z1, z2) - .04, z2: Math.max(z1, z2) + .04 }, UP, 99);
 }
