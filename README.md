@@ -58,9 +58,9 @@ Rooms measure 8 × 8 × 3.2 m, numbered from the furnished bedroom toward the st
 
 Add assets in that room's own file (`src/rooms/r2.ts`, say) inside `build<ID>(contents)` and place objects relative to the floor centre (`y` up). Use `Room.rooms.current()` for the camera zone, or `Room.rooms.inspect("R2")` for bounds, lighting, door state, visibility, and authored objects.
 
-The hall is 2.6 m wide (`HALL_NEAR`/`HALL_FAR` in `rooms/index.ts`). The auditorium (zone `"auditorium"`) spans `x = -30.3 – -4.3`, `z = -4 – 15`, 9 m high, through the glass door at the west end of the hall. Two 6 × 6.3 m control rooms (`AUD-N`, `AUD-S`) flank the entrance foyer, each with a doorway and a tinted window onto the hall.
+The hall is 2.6 m wide (`HALL_NEAR`/`HALL_FAR` in `rooms/index.ts`). The auditorium (zone `"auditorium"`) spans `x = -36.3 – -4.3`, `z = -4 – 15`, 10 m high, through the glass door at the west end of the hall. Two 6 × 6.3 m control rooms (`AUD-N`, `AUD-S`) flank the entrance foyer, each with a doorway and a tinted window onto the hall.
 
-The auditorium screen is the **same TV OS** as the main bedroom: `createTVOS` is a single iframe, and `tv.setScreen()` (called from `tvStep` in `room.ts`) points it at the auditorium screen while you are in that zone, so there is no second OS to run. The OS is projected flat, so the screen is a flat 12.8 × 7.2 m plane in front of a gently curved backing wall. Look at the screen to switch the TV on or off.
+The auditorium screen is a big curved 17.5 × 8 m ultrawide panel running the **same TV OS** as the main bedroom: `createTVOS` is a single iframe, and `tv.setScreen()` (called from `tvStep` in `room.ts`) points it at the auditorium while you are in that zone, so there is no second OS to run. The OS is a DOM iframe and can only be projected flat, so it is drawn on a flat 13.6 × 7 m inset just in front of the curve (an invisible plane, `aud.screen`). Look at the screen to switch the TV on or off.
 
 Performance notes for this wing: auditorium geometry is static and shares a few materials (the house batches it), glow is unlit basic materials rather than lights, the room is hidden whenever you cannot see into it, and it adds no lights beyond the existing pool of two.
 

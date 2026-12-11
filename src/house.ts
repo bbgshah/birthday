@@ -354,15 +354,15 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
       setLight(0, active.lightPos, active.intensity?.() ?? 0, 0xffb86b);
       setLight(1, showHall ? near : undefined);
     } else if (inAud) {
-      setLight(0, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 18);
-      setLight(1, AUDITORIUM_LIGHTS[1], .45, 0xffb070, 18);
+      setLight(0, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 26);
+      setLight(1, AUDITORIUM_LIGHTS[1], .45, 0xffb070, 26);
     } else if (onStairs) {
       setLight(0, stairFixture);
       setLight(1, showHall ? hallFixtures[5] : undefined);
     } else {
       setLight(0, near);
       if (nextRoom) setLight(1, nextRoom.lightPos, nextRoom.intensity?.(), 0xffb86b);
-      else if (showAud) setLight(1, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 18);
+      else if (showAud) setLight(1, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 26);
       else setLight(1, inHall ? next : undefined);
     }
     return legacy;

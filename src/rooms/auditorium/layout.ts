@@ -14,27 +14,30 @@ const eastX = -4.3;
 const southZ = ROOM_LAYOUT.get("R1")!.z2;
 
 // Spans the bedroom, the hall and the opposite bedroom (z), and runs west from the hall (x).
-export const AUDITORIUM_LENGTH = 26;
-export const AUDITORIUM_HEIGHT = 9;
+export const AUDITORIUM_LENGTH = 32;
+export const AUDITORIUM_HEIGHT = 10;
 export const AUDITORIUM = {
   x1: eastX - AUDITORIUM_LENGTH, x2: eastX, z1: -4, z2: southZ,
   x: eastX - AUDITORIUM_LENGTH / 2, z: (southZ - 4) / 2, height: AUDITORIUM_HEIGHT,
 };
 export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: (HALL_NEAR + HALL_FAR) / 2, width: 2.2, height: 2.6 };
 
-// The OS screen is a flat plane (the TV OS is projected onto it), sitting just in front of a gently curved backing wall.
-export const BACKING_RADIUS = 40;
-const APEX = AUDITORIUM.x1 + .02;
+// Big curved ultrawide panel on the west wall. The TV OS is a DOM iframe, which can only be projected flat, so it
+// is drawn on a flat 16:9-ish inset (`os*`) sitting just in front of the curve; the curved panel is the screen itself.
+export const SCREEN_RADIUS = 45;
+const APEX = AUDITORIUM.x1 + .3;
+const OS_WIDTH = 13.6;
 export const SCREEN = {
-  width: 12.8, height: 7.2, bottom: 1.2, apex: APEX, z: AUDITORIUM.z,
-  x: APEX + BACKING_RADIUS * (1 - Math.cos(6.4 / BACKING_RADIUS)) + .06,
+  panelWidth: 17.5, panelHeight: 8, bottom: 1, apex: APEX, z: AUDITORIUM.z, radius: SCREEN_RADIUS,
+  osWidth: OS_WIDTH, osHeight: 7, osBottom: 1.5,
+  x: APEX + SCREEN_RADIUS * (1 - Math.cos(OS_WIDTH / 2 / SCREEN_RADIUS)) + .04,
 };
-export const STAGE = { x1: AUDITORIUM.x1, x2: AUDITORIUM.x1 + 2.4, z1: AUDITORIUM.z1, z2: AUDITORIUM.z2, height: .6 };
+export const STAGE = { x1: AUDITORIUM.x1, x2: AUDITORIUM.x1 + 2.6, z1: AUDITORIUM.z1, z2: AUDITORIUM.z2, height: .6 };
 
-// Six seats in one row, about 1.2 screen-widths back from the screen.
+// Six seats in one row, about 1.1 screen-widths back from the screen.
 export const SEAT_GAP = 1.1;
 export const SEATS = Array.from({ length: 6 }, (_, i) => ({
-  x: SCREEN.x + 15.4, z: AUDITORIUM.z + (i - 2.5) * SEAT_GAP,
+  x: SCREEN.x + 19, z: AUDITORIUM.z + (i - 2.5) * SEAT_GAP,
 }));
 
 // Two control rooms flank the entrance foyer (x runs west from the entrance wall).
@@ -54,7 +57,7 @@ export const AUDITORIUM_LIGHTS: Point[] = [
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   return {
     k: "bench", n: `auditorium seat ${i + 1}`,
-    x: seat.x - .05, y: 1.12, z: seat.z, yaw: Math.PI / 2, pitch: .18,
+    x: seat.x - .05, y: 1.12, z: seat.z, yaw: Math.PI / 2, pitch: .2,
     out: { x: seat.x + 1, z: seat.z, yaw: Math.PI / 2 },
   };
 }

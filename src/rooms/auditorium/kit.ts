@@ -20,8 +20,8 @@ export function createKit(parent: THREE.Group) {
     silver: std(0xcfd3d8, .24, .85),
     leather: std(0x6b1e2a, .55),
     dark: std(0x1a1a1d, .6, .3),
-    backing: new THREE.MeshStandardMaterial({ color: 0x16141b, roughness: .9, side: THREE.BackSide }),
-    screenOff: new THREE.MeshBasicMaterial({ color: 0x030407 }),
+    panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .35, side: THREE.BackSide }),
+    frame: new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .6, side: THREE.BackSide }),
     glass: new THREE.MeshStandardMaterial({
       color: 0xbfd8e6, transparent: true, opacity: .2, roughness: .05, metalness: .1, depthWrite: false,
     }),
