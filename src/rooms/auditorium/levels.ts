@@ -1,22 +1,18 @@
-import * as THREE from "three";
-
 import {
-  AUDITORIUM as a, CENTER, DECK_Y, FLIGHT, FOYER, GLASS, POCKETS, RAILS, SIDE_STAIRS, STAIR_X, TERRACE, TIER_X, TIER_Y, deckOutline,
+  AUDITORIUM as a, CTRL_X, DECK_Y, DOWN, DOWN_RUN, FLIGHT, FOYER, FRONT_X, POCKETS, RAILS, SIDE_STAIRS, STAIR_X, TERRACE, TIER_X, TIER_Y, WALL,
 } from "./layout";
 import type { Kit } from "./kit";
 
 const RAIL_H = 1.05;
 
-// Everything above the ground floor: the flight of stairs from the foyer, the levitated deck with its open front edge, the side stairs, the terrace tier and the roof terrace. All static boxes on a few shared materials.
-export function buildLevels({ box, slab, band, add, mats: m }: Kit) {
-  // Deck: one extruded slab; its west edge follows the screen's arc.
-  const shape = new THREE.Shape();
-  deckOutline().forEach(([x, z], i) => (i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)));
-  const deck = new THREE.ExtrudeGeometry(shape, { depth: .24, bevelEnabled: false });
-  deck.rotateX(-Math.PI / 2);
-  add(deck, m.deck, 0, DECK_Y - .24, 0);
-  const t0 = -Math.PI / 2 - GLASS.half, len = 2 * GLASS.half;
-  band(CENTER, GLASS.r - .02, .05, DECK_Y - .12, t0, len, m.glow);
+// Everything above the ground floor: the flight of stairs from the foyer, the levitated deck with its open front edge and
+// the wide steps down from it, the side stairs, the terrace tier and the roof terrace. All static boxes on a few shared materials.
+export function buildLevels({ box, slab, mats: m }: Kit) {
+  // Deck: one slab with a straight, open front edge and a wide flight of steps down to the ground.
+  const x0 = CTRL_X - WALL, w = a.z2 - a.z1;
+  box(x0 - FRONT_X, .24, w, (x0 + FRONT_X) / 2, DECK_Y - .12, a.z, m.deck);
+  const dRun = DOWN.run, dRise = DECK_Y / DOWN.steps;
+  for (let i = 0; i < DOWN.steps; i++) box(dRun, dRise * (i + 1), w, FRONT_X - DOWN_RUN + dRun * (i + .5), (dRise * (i + 1)) / 2, a.z, m.deck);
   for (const p of POCKETS) slab(p, DECK_Y, m.deck);
 
   // Terrace tier: slab, carpet and a lit lip under its front edge. Closed fascia where it floats over the control-room roofs.
@@ -47,7 +43,7 @@ export function buildLevels({ box, slab, band, add, mats: m }: Kit) {
 
   // Straight glass rails with a silver handrail.
   for (const [x1, z1, x2, z2, y] of RAILS) {
-    if (x1 === STAIR_X || x1 === GLASS.x) continue; // stair rails are drawn with the steps; the deck's front edge stays open
+    if (x1 === STAIR_X) continue; // stair rails are drawn with the steps above
     const alongX = Math.abs(x2 - x1) > Math.abs(z2 - z1), l = Math.max(Math.abs(x2 - x1), Math.abs(z2 - z1)), cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
     box(alongX ? l : .03, RAIL_H, alongX ? .03 : l, cx, y + RAIL_H / 2, cz, m.rail);
     box(alongX ? l : .07, .05, alongX ? .07 : l, cx, y + RAIL_H, cz, m.silver);

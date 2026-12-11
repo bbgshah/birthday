@@ -56,25 +56,15 @@ export const SIDE_STAIRS: Bounds[] = [
 export const ROOF_DOOR = { x: AUDITORIUM_DOOR.x, z: AUDITORIUM_DOOR.z, width: 8, height: 2.6 };
 export const TERRACE = { x1: eastX + WALL, x2: eastX + WALL + 2.2, z1: ROOF_DOOR.z - ROOF_DOOR.width / 2 - .1, z2: ROOF_DOOR.z + ROOF_DOOR.width / 2 + .1 };
 
-// The deck's west edge follows the screen's arc around CENTER. Its front barrier is invisible (solid for the player,
-// not drawn) so nothing hides the bottom of the screen from the seats.
-const GR = 3.4, GH = (70 * Math.PI) / 180, ARC_Z = GR * Math.sin(GH);
-export const GLASS = { r: GR, half: GH, x: CENTER.x - GR * Math.cos(GH) };
-export function deckOutline(): [number, number][] {
-  const a = AUDITORIUM, pts: [number, number][] = [[CTRL_X - WALL, a.z1], [GLASS.x, a.z1]];
-  for (let i = 0; i <= 28; i++) {
-    const f = -GH + (2 * GH * i) / 28;
-    pts.push([CENTER.x - GR * Math.cos(f), CENTER.z + GR * Math.sin(f)]);
-  }
-  pts.push([GLASS.x, a.z2], [CTRL_X - WALL, a.z2]);
-  return pts;
-}
+// The deck ends in a straight front edge; a wide flight of steps runs down from it to the ground, toward the screen.
+// Nothing stands on the edge, so the whole screen is visible from the seats.
+export const FRONT_X = CENTER.x - 2;
+export const DOWN = { steps: 16, run: .3 };
+export const DOWN_RUN = DOWN.steps * DOWN.run;
 
-// Straight glass rails [x1, z1, x2, z2, base y]; drawn by levels.ts (except the two on the deck's front edge) and solid for the player.
+// Straight glass rails [x1, z1, x2, z2, base y]; drawn by levels.ts and also solid for the player.
 const zN = AUDITORIUM.z1 + SIDE_W, zS = AUDITORIUM.z2 - SIDE_W;
 export const RAILS: [number, number, number, number, number][] = [
-  [GLASS.x, AUDITORIUM.z1, GLASS.x, CENTER.z - ARC_Z, DECK_Y],
-  [GLASS.x, CENTER.z + ARC_Z, GLASS.x, AUDITORIUM.z2, DECK_Y],
   [TIER_X, zN, TIER_X, zS, TIER_Y],
   [STAIR_X, zN, TIER_X, zN, DECK_Y + .25],
   [STAIR_X, zS, TIER_X, zS, DECK_Y + .25],
@@ -116,13 +106,11 @@ export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
 let level = 0;
 export const audLevel = () => level;
 function surfaces(x: number, z: number): number[] {
-  const s: number[] = [], foyer = z > FOYER.z1 && z < FOYER.z2, dz = z - CENTER.z;
+  const s: number[] = [], foyer = z > FOYER.z1 && z < FOYER.z2;
   if (x > eastX || x >= FLIGHT.x2 || (x > CTRL_X && !foyer)) s.push(0);
   if (foyer && x > CTRL_X && x < FLIGHT.x2) s.push((DECK_Y * (FLIGHT.x2 - x)) / (FLIGHT.x2 - CTRL_X));
-  if (x <= CTRL_X && z >= AUDITORIUM.z1 && z <= AUDITORIUM.z2) {
-    const west = Math.abs(dz) <= ARC_Z ? CENTER.x - Math.sqrt(GR * GR - dz * dz) : GLASS.x;
-    if (x >= west) s.push(DECK_Y);
-  }
+  if (x <= CTRL_X && x >= FRONT_X && z >= AUDITORIUM.z1 && z <= AUDITORIUM.z2) s.push(DECK_Y);
+  if (x < FRONT_X && x >= FRONT_X - DOWN_RUN && z >= AUDITORIUM.z1 && z <= AUDITORIUM.z2) s.push((DECK_Y * (x - (FRONT_X - DOWN_RUN))) / DOWN_RUN);
   if (x > CTRL_X && x < TIER_X && !foyer) {
     s.push(DECK_Y);
   }
@@ -148,10 +136,6 @@ const solid = (b: Bounds, lo: number, hi: number) => { BLOCKS.push({ ...b, lo, h
 for (const s of SEATS) solid({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 }, DECK_Y - .1, DECK_Y + 1);
 for (const [x1, z1, x2, z2] of RAILS) {
   solid({ x1: Math.min(x1, x2) - .04, x2: Math.max(x1, x2) + .04, z1: Math.min(z1, z2) - .04, z2: Math.max(z1, z2) + .04 }, UP, 99);
-}
-for (let i = 0; i < 28; i++) {
-  const p = [-GH + (2 * GH * i) / 28, -GH + (2 * GH * (i + 1)) / 28].map(f => [CENTER.x - GR * Math.cos(f), CENTER.z + GR * Math.sin(f)]);
-  solid({ x1: Math.min(p[0][0], p[1][0]), x2: Math.max(p[0][0], p[1][0]), z1: Math.min(p[0][1], p[1][1]), z2: Math.max(p[0][1], p[1][1]) }, UP, 99);
 }
 // Control-room walls (with a doorway each), solid below the deck.
 for (const r of CONTROL_ROOMS) {
