@@ -22,23 +22,34 @@ export const AUDITORIUM = {
 };
 export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: (HALL_NEAR + HALL_FAR) / 2, width: 2.2, height: 2.6 };
 
-// Big curved ultrawide panel on the west wall. It shows the native curved UI (curvedos.ts). The flat TV OS
-// (`os*`) is a chord-sized plane just in front of the curve, used only by the "TV Apps" mode.
-export const SCREEN_RADIUS = 20;
-const APEX = AUDITORIUM.x1 + .3;
-const PANEL_WIDTH = 17.5;
-const OS_WIDTH = 2 * SCREEN_RADIUS * Math.sin(PANEL_WIDTH / 2 / SCREEN_RADIUS);
+// Big curved ultrawide screen on the west wall. Everything that frames it follows the same arc around a focal
+// point `CENTER` in the seating area (slat backdrop, plinth, edge lights, ceiling rings), which is what makes the
+// curve read from the seats. The native curved UI (curvedos.ts) is drawn on the panel; the flat TV OS (`os*`) is a
+// 16:9 window just in front of it, used only by the "TV Apps" mode.
+export const SCREEN_RADIUS = 12;
+const PANEL_WIDTH = 18;
+const APEX = AUDITORIUM.x1 + .9;
+const OS_WIDTH = 11.6;
 export const SCREEN = {
   panelWidth: PANEL_WIDTH, panelHeight: 8, bottom: 1, apex: APEX, z: AUDITORIUM.z, radius: SCREEN_RADIUS,
-  osWidth: OS_WIDTH, osHeight: 8, osBottom: 1,
-  x: APEX + SCREEN_RADIUS * (1 - Math.cos(PANEL_WIDTH / 2 / SCREEN_RADIUS)) + .04,
+  osWidth: OS_WIDTH, osHeight: 6.5, osBottom: 1.75,
+  x: APEX + SCREEN_RADIUS - Math.sqrt(SCREEN_RADIUS ** 2 - (OS_WIDTH / 2) ** 2) + .04,
 };
-export const STAGE = { x1: AUDITORIUM.x1, x2: AUDITORIUM.x1 + 2.6, z1: AUDITORIUM.z1, z2: AUDITORIUM.z2, height: .6 };
+export const CENTER = { x: APEX + SCREEN_RADIUS, z: AUDITORIUM.z };
+export const BACKDROP = { radius: SCREEN_RADIUS + .6, half: (48 * Math.PI) / 180 };
+// Side-wall dressing and ceiling features start where the backdrop ends.
+export const WALL_FROM = AUDITORIUM.x1 + 4.6;
+export const PLINTH = { r1: SCREEN_RADIUS - 2.4, r2: SCREEN_RADIUS + .5, height: .6, half: BACKDROP.half };
+const PLINTH_BLOCKS: Bounds[] = Array.from({ length: 24 }, (_, i) => {
+  const a = -PLINTH.half + (2 * PLINTH.half * i) / 24, b = a + (2 * PLINTH.half) / 24, xs: number[] = [], zs: number[] = [];
+  for (const r of [PLINTH.r1, PLINTH.r2]) for (const f of [a, b]) { xs.push(CENTER.x - r * Math.cos(f)); zs.push(CENTER.z + r * Math.sin(f)); }
+  return { x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs) };
+});
 
-// Six seats in one row, about 1.1 screen-widths back from the screen.
+// Six seats in one row at the focal point of the screen's curve.
 export const SEAT_GAP = 1.1;
 export const SEATS = Array.from({ length: 6 }, (_, i) => ({
-  x: SCREEN.x + 19, z: AUDITORIUM.z + (i - 2.5) * SEAT_GAP,
+  x: CENTER.x - SCREEN_RADIUS * .05, z: AUDITORIUM.z + (i - 2.5) * SEAT_GAP,
 }));
 
 // Two control rooms flank the entrance foyer (x runs west from the entrance wall).
@@ -63,10 +74,10 @@ export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   };
 }
 
-// Solid obstacles inside the room: seats, the stage and the control-room walls (with a doorway each).
+// Solid obstacles inside the room: seats, the plinth and the control-room walls (with a doorway each).
 const BLOCKS: Bounds[] = [
   ...SEATS.map(s => ({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 })),
-  { x1: STAGE.x1, x2: STAGE.x2, z1: STAGE.z1, z2: STAGE.z2 },
+  ...PLINTH_BLOCKS,
 ];
 for (const r of CONTROL_ROOMS) {
   const wz1 = r.side < 0 ? r.z2 : r.z1 - WALL, wz2 = r.side < 0 ? r.z2 + WALL : r.z1;
