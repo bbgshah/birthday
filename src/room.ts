@@ -544,7 +544,7 @@ if(bedroomPasses){
 rtRender();if(!videoBudget)PHN.post();if(pres){try{pres.draw()}catch(e){pres.ok=!1}if(!pres.ok){pres=null;hdrEl.style.display="none"}}}tvStep(now);requestAnimationFrame(tick)}}var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={rooms:{ids:ROOM_IDS,current:function(){return houseZone(camera.position.x,camera.position.z)},inspect:home.inspectRoom},state:L,screens:SCR,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh,setDoor:setDoor};
 function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"}
 var tvGainAt = 0;
-var tv = createTVOS($("#tvl"), tvs, { powerOn: function() { if (!L.tv) tog("tv"); } });
+var tv = createTVOS($("#tvl"), tvs, { powerOn: function() { if (!L.tv) tog("tv"); }, scene: scene });
 function tvStep(now) {
   var p = camera.position, aud = houseZone(p.x,p.z) === "auditorium", AS = home.auditorium;
   tv.setScreen(aud ? AS.screen : tvs);
