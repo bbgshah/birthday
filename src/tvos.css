@@ -1,5 +1,5 @@
 :root {
-  --w: clamp(100px, 13.0072vw, 320px);
+  --w: clamp(100px, min(13.0072vw, 23.1239vh), 320px);
   --h: calc(var(--w) * 0.6);
   --g: calc(var(--w) * 0.1927);
   --lab: calc(var(--w) * 0.093);
