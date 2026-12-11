@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11
+
+- Idle Home Hub shows the live dashboard, slightly softened; removed the old canvas copy.
+- Added HDR to the TV screen.
+- Fixed door and outdoor stutter: constant light count and a scene warm-up before play. Skipped lighting work for lights that add nothing to a pixel.
+- Fixed the misplaced "Checking hardware" dots.
+
 ## 2026-12-10
 
 ### Graphics and performance
