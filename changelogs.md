@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Auditorium seats: moved forward to 1.6 m behind the deck's front edge (about 12 m from the screen), next to the steps down, with room to walk past.
 - Fixed the frame-rate drop when looking at the room TV: the overlay occlusion check (`tvos.ts`) was ray-testing every solid mesh in the scene, including the huge merged wall and city meshes, about 11 times a second. It now tests only small props within 8 m of the screen, and rests while the camera is still.
 - Cleanup: no unused variables, imports, exports or assets found in a full strict scan (`noUnusedLocals`, `noUnusedParameters`) apart from what was already removed.
 - Auditorium seats: on tall (portrait) screens the seated view now widens (up to 100° vertical) so the 18 m screen is not cropped at the sides; it returns to normal on standing.

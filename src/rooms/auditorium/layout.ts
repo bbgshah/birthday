@@ -91,8 +91,8 @@ export const AUDITORIUM_LIGHTS: Point[] = [
   { x: AUDITORIUM.x - 6, y: AUDITORIUM.height - 1.2, z: AUDITORIUM.z },
 ];
 
-// Six seats in one row on the deck, facing the screen.
-export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: CTRL_X - 1.1, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
+// Six seats in one row on the deck, facing the screen, 1.6 m behind the front edge so there is room to walk past them.
+export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: FRONT_X + 1.6, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   return {
     k: "bench", n: `auditorium seat ${i + 1}`, fit: true, // fit: widen the view on tall (portrait) screens so the wide panel is not cropped
