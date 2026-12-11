@@ -38,6 +38,7 @@ export function buildGarage() {
   const g = new THREE.Group();
   g.name = "Garage";
   g.visible = false;
+  cars.length = 0; // rebuilds (hot reload) must not stack collision boxes
   const G = GARAGE, T = TUNNEL, H = G.height, W = WALL, L = G.x2 - G.x1, D = G.z2 - G.z1, xm = (G.x1 + G.x2) / 2, zm = (G.z1 + G.z2) / 2;
   const tz1 = T.z - T.half, tz2 = T.z + T.half, tLen = T.x2 - T.x1, tx = (T.x1 + T.x2) / 2;
   const floor = new Boxes(), walls = new Boxes(), marks = new Boxes(), lamps = new Boxes();
