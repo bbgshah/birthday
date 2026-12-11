@@ -187,3 +187,6 @@ html,body{height:100lvh}
 #s7 .obr small{font-size:11px}
 #s7.on{animation:fluIn 1.2s cubic-bezier(.16,1,.3,1) .25s backwards}
 @keyframes fluIn{from{opacity:0;transform:scale(1.08) translate3d(0,3dvh,0);filter:blur(16px)}to{opacity:1;transform:none;filter:blur(0)}}
+
+#echo.idle{opacity:1;visibility:visible;pointer-events:none;z-index:2;transition:none}
+#echo.idle *{pointer-events:none!important;animation:none!important}
