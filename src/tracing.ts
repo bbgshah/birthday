@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from "three";
 import type { Camera } from "three";
+import { isMobileScreen } from "./video-render";
 
 const RTQ = {
   sw: {
@@ -29,11 +30,23 @@ const ultraPT = {
   ...PTQ.hw, cube: 1024, cubeMs: 160, pl: 1, bf: 1, lc: 512, localMs: 200,
 };
 const qualityCache = new Map<string, typeof RTQ.sw>();
+// Phones: smaller probes and TV captures, slower refresh, fewer bloom mips. Memoised so capture gates see a stable object.
+const MOBILE = isMobileScreen(navigator);
+const tuned = new WeakMap<object, typeof RTQ.sw>();
+function tune(q: typeof RTQ.sw) {
+  if (!MOBILE) return q;
+  let r = tuned.get(q);
+  if (!r) {
+    r = { ...q, cube: Math.min(q.cube, 256), lc: Math.min(q.lc, 256), cubeMs: q.cubeMs * 1.6, localMs: q.localMs * 1.6, tvMs: q.tvMs * 1.6, tvw: Math.round(q.tvw * .75), tvh: Math.round(q.tvh * .75), bln: Math.min(q.bln, 5) };
+    tuned.set(q, r);
+  }
+  return r;
+}
 
 export function getTracingQuality(pathTracing: boolean, mode: string, level: number, scale: number, ultra = false) {
   const modeKey = mode === "hw" && (pathTracing || level < 2) ? "hw" : "sw";
   const base = ultra && modeKey === "hw" ? (pathTracing ? ultraPT : ultraRT) : (pathTracing ? PTQ : RTQ)[modeKey];
-  if (level === 0) return base;
+  if (level === 0) return tune(base);
 
   const key = `${pathTracing}:${modeKey}:${level}:${scale}:${ultra}`;
   const cached = qualityCache.get(key);
@@ -49,8 +62,9 @@ export function getTracingQuality(pathTracing: boolean, mode: string, level: num
     tvw: Math.round(base.tvw * scale),
     tvh: Math.round(base.tvh * scale),
   };
-  qualityCache.set(key, quality);
-  return quality;
+  const out = tune(quality);
+  qualityCache.set(key, out);
+  return out;
 }
 
 export function createCaptureGate(stillInterval: number, movingInterval: number) {

@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- Idle Home Hub is now a canvas clock texture redrawn once a minute: no DOM, blur or per-frame projection while idle. Closing the Hub flies the time back onto the clock face with the dashboard fading to black.
+- TV: input needs you within 3.4 m, and the wallpaper drops to 15 FPS from farther away.
+- Ultra no longer turns Ray Tracing on by itself, and Ray Tracing is off by default. On phones, ray and path tracing use 256 probes, 25% smaller TV captures, 1.6× slower refresh and fewer bloom levels.
+- Phone: black backing behind the screen removes the faint see-through at the sides, and the held phone keeps its bottom in view on wide desktop windows.
 - Phone YouTube: one play/pause control (it now covers YouTube’s own paused button), double-tap left or right to seek 10 s with an animated skip pill, and a gear panel for quality, speed, loop and audio only. Controls hide after 3 s and stay while paused. Replaced the old tap handler.
 - Cut HDR video heat on the phone: videos start at 720p, the multiply HDR layer is removed while a video is open, room rendering stops while the phone is maximized on a video, backdrop blur is off, and the feed behind the player is hidden instead of brightness-filtered.
 - Fixed the Home Hub's wallpaper panel showing around the edge of the black idle clock: the 3D screen goes black while the idle clock is up.

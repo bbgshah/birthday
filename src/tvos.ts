@@ -106,7 +106,8 @@ function mountTV(frame: HTMLIFrameElement) {
   };
   rs();
   win.addEventListener("resize", rs);
-  const frameInterval = 1000 / (isMobileScreen(win.navigator) ? 60 : 120);
+  const nearInterval = 1000 / (isMobileScreen(win.navigator) ? 60 : 120);
+  let frameInterval = nearInterval; // far from the TV the wallpaper only needs a slow drift
   let wallpaperFrame: number | undefined;
   let lastPaint: number | undefined;
   let nextPaint = 0;
@@ -1116,7 +1117,9 @@ function mountTV(frame: HTMLIFrameElement) {
   foc(0, 0);
 
   return {
-    setState(power: boolean, shown: boolean, enabled: boolean) {
+    setState(power: boolean, shown: boolean, enabled: boolean, close = true) {
+      const interval = close ? nearInterval : 1000 / 15;
+      if (interval !== frameInterval) { frameInterval = interval; nextPaint = 0; }
       if (powered && !power) {
         player?.pauseVideo();
         rad.pause();
@@ -1193,12 +1196,13 @@ export function createTVOS(
   let powered = false;
   let visible = false;
   let interactive = false;
+  let nearTv = true;
   let gain = 1;
   frame.addEventListener(
     "load",
     () => {
       ui = mountTV(frame);
-      ui.setState(powered, visible, interactive);
+      ui.setState(powered, visible, interactive, nearTv);
       ui.setVolume(gain);
     },
     { once: true },
@@ -1279,11 +1283,12 @@ export function createTVOS(
   }
 
   return {
-    update(camera: Camera, power: boolean, inFront: boolean, cursorFree: boolean) {
+    update(camera: Camera, power: boolean, inFront: boolean, cursorFree: boolean, isNear = true) {
       const shown = power && inFront && project(camera);
       if (visible !== shown) box.style.visibility = shown ? "visible" : "hidden";
-      const nextInteractive = shown && cursorFree;
-      if (powered === power && visible === shown && interactive === nextInteractive) return;
+      const nextInteractive = shown && cursorFree && isNear;
+      if (powered === power && visible === shown && interactive === nextInteractive && nearTv === isNear) return;
+      nearTv = isNear;
       powered = power;
       visible = shown;
       if (interactive !== nextInteractive) {
@@ -1292,7 +1297,7 @@ export function createTVOS(
         frame.tabIndex = interactive ? 0 : -1;
         frame.classList.toggle("interactive", interactive);
       }
-      ui?.setState(powered, visible, interactive);
+      ui?.setState(powered, visible, interactive, nearTv);
     },
     setVolume(value: number) {
       gain = value;
@@ -1309,7 +1314,7 @@ export function createTVOS(
       if (!powered) {
         options.powerOn();
         powered = true;
-        ui.setState(true, visible, interactive);
+        ui.setState(true, visible, interactive, nearTv);
       }
       ui.play(item);
     },
