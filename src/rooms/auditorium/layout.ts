@@ -22,15 +22,16 @@ export const AUDITORIUM = {
 };
 export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: (HALL_NEAR + HALL_FAR) / 2, width: 2.2, height: 2.6 };
 
-// Big curved ultrawide panel on the west wall. The TV OS is a DOM iframe, which can only be projected flat, so it
-// is drawn on a flat 16:9-ish inset (`os*`) sitting just in front of the curve; the curved panel is the screen itself.
+// Big curved ultrawide panel on the west wall. It shows the native curved UI (curvedos.ts). The flat TV OS
+// (`os*`) is a chord-sized plane just in front of the curve, used only by the "TV Apps" mode.
 export const SCREEN_RADIUS = 20;
 const APEX = AUDITORIUM.x1 + .3;
-const OS_WIDTH = 2 * SCREEN_RADIUS * Math.sin(17.5 / 2 / SCREEN_RADIUS);
+const PANEL_WIDTH = 17.5;
+const OS_WIDTH = 2 * SCREEN_RADIUS * Math.sin(PANEL_WIDTH / 2 / SCREEN_RADIUS);
 export const SCREEN = {
-  panelWidth: 17.5, panelHeight: 8, bottom: 1, apex: APEX, z: AUDITORIUM.z, radius: SCREEN_RADIUS,
+  panelWidth: PANEL_WIDTH, panelHeight: 8, bottom: 1, apex: APEX, z: AUDITORIUM.z, radius: SCREEN_RADIUS,
   osWidth: OS_WIDTH, osHeight: 8, osBottom: 1,
-  x: APEX + SCREEN_RADIUS * (1 - Math.cos(17.5 / 2 / SCREEN_RADIUS)) + .04,
+  x: APEX + SCREEN_RADIUS * (1 - Math.cos(PANEL_WIDTH / 2 / SCREEN_RADIUS)) + .04,
 };
 export const STAGE = { x1: AUDITORIUM.x1, x2: AUDITORIUM.x1 + 2.6, z1: AUDITORIUM.z1, z2: AUDITORIUM.z2, height: .6 };
 
