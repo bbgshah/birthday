@@ -48,6 +48,13 @@ export const UNDER = {
 };
 export const FAN_W = UNDER.rTop * Math.sin(UNDER.half); // half-width of the fan where it meets the deck
 export const underDoor = { open: () => 1 };             // set by under.ts: door progress, used for collision
+// Parking hall for about 10 cars behind the door under the screen, reached by a short tunnel through the west wall.
+export const GARAGE = { x1: AUDITORIUM.x1 - WALL - 25, x2: AUDITORIUM.x1 - WALL - 3, z1: AUDITORIUM.z1, z2: AUDITORIUM.z2, height: 4.5 };
+export const TUNNEL = { x1: GARAGE.x2, x2: CENTER.x - BACKDROP.radius - .02, z: AUDITORIUM.z, half: 1.7, height: UNDER.top };
+export const GARAGE_LIGHTS: Point[] = [
+  { x: GARAGE.x2 - 6, y: GARAGE.height - .6, z: AUDITORIUM.z },
+  { x: GARAGE.x1 + 6, y: GARAGE.height - .6, z: AUDITORIUM.z },
+];
 // Point at radius r and angle phi (0 = straight toward the screen, + toward +z) around CENTER.
 export const polar = (r: number, phi: number) => ({ x: CENTER.x - r * Math.cos(phi), z: CENTER.z + r * Math.sin(phi) });
 
