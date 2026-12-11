@@ -45,9 +45,9 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   box(WALL, H, zEnd - hi, door.x, H / 2, (hi + zEnd) / 2, m.wall);
   box(WALL, H - door.height, door.width, door.x, (H + door.height) / 2, door.z, m.wall);
 
-  // Silver door frame and two sliding glass leaves with push rails and pull handles.
-  box(.24, door.height, .08, door.x, door.height / 2, lo - .04, m.silver);
-  box(.24, door.height, .08, door.x, door.height / 2, hi + .04, m.silver);
+  // Silver door frame (posts sit inside the opening so they never share a face with the wall ends) and two sliding glass leaves with push rails and pull handles.
+  box(.24, door.height, .08, door.x, door.height / 2, lo + .04, m.silver);
+  box(.24, door.height, .08, door.x, door.height / 2, hi - .04, m.silver);
   box(.24, .08, door.width, door.x, door.height - .04, door.z, m.silver);
   const leafW = door.width / 2;
   const rod = (leaf: THREE.Group, len: number, x: number, y: number, z: number, flat: boolean) => {
