@@ -11,12 +11,13 @@ type Interact = (
 ) => void;
 
 // Big curved ultrawide panel (a cylinder section seen from inside) with curved top and bottom frames.
-// The TV OS is a flat DOM overlay, so it is projected onto the invisible `screen` plane returned here:
-// a flat inset just in front of the curve. Nothing is drawn for that plane itself.
+// The panel shows the native curved UI (curvedos.ts), driven by room.ts through `screen.userData.os`.
+// The flat TV OS (a DOM iframe) is only used by the "TV Apps" mode: it is projected onto the invisible
+// `screen` plane returned here, a flat chord-sized inset just in front of the curve.
 export function buildScreen({ parent, mats: m }: Kit, o: { interact: Interact; toggleScreen?: () => void; inRoom: (p: Point) => boolean }) {
   const R = SCREEN.radius, arc = SCREEN.panelWidth / R, theta = -Math.PI / 2 - arc / 2;
   const section = (height: number, y: number, mat: THREE.Material, name: string) => {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(R, R, height, 64, 1, true, theta, arc), mat);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(R, R, height, 32, 1, true, theta, arc), mat);
     mesh.name = name;
     mesh.position.set(SCREEN.apex + R, y, SCREEN.z);
     parent.add(mesh);
