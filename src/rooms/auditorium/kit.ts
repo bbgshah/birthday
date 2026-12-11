@@ -50,7 +50,6 @@ export function createKit(parent: THREE.Group) {
     aisle: std(0x4a2f35, .92),
     controlFloor: std(0x1d1b20, .85),
     deck: std(0x2a2125, .65),
-    stage: std(0x3a2a20, .6),
     silver: std(0xcfd3d8, .24, .85),
     leather: std(0x6b1e2a, .55),
     dark: std(0x1a1a1d, .6, .3),
@@ -65,7 +64,6 @@ export function createKit(parent: THREE.Group) {
     tint: new THREE.MeshStandardMaterial({
       color: 0x20303a, transparent: true, opacity: .35, roughness: .05, metalness: .2, depthWrite: false,
     }),
-    stageBack: new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: .6, side: THREE.BackSide }),
     slats: new THREE.MeshStandardMaterial({ map: slatTexture(), roughness: .85, side: THREE.BackSide }),
     grill: new THREE.MeshStandardMaterial({ map: grillTexture(), roughness: .5, metalness: .55 }),
     // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).
