@@ -2,6 +2,8 @@
 
 ## 2026-12-11
 
+- Phone YouTube: one play/pause control (it now covers YouTube’s own paused button), double-tap left or right to seek 10 s with an animated skip pill, and a gear panel for quality, speed, loop and audio only. Controls hide after 3 s and stay while paused. Replaced the old tap handler.
+- Cut HDR video heat on the phone: videos start at 720p, the multiply HDR layer is removed while a video is open, room rendering stops while the phone is maximized on a video, backdrop blur is off, and the feed behind the player is hidden instead of brightness-filtered.
 - Fixed the Home Hub's wallpaper panel showing around the edge of the black idle clock: the 3D screen goes black while the idle clock is up.
 - Added HDR to the phone screen using the same layer as the laptop and TV. It exists only while the phone is raised and visible, has an opaque black backdrop, and turns off backdrop blur on the phone while HDR is active to avoid Safari GPU crashes.
 - Phone model: removed the unused old-design materials, shared the lens materials and merged all parts into one mesh per material (16 draw calls instead of about 100). Background timers (weather, hub clock, paper HDR, autosave, phone and laptop clocks, now-playing) now skip work while the tab is hidden.
