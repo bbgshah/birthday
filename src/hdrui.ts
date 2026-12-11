@@ -3,10 +3,10 @@
 // with mix-blend-mode:multiply, lifting the UI above SDR white by a gain derived
 // from KittyBridge.peak(). Inactive in SDR, or when extended mode is unsupported.
 type Tgt = { sel: string; k: number; need?: string; el?: HTMLElement; cv?: HTMLCanvasElement; ctx?: any };
-// #tvl spans the room viewport. Its TV iframe owns the screen bounds.
+// #tvl spans the room viewport. Its .tvbox owns the TV screen bounds.
 const T: Tgt[] = [
   { sel: "#win", k: 0.5 }, { sel: "#escr", k: 0.5 }, { sel: "#winmsg", k: 0.5 }, { sel: "#stand", k: 0.5 },
-  { sel: "#toast", k: 0.5 }, { sel: "#tvl iframe", k: 0.5 },
+  { sel: "#toast", k: 0.5 }, { sel: "#tvl .tvbox", k: 0.5 },
 ];
 const W = window as any;
 let dev: any = null, busy = false, dead = false, last = -1;
@@ -40,21 +40,17 @@ async function sync() {
   const pk = W.KittyBridge?.peak?.(m) || 1;
   for (const t of T) {
     let el = document.querySelector(t.sel) as HTMLElement | null;
-    // The TV screen lives in its own document, so its canvas has to go inside it.
-    const framed = el instanceof HTMLIFrameElement;
-    if (framed) { const doc = (el as HTMLIFrameElement).contentDocument; el = doc?.querySelector("body > *") ? doc.body : null; }
     if (el && t.need && !el.classList.contains(t.need)) el = null;
     if (t.el && (t.el !== el || !t.el.isConnected || m === 0)) drop(t);
     if (!el || m === 0 || !dev) continue;
     if (!t.el) {
-      const cv = el.ownerDocument.createElement("canvas");
+      const cv = document.createElement("canvas");
       cv.width = cv.height = 1; cv.className = "hdrx";
-      if (framed) cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply;z-index:2147483647;dynamic-range-limit:no-limit"; cv.setAttribute("aria-hidden", "true");
       const ctx = cv.getContext("webgpu");
-      if (!ctx) { if (framed) continue; dead = true; return; }
-      if (!framed && getComputedStyle(el).position === "static") el.style.position = "relative";
+      if (!ctx) { dead = true; return; }
+      if (getComputedStyle(el).position === "static") el.style.position = "relative";
       Object.assign(t, { el, cv, ctx }); el.classList.add("hdrh"); el.appendChild(cv);
-      if (!paint(t, 1 + (pk - 1) * t.k)) { drop(t); if (framed) continue; dead = true; T.forEach(drop); return; }
+      if (!paint(t, 1 + (pk - 1) * t.k)) { drop(t); dead = true; T.forEach(drop); return; }
     } else if (last !== m) paint(t, 1 + (pk - 1) * t.k);
   }
   last = m;

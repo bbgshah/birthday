@@ -1204,7 +1204,13 @@ export function createTVOS(
     { once: true },
   );
   frame.srcdoc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Living-room TV</title><style>${styles}</style></head><body>${markup}</body></html>`;
-  layer.append(frame);
+  // The box is what moves on screen, so the HDR layer can sit over the frame from this document.
+  const box = document.createElement("div");
+  box.className = "tvbox";
+  box.style.width = `${screenWidth}px`;
+  box.style.height = `${screenHeight}px`;
+  box.append(frame);
+  layer.append(box);
 
   const clip = new Matrix4();
   const previousClip = new Matrix4();
@@ -1267,7 +1273,7 @@ export function createTVOS(
       0,
       point.w / origin.w,
     ];
-    frame.style.transform = `matrix3d(${[...column(right), ...column(bottom), 0, 0, 1, 0, ...column(origin)].join(",")})`;
+    box.style.transform = `matrix3d(${[...column(right), ...column(bottom), 0, 0, 1, 0, ...column(origin)].join(",")})`;
     projected = true;
     return projected;
   }
@@ -1275,7 +1281,7 @@ export function createTVOS(
   return {
     update(camera: Camera, power: boolean, inFront: boolean, cursorFree: boolean) {
       const shown = power && inFront && project(camera);
-      if (visible !== shown) frame.style.visibility = shown ? "visible" : "hidden";
+      if (visible !== shown) box.style.visibility = shown ? "visible" : "hidden";
       const nextInteractive = shown && cursorFree;
       if (powered === power && visible === shown && interactive === nextInteractive) return;
       powered = power;
