@@ -110,14 +110,44 @@ var PHN=window.PHN={held:0,t:0,ta:0,root:null,rq:new THREE.Quaternion().setFromE
 (function(){function rr(w,h,r){var s=new THREE.Shape,x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0,!1);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2,!1);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI,!1);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,1.5*Math.PI,!1);return s}
 function slab(w,h,r,d,bv,mat,z,p){var g=new THREE.ExtrudeGeometry(rr(w-2*bv,h-2*bv,Math.max(.0005,r-bv)),{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:6,curveSegments:64});g.translate(0,0,-d/2);var m=new THREE.Mesh(g,mat);m.position.z=z||0;p.add(m);return m}
 var W=.0746,H=.1566,D=.0078,BZ=.0017,R=BZ+.14*(W-2*BZ),root=new THREE.Group,ph=new THREE.Group;root.add(ph);
-var frameM=M(10132112,{metalness:.9,roughness:.3}),backM=M(9238403,{metalness:.2,roughness:.5}),scrM=M(263172,{metalness:.1,roughness:.06}),blk=M(0,{roughness:.15,metalness:.1}),lensM=M(525836,{metalness:.5,roughness:.1});
+// iPhone 17 Pro style: aluminium unibody, full-width camera plateau, frosted glass back panel with logo, Camera Control.
+var frameM=M(14145756,{metalness:.92,roughness:.28}),backM=M(13882328,{metalness:.8,roughness:.5}),glassM=M(15527665,{metalness:.1,roughness:.22}),scrM=M(263172,{metalness:.1,roughness:.06}),blk=M(0,{roughness:.15,metalness:.1}),lensM=M(525836,{metalness:.5,roughness:.1}),polM=M(15001064,{metalness:1,roughness:.12}),gl=M(329226,{metalness:.3,roughness:.04}),ink=M(7040371,{metalness:.5,roughness:.5}),sapM=M(12567240,{metalness:.6,roughness:.1});
+function rr2(w,h,rt,rb){var s=new THREE.Shape,x=-w/2,y=-h/2;s.moveTo(x+rb,y);s.lineTo(x+w-rb,y);s.absarc(x+w-rb,y+rb,rb,-Math.PI/2,0,!1);s.lineTo(x+w,y+h-rt);s.absarc(x+w-rt,y+h-rt,rt,0,Math.PI/2,!1);s.lineTo(x+rt,y+h);s.absarc(x+rt,y+h-rt,rt,Math.PI/2,Math.PI,!1);s.lineTo(x,y+rb);s.absarc(x+rb,y+rb,rb,Math.PI,1.5*Math.PI,!1);return s}
+function slab2(w,h,rt,rb,d,bv,mat,z,y){var g=new THREE.ExtrudeGeometry(rr2(w-2*bv,h-2*bv,Math.max(.0004,rt-bv),Math.max(.0004,rb-bv)),{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:5,curveSegments:40});g.translate(0,0,-d/2);var m=new THREE.Mesh(g,mat);m.position.set(0,y,z);ph.add(m);return m}
+function bx(w,h,d,x,y,z,mat){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);ph.add(m);return m}
+// Body: frame, flat back plate, front glass, display, Dynamic Island.
 slab(W,H,R,D-.0036,.0018,frameM,0,ph);
 slab(W-.0036,H-.0036,R-.0018,.0004,0,backM,-D/2-.0002,ph);slab(W-.0012,H-.0012,R-.0006,.0003,0,blk,D/2+.0001,ph);
 slab(W-2*BZ,H-2*BZ,R-BZ,.0003,0,scrM,D/2+.00015,ph);
-slab(.2297*(W-2*BZ),.0893*(W-2*BZ),.04465*(W-2*BZ),.0003,0,blk,D/2+.0004,ph).position.y=H/2-BZ-.07926*(W-2*BZ);
-var cx=.0175,cy=H/2-.0255;slab(.036,.036,.0095,.0016,.0006,backM,-D/2-.0008,ph).position.set(cx,cy,-D/2-.0008);
-[[-.0085,.0085],[-.0085,-.0085],[.0085,0]].forEach(function(q){var l=new THREE.Mesh(new THREE.CylinderGeometry(.0058,.0058,.0014,28),lensM);l.rotation.x=Math.PI/2;l.position.set(cx+q[0],cy+q[1],-D/2-.0022);ph.add(l)});
-[[-1,.032,.011],[-1,.012,.011],[-1,-.012,.011],[1,.008,.018],[-1,.047,.007]].forEach(function(b){var m=new THREE.Mesh(new THREE.BoxGeometry(.0008,b[2],.0042),frameM);m.position.set(b[0]*(W/2),b[1],0);ph.add(m)});
+var iy=H/2-BZ-.07926*(W-2*BZ);slab(.2297*(W-2*BZ),.0893*(W-2*BZ),.04465*(W-2*BZ),.0003,0,blk,D/2+.0004,ph).position.y=iy;
+var fc=new THREE.Mesh(new THREE.CylinderGeometry(.0012,.0012,.0003,24),M(790053,{metalness:.7,roughness:.05}));fc.rotation.x=Math.PI/2;fc.position.set(.0046,iy,D/2+.0007);ph.add(fc);
+// Back: plateau across the top (flush with the sides), glass panel below.
+var hp=.33*H,py=H/2-hp/2;slab2(W,hp,R,.0075,.0016,.0007,backM,-D/2-.0007,py);
+var gh=H-hp-.0012-.005;slab2(W-.0088,gh,.0075,.0075,.0002,.0002,glassM,-D/2-.0005,H/2-hp-.0012-gh/2);
+var ac=document.createElement("canvas");ac.width=ac.height=256;var ax=ac.getContext("2d");ax.scale(256/24,256/24);ax.fillStyle="#fff";ax.fill(new Path2D("M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"));
+var at=new THREE.CanvasTexture(ac);at.anisotropy=8;var lg=new THREE.Mesh(new THREE.PlaneGeometry(.0155,.0155),M(16053751,{map:at,transparent:!0,alphaTest:.35,metalness:.5,roughness:.12}));lg.rotation.y=Math.PI;lg.position.set(0,-.023,-D/2-.00095);ph.add(lg);
+// Camera system, as seen from the back: two lenses left, one centre, flash/LiDAR/mic right.
+var PZ=-D/2-.0022,ringG=new THREE.TorusGeometry(.0088,.0005,10,56),cyG={};
+function cyl(g,r,h,mat,x,y){var k=r+"_"+h,ge=cyG[k]||(cyG[k]=new THREE.CylinderGeometry(r,r,h,48)),m=new THREE.Mesh(ge,mat);m.rotation.x=Math.PI/2;m.position.set(x,y,PZ-h/2);g.add(m);return m}
+function lens(x,y){var g=new THREE.Group;ph.add(g);cyl(g,.0092,.0012,polM,x,y);cyl(g,.0083,.0016,gl,x,y);var t=new THREE.Mesh(ringG,polM);t.position.set(x,y,PZ-.0013);g.add(t);
+cyl(g,.0062,.0018,M(659996,{metalness:.7,roughness:.08}),x,y);cyl(g,.0044,.0019,M(1317422,{metalness:.7,roughness:.05}),x,y);cyl(g,.0026,.002,M(1909056,{metalness:.6,roughness:.03}),x,y);cyl(g,.0007,.0021,M(7173048,{roughness:.1}),x+.0009,y+.0009)}
+lens(.0231,.0595);lens(.0231,.0392);lens(.0067,.0485);
+var fx=-.0224;(function(){var g=new THREE.Group;ph.add(g);
+cyl(g,.0044,.0011,polM,fx,.0392);cyl(g,.0038,.0013,gl,fx,.0392);
+var t=new THREE.Mesh(new THREE.TorusGeometry(.0044,.0004,10,40),polM);t.position.set(fx,.0584,PZ-.0010);g.add(t);cyl(g,.0043,.0008,polM,fx,.0584);cyl(g,.0038,.0011,gl,fx,.0584);cyl(g,.0016,.0012,M(1515048,{metalness:.5,roughness:.1}),fx,.0584);
+cyl(g,.0006,.0004,gl,fx,.0485)})();
+// Edges: antenna bands, ports, speaker holes, mic.
+[1,-1].forEach(function(s){bx(.00025,.00028,.0046,s*(W/2-.00004),H/2-.1*H,0,ink);bx(.00025,.00028,.0046,s*(W/2-.00004),-H/2+.093*H,0,ink)});
+bx(.0088,.0006,.0027,0,-H/2+.0001,0,gl);
+var hg=new THREE.CylinderGeometry(.00035,.00035,.0006,10);[-1,1].forEach(function(s){for(var i=0;i<6;i++){var h=new THREE.Mesh(hg,gl);h.position.set(s*(.0108+i*.0012),-H/2+.0001,0);ph.add(h)}});
+var th=new THREE.Mesh(hg,gl);th.position.set(.0149,H/2-.0001,0);ph.add(th);
+// Buttons. Right: side button and Camera Control. Left: Action button and volume pair, SIM slot.
+var pg=new THREE.Matrix4().set(0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,1);
+function btn(L,wd,out,s,y,mat){var g=new THREE.ExtrudeGeometry(rr(L-.0006,wd-.0006,(wd-.0006)/2*.96),{depth:out,bevelEnabled:!0,bevelThickness:.0002,bevelSize:.0003,bevelSegments:3,curveSegments:16});g.applyMatrix4(pg);var m=new THREE.Mesh(g,mat);m.rotation.y=s<0?Math.PI:0;m.position.set(s*(W/2-.0006),y,0);ph.add(m);return m}
+btn(.016,.0026,.001,1,H/2-.34*H,polM);
+btn(.0145,.0028,.0009,1,H/2-.68*H,polM);btn(.0116,.0013,.0011,1,H/2-.68*H,sapM);
+btn(.0085,.0026,.001,-1,H/2-.222*H,polM);btn(.0135,.0026,.001,-1,H/2-.37*H+.00875,polM);btn(.0135,.0026,.001,-1,H/2-.37*H-.00875,polM);
+bx(.0002,.0125,.0007,-W/2,H/2-.66*H,0,ink);
 root.position.copy(PHN.rp);root.quaternion.copy(PHN.rq);root.scale.setScalar(1.2);root.position.y=PHN.rp.y;scene.add(root);PHN.root=root;
 hit(.1,.19,.07,0,0,0,root,"Phone",2.2,function(){AU.click();var P=window.PhoneIntro;if(!P){PHN.held=PHN.held?0:1;return}PHN.held?P.close():(PHN.held=1,P.open(function(){PHN.held=0}))});
 PHN.lc=[[-(W/2-BZ),H/2-BZ],[W/2-BZ,H/2-BZ],[W/2-BZ,-(H/2-BZ)],[-(W/2-BZ),-(H/2-BZ)]];PHN.lz=D/2+.00045;PHN.cv=new THREE.Vector3;
