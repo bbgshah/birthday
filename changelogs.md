@@ -2,7 +2,8 @@
 
 ## 2026-12-12
 
-- Auditorium: stairs from the deck are now a fan rotated around the screen's focal point, descending toward the screen. The screen floats 3.6 m up (hall 12 m high, 2 m longer) and the stairs land on a platform in front of a curved wall under it (same arc as the screen, 0.8 m inward) with an auto-opening curved glass door. Behind the door is empty for now. Plinth removed, deck front edge closed with glass rails beside the stairs, seated view tilted up.
+- Auditorium: deck stairs are now a fan around the screen's focal point. The screen floats 3.6 m up; the stairs land on a platform before a curved wall (11.2 m arc) with an auto curved glass door. Behind it is empty. Hall 2 m longer and 12 m high; plinth removed; deck edge railed; seated view tilted up.
+- Cleanup: removed unused plinth and stage materials; stair, deck-edge and wall collision is only tested near the screen; coarser curve tessellation.
 - Auditorium seats: moved from the tier to the deck, 1.6 m behind its front edge (about 12 m from the screen), with room to walk past.
 - Auditorium deck: curved glass border removed. The front edge is straight and open, with a full-width flight of 16 steps down to the ground, so nothing hides the bottom of the screen.
 - Auditorium seated view: on portrait screens it widens (up to 100° vertical) so the screen is not cropped at the sides; resets on standing.
