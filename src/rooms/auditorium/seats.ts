@@ -1,4 +1,4 @@
-import { AUDITORIUM, SEATS, seatSpot, type Point, type SeatSpot } from "./layout";
+import { SEATS, seatSpot, type Point, type SeatSpot } from "./layout";
 import type { Kit } from "./kit";
 
 type Interact = (
@@ -8,7 +8,6 @@ type Interact = (
 
 // Six leather seats facing the screen (west). Seats are sit-able via the house `sit` hook.
 export function buildSeats({ box, mats: m }: Kit, o: { interact: Interact; sit?: (s: SeatSpot) => void; inRoom: (p: Point) => boolean }) {
-  void AUDITORIUM;
   SEATS.forEach((seat, i) => {
     const part = (w: number, h: number, d: number, dx: number, y: number, dz: number, mat: Parameters<typeof box>[6]) =>
       box(w, h, d, seat.x + dx, y, seat.z + dz, mat);
