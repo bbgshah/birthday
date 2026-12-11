@@ -62,11 +62,11 @@ The hall is 2.6 m wide (`HALL_NEAR`/`HALL_FAR` in `rooms/index.ts`).
 
 ### Auditorium
 
-- **Size.** Zone `"auditorium"`, `x = -29.3 – -4.3`, `z = -4 – 15`, 10 m high, through the glass door at the west end of the hall. Two 6 × 6.3 m control rooms (`AUD-N`, `AUD-S`) flank the entrance foyer, each behind a silver sliding door with a tinted window onto the hall.
+- **Size.** Zone `"auditorium"`, `x = -26.3 – -4.3`, `z = -4 – 15`, 10 m high, through the glass door at the west end of the hall. Two 6 × 6.3 m control rooms (`AUD-N`, `AUD-S`) flank the entrance foyer, each behind a silver sliding door with a tinted window onto the hall.
 - **Levels, from the entrance.**
   - Three steps inside the door, a 17-step flight climbs between the control rooms to the levitated deck at their roof height (3.4 m).
   - The deck is short: its glass border, on the screen's arc, ends about 7.8 m from the screen, so the screen is never cropped from it.
-  - Along both side walls (north, south) a long 12-step flight (`STAIR_X` to `TIER_X`, 6 m) climbs east to the seating tier (6.4 m) over the foyer, with the six seats and, in the east wall, an 8 m wide glass door onto the roof terrace.
+  - Along both side walls (north, south) a long 12-step flight (`STAIR_X` to `TIER_X`, 5 m) climbs east to the seating tier (6.4 m) over the foyer, with the six seats and, in the east wall, an 8 m wide glass door onto the roof terrace.
   - The tier is high enough to see the whole screen over the deck edge; its front glass rail has no handrail, so nothing crosses the view.
 - **Floors and collision.** `floorAt(x, z)` keeps the player's level between frames, so the tier above the flight resolves correctly. Collision blocks carry a level window (`lo`, `hi`). `houseZone` counts the terrace as the auditorium only while the player is on the tier.
 - **Screen.** Curved 18 × 8 m ultrawide panel (radius 12 m, 86° wrap) around focal point `CENTER`, where the seats sit. Slat backdrop, plinth with lit lip, lit panel edges and ceiling rings follow the same arc. It shows the native curved UI (`curvedos.ts`) drawn on a canvas and mapped onto the cylinder. `tvStep` in `room.ts` calls `screen.userData.os.update()` only while you stand in front of the screen; aiming (crosshair, mouse, touch) is a raycast onto the panel.
