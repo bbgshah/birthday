@@ -2,6 +2,11 @@
 
 ## 2026-12-12
 
+- Auditorium deck: shorter (glass edge now about 7.8 m from the screen, was about 12 m) so the screen is no longer cropped from it.
+- Auditorium tier: raised from 4 m to 6.4 m so the seats see the whole screen over the deck edge, with a slightly lowered seated view. The short side stairs are now long 12-step flights (`STAIR_X` to `TIER_X`) with stepped glass rails, the gap under the tier is closed, and the tier's front rail has no handrail across the view.
+- Roof glass door: 8 m wide (was 4.2 m); the terrace widened to match.
+- TV overlay: the DOM overlay no longer draws over other assets. `tvos.ts` raycasts nine points on the screen (about 11 Hz) and hides the overlay while solid scenery is in front of it; glass does not occlude. `room.ts` passes the scene via the new `TVOptions.scene`.
+- README rewritten shorter with all points kept.
 - Auditorium: 25 m long (was 32 m), with the ceiling rings and grills trimmed to fit.
 - Fixed flicker on both sides of the auditorium glass door (the vestibule walls shared a face with the auditorium wall) and on the door frames of the glass door and the two control rooms (frame posts shared faces with the wall ends).
 - Performance: the curved UI only redraws and re-uploads its texture when something changes (about 4 FPS idle, 24 FPS animated) at 0.6× resolution, which was the main cost of standing in the auditorium.
