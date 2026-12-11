@@ -2,7 +2,8 @@ import * as THREE from "three";
 
 import { BAY_STARTS as bayStarts, HALL_FAR, HALL_NEAR, ROOM_HEIGHT as wallHeight, ROOM_LAYOUT, type RoomId } from "./rooms";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, SCREEN, buildAuditorium, isBlocked, type SeatSpot,
+  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, ROOF_DOOR, SCREEN, TERRACE, TIER_Y, audLevel, buildAuditorium, floorAt, isBlocked,
+  type SeatSpot,
 } from "./rooms/auditorium";
 const wallThickness = .2;
 const playerMargin = .28;
@@ -39,6 +40,8 @@ export function isBalcony(x: number, z: number) {
 type HouseZone = RoomId | "hall" | "stairs" | "auditorium" | null;
 
 export function houseZone(x: number, z: number): HouseZone {
+  // The roof terrace sits above the bedrooms, so it only counts while the player is up on the tier level.
+  if (audLevel() > TIER_Y - .3 && contains(TERRACE, x, z, -.12)) return "auditorium";
   // Include the wall thresholds so controls remain usable while crossing them.
   const room = rooms.find(r => contains(r, x, z, -.11));
   if (room) return room.id;
@@ -49,6 +52,7 @@ export function houseZone(x: number, z: number): HouseZone {
 }
 
 export function floorHeight(x: number, z: number) {
+  if (contains(audZone, x, z) || contains(TERRACE, x, z)) return floorAt(x, z);
   if (x < stairLeft || x > hallEnd || z >= stairStart) return 0;
   return -Math.min(steps, Math.max(0, (stairStart - z) / tread)) * rise;
 }
@@ -370,6 +374,11 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   }
 
   function walkable(x: number, z: number) {
+    // Up on the tier, everything east of the seats is the roof door and the terrace behind it.
+    if (audLevel() > TIER_Y - .3 && x > AUDITORIUM.x2 - .3) {
+      return contains(TERRACE, x, z, playerMargin) || (aud.door.roof() > .85 && x <= TERRACE.x1 + playerMargin + .1 &&
+        Math.abs(z - ROOF_DOOR.z) <= ROOF_DOOR.width / 2 - playerMargin);
+    }
     if (contains(hall, x, z, playerMargin) || contains(stairs, x, z, playerMargin)) return true;
     if (rooms.some(r => contains(r, x, z, r.id === "L1" ? .4 : playerMargin))) return true;
     if (contains(AUDITORIUM, x, z, playerMargin)) return !isBlocked(x, z, playerMargin);

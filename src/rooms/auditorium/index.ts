@@ -5,16 +5,20 @@ import { populateControlNorth } from "./control-north";
 import { populateControlSouth } from "./control-south";
 import { buildControlRoom } from "./control";
 import { buildDecor } from "./decor";
+import { buildSlider } from "./door";
 import { createKit } from "./kit";
+import { buildLevels } from "./levels";
 import { buildScreen } from "./screen";
 import { buildSeats } from "./seats";
-import { AUDITORIUM, AUDITORIUM_DOOR, CONTROL_ROOMS, WALL, type Point, type SeatSpot } from "./layout";
+import {
+  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, CONTROL_ROOMS, ROOF_DOOR, TIER_Y, WALL, controlDoorZ, type Point, type SeatSpot,
+} from "./layout";
 
-export { AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, SCREEN, isBlocked } from "./layout";
+export { AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, ROOF_DOOR, SCREEN, TERRACE, TIER_Y, audLevel, floorAt, isBlocked } from "./layout";
 export type { SeatSpot } from "./layout";
 
-// Cinema auditorium at the west end of the hall, entered through a sliding glass door.
-// house.ts only wires up visibility, lighting, collision and the door animation.
+// Cinema auditorium at the west end of the hall, entered through a sliding glass door. house.ts only wires up
+// visibility, lighting, collision and the door animation.
 type Interact = (
   size: [number, number, number], pos: Point, label: string,
   range: number, available: (player: Point) => boolean, action: () => void,
@@ -29,56 +33,54 @@ type Controls = {
 export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScreen, inRoom }: Controls) {
   const kit = createKit(parent);
   const { box, slab, mats: m } = kit;
-  const a = AUDITORIUM, door = AUDITORIUM_DOOR, H = a.height;
+  const a = AUDITORIUM, door = AUDITORIUM_DOOR, roof = ROOF_DOOR, H = a.height;
 
   slab(a, 0, m.carpet);
   slab(a, H, m.ceiling, false);
 
-  // Shell: west, north and south walls, plus the east wall with the door opening.
+  // Shell: west, north and south walls, plus the east wall with the entrance and, above the tier, the roof door.
   const zStart = a.z1 - WALL, zEnd = a.z2 + WALL, zMid = (a.z1 + a.z2) / 2;
   const xFrom = a.x1 - WALL, xTo = door.x + WALL / 2;
   box(WALL, H, zEnd - zStart, a.x1 - WALL / 2, H / 2, zMid, m.wall);
   box(xTo - xFrom, H, WALL, (xFrom + xTo) / 2, H / 2, a.z1 - WALL / 2, m.wall);
   box(xTo - xFrom, H, WALL, (xFrom + xTo) / 2, H / 2, a.z2 + WALL / 2, m.wall);
+  const wall = (z1: number, z2: number, y1: number, y2: number) => box(WALL, y2 - y1, z2 - z1, door.x, (y1 + y2) / 2, (z1 + z2) / 2, m.wall);
   const lo = door.z - door.width / 2, hi = door.z + door.width / 2;
-  box(WALL, H, lo - zStart, door.x, H / 2, (zStart + lo) / 2, m.wall);
-  box(WALL, H, zEnd - hi, door.x, H / 2, (hi + zEnd) / 2, m.wall);
-  box(WALL, H - door.height, door.width, door.x, (H + door.height) / 2, door.z, m.wall);
+  const rz1 = roof.z - roof.width / 2, rz2 = roof.z + roof.width / 2, rTop = TIER_Y + roof.height;
+  wall(zStart, rz1, 0, H);
+  wall(rz2, zEnd, 0, H);
+  wall(rz1, lo, 0, TIER_Y);
+  wall(hi, rz2, 0, TIER_Y);
+  wall(lo, hi, door.height, TIER_Y);
+  wall(rz1, rz2, rTop, H);
 
-  // Silver door frame (posts sit inside the opening so they never share a face with the wall ends) and two sliding glass leaves with push rails and pull handles.
+  // Silver frames (posts sit inside the openings so they never share a face with the wall ends).
   box(.24, door.height, .08, door.x, door.height / 2, lo + .04, m.silver);
   box(.24, door.height, .08, door.x, door.height / 2, hi - .04, m.silver);
   box(.24, .08, door.width, door.x, door.height - .04, door.z, m.silver);
-  const leafW = door.width / 2;
-  const rod = (leaf: THREE.Group, len: number, x: number, y: number, z: number, flat: boolean) => {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, len, 12), m.silver);
-    mesh.position.set(x, y, z);
-    if (flat) mesh.rotation.x = Math.PI / 2;
-    leaf.add(mesh);
-  };
-  const leaves = [-1, 1].map(side => {
-    const leaf = new THREE.Group();
-    leaf.name = side < 0 ? "Glass door left" : "Glass door right";
-    parent.add(leaf);
-    box(.02, 2.2, leafW - .12, 0, 1.26, 0, m.glass, leaf);
-    box(.05, .14, leafW, 0, 2.45, 0, m.silver, leaf);
-    box(.05, .16, leafW, 0, .08, 0, m.silver, leaf);
-    for (const edge of [-1, 1]) box(.05, 2.52, .06, 0, 1.26, edge * (leafW / 2 - .03), m.silver, leaf);
-    for (const face of [-1, 1]) {
-      rod(leaf, leafW - .3, face * .06, 1, 0, true);
-      rod(leaf, 1.2, face * .055, 1.1, -side * (leafW / 2 - .1), false);
-    }
-    return leaf;
+  for (const z of [rz1 + .04, rz2 - .04]) box(.24, roof.height, .08, door.x, TIER_Y + roof.height / 2, z, m.silver);
+  box(.24, .08, roof.width, door.x, rTop - .04, roof.z, m.silver);
+
+  // Sliding doors: glass entrance, long glass door to the roof, and a silver door into each control room.
+  const entrance = buildSlider(kit, {
+    name: "Glass door", x: door.x, z: door.z, width: door.width, height: door.height, axis: "z", leaves: 2, glass: true,
+    near: p => Math.abs(p.x - door.x) < 2.6 && Math.abs(p.z - door.z) < 1.6 && p.y < 3.2,
   });
-  let progress = 0;
-  const place = () => leaves.forEach((leaf, i) => {
-    leaf.position.set(door.x, 0, door.z + (i === 0 ? -1 : 1) * (leafW / 2 + progress * leafW));
+  const roofDoor = buildSlider(kit, {
+    name: "Roof door", x: door.x, y: TIER_Y, z: roof.z, width: roof.width, height: roof.height, axis: "z", leaves: 2, glass: true,
+    near: p => Math.abs(p.x - door.x) < 3 && Math.abs(p.z - roof.z) < roof.width / 2 + .4 && p.y > TIER_Y + 1,
   });
-  place();
+  const silver = CONTROL_ROOMS.map(r => buildSlider(kit, {
+    name: `${r.id} door`, x: r.doorX, z: controlDoorZ(r), width: CONTROL_DOOR.width, height: CONTROL_DOOR.height,
+    axis: "x", leaves: 1, slide: -1, glass: false,
+    near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y < 3.2,
+  }));
+  const sliders = [entrance, roofDoor, ...silver];
 
   buildDecor(kit);
   const screen = buildScreen(kit, { interact, toggleScreen, inRoom });
   buildSeats(kit, { interact, sit, inRoom });
+  buildLevels(kit);
   const controls = CONTROL_ROOMS.map(room => buildControlRoom(kit, room));
 
   const contents = new THREE.Group();
@@ -87,7 +89,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   parent.add(contents);
 
   return {
-    leaves,
+    leaves: sliders.flatMap(s => s.leaves),
     screen,
     contents,
     controls,
@@ -97,14 +99,9 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
       populateControlSouth(controls[1]);
     },
     door: {
-      open: () => progress,
-      update(player: Point, dt: number) {
-        const target = Math.abs(player.x - door.x) < 2.6 && Math.abs(player.z - door.z) < 1.6 ? 1 : 0;
-        const diff = target - progress;
-        if (diff === 0) return;
-        progress = Math.abs(diff) < .002 ? target : progress + diff * Math.min(1, 6 * dt);
-        place();
-      },
+      open: entrance.open,
+      roof: roofDoor.open,
+      update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); },
     },
   };
 }

@@ -49,6 +49,7 @@ export function createKit(parent: THREE.Group) {
     carpet: std(0x2c2224, .92),
     aisle: std(0x4a2f35, .92),
     controlFloor: std(0x1d1b20, .85),
+    deck: std(0x2a2125, .65),
     stage: std(0x3a2a20, .6),
     silver: std(0xcfd3d8, .24, .85),
     leather: std(0x6b1e2a, .55),
@@ -58,6 +59,10 @@ export function createKit(parent: THREE.Group) {
     glass: new THREE.MeshStandardMaterial({
       color: 0xbfd8e6, transparent: true, opacity: .2, roughness: .05, metalness: .1, depthWrite: false,
     }),
+    rail: new THREE.MeshStandardMaterial({
+      color: 0xbfd8e6, transparent: true, opacity: .22, roughness: .05, metalness: .1, depthWrite: false, side: THREE.DoubleSide,
+    }),
+    rim: new THREE.MeshStandardMaterial({ color: 0xcfd3d8, roughness: .24, metalness: .85, side: THREE.DoubleSide }),
     tint: new THREE.MeshStandardMaterial({
       color: 0x20303a, transparent: true, opacity: .35, roughness: .05, metalness: .2, depthWrite: false,
     }),
@@ -110,6 +115,6 @@ export function createKit(parent: THREE.Group) {
     g.rotateX(Math.PI / 2);
     return add(g, m, x, y, z);
   }
-  return { parent, mats, box, slab, ring, band, disc };
+  return { parent, mats, box, slab, add, ring, band, disc };
 }
 export type Kit = ReturnType<typeof createKit>;

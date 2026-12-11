@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
-import { CONTROL_DOOR, CONTROL_HEIGHT as H, WALL, type ControlRoom } from "./layout";
+import { CONTROL_DOOR, CONTROL_HEIGHT as H, WALL, controlDoorZ, type ControlRoom } from "./layout";
 import type { Kit } from "./kit";
 
-// One control room: floor, ceiling, wood facade with a doorway onto the foyer, and a tinted window
+// One control room: floor, ceiling, wood facade with a doorway (silver sliding door, see door.ts) onto the foyer, and a tinted window
 // onto the auditorium. Returns an empty `contents` group centred on the floor for later props.
 export function buildControlRoom({ box, slab, parent, mats: m }: Kit, r: ControlRoom) {
   const door = CONTROL_DOOR;
@@ -11,7 +11,7 @@ export function buildControlRoom({ box, slab, parent, mats: m }: Kit, r: Control
   slab(r, H, m.ceiling, false);
 
   // Foyer-side wall with the doorway
-  const wz = r.side < 0 ? r.z2 + WALL / 2 : r.z1 - WALL / 2;
+  const wz = controlDoorZ(r);
   const x0 = r.x1 - WALL, left = r.doorX - door.width / 2, right = r.doorX + door.width / 2;
   box(left - x0, H, WALL, (x0 + left) / 2, H / 2, wz, m.wood);
   box(r.x2 - right, H, WALL, (right + r.x2) / 2, H / 2, wz, m.wood);

@@ -1,10 +1,10 @@
 import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, PLINTH, WALL, WALL_FROM } from "./layout";
 import type { Kit } from "./kit";
 
-// Cinema dressing: slat backdrop and plinth curved around the screen, aisle carpet, acoustic wall panels,
+// Cinema dressing: slat backdrop and plinth curved around the screen, acoustic wall panels,
 // concentric light rings and speaker grills on the ceiling, sconces and exit sign.
 // All static, with a few shared materials, so the house batches them into a handful of draws.
-export function buildDecor({ box, slab, ring, band, disc, mats: m }: Kit) {
+export function buildDecor({ box, ring, band, disc, mats: m }: Kit) {
   const a = AUDITORIUM, H = a.height, C = CENTER;
   const controlX = CONTROL_ROOMS[0].x1 - WALL - .2; // side-wall dressing stops at the control rooms
 
@@ -14,13 +14,6 @@ export function buildDecor({ box, slab, ring, band, disc, mats: m }: Kit) {
   ring(C, PLINTH.r1, PLINTH.r2, PLINTH.height, Math.PI - PLINTH.half, len, m.stage, false);
   band(C, PLINTH.r1, PLINTH.height, PLINTH.height / 2, t0, len, m.stageBack);
   band(C, PLINTH.r1 - .01, .05, PLINTH.height - .09, t0, len, m.glow);
-
-  // Aisle runners
-  for (const side of [-1, 1]) {
-    const dz = 4.6, x1 = C.x - Math.sqrt(PLINTH.r1 ** 2 - dz ** 2);
-    slab({ x1, x2: controlX, z1: a.z + side * dz - .6, z2: a.z + side * dz + .6 }, .004, m.aisle);
-  }
-  slab({ x1: C.x - PLINTH.r1, x2: a.x2, z1: a.z - .6, z2: a.z + .6 }, .004, m.aisle);
 
   // Acoustic panels on the north and south walls, from where the backdrop ends
   const span = controlX - WALL_FROM;
@@ -33,7 +26,6 @@ export function buildDecor({ box, slab, ring, band, disc, mats: m }: Kit) {
       box(pitch - .1, 5.8, .08, WALL_FROM + pitch * (i + .5), 3.6, wall, i % 2 ? m.wood : m.fabric);
       if (i % 3 === 1) box(.14, .5, .06, WALL_FROM + pitch * (i + .5), 3.0, wall + toward * .07, m.lamp); // sconce
     }
-    for (let x = WALL_FROM + 1.5; x < controlX - .5; x += 2.4) box(.3, .02, .06, x, .14, wall + toward * .04, m.lamp); // step lights
   }
 
   // Ceiling: light rings and round speaker grills, all concentric with the screen's curve. In front of the

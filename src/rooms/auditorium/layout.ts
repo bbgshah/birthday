@@ -1,6 +1,6 @@
 import { HALL_FAR, HALL_NEAR, ROOM_LAYOUT } from "../index";
 
-// Pure numbers and collision for the auditorium. No three.js here, so every other file can import it.
+// Pure numbers, floor heights and collision for the auditorium. No three.js here, so every other file can import it.
 export type Point = { x: number; y: number; z: number };
 export type Bounds = { x1: number; x2: number; z1: number; z2: number };
 export type SeatSpot = {
@@ -14,11 +14,9 @@ const eastX = -4.3;
 const southZ = ROOM_LAYOUT.get("R1")!.z2;
 
 // Spans the bedroom, the hall and the opposite bedroom (z), and runs west from the hall (x).
-export const AUDITORIUM_LENGTH = 25;
-export const AUDITORIUM_HEIGHT = 10;
 export const AUDITORIUM = {
-  x1: eastX - AUDITORIUM_LENGTH, x2: eastX, z1: -4, z2: southZ,
-  x: eastX - AUDITORIUM_LENGTH / 2, z: (southZ - 4) / 2, height: AUDITORIUM_HEIGHT,
+  x1: eastX - 25, x2: eastX, z1: -4, z2: southZ,
+  x: eastX - 12.5, z: (southZ - 4) / 2, height: 10,
 };
 export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: (HALL_NEAR + HALL_FAR) / 2, width: 2.2, height: 2.6 };
 
@@ -40,55 +38,128 @@ export const BACKDROP = { radius: SCREEN_RADIUS + .6, half: (48 * Math.PI) / 180
 // Side-wall dressing and ceiling features start where the backdrop ends.
 export const WALL_FROM = AUDITORIUM.x1 + 4.6;
 export const PLINTH = { r1: SCREEN_RADIUS - 2.4, r2: SCREEN_RADIUS + .5, height: .6, half: BACKDROP.half };
-const PLINTH_BLOCKS: Bounds[] = Array.from({ length: 24 }, (_, i) => {
-  const a = -PLINTH.half + (2 * PLINTH.half * i) / 24, b = a + (2 * PLINTH.half) / 24, xs: number[] = [], zs: number[] = [];
-  for (const r of [PLINTH.r1, PLINTH.r2]) for (const f of [a, b]) { xs.push(CENTER.x - r * Math.cos(f)); zs.push(CENTER.z + r * Math.sin(f)); }
-  return { x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs) };
-});
 
-// Six seats in one row at the focal point of the screen's curve.
-export const SEAT_GAP = 1.1;
-export const SEATS = Array.from({ length: 6 }, (_, i) => ({
-  x: CENTER.x - SCREEN_RADIUS * .05, z: AUDITORIUM.z + (i - 2.5) * SEAT_GAP,
-}));
-
-// Two control rooms flank the entrance foyer (x runs west from the entrance wall).
-export const CONTROL_HEIGHT = 3.4;
-export const CONTROL_DOOR = { width: 1.3, height: 2.3 };
-const FOYER_HALF = 3;
-export const CONTROL_ROOMS: ControlRoom[] = [
-  { id: "AUD-N", side: -1, x1: eastX - 6, x2: eastX, z1: AUDITORIUM.z1, z2: AUDITORIUM_DOOR.z - FOYER_HALF - WALL, doorX: eastX - 3 },
-  { id: "AUD-S", side: 1, x1: eastX - 6, x2: eastX, z1: AUDITORIUM_DOOR.z + FOYER_HALF + WALL, z2: AUDITORIUM.z2, doorX: eastX - 3 },
+// Levels, from the entrance: ground foyer -> flight of stairs -> levitated deck (flush with the control-room roofs)
+// -> a few steps at both ends -> seating tier against the east wall -> long glass door onto the roof terrace.
+export const DECK_Y = 3.4;
+export const TIER_Y = 4;
+export const CTRL_X = eastX - 6;                       // west face of the control rooms = start of the deck
+export const TIER_X = eastX - 4.1;                     // front edge of the tier
+export const FOYER = { z1: AUDITORIUM_DOOR.z - 3, z2: AUDITORIUM_DOOR.z + 3 };
+export const FLIGHT = { x1: CTRL_X, x2: eastX - 2.1, steps: 17 }; // first tread is ~3 steps inside the door
+const SIDE_W = 1.6;
+export const SIDE_STAIRS: Bounds[] = [
+  { x1: CTRL_X, x2: TIER_X, z1: AUDITORIUM.z1, z2: AUDITORIUM.z1 + SIDE_W },
+  { x1: CTRL_X, x2: TIER_X, z1: AUDITORIUM.z2 - SIDE_W, z2: AUDITORIUM.z2 },
 ];
+export const TERRACE = { x1: eastX + WALL, x2: eastX + WALL + 2.2, z1: AUDITORIUM_DOOR.z - 2.1, z2: AUDITORIUM_DOOR.z + 2.1 };
+export const ROOF_DOOR = { x: AUDITORIUM_DOOR.x, z: AUDITORIUM_DOOR.z, width: 4.2, height: 2.6 };
+
+// The deck's west edge and its glass border follow the screen's arc around CENTER.
+const GR = 8.2, GH = (70 * Math.PI) / 180, ARC_Z = GR * Math.sin(GH);
+export const GLASS = { r: GR, half: GH, x: CENTER.x - GR * Math.cos(GH) };
+export function deckOutline(): [number, number][] {
+  const a = AUDITORIUM, pts: [number, number][] = [[CTRL_X - WALL, a.z1], [GLASS.x, a.z1]];
+  for (let i = 0; i <= 28; i++) {
+    const f = -GH + (2 * GH * i) / 28;
+    pts.push([CENTER.x - GR * Math.cos(f), CENTER.z + GR * Math.sin(f)]);
+  }
+  pts.push([GLASS.x, a.z2], [CTRL_X - WALL, a.z2]);
+  return pts;
+}
+
+// Straight glass rails [x1, z1, x2, z2, base y]; drawn by levels.ts and also solid for the player.
+const zN = AUDITORIUM.z1 + SIDE_W, zS = AUDITORIUM.z2 - SIDE_W;
+export const RAILS: [number, number, number, number, number][] = [
+  [GLASS.x, AUDITORIUM.z1, GLASS.x, CENTER.z - ARC_Z, DECK_Y],
+  [GLASS.x, CENTER.z + ARC_Z, GLASS.x, AUDITORIUM.z2, DECK_Y],
+  [TIER_X, zN, TIER_X, zS, TIER_Y],
+  [CTRL_X, zN, TIER_X, zN, DECK_Y + .25],
+  [CTRL_X, zS, TIER_X, zS, DECK_Y + .25],
+  [CTRL_X, FOYER.z1 - WALL / 2, TIER_X, FOYER.z1 - WALL / 2, DECK_Y],
+  [CTRL_X, FOYER.z2 + WALL / 2, TIER_X, FOYER.z2 + WALL / 2, DECK_Y],
+  [TERRACE.x2, TERRACE.z1, TERRACE.x2, TERRACE.z2, TIER_Y],
+  [TERRACE.x1, TERRACE.z1, TERRACE.x2, TERRACE.z1, TIER_Y],
+  [TERRACE.x1, TERRACE.z2, TERRACE.x2, TERRACE.z2, TIER_Y],
+];
+
+// Two control rooms flank the entrance foyer (x runs west from the entrance wall). Their roofs are the deck level.
+export const CONTROL_HEIGHT = DECK_Y;
+export const CONTROL_DOOR = { width: 1.3, height: 2.3 };
+export const CONTROL_ROOMS: ControlRoom[] = [
+  { id: "AUD-N", side: -1, x1: CTRL_X, x2: eastX, z1: AUDITORIUM.z1, z2: FOYER.z1 - WALL, doorX: eastX - 1.2 },
+  { id: "AUD-S", side: 1, x1: CTRL_X, x2: eastX, z1: FOYER.z2 + WALL, z2: AUDITORIUM.z2, doorX: eastX - 1.2 },
+];
+export const controlDoorZ = (r: ControlRoom) => (r.side < 0 ? r.z2 + WALL / 2 : r.z1 - WALL / 2);
+// Roof of each control room between the deck and the tier (the side stairs start on it).
+export const POCKETS: Bounds[] = CONTROL_ROOMS.map(r => ({ x1: CTRL_X, x2: TIER_X, z1: r.z1, z2: r.z2 }));
 
 export const AUDITORIUM_LIGHTS: Point[] = [
-  { x: AUDITORIUM.x + 5, y: AUDITORIUM_HEIGHT - 1.2, z: AUDITORIUM.z },
-  { x: AUDITORIUM.x - 6, y: AUDITORIUM_HEIGHT - 1.2, z: AUDITORIUM.z },
+  { x: AUDITORIUM.x + 5, y: AUDITORIUM.height - 1.2, z: AUDITORIUM.z },
+  { x: AUDITORIUM.x - 6, y: AUDITORIUM.height - 1.2, z: AUDITORIUM.z },
 ];
 
+// Six seats in one row on the tier, facing the screen.
+export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: TIER_X + 1.9, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
   return {
     k: "bench", n: `auditorium seat ${i + 1}`,
-    x: seat.x - .05, y: 1.12, z: seat.z, yaw: Math.PI / 2, pitch: .2,
+    x: seat.x - .05, y: TIER_Y + 1.12, z: seat.z, yaw: Math.PI / 2, pitch: 0,
     out: { x: seat.x + 1, z: seat.z, yaw: Math.PI / 2 },
   };
 }
 
-// Solid obstacles inside the room: seats, the plinth and the control-room walls (with a doorway each).
-const BLOCKS: Bounds[] = [
-  ...SEATS.map(s => ({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 })),
-  ...PLINTH_BLOCKS,
-];
+// Floor height. The player's level is remembered between frames (floorAt runs once per frame), so one (x, z)
+// with several surfaces above it (tier over the foyer stairs) resolves to the one the player is standing on.
+let level = 0;
+export const audLevel = () => level;
+function surfaces(x: number, z: number): number[] {
+  const s: number[] = [], foyer = z > FOYER.z1 && z < FOYER.z2, dz = z - CENTER.z;
+  if (x > eastX || x >= FLIGHT.x2 || (x > CTRL_X && !foyer)) s.push(0);
+  if (foyer && x > CTRL_X && x < FLIGHT.x2) s.push((DECK_Y * (FLIGHT.x2 - x)) / (FLIGHT.x2 - CTRL_X));
+  if (x <= CTRL_X && z >= AUDITORIUM.z1 && z <= AUDITORIUM.z2) {
+    const west = Math.abs(dz) <= ARC_Z ? CENTER.x - Math.sqrt(GR * GR - dz * dz) : GLASS.x;
+    if (x >= west) s.push(DECK_Y);
+  }
+  if (x > CTRL_X && x < TIER_X && !foyer) {
+    const side = SIDE_STAIRS.some(b => z >= b.z1 && z <= b.z2);
+    s.push(side ? DECK_Y + ((x - CTRL_X) / (TIER_X - CTRL_X)) * (TIER_Y - DECK_Y) : DECK_Y);
+  }
+  if (x >= TIER_X && x <= eastX) s.push(TIER_Y);
+  if (x > eastX && x <= TERRACE.x2 && z >= TERRACE.z1 && z <= TERRACE.z2) s.push(TIER_Y);
+  return s.length ? s : [0];
+}
+export function floorAt(x: number, z: number) {
+  const all = surfaces(x, z), reach = level + .5;
+  let best = -1;
+  for (const y of all) if (y <= reach && y > best) best = y;
+  return (level = best < 0 ? Math.min(...all) : best);
+}
+
+// Solid obstacles, each active only while the player is within [lo, hi) of floor level.
+type Block = Bounds & { lo: number; hi: number };
+const BLOCKS: Block[] = [];
+const UP = DECK_Y - .1;
+const solid = (b: Bounds, lo: number, hi: number) => { BLOCKS.push({ ...b, lo, hi }); };
+for (const s of SEATS) solid({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 }, TIER_Y - .1, 99);
+for (const [x1, z1, x2, z2] of RAILS) {
+  solid({ x1: Math.min(x1, x2) - .04, x2: Math.max(x1, x2) + .04, z1: Math.min(z1, z2) - .04, z2: Math.max(z1, z2) + .04 }, UP, 99);
+}
+for (let i = 0; i < 28; i++) {
+  const p = [-GH + (2 * GH * i) / 28, -GH + (2 * GH * (i + 1)) / 28].map(f => [CENTER.x - GR * Math.cos(f), CENTER.z + GR * Math.sin(f)]);
+  solid({ x1: Math.min(p[0][0], p[1][0]), x2: Math.max(p[0][0], p[1][0]), z1: Math.min(p[0][1], p[1][1]), z2: Math.max(p[0][1], p[1][1]) }, UP, 99);
+}
+// Control-room walls (with a doorway each), solid below the deck.
 for (const r of CONTROL_ROOMS) {
   const wz1 = r.side < 0 ? r.z2 : r.z1 - WALL, wz2 = r.side < 0 ? r.z2 + WALL : r.z1;
-  BLOCKS.push({ x1: r.x1 - WALL, x2: r.x1, z1: r.side < 0 ? r.z1 : wz1, z2: r.side < 0 ? wz2 : r.z2 });
-  BLOCKS.push({ x1: r.x1 - WALL, x2: r.doorX - CONTROL_DOOR.width / 2, z1: wz1, z2: wz2 });
-  BLOCKS.push({ x1: r.doorX + CONTROL_DOOR.width / 2, x2: r.x2, z1: wz1, z2: wz2 });
+  solid({ x1: r.x1 - WALL, x2: r.x1, z1: r.side < 0 ? r.z1 : wz1, z2: r.side < 0 ? wz2 : r.z2 }, 0, UP);
+  solid({ x1: r.x1 - WALL, x2: r.doorX - CONTROL_DOOR.width / 2, z1: wz1, z2: wz2 }, 0, UP);
+  solid({ x1: r.doorX + CONTROL_DOOR.width / 2, x2: r.x2, z1: wz1, z2: wz2 }, 0, UP);
 }
 
 export function isBlocked(x: number, z: number, margin: number) {
   for (const b of BLOCKS) {
-    if (x > b.x1 - margin && x < b.x2 + margin && z > b.z1 - margin && z < b.z2 + margin) return true;
+    if (level >= b.lo && level < b.hi && x > b.x1 - margin && x < b.x2 + margin && z > b.z1 - margin && z < b.z2 + margin) return true;
   }
   return false;
 }
