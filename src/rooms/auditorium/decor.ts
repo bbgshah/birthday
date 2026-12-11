@@ -41,7 +41,7 @@ export function buildDecor({ box, slab, ring, band, disc, mats: m }: Kit) {
   const zHalf = (a.z2 - a.z1) / 2 - .5, xMin = WALL_FROM + .3, xMax = a.x2 - .4, west = BACKDROP.radius - .7;
   const inside = (x: number, z: number, pad = 0) =>
     Math.abs(z - C.z) <= zHalf - pad && x >= xMin + pad && x <= xMax - pad && (x >= C.x || Math.hypot(x - C.x, z - C.z) <= west - pad);
-  for (const r of [4, 8, 12, 16, 20]) {
+  for (const r of [4, 8, 12]) {
     let start = -1;
     for (let d = 0; d <= 360; d++) {
       const t = (d * Math.PI) / 180, ok = d < 360 && inside(C.x + r * Math.cos(t), C.z + r * Math.sin(t));
@@ -49,7 +49,7 @@ export function buildDecor({ box, slab, ring, band, disc, mats: m }: Kit) {
       if (!ok && start >= 0) { ring(C, r - .12, r + .12, H - .02, (start * Math.PI) / 180, ((d - start) * Math.PI) / 180, m.lamp, true); start = -1; }
     }
   }
-  for (const r of [6, 10, 14, 18]) {
+  for (const r of [6, 10, 14]) {
     const n = Math.round((2 * Math.PI * r) / 4.6), t0 = r * .37;
     for (let k = 0; k < n; k++) {
       const t = t0 + (2 * Math.PI * k) / n, x = C.x + r * Math.cos(t), z = C.z + r * Math.sin(t);
