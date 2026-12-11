@@ -43,6 +43,10 @@ export function buildLevels({ box, slab, mats: m }: Kit) {
   // Straight glass rails with a silver handrail.
   for (const [x1, z1, x2, z2, y] of RAILS) {
     if (x1 === STAIR_X) continue; // stair rails are drawn with the steps above
+    if (x1 === FRONT_X) { // deck front edge: low plain silver bar
+      box(.06, .5, Math.abs(z2 - z1), x1, y + .25, (z1 + z2) / 2, m.silver);
+      continue;
+    }
     const alongX = Math.abs(x2 - x1) > Math.abs(z2 - z1), l = Math.max(Math.abs(x2 - x1), Math.abs(z2 - z1)), cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
     box(alongX ? l : .03, RAIL_H, alongX ? .03 : l, cx, y + RAIL_H / 2, cz, m.rail);
     box(alongX ? l : .07, .05, alongX ? .07 : l, cx, y + RAIL_H, cz, m.silver);
