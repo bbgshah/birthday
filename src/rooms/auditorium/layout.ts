@@ -26,11 +26,11 @@ export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: (HALL_NEAR + HALL_FAR) 
 // is drawn on a flat 16:9-ish inset (`os*`) sitting just in front of the curve; the curved panel is the screen itself.
 export const SCREEN_RADIUS = 45;
 const APEX = AUDITORIUM.x1 + .3;
-const OS_WIDTH = 13.6;
+const OS_WIDTH = 2 * SCREEN_RADIUS * Math.sin(17.5 / 2 / SCREEN_RADIUS);
 export const SCREEN = {
   panelWidth: 17.5, panelHeight: 8, bottom: 1, apex: APEX, z: AUDITORIUM.z, radius: SCREEN_RADIUS,
-  osWidth: OS_WIDTH, osHeight: 7, osBottom: 1.5,
-  x: APEX + SCREEN_RADIUS * (1 - Math.cos(OS_WIDTH / 2 / SCREEN_RADIUS)) + .04,
+  osWidth: OS_WIDTH, osHeight: 8, osBottom: 1,
+  x: APEX + SCREEN_RADIUS * (1 - Math.cos(17.5 / 2 / SCREEN_RADIUS)) + .04,
 };
 export const STAGE = { x1: AUDITORIUM.x1, x2: AUDITORIUM.x1 + 2.6, z1: AUDITORIUM.z1, z2: AUDITORIUM.z2, height: .6 };
 
