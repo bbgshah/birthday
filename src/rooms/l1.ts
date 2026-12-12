@@ -532,10 +532,15 @@ if(G.meter){if(drawRoom)fpsN++;if(now-fpsT>500){fpsEl.textContent=Math.round(1e3
 for(var lm of lamps){lm.cur+=(lm.t()-lm.cur)*Math.min(1,6*dt);lm.ap(lm.cur)}
 stripStep(dt);
 var zone=houseZone(camera.position.x,camera.position.z);
-hemi.intensity=zone==="L1"?hemiIn:zone==="grounds"?1.15:zone==="auditorium"?.18:.75;
+hemi.intensity=zone==="L1"?hemiIn:zone==="grounds"?.85:zone==="auditorium"?.18:.56;
 spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk?1:0);if(zone==="L1"){stepPhysics(dt);updScreens(now)}camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds",dt);echoOpen&&AU.keep();camera.updateMatrixWorld();1&popTick++||showPops();nbStep();window.PHN&&PHN.step();window.DRW&&DRW.step();window.LAPF&&window.LAPF();hubStep();
 if(videoBudget){drs.sum=0;drs.n=0}
 if(drawRoom){updateFrustum();if(!videoBudget)drsAdapt(rawDt,now);rtFrame();
+var estateView=zone!=="L1"&&zone!=="auditorium";
+renderer.toneMapping=estateView?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;
+renderer.toneMappingExposure=estateView?.91:1;
+if(pres){pres.estate=estateView;if(estateView)pres.knee=.88}
+
 var bedroomPasses=home.view(camera,zone),auditoriumPasses=zone==="auditorium";
 renderer.shadowMap.enabled=!!RTON()&&(bedroomPasses||auditoriumPasses);
 if(auditoriumPasses){

@@ -4,6 +4,8 @@ import { STAIR, UPPER, stairPoint } from "./layout";
 import type { Kit } from "./kit";
 
 export function buildStairs({ batch, materials: m }: Kit) {
+  const cladding = m.walnut.clone();
+  cladding.side = THREE.DoubleSide;
   for (const side of [-1, 1]) {
     // Each tread is an extruded annular wedge with a softened timber nosing.
     for (let i = 0; i < STAIR.steps; i++) {
@@ -30,7 +32,25 @@ export function buildStairs({ batch, materials: m }: Kit) {
         return new THREE.Vector3(p.x, UPPER * t + lift, p.z);
       }));
       batch.add(new THREE.TubeGeometry(path(1), 72, .074, 12, false), m.walnut, [0, 0, 0]);
-      batch.add(new THREE.TubeGeometry(path(-.1), 72, .14, 14, false), m.walnut, [0, 0, 0]);
+      const curve = path(-.14);
+      batch.add(new THREE.TubeGeometry(curve, 72, .11, 12, false), m.walnut, [0, 0, 0]);
+      const stringer = new THREE.BufferGeometry();
+      const positions: number[] = [], uv: number[] = [], indices: number[] = [];
+      for (let i = 0; i <= 72; i++) {
+        const t = i / 72;
+        const p = curve.getPoint(t);
+        positions.push(p.x, p.y + .09, p.z, p.x, Math.max(.012, p.y - .29), p.z);
+        uv.push(t * 3, 1, t * 3, 0);
+        if (i) {
+          const a = i * 2 - 2, b = a + 2;
+          indices.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+      stringer.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      stringer.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      stringer.setIndex(indices);
+      stringer.computeVertexNormals();
+      batch.add(stringer, cladding, [0, 0, 0]);
       for (let i = 0; i <= STAIR.steps; i++) {
         const t = i / STAIR.steps, p = stairPoint(side, t, radius);
         const post = i % 6 === 0 ? .053 : .022;

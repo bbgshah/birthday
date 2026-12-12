@@ -129,7 +129,7 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     const p = camera.position, inAud = zone === "auditorium";
     if (!inAud) aud.cinema.pause();
     const bedroom = zone === "L1";
-    daylight.intensity = zone === "grounds" ? 1.85 : zone === "foyer" || zone === "gallery" ? .36 : 0;
+    daylight.intensity = zone === "grounds" ? 1.24 : zone === "foyer" || zone === "gallery" ? .25 : 0;
     visible = !bedroom || angle > .025;
     group.visible = visible;
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -155,11 +155,12 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
       if (cinema.visible) light(1, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 26);
     } else if (!bedroom && zone !== "grounds") {
       const suite = SUITES.find(room => room.id === zone);
-      const x = suite ? (suite.x1 + suite.x2) / 2 : Math.max(7, Math.min(29, Math.round(p.x / 5) * 5));
-      const z = suite ? (suite.z1 + suite.z2) / 2 : Math.max(-7, Math.min(17, Math.round(p.z / 6) * 6));
-      const y = p.y > 4.8 ? 7.6 : (x < 11 || x > 25) ? 3.4 : 5.6;
-      light(0, { x, y, z }, 1.15, 0xffdbad, 16);
-      light(1, { x: 36 - x, y, z: p.z > 7 ? -3 : 12 }, .75, 0xfff0d8, 23);
+      const inRotunda = !suite && p.x > 11 && p.x < 25;
+      const x = suite ? (suite.x1 + suite.x2) / 2 : inRotunda ? 18 : Math.max(7, Math.min(29, p.x));
+      const z = suite ? (suite.z1 + suite.z2) / 2 : inRotunda ? 9.3 : p.z;
+      const y = suite || inRotunda ? 7.65 : 3.6;
+      light(0, { x, y, z }, inRotunda ? .72 : .68, 0xffe1c2, inRotunda ? 17 : 11);
+      light(1, { x: inRotunda ? 18 : x, y, z: inRotunda ? -.5 : z - 2.8 }, .38, 0xfff0de, 14);
     }
     return bedroom;
   }

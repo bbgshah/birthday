@@ -1,5 +1,10 @@
 # Changelog
 
+## Foyer refinement
+
+- Rebuilt both foyer stair flights and the upper gallery with dedicated landings, curved walnut stringers and curved glass railings.
+- Added estate-specific tone mapping and reduced HDR highlight boost, daylight intensity and material reflections.
+
 ## Mansion
 
 - Replaced the old bedroom wing with a two-storey mansion, four upper guest suites and a west cinema pavilion.

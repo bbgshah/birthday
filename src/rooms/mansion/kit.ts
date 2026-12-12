@@ -41,7 +41,7 @@ export function finishes() {
     brass: material(0xcb9a59, .29, .72), iron: material(0x232529, .34, .52), slate: material(0x27313e),
     linen: new THREE.MeshStandardMaterial({ color: 0xfff1dc, map: fabric, roughness: .88 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xb4d5d2, metalness: .12, roughness: .15, clearcoat: .7, transparent: true, opacity: .21, depthWrite: false, side: THREE.DoubleSide }),
-    glow: new THREE.MeshBasicMaterial({ color: 0xffd8a1 }),
+    glow: new THREE.MeshBasicMaterial({ color: 0xe7b982 }),
   };
   const outlook = Array.from({ length: 6 }, (_, side) => {
     return paint(128, 128, (c, w, h) => {
@@ -67,7 +67,7 @@ export function finishes() {
   reflection.needsUpdate = true;
   for (const surface of [palette.marble, palette.stone, palette.walnut, palette.brass, palette.glass]) {
     surface.envMap = reflection;
-    surface.envMapIntensity = surface === palette.glass ? .92 : .52;
+    surface.envMapIntensity = surface === palette.glass ? .72 : .38;
     surface.userData.noEnv = true;
     surface.userData.noRefl = true;
   }
