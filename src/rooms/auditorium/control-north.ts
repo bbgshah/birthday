@@ -1,7 +1,8 @@
 import type { Group } from "three";
 
-// AUD-N control room (north of the entrance): add equipment and props here, positioned relative to the
-// centre of its floor (y up). Name each object so it shows up in `contents.children`.
+import { buildBooth } from "./booth";
+
+// AUD-N control room (projection booth): props are built in booth.ts, relative to the centre of its floor (y up).
 export function populateControlNorth(contents: Group): void {
-  void contents;
+  buildBooth(contents, -1, "projection");
 }

@@ -155,7 +155,7 @@ export function floorAt(x: number, z: number) {
 type Block = Bounds & { lo: number; hi: number };
 const BLOCKS: Block[] = [];
 const UP = DECK_Y - .1;
-const solid = (b: Bounds, lo: number, hi: number) => { BLOCKS.push({ ...b, lo, hi }); };
+export const solid = (b: Bounds, lo: number, hi: number) => { BLOCKS.push({ ...b, lo, hi }); };
 for (const s of SEATS) solid({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 }, DECK_Y - .1, DECK_Y + 1);
 for (const [x1, z1, x2, z2] of RAILS) {
   solid({ x1: Math.min(x1, x2) - .04, x2: Math.max(x1, x2) + .04, z1: Math.min(z1, z2) - .04, z2: Math.max(z1, z2) + .04 }, UP, 99);

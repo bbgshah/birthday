@@ -1,17 +1,10 @@
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
+import { carpetTexture, fabricBump, leatherBump, paint, woodTexture } from "./tex";
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
-function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
-  const cv = document.createElement("canvas");
-  cv.width = w; cv.height = h;
-  draw(cv.getContext("2d")!);
-  const t = new THREE.CanvasTexture(cv);
-  t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-  return t;
-}
 // Round perforated speaker grill with a silver rim.
 const grillTexture = () => paint(256, 256, c => {
   c.fillStyle = "#15171b"; c.fillRect(0, 0, 256, 256);
@@ -75,6 +68,14 @@ export function createKit(parent: THREE.Group) {
     exit: new THREE.MeshBasicMaterial({ color: 0x2bd96a }),
     glow: new THREE.MeshBasicMaterial({ color: 0xbfe3ff, side: THREE.BackSide }),
   };
+
+  // Surface detail on the existing materials: cinema carpet, pebbled leather, wood grain and fabric weave.
+  mats.carpet.map = mats.carpet.bumpMap = carpetTexture(22 / 1.4, 19 / 1.4);
+  mats.aisle.map = mats.aisle.bumpMap = carpetTexture(4.1 / 1.4, 19 / 1.4);
+  mats.carpet.bumpScale = mats.aisle.bumpScale = .6;
+  mats.leather.bumpMap = leatherBump(); mats.leather.bumpScale = .8;
+  mats.wood.map = woodTexture();
+  mats.fabric.bumpMap = fabricBump(); mats.fabric.bumpScale = .7;
 
   function box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, to: THREE.Object3D = parent) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
