@@ -4,30 +4,30 @@ import { isMobileScreen } from "./video-render";
 
 const RTQ = {
   sw: {
-    cube: 256, cubeMs: 250, pl: .48, bl: 4.73, ei: 1.7, bf: .45, lc: 128, localMs: 340, tvw: 640,
+    cube: 256, cubeMs: 250, pl: .48, bl: 4.73, ei: 1.7, tvw: 640,
     tvh: 360, tvMs: 80, gi: .3, ao: .8, bln: 5, bth: .95, bkn: .25, bsc: .7, bst: .5,
   },
   hw: {
-    cube: 256, cubeMs: 200, pl: .65, bl: 1.89, ei: 2.4, bf: .62, lc: 256, localMs: 280, tvw: 960,
+    cube: 256, cubeMs: 200, pl: .65, bl: 1.89, ei: 2.4, tvw: 960,
     tvh: 540, tvMs: 65, gi: .5, ao: 1, bln: 6, bth: .9, bkn: .3, bsc: .75, bst: .65,
   }
 };
 const PTQ = {
   sw: {
-    cube: 256, cubeMs: 250, pl: .65, bl: 1.43, ei: 2.4, bf: .62, lc: 256, localMs: 340, tvw: 960,
+    cube: 256, cubeMs: 250, pl: .65, bl: 1.43, ei: 2.4, tvw: 960,
     tvh: 540, tvMs: 80, gi: .41, ao: 1.35, bln: 7, bth: 1, bkn: .4, bsc: .6, bst: .5,
   },
   hw: {
-    cube: 512, cubeMs: 200, pl: .8, bl: .7, ei: 3.15, bf: .8, lc: 256, localMs: 280, tvw: 1120,
+    cube: 512, cubeMs: 200, pl: .8, bl: .7, ei: 3.15, tvw: 1120,
     tvh: 630, tvMs: 65, gi: .54, ao: 1.55, bln: 8, bth: 1, bkn: .4, bsc: .6, bst: .55,
   }
 };
 
 const ultraRT = {
-  ...RTQ.hw, cube: 512, cubeMs: 120, pl: .85, bf: .82, lc: 512, localMs: 160,
+  ...RTQ.hw, cube: 512, cubeMs: 120, pl: .85,
 };
 const ultraPT = {
-  ...PTQ.hw, cube: 1024, cubeMs: 160, pl: 1, bf: 1, lc: 512, localMs: 200,
+  ...PTQ.hw, cube: 1024, cubeMs: 160, pl: 1,
 };
 const qualityCache = new Map<string, typeof RTQ.sw>();
 // Phones: smaller probes and TV captures, slower refresh, fewer bloom mips. Memoised so capture gates see a stable object.
@@ -37,7 +37,7 @@ function tune(q: typeof RTQ.sw) {
   if (!MOBILE) return q;
   let r = tuned.get(q);
   if (!r) {
-    r = { ...q, cube: Math.min(q.cube, 256), lc: Math.min(q.lc, 256), cubeMs: q.cubeMs * 1.6, localMs: q.localMs * 1.6, tvMs: q.tvMs * 1.6, tvw: Math.round(q.tvw * .75), tvh: Math.round(q.tvh * .75), bln: Math.min(q.bln, 5) };
+    r = { ...q, cube: Math.min(q.cube, 256), cubeMs: q.cubeMs * 1.6, tvMs: q.tvMs * 1.6, tvw: Math.round(q.tvw * .75), tvh: Math.round(q.tvh * .75), bln: Math.min(q.bln, 5) };
     tuned.set(q, r);
   }
   return r;
@@ -56,9 +56,9 @@ export function getTracingQuality(pathTracing: boolean, mode: string, level: num
   const quality = {
     ...base,
     cubeMs: base.cubeMs * intervalScale,
-    localMs: base.localMs * intervalScale,
+
     tvMs: base.tvMs * intervalScale,
-    bf: base.bf * scale,
+
     tvw: Math.round(base.tvw * scale),
     tvh: Math.round(base.tvh * scale),
   };

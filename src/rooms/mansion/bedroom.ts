@@ -1,0 +1,46 @@
+import * as THREE from "three";
+import { Batch, rboxG } from "../auditorium/prop";
+import { paint } from "../auditorium/tex";
+
+export function bedroomLinen() {
+  const linen = paint(128, 128, (context, w, h) => {
+    context.fillStyle = "#c6b7a3";
+    context.fillRect(0, 0, w, h);
+    context.strokeStyle = "rgba(250,242,217,.35)";
+    for (let x = 0; x < w; x += 4) context.strokeRect(x, 0, 1, h);
+    context.strokeStyle = "rgba(92,75,68,.29)";
+    for (let y = 0; y < h; y += 4) context.strokeRect(0, y, w, 1);
+  });
+  linen.wrapS = linen.wrapT = THREE.RepeatWrapping;
+  return linen;
+}
+
+export function buildBedroomTrim(parent: THREE.Scene, opening: readonly number[]) {
+  const batch = new Batch();
+  const ivory = new THREE.MeshStandardMaterial({ color: 0xece1cf, roughness: .67 });
+  const inset = new THREE.MeshStandardMaterial({ color: 0xc0ae95, map: bedroomLinen(), roughness: .9 });
+  const bronze = new THREE.MeshStandardMaterial({ color: 0x9e784f, roughness: .37, metalness: .65 });
+
+  for (const angle of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    const at = (x: number, y: number, depth = 3.965): [number, number, number] =>
+      [x * Math.cos(angle) - depth * Math.sin(angle), y, -depth * Math.cos(angle) - x * Math.sin(angle)];
+    const rotation: [number, number, number] = [0, angle, 0];
+    for (const [y, h, d] of [[3.17, .07, .11], [3.115, .06, .075], [3.061, .025, .06]]) {
+      batch.add(rboxG(8, h, d, .012), ivory, at(0, y), rotation);
+    }
+    const spans = angle === Math.PI ? [[-4, -opening[1]], [-opening[0], 4]] : [[-4, 4]];
+    for (const [a, b] of spans) {
+      batch.add(rboxG(b - a - .03, .19, .075, .012), ivory, at((a + b) / 2, .096), rotation);
+      batch.add(rboxG(b - a - .03, .046, .09, .011), ivory, at((a + b) / 2, .185), rotation);
+    }
+    if (angle !== 0 && angle !== Math.PI * 1.5) continue;
+    for (const x of [-2.56, 0, 2.56]) {
+      batch.add(rboxG(2.33, 2.64, .083, .046), ivory, at(x, 1.65), rotation);
+      batch.add(rboxG(2.18, 2.48, .082, .05), inset, at(x, 1.65, 3.918), rotation);
+      for (const offset of [-1.116, 1.116]) {
+        batch.add(rboxG(.011, 2.52, .018, .005), bronze, at(x + offset, 1.65, 3.88), rotation);
+      }
+    }
+  }
+  batch.flush(parent, "L1 upholstery and moulding");
+}

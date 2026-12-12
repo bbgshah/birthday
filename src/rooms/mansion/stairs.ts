@@ -1,0 +1,59 @@
+import * as THREE from "three";
+import { cylG, rboxG } from "../auditorium/prop";
+import { STAIR, UPPER, stairPoint } from "./layout";
+import type { Kit } from "./kit";
+
+export function buildStairs({ batch, materials: m }: Kit) {
+  for (const side of [-1, 1]) {
+    // Each tread is an extruded annular wedge with a softened timber nosing.
+    for (let i = 0; i < STAIR.steps; i++) {
+      const outline = new THREE.Shape();
+      const points: THREE.Vector2[] = [];
+      for (const radius of [STAIR.inner, STAIR.outer]) {
+        for (let j = 0; j <= 4; j++) {
+          const t = (i + (radius === STAIR.inner ? j : 4 - j) / 4) / STAIR.steps;
+          const p = stairPoint(side, t, radius);
+          points.push(new THREE.Vector2(p.x - STAIR.x, STAIR.z - p.z));
+        }
+      }
+      outline.setFromPoints(points);
+      const tread = new THREE.ExtrudeGeometry(outline, { depth: .13, bevelEnabled: true, bevelSegments: 2, bevelSize: .013, bevelThickness: .014 });
+      tread.rotateX(-Math.PI / 2);
+      const y = (i + 1) * UPPER / STAIR.steps;
+      batch.add(tread, m.walnut, [STAIR.x, y - .144, STAIR.z]);
+      const end = stairPoint(side, i / STAIR.steps, STAIR.inner + .09), outer = stairPoint(side, i / STAIR.steps, STAIR.outer - .09);
+      batch.rod([end.x, y - .09, end.z], [outer.x, y - .09, outer.z], .018, m.brass, 6);
+    }
+    for (const radius of [STAIR.inner + .04, STAIR.outer - .04]) {
+      const path = (lift: number) => new THREE.CatmullRomCurve3(Array.from({ length: 37 }, (_, i) => {
+        const t = i / 36, p = stairPoint(side, t, radius);
+        return new THREE.Vector3(p.x, UPPER * t + lift, p.z);
+      }));
+      batch.add(new THREE.TubeGeometry(path(1), 72, .074, 12, false), m.walnut, [0, 0, 0]);
+      batch.add(new THREE.TubeGeometry(path(-.1), 72, .14, 14, false), m.walnut, [0, 0, 0]);
+      for (let i = 0; i <= STAIR.steps; i++) {
+        const t = i / STAIR.steps, p = stairPoint(side, t, radius);
+        const post = i % 6 === 0 ? .053 : .022;
+        batch.add(cylG(post, post * 1.16, .98, 10), m.brass, [p.x, t * UPPER + .49, p.z]);
+        batch.add(cylG(post * 1.45, post * 1.15, .11, 10), m.walnut, [p.x, t * UPPER + .13, p.z]);
+      }
+    }
+  }
+}
+
+export function chandelier({ batch, materials: m }: Kit, x: number, z: number, y: number, size: number) {
+  batch.rod([x, y + size * .9, z], [x, y - size * .78, z], size * .038, m.brass, 12);
+  const crystal = new THREE.OctahedronGeometry(size * .09);
+  for (let tier = 0; tier < 3; tier++) {
+    const radius = size * (.32 + tier * .235), base = y - tier * size * .32, count = 8 + tier * 6;
+    batch.add(new THREE.TorusGeometry(radius, size * .018, 10, 48), m.brass, [x, base, z], [-Math.PI / 2, 0, 0]);
+    for (let i = 0; i < count; i++) {
+      const a = i / count * Math.PI * 2, px = x + Math.cos(a) * radius, pz = z + Math.sin(a) * radius;
+      const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, base + .27, z),
+        new THREE.Vector3(px, base - .28, pz), new THREE.Vector3(px, base + .14, pz));
+      batch.add(new THREE.TubeGeometry(curve, 9, size * .014, 6, false), m.brass, [0, 0, 0]);
+      batch.add(rboxG(size * .054, size * .17, size * .054, size * .025), m.glow, [px, base + size * .18, pz]);
+      batch.add(crystal, m.stone, [px, base - size * .2, pz], [0, a, 0], [1, 2.4, 1]);
+    }
+  }
+}
