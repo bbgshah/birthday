@@ -1,6 +1,7 @@
 # Changelog
 
-## Night lighting repair
+## Mansion visibility repair
+- Fixed a reflection shader compile error that made the mansion floors and wall finishes disappear.
 
 - Restored visible interior finishes and garden paths at night. Reflection probes affect highlights while fixed lighting keeps surfaces readable.
 - Tuned the gallery, lift and control-room lights for the renderer’s light levels. Mansion bloom no longer dims the base image.

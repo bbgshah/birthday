@@ -21,7 +21,7 @@ const localizedEnv = envChunk
     vec3 edge = min(p - mansionProbeMin, mansionProbeMax - p);
     if (min(edge.x, min(edge.y, edge.z)) > 0.0) {
       vec3 signDir = step(0.0, reflectVec);
-      vec3 safeDir = mix(-1.0, 1.0, signDir) * max(abs(reflectVec), vec3(0.0001));
+      vec3 safeDir = (2.0 * signDir - 1.0) * max(abs(reflectVec), vec3(0.0001));
       vec3 plane = mix(mansionProbeMin, mansionProbeMax, signDir);
       vec3 t = (plane - p) / safeDir;
       vec3 direction = p + min(t.x, min(t.y, t.z)) * reflectVec - mansionProbePosition;
