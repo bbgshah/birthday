@@ -25,7 +25,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
       batch.add(trim, m.steel, [x, 8.56, z]);
       batch.add(tip, diffuser, [x, 8.53, z]);
     }
-    const light = new THREE.SpotLight(0xffead0, 37, 6.4, .94, .9, 2);
+    const light = new THREE.SpotLight(0xffead0, 1.2, 6.4, .94, .9, 2);
     light.position.set(x, 8.47, 2.18);
     light.target.position.set(x, UPPER, 2.18);
     root.add(light, light.target);

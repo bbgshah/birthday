@@ -1,5 +1,10 @@
 # Changelog
 
+## Night lighting repair
+
+- Restored visible interior finishes and garden paths at night. Reflection probes affect highlights while fixed lighting keeps surfaces readable.
+- Tuned the gallery, lift and control-room lights for the renderer’s light levels. Mansion bloom no longer dims the base image.
+
 ## Glass lift and polished interiors
 
 - Added a rear glass lift with interlocked landings and a lit veranda path to the cinema.

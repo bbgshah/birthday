@@ -33,7 +33,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   piece(shaft, WIDTH, .15, .35, center, BASEMENT_Y - .075, z1 - .13, m.marble);
 
   const landings = [{ y: 0 as Stop, z: z2, normal: 1 }, { y: BASEMENT_Y as Stop, z: z1, normal: -1 }];
-  const travelLight = new THREE.PointLight(0xffe6c2, 13, 4.5, 2);
+  const travelLight = new THREE.PointLight(0xffe6c2, .8, 4.5, 2);
   travelLight.position.set(center, 2.62, CENTRE_Z);
   cab.add(travelLight);
   piece(body, WIDTH - .06, .17, DEPTH - .04, center, -.085, CENTRE_Z, m.marble);

@@ -44,7 +44,7 @@ export function buildControlLighting(parent: THREE.Group, r: ControlRoom, steel:
     bezel.position.set(centerX + dx, H - .036, centerZ + dz);
     diffuser.position.set(centerX + dx, H - .052, centerZ + dz);
     parent.add(bezel, diffuser);
-    const light = new THREE.SpotLight(0xffe8cb, 32, H + .55, 1.03, .84, 2);
+    const light = new THREE.SpotLight(0xffe8cb, 1.34, H + .55, 1.03, .84, 2);
     light.position.set(centerX + dx, H - .10, centerZ + dz);
     light.target.position.set(centerX + dx * .8, .05, centerZ);
     parent.add(light, light.target);

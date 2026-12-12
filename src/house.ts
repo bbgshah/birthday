@@ -5,6 +5,7 @@ import {
   buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
 import { buildElevator } from "./rooms/mansion/elevator";
+import { updateEstateLighting } from "./rooms/mansion/sunlight";
 import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
@@ -90,6 +91,7 @@ export function createHouse({ root, interact, sit }: Controls) {
     localCamera.updateMatrixWorld(true);
     aud.update(localCamera, zone ?? "");
     daylight.intensity = day?.strength ?? 1;
+    updateEstateLighting(daylight.intensity);
     if (day) {
       daylight.color.copy(day.sun);
       daylight.position.set(35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 26);

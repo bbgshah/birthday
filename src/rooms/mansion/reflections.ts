@@ -12,7 +12,10 @@ const finishes = {
 
 const envChunk = THREE.ShaderChunk.envmap_physical_pars_fragment;
 const worldReflection = "reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );";
-const localizedEnv = envChunk.replace(worldReflection, worldReflection + `
+// A live probe affects specular radiance only. Diffuse bounce is fixed by the world-lighting shader.
+const localizedEnv = envChunk
+  .replace("return PI * envMapColor.rgb * envMapIntensity;", "return vec3(0.0);")
+  .replace(worldReflection, worldReflection + `
   if (mansionProbeReady > .5) {
     vec3 p = vDaylightPosition;
     vec3 edge = min(p - mansionProbeMin, mansionProbeMax - p);
