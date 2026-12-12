@@ -63,7 +63,7 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
   const aud = buildAuditorium(cinema, { interact, sit, inRoom: p => houseZone(p.x, p.z) === "auditorium" });
   aud.populate();
 
-  const walnut = new THREE.MeshStandardMaterial({ color: 0x694631, roughness: .48 });
+  const walnut = Object.assign(new THREE.MeshPhysicalMaterial({ color: 0x694631, roughness: .48 }), { userData: { coat: .25 } });
   const brass = new THREE.MeshStandardMaterial({ color: 0xb58a4c, roughness: .34, metalness: .75 });
   const plaster = new THREE.MeshStandardMaterial({ color: 0xcfc4af, roughness: .84 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xeee1c7, roughness: .7 });

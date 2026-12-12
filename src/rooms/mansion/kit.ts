@@ -39,7 +39,7 @@ export function finishes() {
     stone: new THREE.MeshStandardMaterial({ color: 0xfffbf0, map: stone, roughness: .4 }),
     walnut: new THREE.MeshPhysicalMaterial({ color: 0x80543a, map: wood, roughness: .44, clearcoat: .33 }),
     brass: material(0xcb9a59, .29, .72), iron: material(0x232529, .34, .52), slate: material(0x27313e),
-    linen: new THREE.MeshStandardMaterial({ color: 0xfff1dc, map: fabric, roughness: .88 }),
+    linen: Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xfff1dc, map: fabric, roughness: .88 }), { userData: { fabric: 1 } }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xb4d5d2, metalness: .12, roughness: .15, clearcoat: .7, transparent: true, opacity: .21, depthWrite: false, side: THREE.DoubleSide }),
     glow: new THREE.MeshBasicMaterial({ color: 0xe7b982 }),
   };
