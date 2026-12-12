@@ -49,15 +49,15 @@ export function buildUnder(kit: Kit) {
   const { half: A, rTop, rBot, rDoor, steps: n, top: T, endHalf: E } = UNDER;
   const run = (rBot - rTop) / n, rise = DECK_Y / n, back = BACKDROP.radius, gap = UNDER.doorW / rDoor;
 
-  // Stairs: treads, risers and closed side walls on shared custom geometry.
-  const st = new Surf();
+  // Stairs: glass treads (no risers or side walls) plus the landing, on shared custom geometry.
+  const gl = new Surf();
   for (let k = 0; k < n; k++) {
-    const ro = rBot - k * run, ri = ro - run, h = (k + 1) * rise;
-    tread(st, ri, ro, h, -A, A);
-    wall(st, ro, k * rise, h, -A, A);
-    for (const sgn of [-1, 1]) radial(st, sgn * A, ri, ro, 0, h);
+    const ro = rBot - k * run;
+    tread(gl, ro - run, ro, (k + 1) * rise, -A, A);
   }
-  tread(st, rBot, rDoor, .02, -A, A); // landing in front of the door
+  tread(gl, rBot, rDoor, .02, -A, A); // landing in front of the door
+  add(gl.geometry(), m.stairGlass, 0, 0, 0);
+  const st = new Surf();
   // Deck apron between the straight front edge and the first step's arc.
   const nz = slices(-A, A);
   for (let i = 0; i < nz; i++) {

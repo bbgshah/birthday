@@ -24,9 +24,11 @@ export function buildLevels(kit: Kit) {
   for (const [z1, z2] of [[zN, FOYER.z1 - .2], [FOYER.z2 + .2, zS]]) box(.1, TIER_Y - DECK_Y, z2 - z1, TIER_X, (TIER_Y + DECK_Y) / 2, (z1 + z2) / 2, m.base);
 
   // Flight from the foyer up to the deck.
+  // Stairs are glass: thin treads only, no risers.
+  const T = .05;
   const run = (FLIGHT.x2 - FLIGHT.x1) / FLIGHT.steps, rise = DECK_Y / FLIGHT.steps;
   for (let i = 0; i < FLIGHT.steps; i++) {
-    box(run, rise * (i + 1), FOYER.z2 - FOYER.z1, FLIGHT.x2 - run * (i + .5), (rise * (i + 1)) / 2, a.z, m.deck);
+    box(run, T, FOYER.z2 - FOYER.z1, FLIGHT.x2 - run * (i + .5), rise * (i + 1) - T / 2, a.z, m.stairGlass);
   }
   // Long side stairs from the deck up to the tier, at both ends, each with a sloped fence on its inner side.
   const n = 12, sRun = (TIER_X - STAIR_X) / n, sRise = (TIER_Y - DECK_Y) / n;
@@ -34,7 +36,7 @@ export function buildLevels(kit: Kit) {
     fence(kit, STAIR_X, s.z1 < a.z ? s.z2 : s.z1, DECK_Y, TIER_X, s.z1 < a.z ? s.z2 : s.z1, TIER_Y);
     for (let i = 0; i < n; i++) {
       const cx = STAIR_X + sRun * (i + .5);
-      box(sRun, sRise * (i + 1), s.z2 - s.z1, cx, DECK_Y + (sRise * (i + 1)) / 2, (s.z1 + s.z2) / 2, m.deck);
+      box(sRun, T, s.z2 - s.z1, cx, DECK_Y + sRise * (i + 1) - T / 2, (s.z1 + s.z2) / 2, m.stairGlass);
     }
   }
 

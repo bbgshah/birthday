@@ -52,6 +52,10 @@ export function createKit(parent: THREE.Group) {
     glass: new THREE.MeshStandardMaterial({
       color: 0xc4c4c4, emissive: 0x2a2a2a, transparent: true, opacity: .62, roughness: .5, depthWrite: false, side: THREE.DoubleSide,
     }),
+    // Clear, lightly tinted glass for the stair treads: more transparent than the frosted fence panels.
+    stairGlass: new THREE.MeshStandardMaterial({
+      color: 0xbfd8e6, emissive: 0x1c2a33, transparent: true, opacity: .38, roughness: .08, metalness: .1, depthWrite: false, side: THREE.DoubleSide,
+    }),
     slats: new THREE.MeshStandardMaterial({ map: slatTexture(), roughness: .85, side: THREE.BackSide }),
     grill: new THREE.MeshStandardMaterial({ map: grillTexture(), roughness: .5, metalness: .55 }),
     // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).
