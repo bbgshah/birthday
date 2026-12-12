@@ -15,6 +15,30 @@ export function bedroomLinen() {
   return linen;
 }
 
+export const BEDROOM_NORTH_WINDOW = [-1.2, 1.2, .78, 2.97] as const;
+export const BEDROOM_STUDY_WINDOW = [-.955, 2.195, .5, 2.99] as const;
+
+export function buildBedroomWindow(parent: THREE.Group, opening: readonly number[], glazed: boolean) {
+  const [left, right, sill, top] = opening;
+  const width = right - left, height = top - sill;
+  const frame = new THREE.MeshStandardMaterial({ color: 0x403c36, roughness: .38, metalness: .54 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0xece1cf, roughness: .54 });
+  const batch = new Batch();
+  for (const x of [left, (left + right) / 2, right]) {
+    batch.add(rboxG(.055, height + .06, .10, .013), frame, [x, (top + sill) / 2, -.015]);
+  }
+  for (const y of [top, sill]) {
+    batch.add(rboxG(width + .11, .061, .12, .014), frame, [(left + right) / 2, y, -.015]);
+  }
+  batch.add(rboxG(width + .22, .092, .32, .026), stone, [(left + right) / 2, sill - .04, -.024]);
+  if (glazed) {
+    const glass = new THREE.MeshStandardMaterial({ color: 0xb7d3d8, roughness: .17, opacity: .14,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    batch.add(new THREE.PlaneGeometry(width, height), glass, [(left + right) / 2, (top + sill) / 2, -.065]);
+  }
+  batch.flush(parent, "L1 window frame");
+}
+
 export function buildBedroomTrim(parent: THREE.Scene, opening: readonly number[]) {
   const batch = new Batch();
   const ivory = new THREE.MeshStandardMaterial({ color: 0xece1cf, roughness: .67 });
@@ -34,7 +58,7 @@ export function buildBedroomTrim(parent: THREE.Scene, opening: readonly number[]
       batch.add(rboxG(b - a - .03, .046, .09, .011), ivory, at((a + b) / 2, .185), rotation);
     }
     if (angle !== 0 && angle !== Math.PI * 1.5) continue;
-    for (const x of [-2.56, 0, 2.56]) {
+    for (const x of angle === 0 ? [-2.56, 2.56] : [-2.56]) {
       batch.add(rboxG(2.33, 2.64, .083, .046), ivory, at(x, 1.65), rotation);
       batch.add(rboxG(2.18, 2.48, .082, .05), inset, at(x, 1.65, 3.918), rotation);
       for (const offset of [-1.116, 1.116]) {

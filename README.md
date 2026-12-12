@@ -13,7 +13,7 @@ First-person mansion with five bedrooms, a west cinema pavilion and a fenced est
 | Find the mansion | Start in L1. Open the passage door beside the desk. Turn east down the west gallery for the foyer, or west for the auditorium. |
 | Guest bedrooms | Either walnut stair reaches the landing. The Garden and Silk suites face the rear grounds. The West and East guest suites open off the side galleries. |
 | Front balcony | From the upper gallery, open the sliding glass doors above the main entrance. |
-| Explore the estate | Use the grand entrance, rear veranda doors or east garden door. Walk the driveway, gardens and reflecting pool. |
+| Explore the estate | Use the sliding glass doors at the grand entrance or veranda, or the east garden door. The sky and sunlight follow your device’s local time. |
 | Watch a movie | Aim at the curved screen and select **Cinema controls**. Play the test clip or open a local video, then close the controls. The video follows the panel curvature and keeps its aspect ratio. H.264 MP4 is the most compatible format. |
 
 L1 retains the phone, laptop, TV, speaker, lamps and Home Hub. Sit at the desk to start the laptop (PIN **0201**). Double-tap the phone or laptop to maximize or restore it. Home Hub contains the graphics, sound, lighting and scene controls.
@@ -39,7 +39,7 @@ Node 20, Vite, TypeScript and Three.js 0.128.0. [GitHub Pages](.github/workflows
 | Materials and props | [kit.ts](src/rooms/mansion/kit.ts) defines finishes, columns and colliders. [furnishings.ts](src/rooms/mansion/furnishings.ts) registers seating and curtains. [grounds.ts](src/rooms/mansion/grounds.ts) builds the garden and boundary. |
 | Main bedroom and devices | [l1.ts](src/rooms/l1.ts) owns player controls, the frame loop and devices. [bedroom.ts](src/rooms/mansion/bedroom.ts) builds the L1 finishes. Device interfaces live in phone.ts, phoneos.ts, tvos/ and windows.ts. |
 | Cinema and studio | [auditorium/](src/rooms/auditorium/) contains the cinema, tiers, garage and control rooms. movie.ts maps local video and the studio feed to the curved screen. studio/ contains the equipment, patching, spatial sound and video pipeline. |
-| Rendering and sound | [tracing.ts](src/tracing.ts) and shaders.ts configure L1 and cinema effects. The estate batches static meshes by material and uses shared lights and PBR finishes. audio.ts supplies spatial sounds and garden ambience. |
+| Rendering and sound | [tracing.ts](src/tracing.ts) and shaders.ts configure L1 and cinema effects. L1 and the cinema budget shadow and reflection updates separately. The estate batches meshes by material, uses shared warm lights and PBR finishes, and gets its outdoor palette from [daylight.ts](src/rooms/mansion/daylight.ts). audio.ts supplies spatial sounds and garden ambience. |
 | Entry and settings | [main.ts](src/main.ts) loads onboarding and the interactive room. setup.ts handles start and continue. prefs.ts and bridge.ts handle audio, HDR and display settings. |
 
 Use **kit.block()** to register a fixed prop's footprint. Give moving pieces a group and update them from **step()**. Use the **interact** callback for actions. Leave room around swing doors and stairs.

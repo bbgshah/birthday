@@ -8,6 +8,7 @@ import { CONTROL_ROOMS } from "./rooms/auditorium/layout";
 import { Batch, boxG, rboxG } from "./rooms/auditorium/prop";
 import { buildMansion } from "./rooms/mansion";
 import { CORE, EYE, estateFloor, estateZone, SUITES, within, type EstateZone, type Point } from "./rooms/mansion/layout";
+import { WARM_INTERIOR } from "./rooms/mansion/daylight";
 import type { Interact, Seating } from "./rooms/mansion/kit";
 
 const BEDROOM = { x1: -4, x2: 4, z1: -4, z2: 4 };
@@ -109,11 +110,18 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     return light;
   });
   const saved = [0, 0];
+  const exterior = mansion.outside;
+  estate.remove(exterior);
+  group.add(exterior);
   const frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
   const portal = new THREE.Box3(
     new THREE.Vector3(AUDITORIUM.x2 - .1, 0, AUDITORIUM_DOOR.z - AUDITORIUM_DOOR.width / 2),
     new THREE.Vector3(AUDITORIUM_DOOR.x + .2, AUDITORIUM_DOOR.height, AUDITORIUM_DOOR.z + AUDITORIUM_DOOR.width / 2),
   );
+  const bedroomView = [
+    new THREE.Box3(new THREE.Vector3(-1.2, .78, -4.15), new THREE.Vector3(1.2, 2.97, -3.98)),
+    new THREE.Box3(new THREE.Vector3(3.98, .5, -.955), new THREE.Vector3(4.18, 2.99, 2.195)),
+  ];
   let visible = false;
 
   function light(i: number, p: Point, intensity: number, color: number, distance: number) {
@@ -124,17 +132,25 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     l.distance = distance;
   }
 
-  function view(camera: THREE.Camera, zone: HouseZone) {
+  function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
     aud.update(camera, zone ?? "");
     const p = camera.position, inAud = zone === "auditorium";
     if (!inAud) aud.cinema.pause();
     const bedroom = zone === "L1";
-    daylight.intensity = zone === "grounds" ? 1.24 : zone === "foyer" || zone === "gallery" ? .25 : 0;
-    visible = !bedroom || angle > .025;
-    group.visible = visible;
+    const sunlight = day?.strength ?? 1;
+    daylight.intensity = sunlight * (zone === "grounds" ? 1 : inAud || bedroom ? 0 : .21);
+    if (day) {
+      daylight.color.copy(day.sun);
+      daylight.position.set(35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 26);
+    }
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     cinema.visible = inAud || ((zone === "hall" || zone === "foyer") && frustum.intersectsBox(portal));
-    estate.visible = !inAud || frustum.intersectsBox(portal);
+    const gardenWindow = bedroom && frustum.intersectsBox(bedroomView[0]);
+    const studyWindow = bedroom && frustum.intersectsBox(bedroomView[1]);
+    estate.visible = bedroom ? studyWindow || angle > .35 : !inAud || frustum.intersectsBox(portal);
+    exterior.visible = bedroom ? gardenWindow : estate.visible;
+    visible = !bedroom || gardenWindow || studyWindow || angle > .35;
+    group.visible = visible;
     aud.garage.visible = inAud && (p.x < AUDITORIUM.x1 + 1 || aud.door.under() > .02);
     for (const l of lights) l.intensity = 0;
     if (inAud) {
@@ -159,8 +175,8 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
       const x = suite ? (suite.x1 + suite.x2) / 2 : inRotunda ? 18 : Math.max(7, Math.min(29, p.x));
       const z = suite ? (suite.z1 + suite.z2) / 2 : inRotunda ? 9.3 : p.z;
       const y = suite || inRotunda ? 7.65 : 3.6;
-      light(0, { x, y, z }, inRotunda ? .72 : .68, 0xffe1c2, inRotunda ? 17 : 11);
-      light(1, { x: inRotunda ? 18 : x, y, z: inRotunda ? -.5 : z - 2.8 }, .38, 0xfff0de, 14);
+      light(0, { x, y, z }, inRotunda ? .61 : .55, WARM_INTERIOR.ceiling, inRotunda ? 17 : 11);
+      light(1, { x: inRotunda ? 18 : x, y, z: inRotunda ? -.5 : z - 2.8 }, .36, WARM_INTERIOR.secondary, 14);
     }
     return bedroom;
   }
@@ -198,7 +214,8 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
   }
 
   return {
-    groups: [hall, passage, cinema, estate],
+    groups: [hall, passage, cinema, estate, exterior],
+    estateGroups: [estate, exterior, hall],
     batches: [hall, passage, cinema],
     tracingLights: lights,
     view,

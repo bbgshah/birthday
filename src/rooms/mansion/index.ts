@@ -1,4 +1,4 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 import { Batch } from "../auditorium/prop";
 import { hingedDoor, mansionShell } from "./architecture";
 import { dressMansion } from "./furnishings";
@@ -6,6 +6,7 @@ import { buildGrounds } from "./grounds";
 import { buildKit, finishes, type Block, type Interact, type Seating } from "./kit";
 import { CORE, estateFloor, EYE, FRONT, GROUNDS, SUITES, UPPER, within, type Point } from "./layout";
 import { buildStairs } from "./stairs";
+import { slidingGlassDoor } from "./sliding-door";
 import { buildBalcony } from "./balcony";
 import { buildRotunda } from "./rotunda";
 import { buildPavilion } from "./pavilion";
@@ -21,14 +22,17 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const outdoorKit = buildKit(exterior, m, blocks);
   buildPavilion(outdoorKit);
   buildGrounds(outdoorKit);
-  exterior.flush(root, "Garden and cinema exterior");
+  const outside = new THREE.Group();
+  outside.name = "Garden and cinema exterior";
+  root.add(outside);
+  exterior.flush(outside, "Garden and cinema exterior");
   const furniture = new Batch();
   const animate = dressMansion(root, buildKit(furniture, m, blocks), interact, sit);
   furniture.flush(root, "Mansion furniture");
   const doors = [
     buildBalcony(root, kit, interact),
-    hingedDoor(root, kit, interact, "x", FRONT.z, FRONT.x, FRONT.width, 0, "Grand entrance", -1),
-    hingedDoor(root, kit, interact, "x", CORE.z1, 18, 3, 0, "Veranda doors"),
+    slidingGlassDoor(root, kit, interact, FRONT.x, FRONT.z, FRONT.width, "Grand entrance"),
+    slidingGlassDoor(root, kit, interact, 18, CORE.z1, 3, "Veranda doors"),
     hingedDoor(root, kit, interact, "z", CORE.x2, 5.5, 2.62, 0, "East garden door"),
     ...SUITES.map(s => hingedDoor(root, kit, interact, s.doorAxis, s.doorAt, s.door, 1.48, UPPER, s.name,
       s.id === "L2" || s.id === "L5" ? -1 : 1)),
@@ -37,6 +41,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   batch.flush(root, "Mansion architecture");
 
   return {
+    outside,
     step(p: Point, dt: number) {
       for (const update of doors) update(p, dt);
       animate(dt);
