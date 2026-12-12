@@ -1,0 +1,77 @@
+import type { Dev, Engine } from "./engine";
+import type { Ctl } from "./types";
+import { face, hbar, knobArt, led, rr, txt } from "./gfx";
+
+// The physical faceplates: every control is drawn on the machine and operated by tapping it.
+interface Rect { c: Ctl; x: number; y: number; w: number; h: number }
+type C = CanvasRenderingContext2D;
+// Devices whose own art is a display: it keeps the left of the plate, controls sit in a column on the right.
+const DISPLAY = ["vu", "rta", "mon", "nfl", "nfr", "tt"], SIDE = .78;
+
+const ctls = (d: Dev): Ctl[] => (d.def.stage ? [{ k: "toggle", id: "pwr", name: "POWER" } as Ctl, ...d.def.ctls] : d.def.ctls);
+const head = (w: number, h: number) => (h > 400 ? { w: 0, h: 60 } : { w: Math.min(150, w * .24), h: 0 });
+
+export function layout(d: Dev, w: number, h: number): Rect[] {
+  const list = ctls(d), out: Rect[] = [];
+  if (DISPLAY.includes(d.def.id)) return list.map((c, i) => ({ c, x: w * SIDE, y: i * h / list.length, w: w * (1 - SIDE), h: h / list.length }));
+  const o = head(w, h), W = w - o.w - 24, H = h - o.h;
+  if (d.def.layout === "strips") { // one column per channel strip
+    const groups = [...new Set(list.map(c => ("grp" in c ? c.grp : "") ?? ""))], cw = W / groups.length;
+    groups.forEach((g, i) => { const col = list.filter(c => (c.grp ?? "") === g); col.forEach((c, j) => out.push({ c, x: o.w + i * cw, y: o.h + j * H / col.length, w: cw, h: H / col.length })); });
+    return out;
+  }
+  const cols = Math.min(list.length, Math.max(1, Math.ceil(Math.sqrt(list.length * W / H * .7)))), rows = Math.ceil(list.length / cols);
+  return list.map((c, i) => ({ c, x: o.w + (i % cols) * W / cols, y: o.h + Math.floor(i / cols) * H / rows, w: W / cols, h: H / rows }));
+}
+
+const frac = (c: Ctl & { k: "knob" }, v: number) => (c.log ? Math.log(v / c.min) / Math.log(c.max / c.min) : (v - c.min) / (c.max - c.min));
+
+function control(c: C, d: Dev, r: Rect) {
+  const k = r.c, v = d.st[k.id], cx = r.x + r.w / 2, size = Math.max(7, Math.min(13, r.h * .2, r.w * .17)), R = Math.max(5, Math.min(r.w * .3, r.h * .24, 22));
+  const cy = r.y + r.h * .4;
+  if (k.k === "knob" && k.v) {
+    const top = r.y + 3, len = r.h * .68;
+    c.fillStyle = "#07080a"; c.fillRect(cx - 2, top, 4, len);
+    c.fillStyle = "#d6dae2"; c.fillRect(cx - R, top + (1 - frac(k, v)) * (len - 6), R * 2, 6);
+  } else if (k.k === "knob") knobArt(c, cx, cy, R, frac(k, v));
+  else if (k.k === "toggle") { rr(c, cx - R, cy - R * .7, R * 2, R * 1.4, 3); c.fillStyle = v === 1 ? "#ffb347" : "#3a3e46"; c.fill(); }
+  else if (k.k === "select") { rr(c, r.x + 3, cy - size, r.w - 6, size * 2, 3); c.fillStyle = "#06100b"; c.fill(); txt(c, (k.opts[v] ?? "").slice(0, Math.floor(r.w / size * 1.6)), cx, cy, size, "#8dffb8", "center", "500"); }
+  else { rr(c, cx - R, cy - R * .6, R * 2, R * 1.2, 4); c.fillStyle = "#4a4f59"; c.fill(); }
+  const num = k.k === "knob" ? " " + Math.round(v * 100) / 100 : "";
+  txt(c, (k.name + num).slice(0, Math.floor(r.w / size * 1.7)), cx, r.y + r.h - size * .7, size, "#aeb4be", "center", "600");
+}
+
+export function drawPanel(d: Dev, e: Engine, c: C, w: number, h: number) {
+  if (DISPLAY.includes(d.def.id) && d.def.art) {
+    face(c, w, h); c.save(); c.scale(SIDE, 1); d.def.art(d, e, c, w, h); c.restore();
+  } else {
+    face(c, w, h);
+    const o = head(w, h), tall = h > 400;
+    txt(c, d.def.model, 30, tall ? 30 : h * .2, Math.min(22, Math.max(12, h * .2)), "#f2f4f8", "left", "800");
+    if (d.def.stage) led(c, tall ? 130 : o.w - 14, tall ? 30 : h * .2, 5, e.pwr(d));
+    const note = d.def.info?.(d, e)[0] ?? "";
+    txt(c, note.slice(0, tall ? 150 : 24), tall ? 160 : 30, tall ? 30 : h * .5, tall ? 16 : 9, "#8dffb8", "left", "500");
+    if (e.ctx && d.def.meters) d.def.meters(d, e).slice(0, 8).forEach((m, i) => hbar(c, tall ? w - 420 + i * 48 : 30 + i * 13, tall ? 50 : h * .7, tall ? 42 : 11, tall ? 6 : h * .18, m.gr ? -60 - m.v : m.v));
+  }
+  for (const r of layout(d, w, h)) control(c, d, r);
+}
+
+// Operate whatever is at canvas point (x, y). Knobs step down on their left half and up on their right.
+export function press(d: Dev, e: Engine, x: number, y: number, w: number, h: number): string | null {
+  const r = layout(d, w, h).find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+  if (!r) return null;
+  const k = r.c, v = d.st[k.id];
+  e.ensure();
+  if (k.k === "toggle") e.set(d, k.id, v ? 0 : 1);
+  else if (k.k === "button") e.act(d, k.id);
+  else if (k.k === "select") e.set(d, k.id, (v + 1) % k.opts.length);
+  else {
+    let f = k.v ? 1 - (y - r.y - 3) / (r.h * .68) : frac(k, v) + (x > r.x + r.w / 2 ? .05 : -.05);
+    f = Math.max(0, Math.min(1, f));
+    let n = k.log ? k.min * Math.pow(k.max / k.min, f) : k.min + f * (k.max - k.min);
+    if (k.step) { n = Math.round(n / k.step) * k.step; if (!k.v && n === v) n = v + (x > r.x + r.w / 2 ? k.step : -k.step); }
+    e.set(d, k.id, Math.max(k.min, Math.min(k.max, n)));
+  }
+  const now = d.st[k.id];
+  return `${d.def.model} · ${k.name}${k.k === "select" ? ": " + k.opts[now] : k.k === "toggle" ? (now ? ": on" : ": off") : k.k === "knob" ? ": " + Math.round(now * 100) / 100 + (k.unit ?? "") : ""}`;
+}

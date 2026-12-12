@@ -193,31 +193,6 @@ const PH: DevDef = {
   info: (d, e) => [power(e, d), d.st.cart ? "MC gain (+61 dB): too hot for an MM cartridge - it will overload." : "MM gain (+41 dB).", cabled(d, ["l", "r"]) ? "Turntable patched." : "No turntable patched."],
   art: (d, e, c, w, h) => plain(d, e, c, w, h),
 };
-const MIC: DevDef = {
-  id: "mic", model: "MIC-1", name: "Large-diaphragm Condenser", stage: 0, ports: [O("xlr", "XLR OUT", "xlr", "mic")],
-  ctls: [tog("live", "Mic live", 0)],
-  init(d, e) { const c = e.ctx!; d.n.g = G(c, 0); d.n.g.connect(e.port(d, "xlr").node); },
-  apply(d, e) {
-    if (!e.ctx) return;
-    const n = d.n, c = e.ctx, p = e.dest(e.port(d, "xlr")), ch = p && p.dev.def.id === "mx" && /^c\d$/.test(p.def.id) ? p.def.id.slice(1) : "";
-    n.phantom = !!(ch && p!.dev.st["ph" + ch] === 1 && e.pwr(p!.dev));
-    S(e, n.g.gain, n.phantom && d.st.live ? .01 : 0);
-    if (d.st.live && !n.src && !n.asked) {
-      n.asked = true; n.msg = "requesting microphone…";
-      navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } }).then(s => {
-        n.src = c.createMediaStreamSource(s); n.src.connect(n.g); n.msg = "";
-      }).catch(() => { n.msg = "microphone access denied"; });
-    }
-  },
-  info: (d, e) => ["Condenser: silent without +48 V phantom power from the console channel it is patched into.", d.n.phantom ? "Phantom power present." : "No phantom power.", d.st.live ? "Live. Use headphones: speakers can feed back." : "Muted (Mic live is off).", d.n.msg || ""].filter(Boolean),
-  art: (d, e, c, w, h) => {
-    c.fillStyle = "#16181c"; c.fillRect(0, 0, w, h); c.fillStyle = "#c9ced6"; rr(c, w / 2 - 36, 20, 72, 110, 36); c.fill();
-    c.strokeStyle = "#3a3d44"; c.lineWidth = 2; for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(w / 2 - 34, 40 + i * 13); c.lineTo(w / 2 + 34, 40 + i * 13); c.stroke(); }
-    led(c, w / 2, h - 30, 8, !!d.n.phantom && d.st.live === 1, "#ff4d4d"); txt(c, "MIC-1", w / 2, h - 10, 14, "#cfd3da", "center", "700");
-  },
-};
-
-// ---- DAC ----
 const DAC: DevDef = {
   id: "dac", model: "DAC-1", name: "Reference D/A Converter", U: 1, stage: 1,
   ports: [I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2), O("xl", "XLR OUT L", "xlr", "line"), O("xr", "XLR OUT R", "xlr", "line"), O("rl", "RCA OUT L", "rca", "line"), O("rr", "RCA OUT R", "rca", "line")],
@@ -548,4 +523,4 @@ const MON: DevDef = {
   },
 };
 
-export const DEFS: DevDef[] = [POW, MS, SG, TT, PH, MIC, DAC, MX, GEQ, LIM, VU, RTA, AVP, PA, SPK, NF("nfl", 0), NF("nfr", 1), TPG, VMX, VSC, DPX, MON];
+export const DEFS: DevDef[] = [POW, MS, SG, TT, PH, DAC, MX, GEQ, LIM, VU, RTA, AVP, PA, SPK, NF("nfl", 0), NF("nfr", 1), TPG, VMX, VSC, DPX, MON];

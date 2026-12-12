@@ -1,10 +1,10 @@
 import type { Dev, Engine, Port } from "./engine";
-import { face, led, rr, txt } from "./gfx";
+import { rr, txt } from "./gfx";
 
 // Shared faceplate / rear-panel drawing used by the 3D racks and the overlay preview.
 export const PXU = 59, PW = 640;   // canvas px per rack unit and per 19" width
-const FRONT: Record<string, [number, number]> = { mx: [1520, 640], tt: [400, 320], mon: [640, 360], nfl: [260, 380], nfr: [260, 380], mic: [200, 200] };
-const REAR: Record<string, [number, number]> = { mx: [1360, 240], tt: [360, 150], mon: [320, 130], nfl: [200, 110], nfr: [200, 110], mic: [120, 80] };
+const FRONT: Record<string, [number, number]> = { mx: [1520, 640], tt: [400, 320], mon: [640, 360], nfl: [260, 380], nfr: [260, 380] };
+const REAR: Record<string, [number, number]> = { mx: [1360, 240], tt: [360, 150], mon: [320, 130], nfl: [200, 110], nfr: [200, 110] };
 export const frontSize = (d: Dev) => { const s = FRONT[d.def.id]; return s ? { w: s[0], h: s[1] } : { w: PW, h: (d.def.U ?? 1) * PXU }; };
 export const rearSize = (d: Dev) => { const s = REAR[d.def.id]; return s ? { w: s[0], h: s[1] } : frontSize(d); };
 
@@ -59,9 +59,4 @@ export function drawRear(d: Dev, e: Engine, c: CanvasRenderingContext2D, w: numb
     txt(c, "MAINS", x, y + 24 > h - 6 ? h - 6 : y + 24, 8, "#8b919b", "center"); txt(c, `STAGE ${d.def.stage}`, x, 10, 8, "#8b919b", "center");
   }
   txt(c, d.def.model, w / 2, h - 5, 8, "#4b5058", "center");
-}
-
-export function drawFront(d: Dev, e: Engine, c: CanvasRenderingContext2D, w: number, h: number) {
-  if (d.def.art) { d.def.art(d, e, c, w, h); return; }
-  face(c, w, h); txt(c, d.def.model, 38, h * .5, 24, "#f2f4f8", "left", "800"); led(c, 200, h * .5, 5, e.pwr(d));
 }

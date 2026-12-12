@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 import { DECK_Y, solid } from "../layout";
 import type { Dev, Engine, Port } from "./engine";
-import { cableColor, cableRadius, drawFront, drawRear, frontSize, layoutRear, rearSize } from "./panel";
-import type { Ui } from "./ui";
+import { cableColor, cableRadius, drawRear, frontSize, layoutRear, rearSize } from "./panel";
+import { drawPanel, press } from "./controls";
 import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
@@ -18,13 +18,12 @@ const ROWS: Record<string, [number, number]> = {
 };
 const PI2 = Math.PI / 2;
 // Desk equipment: front/rear plate placement (room-local metres), hit box.
-const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean; hit: [number, number, number, number, number, number] }> = {
-  mx: { f: { x: -2, y: .846, z: 0, ry: 0, w: 1.9, h: .8 }, flat: true, r: { x: -2.403, y: .5, z: 0, ry: -PI2, w: 1.7, h: .3 }, hit: [.8, .9, 1.9, -2, .45, 0] },
-  tt: { f: { x: -2, y: .552, z: 2.1, ry: 0, w: .5, h: .4 }, flat: true, r: { x: -1.697, y: .45, z: 2.1, ry: PI2, w: .36, h: .15 }, hit: [.5, .2, .5, -2, .6, 2.1] },
-  mic: { r: { x: -1.36, y: .18, z: -2, ry: PI2, w: .12, h: .08 }, hit: [.25, 1.5, .25, -1.4, .75, -2] },
-  mon: { f: { x: -2.328, y: 1.22, z: 0, ry: PI2, w: .62, h: .35 }, r: { x: -2.373, y: 1.05, z: 0, ry: -PI2, w: .32, h: .13 }, hit: [.12, .42, .66, -2.35, 1.22, 0] },
-  nfl: { f: { x: -2.168, y: 1.12, z: .9, ry: PI2, w: .26, h: .38 }, r: { x: -2.432, y: .98, z: .9, ry: -PI2, w: .2, h: .11 }, hit: [.26, .38, .26, -2.3, 1.12, .9] },
-  nfr: { f: { x: -2.168, y: 1.12, z: -.9, ry: PI2, w: .26, h: .38 }, r: { x: -2.432, y: .98, z: -.9, ry: -PI2, w: .2, h: .11 }, hit: [.26, .38, .26, -2.3, 1.12, -.9] },
+const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {
+  mx: { f: { x: -2, y: .846, z: 0, ry: 0, w: 1.9, h: .8 }, flat: true, r: { x: -2.403, y: .5, z: 0, ry: -PI2, w: 1.7, h: .3 } },
+  tt: { f: { x: -2, y: .552, z: 2.1, ry: 0, w: .5, h: .4 }, flat: true, r: { x: -1.697, y: .45, z: 2.1, ry: PI2, w: .36, h: .15 } },
+  mon: { f: { x: -2.328, y: 1.22, z: 0, ry: PI2, w: .62, h: .35 }, r: { x: -2.373, y: 1.05, z: 0, ry: -PI2, w: .32, h: .13 } },
+  nfl: { f: { x: -2.168, y: 1.12, z: .9, ry: PI2, w: .26, h: .38 }, r: { x: -2.432, y: .98, z: .9, ry: -PI2, w: .2, h: .11 } },
+  nfr: { f: { x: -2.168, y: 1.12, z: -.9, ry: PI2, w: .26, h: .38 }, r: { x: -2.432, y: .98, z: -.9, ry: -PI2, w: .2, h: .11 } },
 };
 
 function tex(w: number, h: number) {
@@ -35,7 +34,7 @@ function tex(w: number, h: number) {
 const plateMat = (t: THREE.Texture) => new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .75, roughness: .55, metalness: .2 });
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
-export function buildScene(contents: THREE.Group, e: Engine, ui: Ui, api: { interact: Interact; inRoom: (p: Point) => boolean }) {
+export function buildScene(contents: THREE.Group, e: Engine, api: { interact: Interact; inRoom: (p: Point) => boolean }) {
   const cx0 = contents.position.x, cz0 = contents.position.z;
   const dark = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: .7, metalness: .3 });
   const wood = new THREE.MeshStandardMaterial({ color: 0x3a2b22, roughness: .6 });
@@ -55,9 +54,6 @@ export function buildScene(contents: THREE.Group, e: Engine, ui: Ui, api: { inte
   add(.8, .84, 1.9, -2, .42, 0, wood); add(.6, .55, .8, -2, .275, 2.1, wood);
   add(.1, .27, .1, -2.3, .985, .9, metal); add(.1, .27, .1, -2.3, .985, -.9, metal); add(.04, .17, .3, -2.35, .93, 0, metal);
   add(.04, .4, .66, -2.35, 1.22, 0, dark); add(.26, .38, .26, -2.3, 1.12, .9, dark); add(.26, .38, .26, -2.3, 1.12, -.9, dark);
-  add(.3, .03, .3, -1.4, .015, -2, metal);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1.3, 8), metal); pole.position.set(-1.4, .68, -2); contents.add(pole);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .2, 12), new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: .3, metalness: .8 })); cap.position.set(-1.4, 1.45, -2); contents.add(cap);
   solid({ x1: cx0 - 2.4, x2: cx0 - 1.6, z1: cz0 - .95, z2: cz0 + .95 }, 0, DECK_Y - .1);
   solid({ x1: cx0 - 2.3, x2: cx0 - 1.7, z1: cz0 + 1.7, z2: cz0 + 2.5 }, 0, DECK_Y - .1);
 
@@ -71,21 +67,51 @@ export function buildScene(contents: THREE.Group, e: Engine, ui: Ui, api: { inte
     return { x: rear ? BX + .003 : FX - .003, y: BASE + (row + u / 2) * U, z: RZ[r], ry: rear ? PI2 : -PI2, w: W, h: u * U };
   };
 
+  // Message strip for what a tap just did.
+  const note = document.createElement("div");
+  note.style.cssText = "position:fixed;left:50%;bottom:12%;transform:translateX(-50%);max-width:86vw;padding:7px 12px;border-radius:8px;background:#000c;color:#fff;font:13px system-ui;pointer-events:none;z-index:40;display:none";
+  document.body.append(note);
+  let timer = 0;
+  const say = (t: string) => { note.textContent = t; note.style.display = "block"; clearTimeout(timer); timer = window.setTimeout(() => (note.style.display = "none"), 3000); };
+  let picked: Port | null = null; // first end of a new cable
+
+  // Rear socket: unplug its cable, or choose it and then the other end.
+  const socket = (p: Port) => {
+    e.ensure();
+    if (picked && picked !== p) { const r = e.plug(picked, p); say(r.ok ? r.msg || `Connected ${picked.label} to ${p.label}` : r.msg); picked = null; }
+    else if (picked) { picked = null; say("Cancelled"); }
+    else if (p.cables.length) { e.unplug(p.cables[0]); say(`Unplugged ${p.label}`); }
+    else { picked = p; say(`${p.label} selected. Tap the other socket.`); }
+    dirty = true;
+  };
+
+  // A thin hit box lying on the plate, so the tapped point maps straight onto the drawing.
+  function touch(d: Dev, pl: Pl, flat: boolean, mesh: THREE.Mesh, rear: boolean) {
+    const size: [number, number, number] = flat ? [pl.h, .012, pl.w] : [.012, pl.h, pl.w];
+    const out = flat ? { x: 0, y: .006 } : { x: pl.ry > 0 ? .006 : -.006, y: 0 };
+    api.interact(size, { x: cx0 + pl.x + out.x, y: pl.y + out.y, z: cz0 + pl.z }, d.def.model, 2.8, api.inRoom, (hit?: any) => {
+      if (!hit?.point) return;
+      const q = mesh.worldToLocal(hit.point.clone());
+      const u = flat ? .5 - q.z / pl.w : .5 + q.x / pl.w, v = flat ? .5 + q.x / pl.h : .5 - q.y / pl.h;
+      const s = rear ? rearSize(d) : frontSize(d), x = u * s.w, y = v * s.h;
+      if (rear) {
+        let best: Port | null = null, near = 40;
+        for (const p of d.ports) { const spot = layoutRear(d).get(p.def.id)!, n = Math.hypot(spot.x - x, spot.y - y); if (n < near) { near = n; best = p; } }
+        if (best) socket(best); else say(`${d.def.model} rear`);
+      } else say(press(d, e, x, y, s.w, s.h) ?? `${d.def.model} · ${d.def.name}`);
+    });
+  }
+
   for (const d of e.devs) {
     const desk = DESK[d.def.id];
     let fp: Pl | undefined, rp: Pl, flat = false;
     if (desk) { fp = desk.f; rp = desk.r; flat = !!desk.flat; } else { if (!ROWS[d.def.id]) continue; fp = rackPl(d, false); rp = rackPl(d, true); }
     const pl: Plate = { d, rp, r: tex(rearSize(d).w, rearSize(d).h) };
-    if (fp) { const s = frontSize(d); pl.f = tex(s.w, s.h); mkPlane(pl.f.t, fp, flat); }
-    mkPlane(pl.r.t, rp, false);
+    if (fp) { const s = frontSize(d); pl.f = tex(s.w, s.h); }
+    const front = fp && mkPlane(pl.f!.t, fp, flat), back = mkPlane(pl.r.t, rp, false);
     plates.push(pl);
-    // hit box
-    const [sz, pos] = desk ? [[desk.hit[0], desk.hit[1], desk.hit[2]] as [number, number, number], { x: desk.hit[3], y: desk.hit[4], z: desk.hit[5] }]
-      : [[BX - FX, fp!.h, W] as [number, number, number], { x: (FX + BX) / 2, y: fp!.y, z: fp!.z }];
-    api.interact(sz, { x: cx0 + pos.x, y: pos.y, z: cz0 + pos.z }, d.def.model, 2.8, api.inRoom, (hit?: any) => {
-      const rear = !desk && hit?.point ? hit.point.x - cx0 > (FX + BX) / 2 : false;
-      ui.open(d, rear ? "rear" : "front");
-    });
+    if (front) touch(d, fp!, flat, front, false);
+    touch(d, rp, false, back, true);
   }
 
   // cables (one merged mesh)
@@ -123,7 +149,7 @@ export function buildScene(contents: THREE.Group, e: Engine, ui: Ui, api: { inte
 
   const paint = (all: boolean) => {
     for (const p of plates) {
-      if (p.f && (all || p.d.def.anim)) { const s = frontSize(p.d); drawFront(p.d, e, p.f.cx, s.w, s.h); p.f.t.needsUpdate = true; }
+      if (p.f && (all || p.d.def.anim)) { const s = frontSize(p.d); drawPanel(p.d, e, p.f.cx, s.w, s.h); p.f.t.needsUpdate = true; }
       if (all) { const s = rearSize(p.d); drawRear(p.d, e, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
     }
   };
