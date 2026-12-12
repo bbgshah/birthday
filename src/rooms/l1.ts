@@ -279,7 +279,7 @@ RB(.336, .222, .042, 0, 0, -.003, M(0xbab5a9, {metalness:.56,roughness:.28}), ti
 var epb = new THREE.Mesh(rrPlane(.327, .212, .023), M(0x080b10, {roughness:.32}));
 epb.position.z = .019;
 tilt.add(epb);
-var ep = new THREE.Mesh(rrPlane(.307, .192, .017), new THREE.MeshBasicMaterial({map:new THREE.TextureLoader().load(new URL("./assets/home-hub.webp", import.meta.url).href), toneMapped:false}));
+var ep = new THREE.Mesh(rrPlane(.307, .192, .017), new THREE.MeshBasicMaterial({map:new THREE.TextureLoader().load(new URL("../assets/home-hub.webp", import.meta.url).href), toneMapped:false}));
 ep.position.z = .0197;
 tilt.add(ep);
 var eh = halo(0, .195, .10, .5, ed, 0xadcfe5);

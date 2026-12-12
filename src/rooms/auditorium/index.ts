@@ -100,7 +100,6 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
     leaves: sliders.flatMap(s => s.leaves),
     screen,
     garage,
-    contents,
     populate() {
       populateAuditorium(contents);
     },

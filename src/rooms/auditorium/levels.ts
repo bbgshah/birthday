@@ -24,11 +24,11 @@ export function buildLevels(kit: Kit) {
   for (const [z1, z2] of [[zN, FOYER.z1 - .2], [FOYER.z2 + .2, zS]]) rbox(.1, TIER_Y - DECK_Y, z2 - z1, TIER_X, (TIER_Y + DECK_Y) / 2, (z1 + z2) / 2, m.base, .035);
 
   // Flight from the foyer up to the deck.
-  // Stairs are glass: thin treads only, no risers.
+  // Rounded timber treads, open underneath.
   const T = .05;
   const run = (FLIGHT.x2 - FLIGHT.x1) / FLIGHT.steps, rise = DECK_Y / FLIGHT.steps;
   for (let i = 0; i < FLIGHT.steps; i++) {
-    rbox(run, T, FOYER.z2 - FOYER.z1, FLIGHT.x2 - run * (i + .5), rise * (i + 1) - T / 2, a.z, m.stairGlass, .018);
+    rbox(run, T, FOYER.z2 - FOYER.z1, FLIGHT.x2 - run * (i + .5), rise * (i + 1) - T / 2, a.z, m.wood, .018);
   }
   // Long side stairs from the deck up to the tier, at both ends, each with a sloped fence on its inner side.
   const n = 12, sRun = (TIER_X - STAIR_X) / n, sRise = (TIER_Y - DECK_Y) / n;
@@ -36,17 +36,13 @@ export function buildLevels(kit: Kit) {
     fence(kit, STAIR_X, s.z1 < a.z ? s.z2 : s.z1, DECK_Y, TIER_X, s.z1 < a.z ? s.z2 : s.z1, TIER_Y);
     for (let i = 0; i < n; i++) {
       const cx = STAIR_X + sRun * (i + .5);
-      rbox(sRun, T, s.z2 - s.z1, cx, DECK_Y + sRise * (i + 1) - T / 2, (s.z1 + s.z2) / 2, m.stairGlass, .018);
+      rbox(sRun, T, s.z2 - s.z1, cx, DECK_Y + sRise * (i + 1) - T / 2, (s.z1 + s.z2) / 2, m.wood, .018);
     }
   }
 
   // Straight fences (steel posts and frosted glass, as on the balcony).
   for (const [x1, z1, x2, z2, y] of RAILS) {
     if (x1 === STAIR_X) continue; // stair fences are drawn with the steps above
-    if (x1 === FRONT_X) { // deck front edge: low plain silver bar
-      rbox(.06, .5, Math.abs(z2 - z1), x1, y + .25, (z1 + z2) / 2, m.silver, .025);
-      continue;
-    }
     fence(kit, x1, z1, y, x2, z2, y);
   }
 

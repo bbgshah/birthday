@@ -12,8 +12,11 @@ type Interact = (
 // Seats are sit-able via the house `sit` hook, from the deck or above.
 export function buildSeats({ parent, mats: m }: Kit, o: { interact: Interact; sit?: (s: SeatSpot) => void; inRoom: (p: Point) => boolean }) {
   const b = new Batch();
+  const first = SEATS[0], last = SEATS[SEATS.length - 1];
+  b.add(rboxG(.92, .05, last.z - first.z + .76, .016), m.polishedSteel,
+    [first.x, DECK_Y + .025, (first.z + last.z) / 2]);
   SEATS.forEach((seat, i) => {
-    const f = b.frame(seat.x, DECK_Y + .004, seat.z, -Math.PI / 2); // lifted a hair so the base never z-fights the deck
+    const f = b.frame(seat.x, DECK_Y + .054, seat.z, -Math.PI / 2); // lifted a hair so the base never z-fights the deck
     f.add(rboxG(.62, .05, .8, .02), m.dark, [0, .025, 0]);
     f.add(rboxG(.18, .3, .3, .03), m.dark, [0, .2, -.05]);
     f.add(rboxG(.58, .16, .6, .06), m.leather, [0, .46, .05], [-.06, 0, 0]);
@@ -32,7 +35,7 @@ export function buildSeats({ parent, mats: m }: Kit, o: { interact: Interact; si
     f.add(cylG(.05, .05, .012, 16), m.silver, [.34, .717, .1]);
     f.add(cylG(.042, .042, .014, 16), m.dark, [.34, .72, .1]);
     if (i < SEATS.length - 1) {                      // side table between this seat and the next
-      const t = b.frame(seat.x - .1, DECK_Y + .004, seat.z + .55);
+      const t = b.frame(seat.x - .1, DECK_Y + .054, seat.z + .55);
       t.add(rboxG(.3, .03, .34, .01), m.wood, [0, .7, 0]);
       t.rod([0, 0, 0], [0, .69, 0], .015, m.silver);
       t.add(cylG(.1, .1, .01, 16), m.silver, [0, .005, 0]);

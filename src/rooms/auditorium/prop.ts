@@ -18,7 +18,6 @@ export function geo(key: string, make: () => THREE.BufferGeometry) {
 }
 export const boxG = (w: number, h: number, d: number) => geo(`b${w}|${h}|${d}`, () => new THREE.BoxGeometry(w, h, d));
 export const cylG = (rt: number, rb: number, h: number, s = 16) => geo(`c${rt}|${rb}|${h}|${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s));
-export const sphG = (r: number, w = 14, h = 10) => geo(`s${r}|${w}|${h}`, () => new THREE.SphereGeometry(r, w, h));
 export const planeG = (w: number, h: number) => geo(`p${w}|${h}`, () => new THREE.PlaneGeometry(w, h));
 // Fully rounded cuboid, shared with the architectural kit so furniture catches highlights like L1's soft-edge geometry.
 export const rboxG = (w: number, h: number, d: number, r = .02) =>
@@ -100,7 +99,7 @@ function build() {
   const out = {
     chrome: std(0xdfe3e8, .12, 1), steel: std(0x8d939b, .38, .9), black: std(0x0e0e10, .38, .35),
     gloss: new THREE.MeshPhysicalMaterial({ color: 0x050507, roughness: .08, metalness: .2, clearcoat: 1, clearcoatRoughness: .08 }),
-    brass: std(0xb68a3c, .28, .9), gold: std(0xd6a53a, .25, .9), walnut: std(0x4b3425, .42),
+    brass: std(0xb68a3c, .28, .9), walnut: std(0x4b3425, .42),
     red: std(0xb3202a, .35), paper: std(0xf1ece0, .8), popcorn: std(0xf2e2b4, .88),
     leatherBlack: new THREE.MeshPhysicalMaterial({ color: 0x141416, roughness: .43, clearcoat: .12, clearcoatRoughness: .75 }),
     bucket: new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: .7 }),

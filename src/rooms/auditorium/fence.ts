@@ -4,7 +4,7 @@ import type { Kit } from "./kit";
 
 const TOP = 1.08, PITCH = 1.3, UP = new THREE.Vector3(0, 1, 0);
 
-// Balcony-style fence from (x1, y1, z1) to (x2, y2, z2): round steel posts on discs, a round handrail, a base bar and frosted glass
+// Balcony-style fence from (x1, y1, z1) to (x2, y2, z2): round steel posts on discs, a round handrail, a base bar and clear glass
 // panels clamped between the posts. Slopes follow the line, so it also rails the side stairs. All static meshes.
 export function fence({ add, mats: m }: Kit, x1: number, z1: number, y1: number, x2: number, z2: number, y2: number) {
   const dx = x2 - x1, dz = z2 - z1, dy = y2 - y1, flat = Math.hypot(dx, dz), len = Math.hypot(flat, dy);
@@ -21,13 +21,12 @@ export function fence({ add, mats: m }: Kit, x1: number, z1: number, y1: number,
     add(new THREE.CylinderGeometry(.04, .045, .012, 12), m.silver, x, y + .096, z);
     add(new THREE.SphereGeometry(.03, 10, 8), m.silver, x, y + TOP, z);
   }
-  // Glass: a parallelogram prism per bay, so it stays upright on a slope.
+  // Glass: a two-sided parallelogram per bay, so it stays upright on a slope.
   for (let k = 0; k < n; k++) {
     const u0 = hw * k + .04, u1 = hw * (k + 1) - .04, h = (u: number) => (dy * u) / flat;
     const s = new THREE.Shape();
     s.moveTo(u0, h(u0) + .11); s.lineTo(u1, h(u1) + .11); s.lineTo(u1, h(u1) + 1.01); s.lineTo(u0, h(u0) + 1.01); s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: .012, bevelEnabled: false });
-    g.translate(0, 0, -.006);
+    const g = new THREE.ShapeGeometry(s);
     add(g, m.glass, x1, y1, z1).rotation.y = yaw;
     for (const u of [u0 + .03, u1 - .03]) for (const v of [.3, .82]) {
       const t = u / flat, [x, y, z] = at(t);

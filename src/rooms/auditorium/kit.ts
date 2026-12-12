@@ -76,14 +76,11 @@ export function createKit(parent: THREE.Group) {
     dark: std(0x1a1a1d, .6, .3),
     panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .35, side: THREE.BackSide }),
     frame: new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .6, side: THREE.BackSide }),
-    // Frosted glass, same colour and opacity as the balcony fence panels (the bedroom's blur pass is not used here).
+    // Clear tinted glass with a smooth surface for the auditorium reflection probe.
     glass: new THREE.MeshStandardMaterial({
-      color: 0xc4c4c4, emissive: 0x2a2a2a, transparent: true, opacity: .62, roughness: .5, depthWrite: false, side: THREE.DoubleSide,
+      color: 0xc6dce5, transparent: true, opacity: .24, roughness: .13, depthWrite: false, side: THREE.DoubleSide,
     }),
-    // Clear, lightly tinted glass for the stair treads: more transparent than the frosted fence panels.
-    stairGlass: new THREE.MeshStandardMaterial({
-      color: 0xbfd8e6, emissive: 0x1c2a33, transparent: true, opacity: .38, roughness: .08, metalness: .1, depthWrite: false, side: THREE.DoubleSide,
-    }),
+    polishedSteel: std(0xcbd2d9, .16, .83),
     slats: new THREE.MeshStandardMaterial({ map: slatTexture(), roughness: .85, side: THREE.BackSide }),
     grill: new THREE.MeshStandardMaterial({ map: grillTexture(), roughness: .5, metalness: .55 }),
     // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).

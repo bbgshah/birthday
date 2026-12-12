@@ -16,6 +16,9 @@ class Surf {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
     g.setIndex(this.idx);
+    const uv: number[] = [];
+    for (let i = 0; i < this.pos.length; i += 3) uv.push(this.pos[i] / 2, this.pos[i + 2] / 4);
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     return g;
   }
@@ -49,14 +52,16 @@ export function buildUnder(kit: Kit) {
   const { half: A, rTop, rBot, rDoor, steps: n, top: T, endHalf: E } = UNDER;
   const run = (rBot - rTop) / n, rise = DECK_Y / n, back = BACKDROP.radius, gap = UNDER.doorW / rDoor;
 
-  // Stairs: glass treads (no risers or side walls) plus the landing, on shared custom geometry.
-  const gl = new Surf();
+  // Wooden fan treads and landing share one mesh.
+  const steps = new Surf();
   for (let k = 0; k < n; k++) {
     const ro = rBot - k * run;
-    tread(gl, ro - run, ro, (k + 1) * rise, -A, A);
+    const y = (k + 1) * rise;
+    tread(steps, ro - run, ro, y, -A, A);
+    wall(steps, ro, y - .05, y, -A, A);
   }
-  tread(gl, rBot, rDoor, .02, -A, A); // landing in front of the door
-  add(gl.geometry(), m.stairGlass, 0, 0, 0);
+  tread(steps, rBot, rDoor, .02, -A, A); // landing in front of the door
+  add(steps.geometry(), m.wood, 0, 0, 0);
   const st = new Surf();
   // Deck apron between the straight front edge and the first step's arc.
   const nz = slices(-A, A);
