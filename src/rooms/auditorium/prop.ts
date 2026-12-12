@@ -137,7 +137,7 @@ const posters: THREE.MeshStandardMaterial[] = [];
 export function posterMat(i: number) {
   const k = i % 3;
   return (posters[k] ??= new THREE.MeshStandardMaterial({
-    map: posterTexture(["HAPPY\nBIRTHDAY", "MIDNIGHT\nCAKE", "THE GREAT\nPARTY"][k], ["ZAINA · A FILM IN ONE ACT", "COMING SOON", "NOW SHOWING"][k], [330, 215, 28][k]), roughness: .55,
+    map: posterTexture(["HAPPY\nBIRTHDAY", "MIDNIGHT\nCAKE", "THE GREAT\nPARTY"][k], ["A FILM IN ONE ACT", "COMING SOON", "NOW SHOWING"][k], [330, 215, 28][k]), roughness: .55,
   }));
 }
 

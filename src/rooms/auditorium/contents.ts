@@ -49,7 +49,7 @@ export function populateAuditorium(contents: THREE.Group): void {
   for (const z of [2.4, 8.6]) { planterBox(b.frame(-2.3 - OX, TIER_Y, z - OZ, Math.PI / 2), 1.5, .45, z > 5 ? 40 : 50); blockAt(-2.3, z, .5, 1.5, TIER_Y - .1, 99); }
 
   // Birthday marquee signs on the east wall behind the seats, and the terrace exit sign
-  for (const z of [-1.35, 12.35]) b.add(planeG(4.6, 1.15), signMat("HAPPY BIRTHDAY ZAINA"), [-4.31 - OX, 7.6, z - OZ], [0, -Math.PI / 2, 0]);
+  for (const z of [-1.35, 12.35]) b.add(planeG(4.6, 1.15), signMat("HAPPY BIRTHDAY"), [-4.31 - OX, 7.6, z - OZ], [0, -Math.PI / 2, 0]);
   b.add(boxG(.03, .2, .6), m.exitSign, [-4.31 - OX, 9.4, 5.5 - OZ]);
 
   // Status LEDs breathe at different rates
