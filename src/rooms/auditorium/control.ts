@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { CONTROL_DOOR, CONTROL_HEIGHT as H, WALL, controlDoorZ, type ControlRoom } from "./layout";
 import type { Kit } from "./kit";
 
@@ -27,4 +28,25 @@ export function buildControlRoom({ box, rbox, slab, mats: m }: Kit, r: ControlRo
   box(.03, y1 - y0, zB - zA, wx, (y0 + y1) / 2, (zA + zB) / 2, m.glass);
   rbox(.07, .05, zB - zA, wx, y0 + .025, (zA + zB) / 2, m.silver, .02);
   rbox(.07, .05, zB - zA, wx, y1 - .025, (zA + zB) / 2, m.silver, .02);
+}
+
+export function buildControlLighting(parent: THREE.Group, r: ControlRoom, steel: THREE.Material) {
+  const warmLens = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .79, .55).multiplyScalar(1.44), toneMapped: false });
+  const ring = new THREE.TorusGeometry(.13, .022, 8, 28);
+  const lens = new THREE.CircleGeometry(.108, 28);
+  const centerX = (r.x1 + r.x2) / 2;
+  const centerZ = (r.z1 + r.z2) / 2;
+  for (const dx of [-.8, .8]) {
+    const dz = dx * 1.35;
+    const bezel = new THREE.Mesh(ring, steel);
+    const diffuser = new THREE.Mesh(lens, warmLens);
+    bezel.rotation.x = diffuser.rotation.x = Math.PI / 2;
+    bezel.position.set(centerX + dx, H - .036, centerZ + dz);
+    diffuser.position.set(centerX + dx, H - .052, centerZ + dz);
+    parent.add(bezel, diffuser);
+    const light = new THREE.SpotLight(0xffe8cb, 32, H + .55, 1.03, .84, 2);
+    light.position.set(centerX + dx, H - .10, centerZ + dz);
+    light.target.position.set(centerX + dx * .8, .05, centerZ);
+    parent.add(light, light.target);
+  }
 }

@@ -29,14 +29,14 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
     batch.add(new THREE.TubeGeometry(path, Math.max(12, points.length * 3), radius, 10, false), material, [0, 0, 0]);
   }
   function rail(points: PlanPoint[]) {
-    line(points, UPPER + 1.04, .057, m.walnut);
-    line(points, UPPER + .11, .034, m.brass);
+    line(points, UPPER + 1.04, .048, m.steel);
+    line(points, UPPER + .11, .028, m.steel);
     for (let i = 1; i < points.length; i++) {
       const [a, z] = points[i - 1], [b, w] = points[i];
       const length = Math.hypot(b - a, w - z), count = Math.ceil(length / .7);
       for (let j = 0; j < count; j++) {
         const t = (j + .5) / count;
-        batch.add(rboxG(.035, 1.02, .035, .009), m.brass, [a + (b - a) * t, UPPER + .52, z + (w - z) * t]);
+        batch.add(rboxG(.035, 1.02, .035, .009), m.steel, [a + (b - a) * t, UPPER + .52, z + (w - z) * t]);
       }
       const pane = new THREE.PlaneGeometry(length - .004, .88);
       batch.add(pane, m.glass, [(a + b) / 2, UPPER + .57, (z + w) / 2], [0, -Math.atan2(w - z, b - a), 0]);

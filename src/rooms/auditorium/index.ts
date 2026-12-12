@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { populateAuditorium } from "./contents";
-import { buildControlRoom } from "./control";
+import { buildControlLighting, buildControlRoom } from "./control";
 import { buildDecor } from "./decor";
 import { buildSlider } from "./door";
 import { buildStudio } from "./studio";
@@ -84,7 +84,10 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
     "Cinema controls", 24, p => inRoom(p) && p.x > SCREEN.apex + 1, cinema.open);
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
-  for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
+  for (const room of CONTROL_ROOMS) {
+    buildControlRoom(kit, room);
+    buildControlLighting(parent, room, m.silver);
+  }
 
   const contents = new THREE.Group();
   contents.name = "AUD contents";

@@ -1,5 +1,12 @@
 # Changelog
 
+## Glass lift and polished interiors
+
+- Added a rear glass lift with interlocked landings and a lit veranda path to the cinema.
+- Aligned both gallery ends, moved guest doors onto the side halls, and matched the auditorium steel on glass railings.
+- Added circular control-room downlights, inlaid trim, ceiling details and path bollards.
+- Added budgeted, room-local reflections with sharper, stronger materials in Path Tracing.
+
 ## Glass mansion and basement cinema
 
 - Removed L1, its passage and unused assets. Start in the foyer with four independently defined bedrooms.

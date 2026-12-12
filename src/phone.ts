@@ -93,7 +93,7 @@ export {};
     ]) +
     sec("Mansion", [
       row("walk", "Guest suites", "Take either curved staircase from the foyer to the four upper bedrooms."),
-      row("tv", "Auditorium", "Take the stair from the rear veranda down to the cinema. Aim at the curved screen for controls."),
+      row("tv", "Auditorium", "Follow the rear veranda path to the glass elevator. Aim at the curved screen for controls."),
       row("door", "Gardens", "Use the grand entrance, veranda doors or east garden door.")
     ]) +
     sec("Graphics settings", [

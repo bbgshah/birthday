@@ -7,11 +7,7 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
   const { x1, x2, z1, z2 } = BALCONY;
   const { z, height } = BALCONY_DOOR;
   const width = x2 - x1;
-  const steel = new THREE.MeshStandardMaterial({
-    color: 0xbec9ce, metalness: .82, roughness: .29, envMap: m.glass.envMap, envMapIntensity: .7,
-  });
-  steel.userData.noEnv = true;
-  steel.userData.noRefl = true;
+  const steel = m.steel;
 
   box(width, .24, z2 - z1, [FRONT.x, UPPER - .12, (z1 + z2) / 2], m.stone);
   box(width + .08, .14, z2 - z + .08, [FRONT.x, UPPER - .29, (z + z2) / 2], m.trim, .035);

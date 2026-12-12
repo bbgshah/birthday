@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
-import { BASEMENT_STAIR } from "./basement";
+import { LIFT } from "./basement";
 import { GROUNDS } from "./layout";
 import type { Kit } from "./kit";
 
@@ -23,7 +23,7 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   const bark = new THREE.MeshStandardMaterial({ color: 0x574333, roughness: .96 });
   const petals = [0xc98177, 0xb77e91, 0xe5c3a3].map(color => new THREE.MeshStandardMaterial({ color, roughness: .8 }));
   const { x1, x2, z1, z2 } = GROUNDS;
-  const cut = BASEMENT_STAIR;
+  const cut = LIFT;
   const lawn = (a: number, b: number, c: number, d: number) => {
     const g = new THREE.PlaneGeometry(b - a, d - c);
     const uv = g.getAttribute("uv");
@@ -44,6 +44,10 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   batch.add(rboxG(3.2, .045, 2.1, .02), m.stone, [18, -.024, -10.99]);
   batch.add(rboxG(5, .045, 3.7, .02), granite, [33.4, -.024, 5.5]);
 
+  batch.add(rboxG(2.85, .047, 17.3, .02), m.stone, [18, -.024, -20.7]);
+  for (const side of [-1, 1]) {
+    batch.add(rboxG(.06, .052, 17.3, .015), m.steel, [18 + side * 1.41, -.023, -20.7]);
+  }
   const crown = new THREE.IcosahedronGeometry(1, 1);
   const tree = (x: number, z: number, scale: number) => {
     const f = batch.frame(x, 0, z, random() * 6.28);

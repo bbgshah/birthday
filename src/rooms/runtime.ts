@@ -8,6 +8,7 @@ import { ROOM_IDS } from "./index";
 import { cinemaBounds } from "./mansion/basement";
 import { createHouse, floorHeight, houseZone } from "../house";
 import { mountDeviceRooms } from "./mansion/device-rooms";
+import { createEstateReflections } from "./mansion/reflections";
 import { applyWorldDaylight } from "./mansion/sunlight";
 import { createDaylight, WARM_INTERIOR } from "./mansion/daylight";
 import { createTVOS } from "../tvos";
@@ -326,7 +327,7 @@ var vSz=new THREE.Vector2,cubeRT=null,cubeCam=null,cubeI=0,cubeSz=0,lastCubeAt=-
    var color=tvs.material.color, before=color.clone();
    color.setScalar(.4);
    try{fn()}finally{color.copy(before)}
- }function cubeStep(){var tgt=cubeRT[1^cubeI],keep=RTU.rtReflOn.value,hs=lampHalos(),hv=hs.map(function(h){return h.visible});cubeCam.renderTarget=tgt;cubeCam.position.copy(camera.position);RTU.rtBoxCenter.value.copy(cubeCam.position);RTU.rtReflOn.value=0;hs.forEach(function(h){h.visible=!1});try{dimScreen(function(){cubeCam.update(renderer,scene)})}finally{hs.forEach(function(h,i){h.visible=hv[i]})}RTU.rtReflOn.value=keep;cubeI^=1;rtMats.forEach(function(m){var had=!!m.envMap;m.envMap=tgt.texture;had||(m.needsUpdate=!0);m.userData.rtEnv=1})}var traceLights=home.tracingLights;
+ }function cubeStep(){var tgt=cubeRT[1^cubeI],keep=RTU.rtReflOn.value,hs=lampHalos(),hv=hs.map(function(h){return h.visible});cubeCam.renderTarget=tgt;cubeCam.position.copy(camera.position);RTU.rtBoxCenter.value.copy(cubeCam.position);RTU.rtReflOn.value=0;hs.forEach(function(h){h.visible=!1});try{dimScreen(function(){cubeCam.update(renderer,scene)})}finally{hs.forEach(function(h,i){h.visible=hv[i]})}RTU.rtReflOn.value=keep;cubeI^=1;rtMats.forEach(function(m){var had=!!m.envMap;m.envMap=tgt.texture;had||(m.needsUpdate=!0);m.userData.rtEnv=1})}var traceLights=home.tracingLights, estateReflections=createEstateReflections(home.estate,renderer,scene);
 function ptStep(quality){
   var on=!!quality&&!!G.pt;
   PTU.uP.value=on?1:0;
@@ -346,7 +347,7 @@ function ptStep(quality){
   RTU.rtBoxMin.value.set(b.x1,b.y1,b.z1);
   RTU.rtBoxMax.value.set(b.x2,b.y2,b.z2);
   return "auditorium";
-}function rtPasses(now,moving){
+}function rtPasses(now,zone,moving){
    RTU.rtReflOn.value=0;
    if(!RTON()){ptStep(null);return}
    var Q=QQ(), traceZone=setTraceVolume();
@@ -371,6 +372,7 @@ function ptStep(quality){
    }catch(e){RTU.rtReflOn.value=0}
  }
  function rtSurfaces(on){
+   estateReflections.setMode(!!G.pt,on);
    var seen=new Set(),Q=QQ();rtMats=[];
    scene.traverse(function(o){
      if(!o.material)return;
@@ -519,9 +521,13 @@ var auditoriumPasses=zone==="auditorium";
 renderer.shadowMap.needsUpdate=false;
 
 if(auditoriumPasses){
-  rtPasses(now,spd>.5)
+  rtPasses(now,zone,spd>.5)
 }else{
   RTU.rtReflOn.value=0;rtProbeZone="";ptStep(null);
+  if (RTON()) {
+    try { estateReflections.update(camera,zone,now,mobileVideoBudget,spd>.5,QQ().cube); }
+    catch(e) { estateReflections.setMode(false,false); console.warn("Mansion reflection capture fell back to static lighting",e); }
+  }
 }
 rtRender();if(!videoBudget)PHN.post();if(pres&&KittyBridge.settings.mode>0){try{pres.draw()}catch(e){pres.ok=!1}if(!pres.ok){pres.dispose();pres=null;hdrEl.style.display="none"}}}tvStep(now);requestAnimationFrame(tick)}}var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={rooms:{ids:ROOM_IDS,current:function(){return houseZone(camera.position.x,camera.position.z)},inspect:home.inspectRoom},state:L,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
 function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"}
@@ -545,13 +551,13 @@ window.TVC = tv;
 var black=$("#black"),hint=$("#hint"); $("#lids").style.display="none";resize();
 renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=.91;
-optScene();rtSurfaces(!!RTON());buildPops();applyAniso();applyDetail();fpsEl.style.display=G.meter?"block":"none";warmUp();requestAnimationFrame(tick);var RES=null,svT=0;function saveRoom(){if(awake&&!sitting&&!echoOpen)try{var o=JSON.parse(localStorage.getItem("birthday-save1"));if(!o||1!==o.v)return;o.room={version:2,L:JSON.parse(JSON.stringify(L)),x:camera.position.x,z:camera.position.z,floor:floorHeight(camera.position.x,camera.position.z),yaw:yaw};localStorage.setItem("birthday-save1",JSON.stringify(o))}catch(e){}}function startSaver(){if(!svT){svT=setInterval(function(){document.hidden||saveRoom()},2500);addEventListener("pagehide",saveRoom);document.addEventListener("visibilitychange",function(){document.hidden&&saveRoom()})}}function resumeRoom(r){
+optScene();rtSurfaces(!!RTON());buildPops();applyAniso();applyDetail();fpsEl.style.display=G.meter?"block":"none";warmUp();requestAnimationFrame(tick);var RES=null,svT=0;function saveRoom(){if(awake&&!sitting&&!echoOpen&&houseZone(camera.position.x,camera.position.z)!=="elevator")try{var o=JSON.parse(localStorage.getItem("birthday-save1"));if(!o||1!==o.v)return;o.room={version:2,L:JSON.parse(JSON.stringify(L)),x:camera.position.x,z:camera.position.z,floor:floorHeight(camera.position.x,camera.position.z),yaw:yaw};localStorage.setItem("birthday-save1",JSON.stringify(o))}catch(e){}}function startSaver(){if(!svT){svT=setInterval(function(){document.hidden||saveRoom()},2500);addEventListener("pagehide",saveRoom);document.addEventListener("visibilitychange",function(){document.hidden&&saveRoom()})}}function resumeRoom(r){
   if(r.L){
     for(var k in L)if(r.L[k]!=null)L[k]=r.L[k];
   }
   yaw=Number(r.yaw)||0;pitch=0;roll=0;pvx=pvz=0;fz=1;setFov()
 ;
   var rx=Number(r.x),rz=Number(r.z), savedFloor=Number(r.floor)||0;
-  if(!r.version||!Number.isFinite(rx)||!Number.isFinite(rz)){rx=18;rz=18.25;savedFloor=0;yaw=0}
+  if(!r.version||!Number.isFinite(rx)||!Number.isFinite(rz)||savedFloor<-.05&&rz>-33){rx=18;rz=18.25;savedFloor=0;yaw=0}
   camera.position.set(rx,EYE+floorHeight(rx,rz,savedFloor),rz);
   stage.style.filter="none";stage.style.transition="none";black.style.opacity=0;sitting=null;tw=null;awake=!0;lastPh=Math.floor(headBob/Math.PI);try{refresh()}catch(e){}hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Welcome back.";hint.style.opacity=1;setTimeout(function(){hint.style.opacity=0},3500)}return{start:async function(state){if(state){KittyBridge.sync(state);state.st&&state.st.a&&AU.setFmt(state.st.a.k)}RES=state&&state.resume?state.resume:null;startSaver();awake=!1;AU.init();AU.amb(1);black.style.transition="none";black.style.opacity=1;black.offsetWidth;black.style.transition="";await Promise.all([ensureOut(),new Promise(function(r){setTimeout(r,1400)})]);black.style.opacity=0;if(state&&state.onWake)try{state.onWake(1100)}catch(e){}resumeRoom(RES||{})}}}}();
