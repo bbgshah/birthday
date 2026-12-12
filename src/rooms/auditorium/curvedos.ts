@@ -8,6 +8,8 @@ const PROVIDERS = [
   "https://api.piped.private.coffee",
 ];
 
+const INVIDIOUS = ["https://inv.nadeko.net", "https://yewtu.be"];
+
 export function youtubeId(input: string) {
   const value = input.trim();
   const valid = (id: string | null) => id && /^[\w-]{11}$/.test(id) ? id : null;
@@ -25,14 +27,15 @@ export function youtubeId(input: string) {
   }
 }
 
-type Stream = { url: string; videoOnly: boolean; mimeType: string; height: number };
+type Stream = { url: string; videoOnly?: boolean; mimeType?: string; height?: number };
+type InvidiousStream = { url: string; type: string; qualityLabel?: string };
 type SearchResult = { id: string; title: string; author: string };
 
 async function searchYouTube(query: string, signal: AbortSignal) {
   const q = encodeURIComponent(query);
   const sources = [
     ...PROVIDERS.map(base => ({ url: `${base}/search?filter=videos&q=${q}`, piped: true })),
-    ...["https://inv.nadeko.net", "https://yewtu.be"].map(base => ({
+    ...INVIDIOUS.map(base => ({
       url: `${base}/api/v1/search?type=video&q=${q}`, piped: false,
     })),
   ];
@@ -83,6 +86,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
   let status = "", title = "";
   let request: AbortController | undefined;
   let results: SearchResult[] = [];
+  let localURL: string | undefined;
 
   function stop() {
     request?.abort();
@@ -91,6 +95,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
     video.pause();
     video.removeAttribute("src");
     video.load();
+    if (localURL) { URL.revokeObjectURL(localURL); localURL = undefined; }
     dirty = true;
   }
 
@@ -100,11 +105,12 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
 
   function loadMedia(url: string, signal: AbortSignal) {
     return new Promise<void>((resolve, reject) => {
-      const timeout = setTimeout(fail, 5000);
+      const timeout = setTimeout(fail, 9000);
       function cleanup() {
         clearTimeout(timeout);
         signal.removeEventListener("abort", fail);
         video.removeEventListener("loadeddata", loaded);
+        video.removeEventListener("canplay", loaded);
         video.removeEventListener("error", fail);
       }
       function loaded() { cleanup(); resolve(); }
@@ -112,6 +118,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
       if (signal.aborted) { fail(); return; }
       signal.addEventListener("abort", fail, { once: true });
       video.addEventListener("loadeddata", loaded, { once: true });
+      video.addEventListener("canplay", loaded, { once: true });
       video.addEventListener("error", fail, { once: true });
       video.src = url;
       video.load();
@@ -125,16 +132,37 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
     request = controller;
     status = "Loading YouTube video…";
     dirty = true;
-    const attempts = PROVIDERS.map(async provider => {
-      const response = await fetch(`${provider}/streams/${id}`, {
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+    const sources = [
+      ...PROVIDERS.map(base => ({ base, piped: true })),
+      ...INVIDIOUS.map(base => ({ base, piped: false })),
+    ];
+    const attempts = sources.map(async ({ base, piped }) => {
+      const path = piped ? `/streams/${id}` : `/api/v1/videos/${id}?local=true`;
+      const response = await fetch(base + path, {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]),
       });
       if (!response.ok) throw new Error("Stream unavailable");
-      const data = await response.json() as { title?: string; videoStreams?: Stream[] };
-      const streams = (data.videoStreams ?? [])
-        .filter(stream => stream.videoOnly === false && stream.url?.startsWith("https://") &&
-          stream.mimeType && video.canPlayType(stream.mimeType))
-        .sort((a, b) => Math.abs(720 - a.height) - Math.abs(720 - b.height));
+      const data = await response.json() as {
+        title?: string; videoStreams?: Stream[]; formatStreams?: InvidiousStream[];
+        hls?: string; hlsUrl?: string;
+      };
+      const candidates: Stream[] = piped
+        ? (data.videoStreams ?? []).filter(stream => stream.videoOnly !== true)
+        : (data.formatStreams ?? []).map(stream => ({
+            url: stream.url, mimeType: stream.type, height: parseInt(stream.qualityLabel ?? "", 10) || undefined,
+          }));
+      const hls = piped ? data.hls : data.hlsUrl;
+      if (hls) candidates.push({ url: hls, mimeType: "application/vnd.apple.mpegurl" });
+      const streams = candidates.flatMap(stream => {
+        if (!stream.url || !stream.mimeType ||
+          !(video.canPlayType(stream.mimeType) || video.canPlayType(stream.mimeType.split(";")[0]))) return [];
+        try {
+          const url = new URL(stream.url, base);
+          return url.protocol === "https:" ? [{ ...stream, url: url.href }] : [];
+        } catch {
+          return [];
+        }
+      }).sort((a, b) => Math.abs(720 - (a.height ?? 720)) - Math.abs(720 - (b.height ?? 720)));
       if (!streams.length) throw new Error("No compatible stream");
       return { title: data.title, streams };
     });
@@ -163,7 +191,37 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
     }
     if (controller.signal.aborted) return;
     stop();
-    status = "This video could not load. Try another YouTube link.";
+    status = "YouTube providers could not supply playable media. You can open a video file.";
+  }
+
+  function chooseFile() {
+    document.exitPointerLock?.();
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "video/*";
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      stop();
+      results = [];
+      const controller = new AbortController();
+      request = controller;
+      localURL = URL.createObjectURL(file);
+      status = "Loading video file…";
+      try {
+        await loadMedia(localURL, controller.signal);
+        if (controller.signal.aborted) return;
+        title = file.name;
+        status = "";
+        ready = dirty = true;
+        if (active) play();
+      } catch {
+        if (controller.signal.aborted) return;
+        stop();
+        status = "This file could not play. Try an MP4 video.";
+      }
+    }, { once: true });
+    input.click();
   }
 
   async function chooseSearch() {
@@ -253,6 +311,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
       const actionsY = results.length ? 550 : 306;
       button("Search YouTube", (WIDTH - 195) / 2, actionsY, 195, chooseSearch);
       button("Open YouTube link", (WIDTH - 195) / 2 + 211, actionsY, 234, chooseVideo);
+      button("Open video file", (WIDTH - 195) / 2 - 196, actionsY, 180, chooseFile);
     }
     button("Power off", WIDTH - 158, ready ? HEIGHT - 70 : 44, 138, () => toggle?.());
     texture.needsUpdate = true;

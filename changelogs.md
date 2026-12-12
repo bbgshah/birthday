@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- Audi Screen 1 tries Invidious and Piped for YouTube playback. Local video files use the same curved screen.
+
 - Audi Screen 1: renamed the auditorium TV and added on-panel YouTube search results. Search and pasted links use the same curved playback.
 - Auditorium TV: one full-width curved interface with YouTube link playback, play and pause, seek, and fit or fill controls. Removed the flat app overlay, other apps, and birthday lettering.
 
