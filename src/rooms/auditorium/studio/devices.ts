@@ -357,7 +357,7 @@ const VU: DevDef = {
   init(d, e) { ["l", "r"].forEach(s => e.port(d, "i" + s).node.connect(e.port(d, "t" + s).node)); d.n.vu = [-20, -20]; d.n.t = performance.now(); },
   info: (d, e) => [power(e, d), "Insert in-line: patch a source into IN and take THRU onward. Reads average level (300 ms)."],
   art(d, e, c, w, h) {
-    face(c, w, h); const now = performance.now(), dt = Math.min(.2, (now - d.n.t) / 1000); d.n.t = now;
+    face(c, w, h); const now = performance.now(); d.n.vu ??= [-20, -20]; const dt = Math.min(.2, (now - (d.n.t ?? now)) / 1000); d.n.t = now;
     ["l", "r"].forEach((s, i) => { const v = e.pwr(d) ? e.lvl(e.port(d, "i" + s)) - d.st.cal : -30, k = 1 - Math.exp(-dt / .3); d.n.vu[i] += (Math.max(-21, v) - d.n.vu[i]) * k;
       vuMeter(c, 60 + i * 280, 16, 250, h - 32, d.n.vu[i], d.st.lamp === 1 && e.pwr(d), "CH " + "LR"[i]); });
     txt(c, "VU-2", 600, 24, 12, "#8b919b", "center", "700");
