@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
-import { CORE, EYE, FRONT, GALLERY, SUITES, UPPER, type Point } from "./layout";
+import { CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
 import type { Interact, Kit } from "./kit";
 
 type Axis = "x" | "z";
@@ -72,7 +72,7 @@ export function mansionShell(kit: Kit) {
     wall("x", -3, left, right, 0, UPPER, [aperture((left + right) / 2, 1.65)]);
   }
 
-  for (const b of [...GALLERY, ...SUITES]) {
+  for (const b of SUITES) {
     box(b.x2 - b.x1, .25, b.z2 - b.z1, [(b.x1 + b.x2) / 2, UPPER - .125, (b.z1 + b.z2) / 2], m.marble);
   }
   for (const b of SUITES) {

@@ -4,13 +4,15 @@ export const GROUNDS: Bounds = { x1: -60, x2: 49, z1: -27, z2: 42 };
 export const UPPER = 4.2;
 export const EYE = 1.6;
 export const FRONT = { x: 18, z: CORE.z2, width: 3.4 };
-export const STAIR = { x: 18, z: 9.3, inner: 4.1, outer: 6, sweep: 1.1, steps: 24 };
-export const GALLERY: Bounds[] = [
-  { x1: 4, x2: 32, z1: -1, z2: 5.35 },
-  { x1: 11.5, x2: 14, z1: 5.35, z2: 19 },
-  { x1: 22, x2: 24.5, z1: 5.35, z2: 19 },
-  { x1: 14, x2: 22, z1: 17, z2: 19 },
-];
+export const STAIR = { x: 18, z: 9.3, inner: 3.12, outer: 5.02, start: 1.1, end: -.87, steps: 24 };
+export const ROTUNDA = { left: 12.75, right: 23.25, front: 16.7, back: -1 };
+export const rearEdge = (x: number) => 3.65 + .045 * (x - STAIR.x) ** 2;
+export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 2;
+export const stairLanding = (side: number) => {
+  const a = stairPoint(side, 1, STAIR.inner), b = stairPoint(side, 1, STAIR.outer);
+  const [left, right] = a.x < b.x ? [a, b] : [b, a];
+  return { left, right };
+};
 
 export const SUITES = [
   { id: "L2", name: "Garden suite", x1: 4, x2: 11.5, z1: -10, z2: -1, doorAxis: "x", doorAt: -1, door: 8.6, tint: 0x708479 },
@@ -27,22 +29,32 @@ export function within(b: Bounds, x: number, z: number, margin = 0) {
 }
 
 export function stairPoint(side: number, t: number, radius: number) {
-  const angle = STAIR.sweep * (1 - 2 * t);
+  const angle = STAIR.start + (STAIR.end - STAIR.start) * t;
   return { x: STAIR.x + side * radius * Math.cos(angle), z: STAIR.z + radius * Math.sin(angle) };
 }
 
 function stairHeight(x: number, z: number, margin = 0) {
   const dx = Math.abs(x - STAIR.x), dz = z - STAIR.z;
   const radius = Math.hypot(dx, dz), angle = Math.atan2(dz, dx);
-  if (radius < STAIR.inner + margin || radius > STAIR.outer - margin || Math.abs(angle) > STAIR.sweep) return;
-  return Math.ceil(STAIR.steps * (1 - angle / STAIR.sweep) / 2) * UPPER / STAIR.steps;
+  if (radius < STAIR.inner + margin || radius > STAIR.outer - margin || angle < STAIR.end || angle > STAIR.start) return;
+  return Math.ceil(STAIR.steps * (STAIR.start - angle) / (STAIR.start - STAIR.end)) * UPPER / STAIR.steps;
 }
 
-const onUpper = (x: number, z: number) => [...GALLERY, ...SUITES].some(b => within(b, x, z));
+export const inGallery = (x: number, z: number) =>
+  within({ x1: CORE.x1, x2: CORE.x2, z1: ROTUNDA.back, z2: 19 }, x, z) &&
+  (z <= rearEdge(x) || z >= frontEdge(x) || x <= ROTUNDA.left || x >= ROTUNDA.right) &&
+  !SUITES.some(room => within(room, x, z, .0001));
+
+export function onLanding(x: number, z: number) {
+  const { left, right } = stairLanding(x < STAIR.x ? -1 : 1);
+  if (x < left.x || x > right.x || z < rearEdge(x) - .01) return false;
+  const t = (x - left.x) / (right.x - left.x);
+  return z <= left.z + (right.z - left.z) * t + .01;
+}
 
 export function estateFloor(x: number, z: number, previous: number) {
-  // The stair can overlap an upper landing or a ground passage in plan.
-  if (previous > UPPER - .28 && onUpper(x, z)) return UPPER;
+  if (previous >= UPPER - .28 && (inGallery(x, z) || onLanding(x, z) ||
+      SUITES.some(room => within(room, x, z)))) return UPPER;
   const stair = stairHeight(x, z);
   return stair !== undefined && Math.abs(stair - previous) <= .48 ? stair : 0;
 }

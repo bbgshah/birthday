@@ -131,8 +131,6 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
   sofa(7.95, -8.1, 0, 1.6, Math.PI, darkLinen);
   sofa(29.2, -7.5, 0, 2.15, Math.PI, m.linen);
   table(29.2, -5.66, 0, 1.26, .82, .49);
-  const inlay = new THREE.RingGeometry(2.55, 2.59, 80);
-  batch.add(inlay, m.brass, [18, .008, 9.3], [-Math.PI / 2, 0, 0]);
   const ceiling = batch.frame(18, 8.6, 7.25);
   for (const z of [-8.4, 8.4]) {
     ceiling.add(rboxG(13.3, .27, .2, .035), m.trim, [0, -.075, z]);
