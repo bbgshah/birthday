@@ -105,7 +105,7 @@ function build() {
     chrome: std(0xdfe3e8, .12, 1), steel: std(0x8d939b, .38, .9), black: std(0x0e0e10, .38, .35), gloss: std(0x050507, .1, .3),
     brass: std(0xb68a3c, .28, .9), gold: std(0xd6a53a, .25, .9), walnut: std(0x4b3425, .42),
     red: std(0xb3202a, .35), paper: std(0xf1ece0, .8), popcorn: std(0xf2e2b4, .88),
-    leatherBlack: std(0x141416, .45), giftA: std(0xd64550, .5), giftB: std(0x2b7de9, .5), giftC: std(0x1f9e6b, .5),
+    leatherBlack: std(0x141416, .45),
     bucket: new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: .7 }),
     harp: new THREE.MeshStandardMaterial({ map: harpTexture(), roughness: .35, metalness: .6, side: THREE.DoubleSide }),
     keys: new THREE.MeshStandardMaterial({ map: keysTexture(), roughness: .35 }),
@@ -121,39 +121,4 @@ export function signMat(text: string) {
   let m = signs.get(text);
   if (!m) signs.set(text, (m = new THREE.MeshBasicMaterial({ map: signTexture(text) })));
   return m;
-}
-// ---- Physics driver ----
-// One invisible, zero-area mesh whose onBeforeRender steps every registered simulation once per frame, so it
-// runs only while the auditorium is actually being drawn. Cube-map probe captures (aspect 1) are ignored.
-export type Tick = (dt: number, t: number, cam: THREE.Vector3, vel: THREE.Vector3) => void;
-export class Sim {
-  private fns: Tick[] = [];
-  private last = 0;
-  private t = 0;
-  private fresh = true;
-  private cam = new THREE.Vector3();
-  private prev = new THREE.Vector3();
-  private vel = new THREE.Vector3();
-  add(fn: Tick) { this.fns.push(fn); }
-  attach(parent: THREE.Object3D) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3));
-    const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
-    mesh.name = "physics driver"; mesh.frustumCulled = false;
-    mesh.onBeforeRender = (_r, _s, cam) => this.step(cam);
-    parent.add(mesh);
-  }
-  private step(cam: THREE.Camera) {
-    if ((cam as THREE.PerspectiveCamera).aspect === 1) return;
-    const now = performance.now();
-    if (now - this.last < 4) return;
-    const dt = this.last ? Math.min(.05, (now - this.last) / 1000) : .016;
-    this.last = now; this.t += dt;
-    cam.getWorldPosition(this.cam);
-    if (this.fresh) { this.prev.copy(this.cam); this.fresh = false; }
-    this.vel.copy(this.cam).sub(this.prev).divideScalar(dt);
-    this.prev.copy(this.cam);
-    if (this.vel.lengthSq() > 64) this.vel.set(0, 0, 0); // teleport or resume, not walking
-    for (const f of this.fns) f(dt, this.t, this.cam, this.vel);
-  }
 }

@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Auditorium: removed the balloons and the gift boxes they were tied to, plus their physics driver (`Sim`), `balloons.ts`, the gift model and materials, and two unused leftovers (`zMid`, unused imports).
 - L1: the furnished bedroom module moved from `src/room.ts` to `src/rooms/l1.ts` unchanged (imports repointed); `main.ts` loads it from there and `room.ts` is gone.
 - Auditorium cleanup: removed the flowers and planters, the ceiling trusses with their moving heads and swinging lamps, the popcorn machine, drinks fridge and posters in the foyer, and everything inside both control rooms (now empty shells). Deleted `foyer.ts`, `booth.ts`, `control-north.ts`, `control-south.ts`, `rig.ts` (speakers kept in `speakers.ts`), the unused furniture and materials, the LED and pendulum sims, and three unused procedural textures.
 - Auditorium seats were still built at tier height, 3 m above the deck: now on the deck, with the sit prompt checked against deck height.

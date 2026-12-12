@@ -40,7 +40,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   slab(a, H, m.ceiling, false);
 
   // Shell: west, north and south walls, plus the east wall with the entrance and, above the tier, the roof door.
-  const zStart = a.z1 - WALL, zEnd = a.z2 + WALL, zMid = (a.z1 + a.z2) / 2;
+  const zStart = a.z1 - WALL, zEnd = a.z2 + WALL;
   const xFrom = a.x1 - WALL, xTo = door.x + WALL / 2;
   const tz1 = TUNNEL.z - TUNNEL.half, tz2 = TUNNEL.z + TUNNEL.half; // west wall with the tunnel opening
   box(WALL, H, tz1 - zStart, a.x1 - WALL / 2, H / 2, (zStart + tz1) / 2, m.wall);

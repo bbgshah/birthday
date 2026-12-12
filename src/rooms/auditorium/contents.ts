@@ -1,24 +1,19 @@
 import * as THREE from "three";
 
-import { buildBalloons } from "./balloons";
 import { bistroChair, cup } from "./furniture";
 import { DECK_Y, FLIGHT, FOYER, SIDE_STAIRS, STAIR_X, TIER_X, TIER_Y } from "./layout";
 import { buildPiano } from "./piano";
-import { Batch, OX, OZ, Sim, blockAt, boxG, cylG, pm, planeG, signMat } from "./prop";
+import { Batch, OX, OZ, blockAt, boxG, cylG, pm, planeG, signMat } from "./prop";
 import { buildSpeakers } from "./speakers";
 
 // Auditorium hall dressing, positioned relative to the centre of the floor (y up). Static props are batched per material
-// by `Batch`; the balloons are stepped by one `Sim` that only runs while drawn.
+// by `Batch`.
 export function populateAuditorium(contents: THREE.Group): void {
-  const m = pm(), sim = new Sim();
+  const m = pm();
   const b = new Batch(undefined, new THREE.Matrix4().makeTranslation(contents.position.x, 0, contents.position.z));
 
   buildSpeakers(b);
   buildPiano(b.frame(-20 - OX, 0, 5.5 - OZ));
-  buildBalloons(b, contents, sim, [
-    { x: -5.1 - OX, y: TIER_Y, z: -3.4 - OZ }, { x: -5.1 - OX, y: TIER_Y, z: 14.4 - OZ },
-    { x: -14.3 - OX, y: DECK_Y, z: -3.4 - OZ }, { x: -14.3 - OX, y: DECK_Y, z: 14.4 - OZ },
-  ]);
 
   // Warm LED strips under the lip of every stair riser
   const run = (FLIGHT.x2 - FLIGHT.x1) / FLIGHT.steps, rise = DECK_Y / FLIGHT.steps;
@@ -43,6 +38,5 @@ export function populateAuditorium(contents: THREE.Group): void {
   for (const z of [-1.35, 12.35]) b.add(planeG(4.6, 1.15), signMat("HAPPY BIRTHDAY"), [-4.31 - OX, 7.6, z - OZ], [0, -Math.PI / 2, 0]);
   b.add(boxG(.03, .2, .6), m.exitSign, [-4.31 - OX, 9.4, 5.5 - OZ]);
 
-  sim.attach(contents);
   b.flush(contents.parent!, "hall props");
 }
