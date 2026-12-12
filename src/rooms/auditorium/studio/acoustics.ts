@@ -3,7 +3,7 @@ import * as THREE from "three";
 // Control room finish: floating false ceiling, perimeter light strips and fabric acoustic panels.
 // Static boxes around the room centre; the lights are unlit materials, so no scene lights are added.
 type Interact = (size: [number, number, number], pos: { x: number; y: number; z: number }, label: string, range: number, available: (p: any) => boolean, action: () => void) => void;
-export interface LightOpts { doorX: number; interact: Interact; inRoom: (p: any) => boolean }
+export interface LightOpts { doorX: number; power: () => boolean; interact: Interact; inRoom: (p: any) => boolean }
 
 export function buildAcoustics(group: THREE.Group, width: number, depth: number, opts?: LightOpts) {
   const tile = new THREE.MeshStandardMaterial({ color: 0x25272d, roughness: .95 });
@@ -46,6 +46,11 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
       });
     };
     mk(1.35, "Ceiling lights", on => { for (const l of downlights) l.visible = on; lens.color.set(on ? GLOW : OFF).multiplyScalar(on ? 1.3 : 1); });
+    // Main power: a round push button that trips the power sequencer breaker; it glows orange while the room is powered.
+    const cap = new THREE.MeshBasicMaterial({ color: 0x4a2a1a });
+    add(.12, .12, .014, x0, .72, zw, plate);
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .02, 24), cap); btn.rotation.x = Math.PI / 2; btn.position.set(x0, .72, zw - .016); group.add(btn);
+    opts.interact([.2, .2, .2], { x: o.x + x0, y: .72, z: o.z + zw }, "Main power", 2.6, opts.inRoom, () => cap.color.set(opts.power() ? 0xff9f43 : 0x4a2a1a));
     mk(1.05, "Edge strip lights", on => glow.color.set(on ? GLOW : OFF));
   }
 

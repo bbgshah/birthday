@@ -14,7 +14,7 @@ export interface StudioApi { interact: Interact; os: { feed(cv: HTMLCanvasElemen
 export function buildStudio(contents: THREE.Group, api: StudioApi) {
   const r = CONTROL_ROOMS[0], e = new Engine();
   const inRoom = (p: Point) => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2 && p.y < 3.2;
-  buildAcoustics(contents, r.x2 - r.x1, r.z2 - r.z1, { doorX: r.doorX - (r.x1 + r.x2) / 2, interact: api.interact, inRoom });
+  buildAcoustics(contents, r.x2 - r.x1, r.z2 - r.z1, { doorX: r.doorX - (r.x1 + r.x2) / 2, power: () => { e.ensure(); const p = e.dev("pow"); e.set(p, "main", p.st.main ? 0 : 1); return p.st.main === 1; }, interact: api.interact, inRoom });
   const scene = buildScene(contents, e, { interact: api.interact, inRoom });
   const feed = document.createElement("canvas"); feed.width = 1152; feed.height = 512;
   const fx = feed.getContext("2d")!; let fed = false, lastF = 0, audible = true;
