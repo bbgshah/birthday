@@ -24,7 +24,7 @@ export function walls(kit: Kit) {
         return;
       }
       const columns = Math.ceil(w / 1.55);
-      const rows = Math.ceil(h / 4.45);
+      const rows = Math.ceil(h / 4.85);
       const material = glazed === "frosted" ? privacyGlass : m.glass;
       for (let col = 0; col < columns; col++) {
         for (let row = 0; row < rows; row++) {
@@ -35,8 +35,8 @@ export function walls(kit: Kit) {
       for (let col = 0; col <= columns; col++) {
         frame.add(new THREE.BoxGeometry(.065, h, .14), m.iron, [start + col * w / columns, bottom + h / 2, 0]);
       }
-      for (let row = 0; row <= rows; row++) {
-        frame.add(new THREE.BoxGeometry(w, .10, .15), m.iron, [center, bottom + row * h / rows, 0]);
+      for (let row = 0; row <= rows * 2; row++) {
+        frame.add(new THREE.BoxGeometry(w, .10, .15), m.iron, [center, bottom + row * h / (rows * 2), 0]);
       }
     }
     function collision(start: number, end: number) {
@@ -94,7 +94,7 @@ export function mansionShell(kit: Kit) {
     const rear = x === CORE.x2 ? "frosted" : "clear";
     wall("z", x, -10, -3, 0, UPPER, [{ ...windowAt(-6), glass: rear === "frosted" ? "frosted" : true }], true, rear);
     wall("z", x, -3, 20, 0, UPPER, [windowAt(.62), aperture(5.5, 2.62), windowAt(14.5)], true);
-    wall("z", x, -10, 20, UPPER, 4.5, [-6, 1, 10, 16].map(windowAt), true);
+    wall("z", x, -10, 20, UPPER, 4.5, [], true);
   }
   box(28, .2, 30, [18, 8.7, 5], m.plaster);
   // Ground floor rooms open from the foyer and connect to the rear salon.
@@ -111,14 +111,10 @@ export function mansionShell(kit: Kit) {
     box(b.x2 - b.x1, .25, b.z2 - b.z1, [(b.x1 + b.x2) / 2, UPPER - .125, (b.z1 + b.z2) / 2], m.marble);
   }
   for (const b of SUITES) {
-    if (b.doorAxis === "x") {
-      wall("x", b.z2, b.x1, b.x2, UPPER, 4.5, [aperture(b.door, 1.48)], false, "frosted");
-      wall("z", b.x1 === CORE.x1 ? b.x2 : b.x1, b.z1, b.z2, UPPER, 4.5, [], false, "frosted");
-    } else {
-      wall("z", b.doorAt, b.z1, b.z2, UPPER, 4.5, [aperture(b.door, 1.48)], false, "frosted");
-      wall("x", b.z1, b.x1, b.x2, UPPER, 4.5, [], false, "frosted");
-      wall("x", b.z2, b.x1, b.x2, UPPER, 4.5, [], false, "frosted");
-    }
+    const rear = b.z1 < 0;
+    wall("x", b.doorAt, b.x1, b.x2, UPPER, 4.5, [aperture(b.door, 1.48)], false, "frosted");
+    wall("z", b.x1 === CORE.x1 ? b.x2 : b.x1, b.z1, b.z2, UPPER, 4.5, [], false, "frosted");
+    if (!rear) wall("x", b.z2, b.x1, b.x2, UPPER, 4.5, [], false, "frosted");
   }
   for (const x of [7, 10.3, 25.7, 29]) column(x, 20.18, 0, 8.1);
   for (const x of [15.3, 20.7]) {

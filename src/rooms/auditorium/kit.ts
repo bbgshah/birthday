@@ -1,3 +1,4 @@
+import { silverSteel } from "./silver";
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
@@ -78,7 +79,7 @@ export function createKit(parent: THREE.Group) {
     aisle: std(0x4a2f35, .92),
     controlFloor: std(0x1d1b20, .85),
     deck: std(0x2a2125, .65),
-    silver: std(0xd0d1d4, .32, .9),
+    silver: silverSteel(),
     leather: new THREE.MeshPhysicalMaterial({ color: 0x6b1e2a, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
     dark: std(0x1a1a1d, .6, .3),
     panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .35, side: THREE.BackSide }),

@@ -13,7 +13,8 @@ import { buildStairs } from "./stairs";
 import { slidingGlassDoor } from "./sliding-door";
 import { buildBalcony } from "./balcony";
 import { guestDeviceBounds } from "./device-rooms";
-import { buildBasementStairs } from "./basement";
+
+import { buildEstateDetails } from "./detailing";
 import { buildRotunda } from "./rotunda";
 
 export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot: Seating) => void) {
@@ -26,11 +27,10 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const exterior = new Batch();
   const outdoorKit = buildKit(exterior, m, blocks);
   buildGrounds(outdoorKit);
-  buildBasementStairs(outdoorKit);
   const outside = new THREE.Group();
   outside.name = "Garden";
   root.add(outside);
-  exterior.flush(outside, "Garden");
+
   const furniture = new Batch();
   const interiors = buildKit(furniture, m, blocks);
   const animate = dressMansion(root, interiors, interact, sit);
@@ -46,13 +46,15 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
     hingedDoor(root, kit, interact, "z", CORE.x2, 5.5, 2.62, 0, "East garden door"),
     hingedDoor(root, kit, interact, "x", -3, 28.525, 1.65, 0, "Bathroom door", -1, true),
     ...SUITES.map(s => hingedDoor(root, kit, interact, s.doorAxis, s.doorAt, s.door, 1.48, UPPER, s.name,
-      s.id === "L2" || s.id === "L5" ? -1 : 1)),
+      s.z1 < 0 ? 1 : -1)),
   ];
   buildRotunda(kit);
+  buildEstateDetails(kit, outdoorKit, root);
+  exterior.flush(outside, "Garden");
   batch.flush(root, "Mansion architecture");
 
   return {
-    outside,
+    materials: m,
     step(p: Point, dt: number) {
       for (const update of doors) update(p, dt);
       animate(dt);

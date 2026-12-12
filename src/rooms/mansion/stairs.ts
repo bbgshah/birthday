@@ -34,9 +34,9 @@ export function buildStairs({ batch, materials: m }: Kit) {
         const t = i / 36, p = stairPoint(side, t, radius);
         return new THREE.Vector3(p.x, UPPER * t + lift, p.z);
       }));
-      batch.add(new THREE.TubeGeometry(path(1), 72, .074, 12, false), m.iron, [0, 0, 0]);
+      batch.add(new THREE.TubeGeometry(path(1), 72, .074, 12, false), m.steel, [0, 0, 0]);
       const curve = path(-.14);
-      batch.add(new THREE.TubeGeometry(curve, 72, .11, 12, false), m.iron, [0, 0, 0]);
+      batch.add(new THREE.TubeGeometry(curve, 72, .11, 12, false), m.steel, [0, 0, 0]);
       const stringer = new THREE.BufferGeometry();
       const positions: number[] = [], uv: number[] = [], indices: number[] = [];
       for (let i = 0; i <= 72; i++) {
@@ -56,7 +56,7 @@ export function buildStairs({ batch, materials: m }: Kit) {
       batch.add(stringer, cladding, [0, 0, 0]);
       for (let i = 0; i <= STAIR.steps; i += 3) {
         const t = i / STAIR.steps, p = stairPoint(side, t, radius);
-        batch.add(cylG(.035, .042, .94, 10), m.iron, [p.x, t * UPPER + .51, p.z]);
+        batch.add(cylG(.035, .042, .94, 10), m.steel, [p.x, t * UPPER + .51, p.z]);
         if (i === STAIR.steps) continue;
         const end = (i + 3) / STAIR.steps, next = stairPoint(side, end, radius);
         const panel = new THREE.BufferGeometry();

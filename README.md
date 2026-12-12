@@ -13,7 +13,7 @@ First-person glass mansion with four bedrooms, a basement cinema and a fenced es
 | Explore | Start in the foyer. The kitchen and billiards are on the west side. The bathroom and table tennis are on the east. Either glass stair leads to the bedrooms and front balcony. |
 | Bedroom devices | Each bedroom has a wall-mounted TV, phone, bedside Home Hub and desk PC. Playback and preferences are shared. Home Hub controls lights, scenes, graphics and sound. |
 | Desktop PC | Sit and tap the centre monitor. PIN **0201**. The arrow in each window title bar moves it between the centre, left landscape and right portrait screens. Double-tap the centre to maximize or restore. |
-| Cinema | Exit through the rear veranda and descend the centre stair. Aim at the curved screen for **Cinema controls**. Play the test clip or a local video. H.264 MP4 has the broadest compatibility. |
+| Cinema | Exit through the rear veranda, follow the lit path and take the glass lift. Aim at the curved screen for **Cinema controls**. Play the test clip or a local video. H.264 MP4 has the broadest compatibility. |
 | Studio | Enter the right control room. Tap two compatible ports to patch them. Tap an occupied port to unplug it. Power sources, processors and amplifiers in order. |
 
 ## Develop
@@ -33,12 +33,12 @@ Node 22, Vite 8, TypeScript 7 and Three.js 0.187. [GitHub Pages](.github/workflo
 | Individual rooms | [mansion/rooms/](src/rooms/mansion/rooms/) holds one module per bedroom and ground-floor side room. [furnishings.ts](src/rooms/mansion/furnishings.ts) supplies shared furniture. Register footprints with **kit.block()** and actions with **interact**. |
 | Glass and grounds | [architecture.ts](src/rooms/mansion/architecture.ts) builds the façade and partitions. [stairs.ts](src/rooms/mansion/stairs.ts) and [rotunda.ts](src/rooms/mansion/rotunda.ts) build stairs and rails. [grounds.ts](src/rooms/mansion/grounds.ts) builds the estate. [daylight.ts](src/rooms/mansion/daylight.ts) follows the device clock. |
 | Devices | [runtime.ts](src/rooms/runtime.ts) owns player controls, the frame loop and device wiring. [device-rooms.ts](src/rooms/mansion/device-rooms.ts) places the shared device models. [workstation.ts](src/rooms/mansion/workstation.ts) builds the displays. Interfaces live in phone.ts, phoneos.ts, tvos/ and windows.ts. |
-| Cinema | [basement.ts](src/rooms/mansion/basement.ts) builds the entrance stair and transforms the cinema into mansion coordinates. [auditorium/](src/rooms/auditorium/) owns playback, seating and studio equipment. |
-| Rendering | [tracing.ts](src/tracing.ts) and shaders.ts configure the cinema’s optional tracing effects. The estate uses batched PBR materials and fixed fixtures. [bridge.ts](src/bridge.ts) handles WebGPU HDR with a WebGL fallback. |
+| Cinema | [basement.ts](src/rooms/mansion/basement.ts) sets the basement coordinates and transforms the cinema into mansion coordinates. [auditorium/](src/rooms/auditorium/) owns playback, seating and studio equipment. [elevator.ts](src/rooms/mansion/elevator.ts) owns the lift and its interlocked landings. |
+| Rendering | [tracing.ts](src/tracing.ts) and shaders.ts configure the cinema’s tracing effects. [reflections.ts](src/rooms/mansion/reflections.ts) updates one mansion reflection-probe face per frame for marble, walls, glass and steel. The estate uses batched PBR materials and fixed fixtures. [bridge.ts](src/bridge.ts) handles WebGPU HDR with a WebGL fallback. |
 
 ## Saves and debugging
 
 - **birthday-save1** keeps position, floor, heading and device controls. Saves from the old layout start in the foyer.
 - **birthday-gfx5**, **birthday-av2** and **birthday-studio1** keep graphics, audio and studio settings.
 - **Room.rooms.current()** reports the active zone. **Room.rooms.ids** lists the bedrooms. **Room.rooms.inspect("L2")** shows its bounds and door.
-- After layout edits, check both foyer stairs, all bedroom doors, all three monitors, the basement stair in both directions, both control rooms and curved playback.
+- After layout edits, check both foyer stairs, all bedroom doors, all three monitors, the glass lift in both directions, both control rooms and curved playback.
