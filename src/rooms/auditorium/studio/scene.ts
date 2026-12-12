@@ -28,7 +28,8 @@ function tex(w: number, h: number) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return { cv, cx: cv.getContext("2d")!, t };
 }
-const plateMat = (t: THREE.Texture) => new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .75, roughness: .55, metalness: .2 });
+// Unlit, so the faceplates and meters stay visible whatever the room lighting or tracing does.
+const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xc4c4c4 });
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
 export function buildScene(contents: THREE.Group, e: Engine, api: { interact: Interact; inRoom: (p: Point) => boolean }) {
