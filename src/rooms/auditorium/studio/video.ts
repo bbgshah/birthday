@@ -1,0 +1,57 @@
+import type { VDesc } from "./types";
+import { FONT, rr, txt } from "./gfx";
+
+type C = CanvasRenderingContext2D;
+
+// Test patterns for the pattern generator (kind: 0 bars, 1 grid, 2 ramp, 3 white, 4 focus, 5 moving ball).
+export function drawPattern(c: C, w: number, h: number, kind: number, t: number) {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (kind === 0) {
+    const cols = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
+    cols.forEach((col, i) => { c.fillStyle = col; c.fillRect(i * w / 7, 0, w / 7 + 1, h * .68); });
+    const lo = ["#0000c0", "#131313", "#c000c0", "#131313", "#00c0c0", "#131313", "#c0c0c0"];
+    lo.forEach((col, i) => { c.fillStyle = col; c.fillRect(i * w / 7, h * .68, w / 7 + 1, h * .1); });
+    const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "#000"); g.addColorStop(1, "#fff"); c.fillStyle = g; c.fillRect(0, h * .78, w, h * .22);
+  } else if (kind === 1 || kind === 5) {
+    c.fillStyle = "#050505"; c.fillRect(0, 0, w, h); c.strokeStyle = "#e8e8e8"; c.lineWidth = 1;
+    for (let x = 0; x <= w; x += w / 16) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+    for (let y = 0; y <= h; y += h / 9) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h / 2, h * .45, 0, 7); c.moveTo(0, 0); c.lineTo(w, h); c.moveTo(w, 0); c.lineTo(0, h); c.stroke();
+    if (kind === 5) { c.fillStyle = "#ff3b6b"; c.beginPath(); c.arc(w / 2 + Math.sin(t * 1.3) * w * .4, h / 2 + Math.cos(t * 2.1) * h * .38, h * .06, 0, 7); c.fill(); }
+  } else if (kind === 2) {
+    const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "#000"); g.addColorStop(1, "#fff"); c.fillStyle = g; c.fillRect(0, 0, w, h * .55);
+    for (let i = 0; i < 11; i++) { const v = Math.round(i * 25.5); c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(i * w / 11, h * .55, w / 11 + 1, h * .45); }
+  } else if (kind === 3) { c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); }
+  else {
+    c.fillStyle = "#808080"; c.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) { c.fillStyle = ((x + y) / 16) & 1 ? "#101010" : "#f0f0f0"; c.fillRect(x, y, 16, 16); }
+    c.fillStyle = "#808080"; c.fillRect(w * .3, h * .15, w * .4, h * .7);
+    for (let i = 1; i < 24; i++) { c.strokeStyle = "#111"; c.lineWidth = 1; c.beginPath(); c.arc(w / 2, h / 2, i * h * .015, 0, 7); c.stroke(); }
+    c.strokeStyle = "#fff"; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + Math.cos(a) * h * .34, h / 2 + Math.sin(a) * h * .34); c.stroke(); }
+  }
+}
+
+// Paint a video signal into `c` (W x H), applying the scaler's aspect mode and picture controls, then any on-screen display.
+export function paintVideo(c: C, W: number, H: number, v: VDesc | null) {
+  c.setTransform(1, 0, 0, 1, 0, 0); c.filter = "none";
+  c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+  if (!v) return;
+  v.render?.();
+  const el = v.el as unknown as { videoWidth?: number; width?: number; height?: number; videoHeight?: number; readyState?: number };
+  const sw = el.videoWidth || el.width || v.w, sh = el.videoHeight || el.height || v.h;
+  if (sw && sh && !(el.readyState !== undefined && el.readyState < 2)) {
+    const sa = sw / sh, da = W / H;
+    let dx = 0, dy = 0, dw = W, dh = H, sx = 0, sy = 0, sW = sw, sH = sh;
+    if (v.fit === 0) { if (sa > da) { dh = W / sa; dy = (H - dh) / 2; } else { dw = H * sa; dx = (W - dw) / 2; } }
+    else if (v.fit === 1) { if (sa > da) { sW = sh * da; sx = (sw - sW) / 2; } else { sH = sw / da; sy = (sh - sH) / 2; } }
+    else if (v.fit === 3) { const k = H / 1080; dw = Math.min(W, sw * k); dh = Math.min(H, sh * k); dx = (W - dw) / 2; dy = (H - dh) / 2; }
+    if ("filter" in c) c.filter = `brightness(${v.br.toFixed(2)}) contrast(${v.ct.toFixed(2)}) saturate(${v.sat.toFixed(2)})`;
+    try { c.drawImage(v.el, sx, sy, sW, sH, dx, dy, dw, dh); } catch { /* frame not ready */ }
+    c.filter = "none";
+  }
+  if (v.osd.length) {
+    const fs = Math.round(H * .05), bw = Math.round(H * .42);
+    c.fillStyle = "rgba(0,0,0,.62)"; rr(c, H * .05, H * .05, bw, fs * 1.25 * v.osd.length + fs * .6, fs * .4); c.fill();
+    v.osd.forEach((s, i) => txt(c, s, H * .05 + fs * .5, H * .05 + fs * .5 + fs * 1.25 * (i + .5), fs, i ? "#fff" : "#8dffb8"));
+  }
+}

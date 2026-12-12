@@ -62,7 +62,7 @@ The hall is 2.6 m wide (`HALL_NEAR`/`HALL_FAR` in `rooms/index.ts`).
 
 ### Auditorium
 
-- **Size.** Zone `"auditorium"`, `x = -28.3 – -4.3`, `z = -4 – 15`, 12 m high, through the glass door at the west end of the hall. Two 6 × 6.3 m control rooms (`AUD-N`, `AUD-S`) flank the entrance foyer, each empty, behind a silver sliding door with a clear glass window facing the auditorium.
+- **Size.** Zone `"auditorium"`, `x = -28.3 – -4.3`, `z = -4 – 15`, 12 m high, through the glass door at the west end of the hall. Two 6 × 6.3 m control rooms (`AUD-N`, `AUD-S`) flank the entrance foyer, `AUD-N` a working audio/video studio (`studio/`) and `AUD-S` empty, each behind a silver sliding door with a clear glass window facing the auditorium.
 - **Levels, from the entrance.**
   - Three steps inside the door, a 17-step wooden flight climbs between the control rooms to the levitated deck at their roof height (3.4 m).
   - The deck holds six seats on a single polished steel platform, about 12 m from the screen and 1.6 m behind the front edge (`FRONT_X`). Clear glass rails flank the 16-step wooden fan (`UNDER`) that descends toward the screen. Seats set `fit`: on portrait screens `sit()` in `l1.ts` widens the view (up to 100° vertical) and `stand()` resets it.
@@ -115,3 +115,13 @@ Anchors in [`src/rooms/l1.ts`](src/rooms/l1.ts): desk `dk` `(-1, 0, 3.6)`, TV wa
 | 4 | Isolate capture orchestration once the settings boundary is stable; keep WebGL state restoration and HDR fallbacks together. |
 
 Use [`buildCake(ctx)`](src/cake.ts) for dependency passing. Validate each boundary before extracting more of the frame loop.
+
+## Studio (AUD-N control room)
+
+`src/rooms/auditorium/studio/` is a working pro audio/video control room. Tap any machine (rack, console, turntable, microphone, monitors): the overlay has Front (controls, meters), Rear (ports, patching), Cables and Check views. Nothing plays until the chain is powered and cabled; the setup persists in `localStorage` (`birthday-studio1`).
+
+- **Files.** `engine.ts` devices, ports, cables, mains, WebAudio graph, persistence. `devices.ts` all gear (one `DevDef` each). `spatial.ts` HRTF panners for the 8 hall speakers (positions match `speakers.ts`) and 2 near-fields, muffled by zone. `panel.ts` faceplate and rear-panel drawing. `scene.ts` racks, desk, textured plates, merged cable mesh, hit boxes. `ui.ts` overlay. `video.ts` test patterns and picture painter. `audio.ts` synthesized programme.
+- **Rules.** Cables must physically fit (XLR/TRS/RCA/TOSLINK/HDMI/speaker). Electrical mismatches are allowed but behave realistically (mic or phono level into line; digital into analog gives silence). The condenser mic needs +48 V; phono needs the RIAA preamp. Power sequencer stages: sources, processing, amplifiers. The amp has a protect delay.
+- **Gear.** Power sequencer, media server (demos or a local file), signal generator, turntable, phono pre, mic, DAC, 8-ch console, 31-band GEQ, limiter, VU, RTA, 7.1 AV processor (bass management, distances, trims, test tone), 8-ch power amp, speaker panel, near-field monitors, pattern generator, HDMI matrix, scaler, cinema display processor, preview monitor.
+- **Screen.** The display processor drives the curved cinema panel through `cinema.feed(canvas)` in `movie.ts` (a mesh in front of the movie).
+- **Audio** uses its own `AudioContext`, rendered binaurally (no multichannel hardware output).
