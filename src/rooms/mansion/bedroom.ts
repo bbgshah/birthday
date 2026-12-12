@@ -15,7 +15,7 @@ export function bedroomLinen() {
   return linen;
 }
 
-export const BEDROOM_NORTH_WINDOW = [-1.2, 1.2, .78, 2.97] as const;
+export const BEDROOM_NORTH_WINDOW = [-2.4, 2.4, .78, 2.97] as const;
 export const BEDROOM_STUDY_WINDOW = [-.955, 2.195, .5, 2.99] as const;
 
 export function buildBedroomWindow(parent: THREE.Group, opening: readonly number[], glazed: boolean) {
