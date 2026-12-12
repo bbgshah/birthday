@@ -10,20 +10,18 @@ type Interact = (size: [number, number, number], pos: Point, label: string, rang
 interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number }
 interface Plate { d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
-const U = .0445, W = .483, BASE = .1, FX = 1.25, BX = 2.0, RZ = [-1.45, -.83, -.21];
-// rack, row (U from the bottom), height (U)
-const ROWS: Record<string, [number, number]> = {
-  pow: [0, 0], ph: [0, 2], dac: [0, 3], sg: [0, 5], tpg: [0, 6], vmx: [0, 7], vsc: [0, 8], dpx: [0, 9], ms: [0, 11],
-  avp: [1, 0], lim: [1, 4], geq: [1, 5], vu: [1, 8], rta: [1, 11], pa: [2, 0], spk: [2, 5],
-};
+// Oversized rack units with a gap between machines, so every control is easy to see and tap.
+const U = .072, W = .78, GAP = .035, BASE = .4, FX = 1.25, BX = 2.0, RZ = [-1.95, -.85, .25];
+// Each rack, bottom to top.
+const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms"], ["avp", "lim", "geq", "vu", "rta"], ["pa", "spk"]];
 const PI2 = Math.PI / 2;
 // Desk equipment: front/rear plate placement (room-local metres), hit box.
 const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {
-  mx: { f: { x: -2, y: .846, z: 0, ry: 0, w: 1.9, h: .8 }, flat: true, r: { x: -2.403, y: .5, z: 0, ry: -PI2, w: 1.7, h: .3 } },
-  tt: { f: { x: -2, y: .552, z: 2.1, ry: 0, w: .5, h: .4 }, flat: true, r: { x: -1.697, y: .45, z: 2.1, ry: PI2, w: .36, h: .15 } },
-  mon: { f: { x: -2.328, y: 1.22, z: 0, ry: PI2, w: .62, h: .35 }, r: { x: -2.373, y: 1.05, z: 0, ry: -PI2, w: .32, h: .13 } },
-  nfl: { f: { x: -2.168, y: 1.12, z: .9, ry: PI2, w: .26, h: .38 }, r: { x: -2.432, y: .98, z: .9, ry: -PI2, w: .2, h: .11 } },
-  nfr: { f: { x: -2.168, y: 1.12, z: -.9, ry: PI2, w: .26, h: .38 }, r: { x: -2.432, y: .98, z: -.9, ry: -PI2, w: .2, h: .11 } },
+  mx: { f: { x: -1.9, y: .846, z: 0, ry: 0, w: 2.6, h: 1.09 }, flat: true, r: { x: -2.478, y: .5, z: 0, ry: -PI2, w: 2.3, h: .41 } },
+  tt: { f: { x: -2, y: .562, z: 2.35, ry: 0, w: .72, h: .576 }, flat: true, r: { x: -1.596, y: .42, z: 2.35, ry: PI2, w: .6, h: .25 } },
+  mon: { f: { x: -2.428, y: 1.5, z: 0, ry: PI2, w: .96, h: .54 }, r: { x: -2.473, y: 1.3, z: 0, ry: -PI2, w: .5, h: .2 } },
+  nfl: { f: { x: -2.128, y: 1.25, z: 1.65, ry: PI2, w: .36, h: .526 }, r: { x: -2.472, y: 1.05, z: 1.65, ry: -PI2, w: .3, h: .165 } },
+  nfr: { f: { x: -2.128, y: 1.25, z: -1.65, ry: PI2, w: .36, h: .526 }, r: { x: -2.472, y: 1.05, z: -1.65, ry: -PI2, w: .3, h: .165 } },
 };
 
 function tex(w: number, h: number) {
@@ -47,24 +45,27 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
   e.subs.add(() => { dirty = true; });
 
   // racks
-  for (const z of RZ) { add(BX - FX, 1.5, .6, (FX + BX) / 2, .75 + .02, z, dark); add(BX - FX + .04, .04, .64, (FX + BX) / 2, .02, z, metal); add(BX - FX + .04, .04, .64, (FX + BX) / 2, 1.52, z, metal); }
-  solid({ x1: cx0 + FX, x2: cx0 + BX, z1: cz0 + RZ[0] - .31, z2: cz0 + RZ[2] + .31 }, 0, DECK_Y - .1);
+  for (const z of RZ) { add(BX - FX, 1.66, W + .08, (FX + BX) / 2, .85, z, dark); add(BX - FX + .04, .04, W + .12, (FX + BX) / 2, .02, z, metal); add(BX - FX + .04, .04, W + .12, (FX + BX) / 2, 1.7, z, metal); }
+  solid({ x1: cx0 + FX, x2: cx0 + BX, z1: cz0 + RZ[0] - W / 2 - .06, z2: cz0 + RZ[2] + W / 2 + .06 }, 0, DECK_Y - .1);
 
-  // desk
-  add(.8, .84, 1.9, -2, .42, 0, wood); add(.6, .55, .8, -2, .275, 2.1, wood);
-  add(.1, .27, .1, -2.3, .985, .9, metal); add(.1, .27, .1, -2.3, .985, -.9, metal); add(.04, .17, .3, -2.35, .93, 0, metal);
-  add(.04, .4, .66, -2.35, 1.22, 0, dark); add(.26, .38, .26, -2.3, 1.12, .9, dark); add(.26, .38, .26, -2.3, 1.12, -.9, dark);
-  solid({ x1: cx0 - 2.4, x2: cx0 - 1.6, z1: cz0 - .95, z2: cz0 + .95 }, 0, DECK_Y - .1);
-  solid({ x1: cx0 - 2.3, x2: cx0 - 1.7, z1: cz0 + 1.7, z2: cz0 + 2.5 }, 0, DECK_Y - .1);
+  // desk, turntable table, monitor arm and near-field stands
+  add(1.15, .84, 2.7, -1.9, .42, 0, wood); add(.8, .55, .85, -2, .275, 2.35, wood);
+  add(.04, .42, .3, -2.45, 1.05, 0, metal); add(.04, .58, .98, -2.45, 1.5, 0, dark);
+  for (const z of [1.65, -1.65]) { add(.1, .97, .1, -2.3, .49, z, metal); add(.34, .04, .34, -2.3, .02, z, metal); add(.34, .54, .37, -2.3, 1.25, z, dark); }
+  solid({ x1: cx0 - 2.48, x2: cx0 - 1.32, z1: cz0 - 1.85, z2: cz0 + 1.85 }, 0, DECK_Y - .1);
+  solid({ x1: cx0 - 2.4, x2: cx0 - 1.6, z1: cz0 + 1.92, z2: cz0 + 2.78 }, 0, DECK_Y - .1);
 
   const mkPlane = (t: THREE.CanvasTexture, p: Pl, flat: boolean) => {
     const g = new THREE.PlaneGeometry(p.w, p.h);
     if (flat) { g.rotateX(-PI2); g.rotateY(PI2); }
     const m = new THREE.Mesh(g, plateMat(t)); m.position.set(p.x, p.y, p.z); if (!flat) m.rotation.y = p.ry; contents.add(m); return m;
   };
-  const rackPl = (d: Dev, rear: boolean): Pl => {
-    const [r, row] = ROWS[d.def.id], u = d.def.U ?? 1;
-    return { x: rear ? BX + .003 : FX - .003, y: BASE + (row + u / 2) * U, z: RZ[r], ry: rear ? PI2 : -PI2, w: W, h: u * U };
+  const rackPl = (d: Dev, rear: boolean): Pl | undefined => {
+    const r = RACKS.findIndex(list => list.includes(d.def.id)); if (r < 0) return;
+    let y = BASE;
+    for (const id of RACKS[r]) { if (id === d.def.id) break; y += (e.dev(id).def.U ?? 1) * U + GAP; }
+    const h = (d.def.U ?? 1) * U;
+    return { x: rear ? BX + .003 : FX - .003, y: y + h / 2, z: RZ[r], ry: rear ? PI2 : -PI2, w: W, h };
   };
 
   // Message strip for what a tap just did.
@@ -105,7 +106,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
   for (const d of e.devs) {
     const desk = DESK[d.def.id];
     let fp: Pl | undefined, rp: Pl, flat = false;
-    if (desk) { fp = desk.f; rp = desk.r; flat = !!desk.flat; } else { if (!ROWS[d.def.id]) continue; fp = rackPl(d, false); rp = rackPl(d, true); }
+    if (desk) { fp = desk.f; rp = desk.r; flat = !!desk.flat; } else { fp = rackPl(d, false); if (!fp) continue; rp = rackPl(d, true)!; }
     const pl: Plate = { d, rp, r: tex(rearSize(d).w, rearSize(d).h) };
     if (fp) { const s = frontSize(d); pl.f = tex(s.w, s.h); }
     const front = fp && mkPlane(pl.f!.t, fp, flat), back = mkPlane(pl.r.t, rp, false);
