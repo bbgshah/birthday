@@ -18,7 +18,6 @@ const range = (n: number, f: (i: number) => any) => Array.from({ length: n }, (_
 const CH8 = ["FL", "FR", "C", "LFE", "SL", "SR", "BL", "BR"];
 const PRE = ["FL", "FR", "C", "SUB", "SL", "SR", "BL", "BR"];
 const S = (e: Engine, p: AudioParam, v: number) => p.setTargetAtTime(v, e.ctx!.currentTime, .02);
-const on = (e: Engine, d: Dev) => e.pwr(d);
 const power = (e: Engine, d: Dev) => (d.def.stage ? (d.st.pwr !== 1 ? "STANDBY (switch off)" : e.mains[d.def.stage] ? "ON" : "no mains: power the sequencer") : "ON");
 const cabled = (d: Dev, ids: string[]) => ids.filter(i => d.by.get(i)!.cables.length).length;
 

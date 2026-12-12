@@ -1,5 +1,5 @@
 import type { VDesc } from "./types";
-import { FONT, rr, txt } from "./gfx";
+import { rr, txt } from "./gfx";
 
 type C = CanvasRenderingContext2D;
 

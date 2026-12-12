@@ -134,7 +134,8 @@ export function buildScene(contents: THREE.Group, e: Engine, ui: Ui, api: { inte
       const t = performance.now(), near = zone === "auditorium" && Math.hypot(cam.position.x - cx0, cam.position.z - cz0) < 7;
       if (!near || t - last < 160) return; last = t;
       const s = e.cables.map(c => c.id).join(","); if (s !== sig) { sig = s; rebuild(); dirty = true; }
-      paint(dirty); dirty = false;
+      // Live meters animate only for someone inside the room.
+      if (dirty || api.inRoom(cam.position)) paint(dirty); dirty = false;
     },
   };
 }

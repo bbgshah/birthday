@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { CONTROL_ROOMS } from "../layout";
+import { AUDITORIUM, CONTROL_ROOMS } from "../layout";
 import type { Point } from "../layout";
 import { Engine } from "./engine";
 import { buildScene } from "./scene";
@@ -16,14 +16,22 @@ export function buildStudio(contents: THREE.Group, api: StudioApi) {
   const inRoom = (p: Point) => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2 && p.y < 3.2;
   const scene = buildScene(contents, e, ui, { interact: api.interact, inRoom });
   const feed = document.createElement("canvas"); feed.width = 1152; feed.height = 512;
-  const fx = feed.getContext("2d")!; let fed = false, lastF = 0;
+  const fx = feed.getContext("2d")!; let fed = false, lastF = 0, audible = true;
+  const dir = new THREE.Vector3();
   (window as any).Studio = { engine: e, ui };
   return {
     update(camera: THREE.Camera, zone: string) {
       const p = camera.position;
-      if (e.ctx) e.sp.update(camera, zone, inRoom(p));
+      if (e.ctx) {
+        // The studio is only audible from the auditorium, hall and stairs; suspend its audio graph elsewhere.
+        const heard = zone === "auditorium" || zone === "hall" || zone === "stairs";
+        if (heard !== audible) { audible = heard; void (heard ? e.ctx.resume() : e.ctx.suspend()); }
+        if (heard) e.sp.update(camera, zone, inRoom(p));
+      }
       scene.update(camera, zone);
       if (zone !== "auditorium") return;
+      // Skip the cinema feed while the screen cannot be seen: overlay open, in the garage, or facing away.
+      if ((window as any).WINFULL || p.x < AUDITORIUM.x1 || camera.getWorldDirection(dir).x > .7) return;
       const now = performance.now();
       if (now - lastF < 40) return; lastF = now;
       const v = e.screen();
