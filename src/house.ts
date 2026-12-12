@@ -104,12 +104,28 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
   const daylight = new THREE.DirectionalLight(0xffdec2, 0);
   daylight.position.set(25, 42, 31);
   root.add(daylight);
-  const lights = [0, 1].map(() => {
-    const light = new THREE.PointLight(0xffd9b3, 0, 23);
+  function fixture(name: string, p: Point, intensity: number, color: number, range: number) {
+    const light = new THREE.PointLight(color, intensity, range);
+    light.name = name;
+    light.position.set(p.x, p.y, p.z);
     root.add(light);
     return light;
-  });
-  const saved = [0, 0];
+  }
+  const tracingLights = AUDITORIUM_LIGHTS.map((p, i) =>
+    fixture("Auditorium ceiling", p, i ? .45 : .55, 0xffb070, 21));
+  const fillLights = [
+    ...tracingLights,
+    ...GARAGE_LIGHTS.map(p => fixture("Garage overhead", p, .52, 0xffecd5, 14)),
+    ...CONTROL_ROOMS.map(r => fixture("Control room ceiling",
+      { x: (r.x1 + r.x2) / 2, y: 2.8, z: (r.z1 + r.z2) / 2 }, .63, 0xffe7cb, 6.4)),
+    fixture("West gallery", { x: .1, y: 2.75, z: 5.55 }, .56, WARM_INTERIOR.secondary, 7.2),
+    fixture("Foyer chandelier", { x: 18, y: 6.5, z: 9.3 }, .68, WARM_INTERIOR.ceiling, 15),
+    fixture("Rear salon chandelier", { x: 18, y: 6.5, z: -5.1 }, .62, WARM_INTERIOR.secondary, 13),
+    ...[7.65, 28.35].map(x => fixture("Ground-floor wing", { x, y: 3.3, z: 7 }, .54, WARM_INTERIOR.secondary, 12.5)),
+    ...SUITES.map(s => fixture(s.name, { x: (s.x1 + s.x2) / 2, y: 7.55, z: (s.z1 + s.z2) / 2 },
+      .49, WARM_INTERIOR.secondary, 7.6)),
+  ];
+  const saved = fillLights.map(light => light.intensity);
   const exterior = mansion.outside;
   estate.remove(exterior);
   group.add(exterior);
@@ -124,21 +140,12 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
   ];
   let visible = false;
 
-  function light(i: number, p: Point, intensity: number, color: number, distance: number) {
-    const l = lights[i];
-    l.position.set(p.x, p.y, p.z);
-    l.intensity = intensity;
-    l.color.setHex(color);
-    l.distance = distance;
-  }
-
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
     aud.update(camera, zone ?? "");
     const p = camera.position, inAud = zone === "auditorium";
     if (!inAud) aud.cinema.pause();
     const bedroom = zone === "L1";
-    const sunlight = day?.strength ?? 1;
-    daylight.intensity = sunlight * (zone === "grounds" ? 1 : inAud || bedroom ? 0 : .21);
+    daylight.intensity = day?.strength ?? 1;
     if (day) {
       daylight.color.copy(day.sun);
       daylight.position.set(35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 26);
@@ -152,32 +159,6 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     visible = !bedroom || gardenWindow || studyWindow || angle > .35;
     group.visible = visible;
     aud.garage.visible = inAud && (p.x < AUDITORIUM.x1 + 1 || aud.door.under() > .02);
-    for (const l of lights) l.intensity = 0;
-    if (inAud) {
-      const c = CONTROL_ROOMS.find(room => p.y < 3.2 && within(room, p.x, p.z));
-      if (c) {
-        const x = (c.x1 + c.x2) / 2, z = (c.z1 + c.z2) / 2;
-        light(0, { x: x - 1.2, y: 2.7, z }, .9, 0xffe6c8, 8);
-        light(1, { x: x + .6, y: 2.7, z }, .75, 0xffe6c8, 8);
-      } else if (p.x < AUDITORIUM.x1) {
-        light(0, GARAGE_LIGHTS[0], .7, 0xfff0d8, 24);
-        light(1, GARAGE_LIGHTS[1], .6, 0xfff0d8, 24);
-      } else {
-        light(0, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 26);
-        light(1, AUDITORIUM_LIGHTS[1], .45, 0xffb070, 26);
-      }
-    } else if (zone === "hall") {
-      light(0, { x: 0, y: 2.8, z: 5.5 }, .95, 0xffe4be, 9);
-      if (cinema.visible) light(1, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 26);
-    } else if (!bedroom && zone !== "grounds") {
-      const suite = SUITES.find(room => room.id === zone);
-      const inRotunda = !suite && p.x > 11 && p.x < 25;
-      const x = suite ? (suite.x1 + suite.x2) / 2 : inRotunda ? 18 : Math.max(7, Math.min(29, p.x));
-      const z = suite ? (suite.z1 + suite.z2) / 2 : inRotunda ? 9.3 : p.z;
-      const y = suite || inRotunda ? 7.65 : 3.6;
-      light(0, { x, y, z }, inRotunda ? .61 : .55, WARM_INTERIOR.ceiling, inRotunda ? 17 : 11);
-      light(1, { x: inRotunda ? 18 : x, y, z: inRotunda ? -.5 : z - 2.8 }, .36, WARM_INTERIOR.secondary, 14);
-    }
     return bedroom;
   }
 
@@ -217,7 +198,7 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     groups: [hall, passage, cinema, estate, exterior],
     estateGroups: [estate, exterior, hall],
     batches: [hall, passage, cinema],
-    tracingLights: lights,
+    tracingLights,
     view,
     inspectRoom(id: RoomId) {
       if (id === "L1") return { id, name: "Main bedroom", bounds: BEDROOM, floor: 0, door: { open: !!state.passageOpen, angle } };
@@ -226,11 +207,11 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     },
     hideFromBedroomCaptures() {
       group.visible = false;
-      lights.forEach((l, i) => { saved[i] = l.intensity; l.intensity = 0; });
+      fillLights.forEach((l, i) => { saved[i] = l.intensity; l.intensity = 0; });
     },
     restoreView() {
       group.visible = visible;
-      lights.forEach((l, i) => { l.intensity = saved[i]; });
+      fillLights.forEach((l, i) => { l.intensity = saved[i]; });
     },
     move(p: Point, oldX: number, oldZ: number) {
       if (houseZone(oldX, oldZ) === "L1" && within(BEDROOM, p.x, p.z, MARGIN)) return false;

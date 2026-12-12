@@ -33,13 +33,13 @@ Node 20, Vite, TypeScript and Three.js 0.128.0. [GitHub Pages](.github/workflows
 
 | Area | Entry points |
 | --- | --- |
-| World integration | [house.ts](src/house.ts) connects L1, west gallery, auditorium and mansion. Owns zone visibility, pooled lights and movement between areas. |
+| World integration | [house.ts](src/house.ts) connects L1, west gallery, auditorium and mansion. Owns zone visibility, fixed light fixtures and movement between areas. |
 | Floor plan | [mansion/layout.ts](src/rooms/mansion/layout.ts) defines bounds, stairs, suites and floor heights. Its sibling index.ts assembles the world and checks collisions. Ground floor is 0 m, gallery is 4.2 m. X is east, Y is up, Z is toward the front. |
 | Building | [architecture.ts](src/rooms/mansion/architecture.ts) builds walls, windows, roof, portico and doors. [pavilion.ts](src/rooms/mansion/pavilion.ts) covers the cinema and garage exteriors. [stairs.ts](src/rooms/mansion/stairs.ts) builds treads, handrails and chandeliers. [rotunda.ts](src/rooms/mansion/rotunda.ts) builds the curved gallery and glass railing around the stair landings. |
 | Materials and props | [kit.ts](src/rooms/mansion/kit.ts) defines finishes, columns and colliders. [furnishings.ts](src/rooms/mansion/furnishings.ts) registers seating and curtains. [grounds.ts](src/rooms/mansion/grounds.ts) builds the garden and boundary. |
 | Main bedroom and devices | [l1.ts](src/rooms/l1.ts) owns player controls, the frame loop and devices. [bedroom.ts](src/rooms/mansion/bedroom.ts) builds the L1 finishes. Device interfaces live in phone.ts, phoneos.ts, tvos/ and windows.ts. |
 | Cinema and studio | [auditorium/](src/rooms/auditorium/) contains the cinema, tiers, garage and control rooms. movie.ts maps local video and the studio feed to the curved screen. studio/ contains the equipment, patching, spatial sound and video pipeline. |
-| Rendering and sound | [tracing.ts](src/tracing.ts) and shaders.ts configure L1 and cinema effects. L1 and the cinema budget shadow and reflection updates separately. The estate batches meshes by material, uses shared warm lights and PBR finishes, and gets its outdoor palette from [daylight.ts](src/rooms/mansion/daylight.ts). audio.ts supplies spatial sounds and garden ambience. |
+| Rendering and sound | [tracing.ts](src/tracing.ts) and shaders.ts configure L1 and cinema effects. L1 and the cinema budget shadow and reflection updates separately. The estate batches meshes by material, uses fixed warm light fixtures and PBR finishes, and gets its outdoor palette from [daylight.ts](src/rooms/mansion/daylight.ts). audio.ts supplies spatial sounds and garden ambience. |
 | Entry and settings | [main.ts](src/main.ts) loads onboarding and the interactive room. setup.ts handles start and continue. prefs.ts and bridge.ts handle audio, HDR and display settings. |
 
 Use **kit.block()** to register a fixed prop's footprint. Give moving pieces a group and update them from **step()**. Use the **interact** callback for actions. Leave room around swing doors and stairs.

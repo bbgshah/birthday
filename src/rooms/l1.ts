@@ -6,6 +6,7 @@ import { mountRoomHaptics } from "../haptics";
 import { ROOM_IDS } from "./index";
 import { AUDITORIUM, GARAGE, TERRACE } from "./auditorium";
 import { bedroomOpening, createHouse, floorHeight, houseZone } from "../house";
+import { applyWorldDaylight } from "./mansion/sunlight";
 import { createDaylight, WARM_INTERIOR } from "./mansion/daylight";
 import { bedroomLinen, buildBedroomTrim, buildBedroomWindow, BEDROOM_NORTH_WINDOW, BEDROOM_STUDY_WINDOW } from "./mansion/bedroom";
 import { createTVOS } from "../tvos";
@@ -46,7 +47,7 @@ var HF="uniform vec3 uC;uniform float uO,uK,uP;varying vec2 vUv;float h3(vec2 p)
 var NOPT=[];
 function halo(x,y,z,s,p,col){var u={uC:{value:new THREE.Color(col||16769712)},uO:{value:1},uK:{value:1},uP:PTU.uP},mt=new THREE.ShaderMaterial({uniforms:u,vertexShader:HV,fragmentShader:HF,transparent:!0,depthWrite:!1,blending:THREE.AdditiveBlending});mt.color=u.uC.value;Object.defineProperty(mt,"opacity",{get:function(){return u.uO.value},set:function(v){u.uO.value=v},configurable:!0});var m=new THREE.Sprite(mt);m.position.set(x,y,z);m.scale.set(s,s,1);(p||scene).add(m);return m}
 var daySample=createDaylight();
-var hemi=new THREE.HemisphereLight(WARM_INTERIOR.ambient,3809328,.26);scene.add(hemi);var hemiIn=.26;function shadeKit(p,x,yb,z,Rb,Rt,h,col,key,own){var n=48,tk=.0035,pl=function(r0){var g=lathe([[r0(Rb),0],[r0(Rt),h]],n),a=g.attributes.position;for(var q=0;q<a.count;q++){var X=a.getX(q),Z=a.getZ(q),f=1+.018*Math.sin(28*Math.atan2(Z,X));a.setX(q,X*f);a.setZ(q,Z*f)}g.computeVertexNormals();return g};var o=M(col,{roughness:.93,side:THREE.DoubleSide,emissive:col,emissiveIntensity:0}),i=new THREE.MeshBasicMaterial({color:col,side:THREE.BackSide}),tr=M(col,{roughness:.8});o.color.multiplyScalar(.92);PT(pl(function(r){return r}),o,x,yb,z,p);PT(pl(function(r){return r-tk}),i,x,yb,z,p);[[Rb,0],[Rt,h]].forEach(function(e){PT(new THREE.TorusGeometry(e[0]-tk/2,.0045,6,n),tr,x,yb+e[1],z,p,Math.PI/2)});PT(new THREE.TorusGeometry(.35*Rt,.002,4,20),brassM,x,yb+h,z,p,Math.PI/2);for(var s=0;s<3;s++){var a=2.094*s;PT(cyl(.0018,.0018,.65*Rt,4),brassM,x+Math.cos(a)*.67*Rt,yb+h,z+Math.sin(a)*.67*Rt,p,0,-a,Math.PI/2)}var reg=function(){lamp(function(){return L[key]},function(c){o.emissiveIntensity=.55*c*(.5+.5*L.bri);own&&i.color.setHex(col).multiplyScalar(.2+.8*c)})};reg();return{o:o,i:i}}function lampKit(p,x,y0,z,bh,Rb,Rt,h,bc,sc,key){var cer=M(bc,{roughness:.28}),hb=.6*bh,rs=.55*Rb,nk=bh-.93*hb,ys=y0+bh,ht=ys+h+.012;PT(lathe([[0,0],[.5,0],[.55,.025],[.6,.2],[.66,.42],[.58,.62],[.36,.8],[.2,.88],[.16,.93],[0,.93]].map(function(v){return[v[0]*rs,v[1]*hb]}),40),cer,x,y0,z,p);PT(cyl(.03,.03,.008,24),brassM,x,y0+.004,z,p);PT(cyl(.008,.011,nk,12),brassM,x,y0+.93*hb+nk/2,z,p);PT(cyl(.016,.014,.035,16),brassM,x,ys-.005,z,p);[-1,1].forEach(function(sd){PT(cyl(.0022,.0022,ht-ys,6),brassM,x+sd*.33*Rt,(ys+ht)/2,z,p)});PT(U,brassM,x,ht+.012,z,p).scale.setScalar(.011);return shadeKit(p,x,ys,z,Rb,Rt,h,sc,key).i}function ceilingFixture(x,z,parent=scene,withLight=true) {
+var hemi=new THREE.HemisphereLight(WARM_INTERIOR.ambient,3809328,.26);scene.add(hemi);function shadeKit(p,x,yb,z,Rb,Rt,h,col,key,own){var n=48,tk=.0035,pl=function(r0){var g=lathe([[r0(Rb),0],[r0(Rt),h]],n),a=g.attributes.position;for(var q=0;q<a.count;q++){var X=a.getX(q),Z=a.getZ(q),f=1+.018*Math.sin(28*Math.atan2(Z,X));a.setX(q,X*f);a.setZ(q,Z*f)}g.computeVertexNormals();return g};var o=M(col,{roughness:.93,side:THREE.DoubleSide,emissive:col,emissiveIntensity:0}),i=new THREE.MeshBasicMaterial({color:col,side:THREE.BackSide}),tr=M(col,{roughness:.8});o.color.multiplyScalar(.92);PT(pl(function(r){return r}),o,x,yb,z,p);PT(pl(function(r){return r-tk}),i,x,yb,z,p);[[Rb,0],[Rt,h]].forEach(function(e){PT(new THREE.TorusGeometry(e[0]-tk/2,.0045,6,n),tr,x,yb+e[1],z,p,Math.PI/2)});PT(new THREE.TorusGeometry(.35*Rt,.002,4,20),brassM,x,yb+h,z,p,Math.PI/2);for(var s=0;s<3;s++){var a=2.094*s;PT(cyl(.0018,.0018,.65*Rt,4),brassM,x+Math.cos(a)*.67*Rt,yb+h,z+Math.sin(a)*.67*Rt,p,0,-a,Math.PI/2)}var reg=function(){lamp(function(){return L[key]},function(c){o.emissiveIntensity=.55*c*(.5+.5*L.bri);own&&i.color.setHex(col).multiplyScalar(.2+.8*c)})};reg();return{o:o,i:i}}function lampKit(p,x,y0,z,bh,Rb,Rt,h,bc,sc,key){var cer=M(bc,{roughness:.28}),hb=.6*bh,rs=.55*Rb,nk=bh-.93*hb,ys=y0+bh,ht=ys+h+.012;PT(lathe([[0,0],[.5,0],[.55,.025],[.6,.2],[.66,.42],[.58,.62],[.36,.8],[.2,.88],[.16,.93],[0,.93]].map(function(v){return[v[0]*rs,v[1]*hb]}),40),cer,x,y0,z,p);PT(cyl(.03,.03,.008,24),brassM,x,y0+.004,z,p);PT(cyl(.008,.011,nk,12),brassM,x,y0+.93*hb+nk/2,z,p);PT(cyl(.016,.014,.035,16),brassM,x,ys-.005,z,p);[-1,1].forEach(function(sd){PT(cyl(.0022,.0022,ht-ys,6),brassM,x+sd*.33*Rt,(ys+ht)/2,z,p)});PT(U,brassM,x,ht+.012,z,p).scale.setScalar(.011);return shadeKit(p,x,ys,z,Rb,Rt,h,sc,key).i}function ceilingFixture(x,z,parent=scene,withLight=true) {
   var group = new THREE.Group();
   group.position.set(x,H,z);
   parent.add(group);
@@ -71,7 +72,7 @@ var lamps=[];function hdrK(){var b=window.KittyBridge;return b&&b.settings&&b.se
   warm(fixture.bulb.material,.12+.88*c);
   fixture.halo.material.opacity=(G.pt?.3:.7)*c;
 }
-lamp(function(){return L.room},function(c){hemiIn=.05+.21*c;dimCeiling(bedroomLamp,c,.62)});
+lamp(function(){return L.room},function(c){dimCeiling(bedroomLamp,c,.62)});
 var home = createHouse({
   root:scene,
   floor:new THREE.MeshStandardMaterial({color:0xffffff,map:plT,roughness:.63}),
@@ -425,6 +426,7 @@ var reflRT=null,vcam=new THREE.PerspectiveCamera,vN=new THREE.Vector3(0,1,0),vPl
      for(var group=o.parent;group;group=group.parent)if(home.estateGroups.includes(group)){estate=true;break}
      if(estate){
        o.castShadow=false;o.receiveShadow=false;
+       mats.forEach(applyWorldDaylight);
        return;
      }
      for(var material of mats)material.toneMapped=false;
@@ -435,6 +437,7 @@ var reflRT=null,vcam=new THREE.PerspectiveCamera,vN=new THREE.Vector3(0,1,0),vPl
        if(m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile){
          m.onBeforeCompile=rtHook;m.customProgramCacheKey=function(){return"rt"}
        }
+       applyWorldDaylight(m);
        if(m.userData.r0==null)m.userData.r0=m.roughness;
        var r=m.userData.r0, fl=!!m.userData.rtFloor, gl=r<.8&&!m.userData.noEnv&&!fl;
        var mt=!!m.userData.rtH&&!gl&&!m.userData.noRefl;
@@ -540,7 +543,7 @@ for(var lm of lamps){lm.cur+=(lm.t()-lm.cur)*Math.min(1,6*dt);lm.ap(lm.cur)}
 stripStep(dt);
 var zone=houseZone(camera.position.x,camera.position.z);
 var day=daySample(now);
-hemi.intensity=zone==="L1"?hemiIn:zone==="grounds"?day.fill:zone==="auditorium"?.23:.42;
+
 spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk?1:0);if(zone==="L1"){stepPhysics(dt);updScreens(now)}camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds",dt);echoOpen&&AU.keep();camera.updateMatrixWorld();1&popTick++||showPops();nbStep();window.PHN&&PHN.step();window.DRW&&DRW.step();window.LAPF&&window.LAPF();hubStep();
 if(videoBudget){drs.sum=0;drs.n=0}
 if(drawRoom){updateFrustum();if(!videoBudget)drsAdapt(rawDt,now);rtFrame();
@@ -549,7 +552,7 @@ scene.fog.color.copy(day.sky);
 
 var bedroomPasses=home.view(camera,zone,day),auditoriumPasses=zone==="auditorium";
 renderer.shadowMap.needsUpdate=false;
-if(!bedroomPasses){pend.intensity=dpl.intensity=nl.intensity=tl.intensity=0;}
+
 if(auditoriumPasses){
   rtPasses(now,zone,spd>.5)
 }else if(bedroomPasses){
@@ -558,7 +561,7 @@ if(auditoriumPasses){
 }else{
   RTU.rtReflOn.value=0;TVU.tvK.value=0;rtProbeZone="";ptStep(null);
 }
-if((bedroomPasses||auditoriumPasses)&&now>=traceQuietUntil)rtRender();else renderer.render(scene,camera);if(!videoBudget&&bedroomPasses)PHN.post();if(pres){try{pres.draw()}catch(e){pres.ok=!1}if(!pres.ok){pres=null;hdrEl.style.display="none"}}}tvStep(now);requestAnimationFrame(tick)}}var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={rooms:{ids:ROOM_IDS,current:function(){return houseZone(camera.position.x,camera.position.z)},inspect:home.inspectRoom},state:L,screens:SCR,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
+rtRender();if(!videoBudget&&bedroomPasses)PHN.post();if(pres){try{pres.draw()}catch(e){pres.ok=!1}if(!pres.ok){pres=null;hdrEl.style.display="none"}}}tvStep(now);requestAnimationFrame(tick)}}var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={rooms:{ids:ROOM_IDS,current:function(){return houseZone(camera.position.x,camera.position.z)},inspect:home.inspectRoom},state:L,screens:SCR,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
 function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"}
 var tvGainAt = 0;
 var tv = createTVOS($("#tvl"), tvs, { powerOn: function() { if (!L.tv) tog("tv"); }, scene: scene });

@@ -37,7 +37,7 @@ function tune(q: typeof RTQ.sw) {
   if (!MOBILE) return q;
   let r = tuned.get(q);
   if (!r) {
-    r = { ...q, cube: Math.min(q.cube, 256), cubeMs: q.cubeMs * 1.6, tvMs: q.tvMs * 1.6, tvw: Math.round(q.tvw * .75), tvh: Math.round(q.tvh * .75), bln: Math.min(q.bln, 5) };
+    r = { ...q, cube: Math.min(q.cube, 256), cubeMs: q.cubeMs * 1.6, tvMs: q.tvMs * 1.6, tvw: Math.round(q.tvw * .75), tvh: Math.round(q.tvh * .75), bln: Math.min(q.bln, 4) };
     tuned.set(q, r);
   }
   return r;
