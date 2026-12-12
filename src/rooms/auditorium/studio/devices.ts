@@ -32,7 +32,7 @@ function plain(d: Dev, e: Engine, c: CanvasRenderingContext2D, w: number, h: num
   cs.slice(0, cols * rows).forEach((k, i) => {
     const x = 270 + (i % cols) * cw + cw / 2, y = 8 + Math.floor(i / cols) * 46, v = d.st[k.id];
     if (k.k === "knob") knobArt(c, x, y + 17, 13, (v - k.min) / (k.max - k.min));
-    else if (k.k === "toggle") led(c, x, y + 17, 7, v === 1, "#ffb347");
+    else if (k.k === "toggle") led(c, x, y + 17, 7, v === 1, "#f2d46b");
     else if (k.k === "select") { rr(c, x - 28, y + 6, 56, 22, 3); c.fillStyle = "#06100b"; c.fill(); txt(c, k.opts[v] ?? "", x, y + 17, 10, "#8dffb8", "center", "500"); }
     else { rr(c, x - 18, y + 8, 36, 18, 4); c.fillStyle = "#3a3e46"; c.fill(); }
     txt(c, k.name.slice(0, 11), x, y + 38, 9, "#9aa0aa", "center", "600");
@@ -44,7 +44,7 @@ const POW: DevDef = {
   id: "pow", model: "PS-8", name: "Power Sequencer", U: 1, stage: 0, ports: [], ctls: [tog("main", "MAIN BREAKER", 0)], anim: true,
   info: (d, e) => [d.st.main ? "Breaker ON. " + [1, 2, 3].map(i => `stage ${i} ${e.mains[i] ? "up" : "..."}`).join(", ") : "Breaker OFF: nothing in the room has power.", "Stage 1 sources · 2 processing · 3 amplifiers (last on, first off)."],
   art: (d, e, c, w, h) => plain(d, e, c, w, h, () => {
-    led(c, 320, h * .5, 8, d.st.main === 1, "#ff9f43"); txt(c, "MAIN", 320, h * .85, 10, "#9aa0aa", "center");
+    led(c, 320, h * .5, 8, d.st.main === 1, "#f2d46b"); txt(c, "MAIN", 320, h * .85, 10, "#9aa0aa", "center");
     ["SRC", "PROC", "AMP"].forEach((s, i) => { led(c, 420 + i * 60, h * .5, 8, e.mains[i + 1], "#38e07b"); txt(c, s, 420 + i * 60, h * .85, 10, "#9aa0aa", "center"); });
   }),
 };

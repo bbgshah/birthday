@@ -50,7 +50,7 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
     const cap = new THREE.MeshBasicMaterial({ color: 0x4a2a1a });
     add(.12, .12, .014, x0, .72, zw, plate);
     const btn = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .02, 24), cap); btn.rotation.x = Math.PI / 2; btn.position.set(x0, .72, zw - .016); group.add(btn);
-    opts.interact([.2, .2, .2], { x: o.x + x0, y: .72, z: o.z + zw }, "Main power", 2.6, opts.inRoom, () => cap.color.set(opts.power() ? 0xff9f43 : 0x4a2a1a));
+    opts.interact([.2, .2, .2], { x: o.x + x0, y: .72, z: o.z + zw }, "Main power", 2.6, opts.inRoom, () => cap.color.set(opts.power() ? 0xf2d46b : 0x4a2a1a));
     mk(1.05, "Edge strip lights", on => glow.color.set(on ? GLOW : OFF));
   }
 
