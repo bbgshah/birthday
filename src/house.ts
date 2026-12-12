@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { BAY_STARTS as bayStarts, HALL_FAR, HALL_NEAR, ROOM_HEIGHT as wallHeight, ROOM_LAYOUT, type RoomId } from "./rooms";
+import { CONTROL_ROOMS } from "./rooms/auditorium/layout";
 import {
   AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, GARAGE, GARAGE_LIGHTS, ROOF_DOOR, TERRACE, TIER_Y, TUNNEL,
   audLevel, buildAuditorium, floorAt, garageBlocked, isBlocked,
@@ -363,7 +364,13 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
       setLight(0, active.lightPos, active.intensity?.() ?? 0, 0xffb86b);
       setLight(1, showHall ? near : undefined);
     } else if (inAud) {
-      if (camera.position.x < AUDITORIUM.x1) {
+      const c = CONTROL_ROOMS[0], q = camera.position;
+      if (q.x > c.x1 && q.x < c.x2 && q.z > c.z1 && q.z < c.z2 && q.y < 3.2) {
+        // Studio: the pooled pair moves under the false ceiling, above the desk and the racks.
+        const x = (c.x1 + c.x2) / 2, z = (c.z1 + c.z2) / 2;
+        setLight(0, { x: x - 1.2, y: 2.7, z }, .9, 0xffe6c8, 8);
+        setLight(1, { x: x + .6, y: 2.7, z }, .75, 0xffe6c8, 8);
+      } else if (q.x < AUDITORIUM.x1) {
         setLight(0, GARAGE_LIGHTS[0], .7, 0xfff0d8, 24);
         setLight(1, GARAGE_LIGHTS[1], .6, 0xfff0d8, 24);
       } else {
