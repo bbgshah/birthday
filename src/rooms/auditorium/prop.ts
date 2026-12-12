@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { AUDITORIUM, solid } from "./layout";
 import { roundedBoxGeometry } from "./kit";
-import { brushedMetalTexture, harpTexture, keysTexture, leatherTexture, rng, stripeTexture, woodTexture } from "./tex";
+import { harpTexture, keysTexture, leatherTexture, rng, stripeTexture, woodTexture } from "./tex";
 
 export { rng };
 export type V3 = [number, number, number];
@@ -107,9 +107,6 @@ function build() {
     keys: new THREE.MeshStandardMaterial({ map: keysTexture(), roughness: .35 }),
     step: basic(0xb97a35), lens: basic(0xfff2d0), exitSign: basic(0x2bd96a),
   };
-  const brushed = brushedMetalTexture();
-  out.chrome.bumpMap = out.steel.bumpMap = out.brass.bumpMap = brushed;
-  out.chrome.bumpScale = out.steel.bumpScale = out.brass.bumpScale = .014;
   out.leatherBlack.bumpMap = leatherTexture(); out.leatherBlack.bumpScale = .025;
   out.walnut.map = woodTexture();
   return out;

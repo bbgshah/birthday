@@ -441,7 +441,9 @@ var reflRT=null,vcam=new THREE.PerspectiveCamera,vN=new THREE.Vector3(0,1,0),vPl
        if(m.userData.r0==null)m.userData.r0=m.roughness;
        var r=m.userData.r0, fl=!!m.userData.rtFloor, gl=r<.8&&!m.userData.noEnv&&!fl;
        var mt=!!m.userData.rtH&&!gl&&!m.userData.noRefl;
-       m.roughness=!on?r:fl?(G.pt?.26:.3):gl?Math.max(G.pt?.09:.22,(G.pt?.44:.68)*r):mt?Math.min(1,(G.pt?.78:.92)*r):r;
+       // Keep narrow highlights on exposed metal from turning into subpixel bands with tracing.
+       var minReflectionRoughness=(m.metalness||0)>.65?.23:G.pt?.09:.22;
+       m.roughness=!on?r:fl?(G.pt?.26:.3):gl?Math.max(minReflectionRoughness,(G.pt?.44:.68)*r):mt?Math.min(1,(G.pt?.78:.92)*r):r;
        if(on&&(gl||mt||fl)){
          var metal=Math.min(1,m.metalness||0);
          m.envMapIntensity=fl?(G.pt?.075:.03):gl?Q.ei*(G.pt?Math.max(.28,1.18-1.15*r)*(1+.2*metal):1.15-r):(G.pt?.058:.07)*Q.ei;

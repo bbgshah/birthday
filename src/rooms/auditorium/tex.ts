@@ -53,17 +53,6 @@ export function leatherTexture() {
   }, false), 5, 5);
 }
 
-export function brushedMetalTexture() {
-  const r = rng(53);
-  return repeat(paint(64, 256, (c, w, h) => {
-    c.fillStyle = "#8a8a8a"; c.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y++) {
-      const v = 112 + Math.floor(r() * 34);
-      c.fillStyle = `rgba(${v},${v},${v},.45)`; c.fillRect(0, y, w, 1);
-    }
-  }, false), 2, 8);
-}
-
 // Diamond-lattice cinema carpet; also serves as its own bump map.
 export function carpetTexture(rx: number, ry: number) {
   const r = rng(11);

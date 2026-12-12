@@ -2,6 +2,7 @@
 
 ## Glass, lighting and daylight
 
+- Removed striped metal bump maps and softened tracing highlights on polished steel, chrome and brass.
 - Corrected texture mapping on rounded edges, softened wood grain, and removed overlapping doorway trim that could flicker.
 - Fixed room lights in place and stopped changing ambient light and bloom at room boundaries.
 - Removed automatic HDR highlight boosting and dimming from the 3D scene when crossing between rooms.
