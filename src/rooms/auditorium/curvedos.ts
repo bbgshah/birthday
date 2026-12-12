@@ -26,6 +26,34 @@ export function youtubeId(input: string) {
 }
 
 type Stream = { url: string; videoOnly: boolean; mimeType: string; height: number };
+type SearchResult = { id: string; title: string; author: string };
+
+async function searchYouTube(query: string, signal: AbortSignal) {
+  const q = encodeURIComponent(query);
+  const sources = [
+    ...PROVIDERS.map(base => ({ url: `${base}/search?filter=videos&q=${q}`, piped: true })),
+    ...["https://inv.nadeko.net", "https://yewtu.be"].map(base => ({
+      url: `${base}/api/v1/search?type=video&q=${q}`, piped: false,
+    })),
+  ];
+  return Promise.any(sources.map(async ({ url, piped }) => {
+    const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) });
+    if (!response.ok) throw new Error("Search provider unavailable");
+    const data = await response.json();
+    const items: { url?: string; videoId?: string; title?: string; uploaderName?: string; author?: string }[] =
+      piped ? data.items ?? [] : data;
+    const results = new Map<string, SearchResult>();
+    for (const item of items) {
+      const id = youtubeId(piped ? item.url?.replace(/^\/watch/, "https://www.youtube.com/watch") ?? "" : item.videoId ?? "");
+      if (id && item.title && !results.has(id)) {
+        results.set(id, { id, title: item.title, author: item.uploaderName ?? item.author ?? "" });
+      }
+    }
+    if (!results.size) throw new Error("No results");
+    return [...results.values()].slice(0, 5);
+  }));
+}
+
 type Button = { x: number; y: number; width: number; action: () => void };
 
 export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle }: { toggle?: () => void }) {
@@ -54,6 +82,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
   let ready = false, resume = false, lastDraw = -Infinity;
   let status = "", title = "";
   let request: AbortController | undefined;
+  let results: SearchResult[] = [];
 
   function stop() {
     request?.abort();
@@ -91,6 +120,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
 
   async function load(id: string) {
     stop();
+    results = [];
     const controller = new AbortController();
     request = controller;
     status = "Loading YouTube video…";
@@ -136,6 +166,29 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
     status = "This video could not load. Try another YouTube link.";
   }
 
+  async function chooseSearch() {
+    document.exitPointerLock?.();
+    const query = window.prompt("Search YouTube")?.trim();
+    if (!query) return;
+    stop();
+    results = [];
+    status = "Searching YouTube…";
+    const controller = new AbortController();
+    request = controller;
+    try {
+      const matches = await searchYouTube(query, controller.signal);
+      if (controller.signal.aborted) return;
+      results = matches;
+      status = "YouTube results";
+    } catch {
+      if (controller.signal.aborted) return;
+      status = "No results available. Try another search or paste a video link.";
+    }
+    controller.abort();
+    request = undefined;
+    dirty = true;
+  }
+
   function chooseVideo() {
     document.exitPointerLock?.();
     const input = window.prompt("Paste a YouTube video link or ID");
@@ -148,16 +201,16 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
     }
   }
 
-  function label(text: string, x: number, y: number, size: number, color = "#fff") {
+  function label(text: string, x: number, y: number, size: number, color = "#fff", maxWidth = WIDTH - x - 48) {
     context.font = `600 ${size}px system-ui, sans-serif`;
     context.fillStyle = color;
-    context.fillText(text, x, y, WIDTH - x - 48);
+    context.fillText(text, x, y, maxWidth);
   }
 
   function button(text: string, x: number, y: number, width: number, action: () => void) {
     context.fillStyle = "#242e42";
     context.fillRect(x, y, width, 54);
-    label(text, x + 16, y + 35, 22);
+    label(text, x + 16, y + 35, 22, "#fff", width - 32);
     buttons.push({ x, y, width, action });
   }
 
@@ -178,16 +231,28 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
         if (Number.isFinite(video.duration)) video.currentTime = Math.min(video.duration, video.currentTime + 10);
       });
       button(fill ? "Fit video" : "Fill screen", 380, HEIGHT - 70, 138, () => { fill = !fill; });
-      button("Open YouTube link", 532, HEIGHT - 70, 234, chooseVideo);
+      button("Search YouTube", 532, HEIGHT - 70, 195, chooseSearch);
+      button("Open YouTube link", 741, HEIGHT - 70, 234, chooseVideo);
     } else {
       const gradient = context.createLinearGradient(0, 0, WIDTH, HEIGHT);
       gradient.addColorStop(0, "#101c30");
       gradient.addColorStop(1, "#080d17");
       context.fillStyle = gradient;
       context.fillRect(0, 0, WIDTH, HEIGHT);
-      label("TV", 96, 218, 108);
-      label(status || "Play a YouTube video on the cinema screen.", 100, 276, 34, "#d3deef");
-      button("Open YouTube link", (WIDTH - 234) / 2, 306, 234, chooseVideo);
+      label("Audi Screen 1", 96, results.length ? 102 : 218, results.length ? 58 : 96);
+      if (results.length) {
+        label(status, 96, 158, 25, "#d3deef");
+        results.forEach(({ id, title, author }, index) => {
+          const y = 181 + 70 * index;
+          button(title, 96, y, 870, () => void load(id));
+          label(author, 990, y + 35, 19, "#d3deef");
+        });
+      } else {
+        label(status || "Play a YouTube video on the cinema screen.", 96, 276, 34, "#d3deef");
+      }
+      const actionsY = results.length ? 550 : 306;
+      button("Search YouTube", (WIDTH - 195) / 2, actionsY, 195, chooseSearch);
+      button("Open YouTube link", (WIDTH - 195) / 2 + 211, actionsY, 234, chooseVideo);
     }
     button("Power off", WIDTH - 158, ready ? HEIGHT - 70 : 44, 138, () => toggle?.());
     texture.needsUpdate = true;
@@ -248,7 +313,7 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle 
       const wasActive = active;
       active = power && inFront && !document.hidden;
       if (!power) {
-        if (this.on) { stop(); status = ""; panel.material = off; }
+        if (this.on) { stop(); status = ""; results = []; panel.material = off; }
         this.on = false;
         return;
       }
