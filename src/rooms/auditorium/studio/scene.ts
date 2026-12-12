@@ -25,7 +25,7 @@ const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {
 
 function tex(w: number, h: number) {
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return { cv, cx: cv.getContext("2d")!, t };
 }
 const plateMat = (t: THREE.Texture) => new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .75, roughness: .55, metalness: .2 });

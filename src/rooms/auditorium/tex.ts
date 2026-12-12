@@ -6,7 +6,7 @@ export function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D, 
   cv.width = w; cv.height = h;
   draw(cv.getContext("2d")!, w, h);
   const t = new THREE.CanvasTexture(cv);
-  if (srgb) t.encoding = THREE.sRGBEncoding;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
 }

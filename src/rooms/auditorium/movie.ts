@@ -9,7 +9,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   video.playsInline = true;
   video.preload = "metadata";
   const texture = new THREE.VideoTexture(video);
-  texture.encoding = THREE.sRGBEncoding;
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.repeat.x = -1;
   texture.offset.x = 1;
   const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.BackSide, toneMapped: false });
@@ -103,7 +103,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     if (!source) { if (feedMesh) feedMesh.visible = false; return; }
     if (!feedMesh) {
       feedTex = new THREE.CanvasTexture(source);
-      feedTex.encoding = THREE.sRGBEncoding; feedTex.minFilter = THREE.LinearFilter; feedTex.generateMipmaps = false;
+      feedTex.colorSpace = THREE.SRGBColorSpace; feedTex.minFilter = THREE.LinearFilter; feedTex.generateMipmaps = false;
       feedTex.repeat.x = -1; feedTex.offset.x = 1;
       const arc = SCREEN.panelWidth / SCREEN.radius, radius = SCREEN.radius - .02;
       feedMesh = new THREE.Mesh(

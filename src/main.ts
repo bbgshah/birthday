@@ -1,3 +1,4 @@
+import './legacy-lighting';
 import * as THREE from 'three';
 
 // The original scene checks for Three.js on the window before registering itself.

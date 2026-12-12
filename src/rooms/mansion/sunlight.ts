@@ -40,8 +40,8 @@ export function applyWorldDaylight(material: Material) {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\n" + fragment)
       .replace("#include <lights_fragment_begin>", ShaderChunk.lights_fragment_begin.replace(
-        "getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );",
-        "getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );\n directLight.color *= directDaylight(vDaylightPosition);"
+        "getDirectionalLightInfo( directionalLight, directLight );",
+        "getDirectionalLightInfo( directionalLight, directLight );\n directLight.color *= directDaylight(vDaylightPosition);"
       ));
   };
   material.customProgramCacheKey = () => key + ":world-daylight";

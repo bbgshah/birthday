@@ -63,7 +63,7 @@ export function finishes() {
     }).image;
   });
   const reflection = new THREE.CubeTexture(outlook);
-  reflection.encoding = THREE.sRGBEncoding;
+  reflection.colorSpace = THREE.SRGBColorSpace;
   reflection.needsUpdate = true;
   for (const surface of [palette.marble, palette.stone, palette.walnut, palette.brass, palette.glass]) {
     surface.envMap = reflection;
