@@ -42,7 +42,7 @@ export function buildBedroomWindow(parent: THREE.Group, opening: readonly number
 export function buildBedroomTrim(parent: THREE.Scene, opening: readonly number[]) {
   const batch = new Batch();
   const ivory = new THREE.MeshStandardMaterial({ color: 0xece1cf, roughness: .67 });
-  const inset = new THREE.MeshStandardMaterial({ color: 0xc0ae95, map: bedroomLinen(), roughness: .9 });
+  const inset = Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xc0ae95, map: bedroomLinen(), roughness: .9 }), { userData: { fabric: 1 } });
   const bronze = new THREE.MeshStandardMaterial({ color: 0x9e784f, roughness: .37, metalness: .65 });
 
   for (const angle of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
