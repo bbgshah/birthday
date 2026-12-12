@@ -50,39 +50,3 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
     },
   };
 }
-
-// Auto-opening curved glass door on the arc of radius `r` around (cx, cz): two leaves spanning `half` radians each either side
-// of the straight-ahead (-x) direction, sliding apart by rotating about the arc's axis (same curvature as the screen).
-export function buildArcSlider({ parent, mats: m }: Kit, s: {
-  name: string; cx: number; cz: number; r: number; half: number; height: number; near: (player: Point) => boolean;
-}) {
-  const leaves = [-1, 1].map(side => {
-    const leaf = new THREE.Group();
-    leaf.name = `${s.name} ${side < 0 ? 1 : 2}`;
-    const t0 = -Math.PI / 2 + (side < 0 ? -s.half : 0);
-    const seg = (h: number, y: number, mat: THREE.Material) => {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(s.r, s.r, h, 10, 1, true, t0, s.half), mat);
-      mesh.position.y = y;
-      leaf.add(mesh);
-    };
-    seg(s.height - .4, s.height / 2, m.glass);
-    seg(.14, s.height - .15, m.silverBoth);
-    seg(.16, .08, m.silverBoth);
-    leaf.position.set(s.cx, 0, s.cz);
-    parent.add(leaf);
-    return leaf;
-  });
-  let progress = 0;
-  const place = () => leaves.forEach((leaf, i) => { leaf.rotation.y = (i ? 1 : -1) * progress * s.half; });
-  place();
-  return {
-    leaves,
-    open: () => progress,
-    update(player: Point, dt: number) {
-      const target = s.near(player) ? 1 : 0, diff = target - progress;
-      if (diff === 0) return;
-      progress = Math.abs(diff) < .002 ? target : progress + diff * Math.min(1, 6 * dt);
-      place();
-    },
-  };
-}

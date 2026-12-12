@@ -31,10 +31,10 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   batch.add(rboxG(3.2, .045, 14.4, .02), m.stone, [18, -.024, -17.1]);
   batch.add(rboxG(5, .045, 3.7, .02), granite, [33.4, -.024, 5.5]);
 
+  const crown = new THREE.IcosahedronGeometry(1, 1);
   const tree = (x: number, z: number, scale: number) => {
     const f = batch.frame(x, 0, z, random() * 6.28);
     f.add(cylG(.105 * scale, .24 * scale, 2.6 * scale, 9), bark, [0, 1.3 * scale, 0]);
-    const crown = new THREE.IcosahedronGeometry(1, 2);
     for (let i = 0; i < 10; i++) {
       const a = i * 2.399, r = (.4 + random() * .9) * scale, y = (2.35 + random() * 1.95) * scale;
       f.rod([0, 1.5 * scale, 0], [Math.cos(a) * r, y, Math.sin(a) * r], .057 * scale, bark);
@@ -54,6 +54,7 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
     for (let i = 0; i < 7; i++) batch.add(bloom, petals[i % 3], [x + (random() - .5) * .88, .13 + random() * .22, z + .48 + random() * .48]);
   }
   // Boundary walls with spear-top ironwork. Collision uses the same rectangle as the fence.
+  const finial = new THREE.ConeGeometry(.048, .12, 6);
   const fence = (x: number, z: number, length: number, yaw: number) => {
     const f = batch.frame(x, 0, z, yaw);
     f.add(rboxG(length, .44, .35, .07), m.limestone, [0, .22, 0]);
@@ -62,7 +63,7 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
     for (let i = 0; i <= rows; i++) {
       const x = (i / rows - .5) * length;
       f.add(cylG(.016, .02, 1.18, 6), m.iron, [x, 1.02, 0]);
-      f.add(new THREE.ConeGeometry(.048, .12, 6), m.iron, [x, 1.67, 0]);
+      f.add(finial, m.iron, [x, 1.67, 0]);
     }
     for (let i = -length / 2; i <= length / 2; i += 5.45) {
       f.add(rboxG(.39, 1.71, .39, .038), m.limestone, [i, .855, 0]);

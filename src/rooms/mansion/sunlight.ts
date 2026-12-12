@@ -1,6 +1,6 @@
 import { ShaderChunk } from "three";
 import type { Material, MeshStandardMaterial } from "three";
-import { AUDITORIUM, GARAGE } from "../auditorium/layout";
+import { AUDITORIUM } from "../auditorium/layout";
 import { HALL_FAR, HALL_NEAR } from "../index";
 import { CORE } from "./layout";
 
@@ -14,7 +14,6 @@ const building = [
   mask({ x1: -4, x2: 4, z1: -4, z2: 4 }, 3.2),
   mask({ x1: AUDITORIUM.x2, x2: CORE.x1, z1: HALL_NEAR, z2: HALL_FAR }, 3.2),
   mask(AUDITORIUM, AUDITORIUM.height),
-  mask(GARAGE, GARAGE.height),
 ].join(" + ");
 
 const fragment = `

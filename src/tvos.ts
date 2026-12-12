@@ -1228,9 +1228,10 @@ export function createTVOS(
 
   // The overlay is DOM, so it always paints over WebGL. Hide it while solid scenery sits between the camera and the
   // screen (rays to nine points on the screen) so it never draws over other assets. Only small props near the screen
-  // can block it: the big merged meshes (walls, city, auditorium) are left out because testing every one of their
+  // can block it: the big merged meshes (walls and auditorium) are left out because testing every one of their
   // triangles each check dropped the frame rate whenever the TV was in view. The check also skips while the camera is still.
   const ray = new Raycaster();
+  const blockersOrigin = new Vector3(Infinity, Infinity, Infinity);
   const rayTo = new Vector3(), rayFrom = new Vector3(), rayDir = new Vector3(), tmp = new Vector3();
   const lastView = new Matrix4();
   const spots: [number, number][] = [[0, 0], [-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4], [0, -.45], [0, .45], [-.46, 0], [.46, 0]];
@@ -1239,8 +1240,8 @@ export function createTVOS(
   const shownInScene = (o: Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   function collectBlockers() {
     blockers = [];
-    screen.getWorldPosition(rayTo);
-    options.scene!.traverse(o => {
+    screen.getWorldPosition(blockersOrigin);
+    options.scene!.traverseVisible(o => {
       const m = o as Mesh;
       if (!m.isMesh || m === screen || !m.material || !solid(m.material)) return;
       const g = m.geometry;
@@ -1248,16 +1249,18 @@ export function createTVOS(
       const r = g.boundingSphere!.radius * m.matrixWorld.getMaxScaleOnAxis();
       if (r > 3) return;
       tmp.copy(g.boundingSphere!.center).applyMatrix4(m.matrixWorld);
-      if (tmp.distanceTo(rayTo) - r < 8) blockers.push(m);
+      if (tmp.distanceTo(blockersOrigin) - r < 8) blockers.push(m);
     });
   }
   function blocked(camera: Camera, now: number) {
     if (!options.scene) return false;
     const still = lastView.equals(camera.matrixWorld);
-    if (now - checkedAt < (still ? 600 : 120)) return occluded;
+    screen.getWorldPosition(rayTo);
+    const relocated = blockersOrigin.distanceToSquared(rayTo) > .01;
+    if (!relocated && now - checkedAt < (still ? 600 : 120)) return occluded;
     checkedAt = now;
     lastView.copy(camera.matrixWorld);
-    if (now - blockersAt > 3000) {
+    if (relocated || now - blockersAt > 3000) {
       blockersAt = now;
       collectBlockers();
     }

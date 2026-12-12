@@ -8,24 +8,23 @@ import { CORE, estateFloor, EYE, FRONT, GROUNDS, SUITES, UPPER, within, type Poi
 import { buildStairs } from "./stairs";
 import { slidingGlassDoor } from "./sliding-door";
 import { buildBalcony } from "./balcony";
+import { guestDeviceBounds } from "./device-rooms";
 import { buildRotunda } from "./rotunda";
-import { buildPavilion } from "./pavilion";
 
 export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot: Seating) => void) {
   const batch = new Batch();
-  const blocks: Block[] = [];
+  const blocks: Block[] = guestDeviceBounds().map(b => ({ ...b, bottom: UPPER, top: UPPER + 2.25 }));
   const kit = buildKit(batch, finishes(), blocks);
   const { materials: m } = kit;
   mansionShell(kit);
   buildStairs(kit);
   const exterior = new Batch();
   const outdoorKit = buildKit(exterior, m, blocks);
-  buildPavilion(outdoorKit);
   buildGrounds(outdoorKit);
   const outside = new THREE.Group();
-  outside.name = "Garden and cinema exterior";
+  outside.name = "Garden";
   root.add(outside);
-  exterior.flush(outside, "Garden and cinema exterior");
+  exterior.flush(outside, "Garden");
   const furniture = new Batch();
   const animate = dressMansion(root, buildKit(furniture, m, blocks), interact, sit);
   furniture.flush(root, "Mansion furniture");

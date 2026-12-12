@@ -1,5 +1,12 @@
 # Changelog
 
+## Bedroom devices and performance
+
+- Added the L1 TV, phone, laptop and Home Hub interfaces to all five bedrooms with shared playback and preferences.
+- Removed the garage, cars, tunnel and decorative cinema façade. Kept the auditorium and studio.
+- Reduced garden geometry, mobile bloom MSAA and shadow refresh work. Removed GPU readbacks from the seated control tint and refreshed TV occlusion data when moving rooms.
+- Added HDR presenter cleanup on device loss and rendering errors.
+
 ## L1 window and floor
 
 - Widened the L1 north window from 2.4 m to 4.8 m. Trim and wall panels adjust to the opening.
