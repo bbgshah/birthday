@@ -12,6 +12,7 @@ First-person mansion with five bedrooms, a west cinema pavilion and a fenced est
 | Interact | Aim and click or tap nearby doors, seats, drawers, curtains and devices. Use **Stand up** to leave a seat or bed. |
 | Find the mansion | Start in L1. Open the passage door beside the desk. Turn east down the west gallery for the foyer, or west for the auditorium. |
 | Guest bedrooms | Either walnut stair reaches the landing. The Garden and Silk suites face the rear grounds. The West and East guest suites open off the side galleries. |
+| Front balcony | From the upper gallery, open the sliding glass doors above the main entrance. |
 | Explore the estate | Use the grand entrance, rear veranda doors or east garden door. Walk the driveway, gardens and reflecting pool. |
 | Watch a movie | Aim at the curved screen and select **Cinema controls**. Play the test clip or open a local video, then close the controls. The video follows the panel curvature and keeps its aspect ratio. H.264 MP4 is the most compatible format. |
 

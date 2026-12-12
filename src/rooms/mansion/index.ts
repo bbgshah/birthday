@@ -6,6 +6,7 @@ import { buildGrounds } from "./grounds";
 import { buildKit, finishes, type Block, type Interact, type Seating } from "./kit";
 import { CORE, estateFloor, EYE, FRONT, GROUNDS, SUITES, UPPER, within, type Point } from "./layout";
 import { buildStairs } from "./stairs";
+import { buildBalcony } from "./balcony";
 import { buildRotunda } from "./rotunda";
 import { buildPavilion } from "./pavilion";
 
@@ -25,6 +26,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const animate = dressMansion(root, buildKit(furniture, m, blocks), interact, sit);
   furniture.flush(root, "Mansion furniture");
   const doors = [
+    buildBalcony(root, kit, interact),
     hingedDoor(root, kit, interact, "x", FRONT.z, FRONT.x, FRONT.width, 0, "Grand entrance", -1),
     hingedDoor(root, kit, interact, "x", CORE.z1, 18, 3, 0, "Veranda doors"),
     hingedDoor(root, kit, interact, "z", CORE.x2, 5.5, 2.62, 0, "East garden door"),

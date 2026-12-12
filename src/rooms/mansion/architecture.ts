@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
-import { CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
+import { BALCONY, BALCONY_DOOR, CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
 import type { Interact, Kit } from "./kit";
 
 type Axis = "x" | "z";
@@ -58,7 +58,10 @@ export function mansionShell(kit: Kit) {
   const windowAt = (center: number): Opening => ({ center, width: 2.1, bottom: .68, height: 2.45, glass: true });
   const aperture = (center: number, width: number): Opening => ({ center, width, bottom: 0, height: 2.8 });
   box(28, .22, 30, [18, -.11, 5], m.marble);
-  wall("x", CORE.z2, 4, 32, 0, 8.7, [tall(9, 3.5), aperture(FRONT.x, FRONT.width), tall(27, 3.5)], true);
+  wall("x", CORE.z2, 4, BALCONY.x1, 0, 8.7, [tall(9, 3.5)], true);
+  wall("x", CORE.z2, BALCONY.x2, 32, 0, 8.7, [tall(27, 3.5)], true);
+  wall("x", CORE.z2, BALCONY.x1, BALCONY.x2, 0, UPPER, [aperture(FRONT.x, FRONT.width)], true);
+  box(BALCONY.x2 - BALCONY.x1, .22, .25, [FRONT.x, UPPER + BALCONY_DOOR.height + .11, CORE.z2], m.limestone);
   wall("x", CORE.z1, 4, 32, 0, 8.7, [tall(8, 3.2), tall(14, 3.4), aperture(18, 3), tall(22, 3.4), tall(28, 3.2)], true);
   for (const x of [CORE.x1, CORE.x2]) {
     wall("z", x, -10, 20, 0, 4.2, [windowAt(-6), aperture(5.5, 2.62), windowAt(13.5)], true);
@@ -87,19 +90,9 @@ export function mansionShell(kit: Kit) {
   }
   for (const x of [7, 10.3, 25.7, 29]) column(x, 20.18, 0, 8.1);
   for (const x of [15.3, 20.7]) {
-    column(x, 21.4, 0, 5.35, .33);
+    column(x, 21.4, 0, 3.85, .33);
     column(x, -10.9, 0, 4.1, .28);
   }
-  box(7.1, .25, 3.2, [18, 5.34, 20.8], m.stone);
-  box(7.45, .22, 3.55, [18, 5.56, 20.8], m.trim);
-
-  // Curved portico header, shaped slate roof and moulded eaves.
-  const arch: THREE.Vector3[] = [];
-  for (let i = 0; i <= 32; i++) {
-    const a = Math.PI * i / 32;
-    arch.push(new THREE.Vector3(18 + 2.68 * Math.cos(a), 4.1 + 2.68 * Math.sin(a), 21.48));
-  }
-  batch.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arch), 40, .19, 10, false), m.trim, [0, 0, 0]);
   const roof = (x: number, z: number, w: number, d: number, y: number, rise: number) => {
     const a = w / 2, b = d / 2, ridge = b * .58;
     const g = new THREE.BufferGeometry();

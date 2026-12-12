@@ -1,5 +1,9 @@
 # Changelog
 
+## Balcony
+
+- Added full-height sliding glass doors above the entrance, a walkable balcony with glass and steel rails, and a guard at the upper gallery’s rear edge.
+
 ## Foyer refinement
 
 - Rebuilt both foyer stair flights and the upper gallery with dedicated landings, curved walnut stringers and curved glass railings.

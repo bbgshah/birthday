@@ -4,6 +4,8 @@ export const GROUNDS: Bounds = { x1: -60, x2: 49, z1: -27, z2: 42 };
 export const UPPER = 4.2;
 export const EYE = 1.6;
 export const FRONT = { x: 18, z: CORE.z2, width: 3.4 };
+export const BALCONY = { x1: 11.5, x2: 24.5, z1: 19, z2: 23.1 };
+export const BALCONY_DOOR = { z: FRONT.z, height: 4.28 };
 export const STAIR = { x: 18, z: 9.3, inner: 3.12, outer: 5.02, start: 1.1, end: -.87, steps: 24 };
 export const ROTUNDA = { left: 12.75, right: 23.25, front: 16.7, back: -1 };
 export const rearEdge = (x: number) => 3.65 + .045 * (x - STAIR.x) ** 2;
@@ -53,13 +55,14 @@ export function onLanding(x: number, z: number) {
 }
 
 export function estateFloor(x: number, z: number, previous: number) {
-  if (previous >= UPPER - .28 && (inGallery(x, z) || onLanding(x, z) ||
+  if (previous >= UPPER - .28 && (within(BALCONY, x, z) || inGallery(x, z) || onLanding(x, z) ||
       SUITES.some(room => within(room, x, z)))) return UPPER;
   const stair = stairHeight(x, z);
   return stair !== undefined && Math.abs(stair - previous) <= .48 ? stair : 0;
 }
 
 export function estateZone(x: number, z: number, floor: number): EstateZone | null {
+  if (floor >= UPPER - .28 && within(BALCONY, x, z)) return "gallery";
   if (within(CORE, x, z)) {
     if (floor > UPPER - .3) return SUITES.find(b => within(b, x, z))?.id ?? "gallery";
     return "foyer";
