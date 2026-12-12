@@ -1222,13 +1222,13 @@ export function createTVOS(
   const origin = new Vector4();
   const right = new Vector4();
   const bottom = new Vector4();
-  let { width, height } = screen.geometry.parameters;
+  const { width, height } = screen.geometry.parameters;
   const cornerU = [0, screenWidth, 0, screenWidth];
   const cornerV = [0, 0, screenHeight, screenHeight];
 
   // The overlay is DOM, so it always paints over WebGL. Hide it while solid scenery sits between the camera and the
   // screen (rays to nine points on the screen) so it never draws over other assets. Only small props near the screen
-  // can block it: the big merged meshes (walls, city, auditorium) are left out because testing every one of their
+  // can block it: the big merged meshes (walls, city) are left out because testing every one of their
   // triangles each check dropped the frame rate whenever the TV was in view. The check also skips while the camera is still.
   const ray = new Raycaster();
   const rayTo = new Vector3(), rayFrom = new Vector3(), rayDir = new Vector3(), tmp = new Vector3();
@@ -1321,14 +1321,6 @@ export function createTVOS(
   }
 
   return {
-    // One OS, several screens: point it at whichever screen the player is in front of.
-    setScreen(next: Mesh<PlaneGeometry>) {
-      if (next === screen) return;
-      screen = next;
-      ({ width, height } = next.geometry.parameters);
-      previousWidth = -1;
-      projected = false;
-    },
     update(camera: Camera, power: boolean, inFront: boolean, cursorFree: boolean, isNear = true) {
       const shown = power && inFront && project(camera) && !blocked(camera, performance.now());
       if (visible !== shown) box.style.visibility = shown ? "visible" : "hidden";

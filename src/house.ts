@@ -1,11 +1,6 @@
 import * as THREE from "three";
 
 import { BAY_STARTS as bayStarts, HALL_FAR, HALL_NEAR, ROOM_HEIGHT as wallHeight, ROOM_LAYOUT, type RoomId } from "./rooms";
-import {
-  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, GARAGE, GARAGE_LIGHTS, ROOF_DOOR, SCREEN, TERRACE, TIER_Y, TUNNEL,
-  audLevel, buildAuditorium, floorAt, garageBlocked, isBlocked,
-  type SeatSpot,
-} from "./rooms/auditorium";
 const wallThickness = .2;
 const playerMargin = .28;
 const doorWidth = 1.36;
@@ -30,8 +25,6 @@ export const bedroomOpening = [
 
 const hall: Bounds = { x1: -4, x2: hallEnd, z1: hallNear, z2: hallFar };
 const stairs: Bounds = { x1: stairLeft, x2: hallEnd, z1: stairBottom, z2: stairStart + 2 * playerMargin + .01 };
-const audZone: Bounds = { x1: AUDITORIUM.x1, x2: AUDITORIUM_DOOR.x + .1, z1: AUDITORIUM.z1, z2: AUDITORIUM.z2 };
-const garageZone: Bounds = { x1: GARAGE.x1, x2: AUDITORIUM.x1, z1: GARAGE.z1, z2: GARAGE.z2 };
 const contains = (b: Bounds, x: number, z: number, margin = 0) =>
   x >= b.x1 + margin && x <= b.x2 - margin && z >= b.z1 + margin && z <= b.z2 - margin;
 
@@ -39,22 +32,18 @@ export function isBalcony(x: number, z: number) {
   return x > 4.15 && x < 8.35 && z >= -4.25 && z <= .6;
 }
 
-type HouseZone = RoomId | "hall" | "stairs" | "auditorium" | null;
+type HouseZone = RoomId | "hall" | "stairs" | null;
 
 export function houseZone(x: number, z: number): HouseZone {
-  // The roof terrace sits above the bedrooms, so it only counts while the player is up on the tier level.
-  if (audLevel() > TIER_Y - .3 && contains(TERRACE, x, z, -.12)) return "auditorium";
   // Include the wall thresholds so controls remain usable while crossing them.
   const room = rooms.find(r => contains(r, x, z, -.11));
   if (room) return room.id;
-  if (contains(audZone, x, z, -.12) || contains(garageZone, x, z, -.12)) return "auditorium";
   if (contains(hall, x, z, -.12)) return "hall";
   if (contains(stairs, x, z, -.12)) return "stairs";
   return null;
 }
 
 export function floorHeight(x: number, z: number) {
-  if (contains(audZone, x, z) || contains(TERRACE, x, z)) return floorAt(x, z);
   if (x < stairLeft || x > hallEnd || z >= stairStart) return 0;
   return -Math.min(steps, Math.max(0, (stairStart - z) / tread)) * rise;
 }
@@ -71,13 +60,11 @@ type Controls = {
   ceiling: (parent: THREE.Group, x: number, z: number, state: () => number) => () => number;
   toggleLight: (state: () => number, set: (value: number) => void, pos: Positions) => void;
   doorSound: (pos: Positions) => void;
-  sit?: (spot: SeatSpot) => void;
-  toggleScreen?: () => void;
 };
 
-export function createHouse({ root, floor, state, interact, ceiling, toggleLight, doorSound, sit, toggleScreen }: Controls) {
+export function createHouse({ root, floor, state, interact, ceiling, toggleLight, doorSound }: Controls) {
   const group = new THREE.Group();
-  group.name = "Hall, bedrooms, stairwell and auditorium";
+  group.name = "Hall, bedrooms and stairwell";
   group.visible = false;
   root.add(group);
   function section(parent: THREE.Object3D = group) {
@@ -87,8 +74,6 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   }
   const hallGroup = section();
   const stairsGroup = section();
-  const auditoriumGroup = section();
-  auditoriumGroup.name = "Auditorium";
   const bedroomDoor = section(root);
   const batches = [hallGroup, stairsGroup, bedroomDoor];
   let building = hallGroup;
@@ -127,13 +112,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
 
   slab(hall, 0, floor);
   slab(hall, wallHeight, ceilingPaint);
-  // Short vestibule between the hall and the auditorium's glass door.
-  const vestibule: Bounds = { x1: AUDITORIUM_DOOR.x - .1, x2: hall.x1, z1: hallNear, z2: hallFar };
-  slab(vestibule, 0, floor);
-  slab(vestibule, wallHeight, ceilingPaint);
-  // Start the side walls at the auditorium wall's hall face: their end caps used to sit exactly on its auditorium face and z-fought.
-  wallX(hallNear - .1, AUDITORIUM_DOOR.x + .1, vestibule.x2);
-  wallX(hallFar + .1, AUDITORIUM_DOOR.x + .1, vestibule.x2);
+  wallZ(hall.x1 - .1, hallNear, hallFar);
   wallZ(hallEnd + .1, hallNear, hallFar);
   wallX(4.1, 4, bayStarts[1]);
   wallX(hallFar + .1, 4, bayStarts[1]);
@@ -242,19 +221,10 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     root.add(light);
     return light;
   });
-  batches.push(auditoriumGroup);
-  const aud = buildAuditorium(auditoriumGroup, {
-    interact, sit, toggleScreen,
-    inRoom: p => houseZone(p.x, p.z) === "auditorium",
-  });
-  const audPortal = new THREE.Box3(
-    new THREE.Vector3(AUDITORIUM.x2 - .1, 0, AUDITORIUM_DOOR.z - AUDITORIUM_DOOR.width / 2),
-    new THREE.Vector3(AUDITORIUM_DOOR.x + .2, AUDITORIUM_DOOR.height, AUDITORIUM_DOOR.z + AUDITORIUM_DOOR.width / 2),
-  );
 
   // The renderer still walks matrices for hidden groups during scene updates.
   // Cache the local transforms of architectural meshes and fixtures.
-  const moving = new Set<THREE.Object3D>([...doors.map(door => door.hinge), ...aud.leaves]);
+  const moving = new Set<THREE.Object3D>(doors.map(door => door.hinge));
   for (const section of [group, bedroomDoor]) {
     section.traverse(object => {
       if (moving.has(object)) return;
@@ -268,7 +238,6 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     (interior ?? root).add(contents);
     room.build?.(contents);
   }
-  aud.populate();
 
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
@@ -315,9 +284,8 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   function view(camera: THREE.Camera, zone: HouseZone) {
     setLight(0);
     setLight(1);
-    const active = zone && zone !== "hall" && zone !== "stairs" && zone !== "auditorium" ? byId.get(zone) : undefined;
+    const active = zone && zone !== "hall" && zone !== "stairs" ? byId.get(zone) : undefined;
     const inHall = zone === "hall";
-    const inAud = zone === "auditorium";
     const onStairs = zone === "stairs";
     const outside = isBalcony(camera.position.x, camera.position.z);
     const legacy = !zone || zone === "L1";
@@ -328,14 +296,10 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
       return true;
     }
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const audSeen = frustum.intersectsBox(audPortal);
-    const showHall = inHall || (inAud && audSeen) || (onStairs && frustum.intersectsBox(stairPortal)) || !!(active && portalVisible(active)) || (outside && portalVisible(l1));
+    const showHall = inHall || (onStairs && frustum.intersectsBox(stairPortal)) || !!(active && portalVisible(active)) || (outside && portalVisible(l1));
     const showStairs = onStairs || (showHall && frustum.intersectsBox(stairPortal));
-    const showAud = inAud || (showHall && audSeen);
     hallGroup.visible = showHall;
     stairsGroup.visible = showStairs;
-    auditoriumGroup.visible = showAud;
-    aud.garage.visible = inAud && (camera.position.x < AUDITORIUM.x1 + 1 || aud.door.under() > .02);
     let nextRoom: typeof doors[number] | undefined;
     let bestDistance = Infinity;
     for (const door of doors) {
@@ -353,7 +317,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     }
     bedroomDoor.visible = legacy || showHall;
     l1.contents.visible = legacy || (showHall && portalVisible(l1));
-    wingVisible = showHall || showStairs || showAud || !!active?.interior;
+    wingVisible = showHall || showStairs || !!active?.interior;
     group.visible = wingVisible;
     if (!wingVisible) return legacy;
     nearestFixtures(camera.position.x);
@@ -361,41 +325,20 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     if (active?.interior) {
       setLight(0, active.lightPos, active.intensity?.() ?? 0, 0xffb86b);
       setLight(1, showHall ? near : undefined);
-    } else if (inAud) {
-      if (camera.position.x < AUDITORIUM.x1) {
-        setLight(0, GARAGE_LIGHTS[0], .7, 0xfff0d8, 24);
-        setLight(1, GARAGE_LIGHTS[1], .6, 0xfff0d8, 24);
-      } else {
-        setLight(0, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 26);
-        setLight(1, AUDITORIUM_LIGHTS[1], .45, 0xffb070, 26);
-      }
     } else if (onStairs) {
       setLight(0, stairFixture);
       setLight(1, showHall ? hallFixtures[5] : undefined);
     } else {
       setLight(0, near);
       if (nextRoom) setLight(1, nextRoom.lightPos, nextRoom.intensity?.(), 0xffb86b);
-      else if (showAud) setLight(1, AUDITORIUM_LIGHTS[0], .55, 0xffb070, 26);
       else setLight(1, inHall ? next : undefined);
     }
     return legacy;
   }
 
   function walkable(x: number, z: number) {
-    // Up on the tier, everything east of the seats is the roof door and the terrace behind it.
-    if (audLevel() > TIER_Y - .3 && x > AUDITORIUM.x2 - .3) {
-      return contains(TERRACE, x, z, playerMargin) || (aud.door.roof() > .85 && x <= TERRACE.x1 + playerMargin + .1 &&
-        Math.abs(z - ROOF_DOOR.z) <= ROOF_DOOR.width / 2 - playerMargin);
-    }
     if (contains(hall, x, z, playerMargin) || contains(stairs, x, z, playerMargin)) return true;
     if (rooms.some(r => contains(r, x, z, r.id === "L1" ? .4 : playerMargin))) return true;
-    if (contains(GARAGE, x, z, playerMargin)) return !garageBlocked(x, z, playerMargin);
-    // Tunnel from the platform under the screen to the garage.
-    if (x > GARAGE.x2 - .1 && x < AUDITORIUM.x1 + playerMargin + .1 && Math.abs(z - TUNNEL.z) <= TUNNEL.half - playerMargin) return true;
-    if (contains(AUDITORIUM, x, z, playerMargin)) return !isBlocked(x, z, playerMargin);
-    // The sliding glass door only lets the player through once it is open.
-    if (aud.door.open() > .85 && x >= AUDITORIUM.x2 - .3 && x <= hall.x1 + playerMargin + .1 &&
-      Math.abs(z - AUDITORIUM_DOOR.z) <= AUDITORIUM_DOOR.width / 2 - playerMargin) return true;
     return doors.some(({ room, angle }) =>
       angle > 1.12 && Math.abs(x - room.doorX) <= doorWidth / 2 - playerMargin &&
       Math.abs(z - room.doorZ) <= .56);
@@ -403,8 +346,6 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
 
   return {
     batches,
-    // The auditorium screen the TV OS can be projected onto (see tvStep in l1.ts).
-    auditorium: { screen: aud.screen, x: SCREEN.x, z: SCREEN.z },
     view,
     inspectRoom(id: RoomId) {
       const door = byId.get(id);
@@ -429,7 +370,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
       lights.forEach((light, i) => { light.intensity = captureDim[i]; });
     },
     move(p: Positions, oldX: number, oldZ: number) {
-      const fromExtension = oldZ > 3.6 || houseZone(oldX, oldZ) === "stairs" || houseZone(oldX, oldZ) === "auditorium" || oldX >= bayStarts[1];
+      const fromExtension = oldZ > 3.6 || houseZone(oldX, oldZ) === "stairs" || oldX >= bayStarts[1];
       const entering = Math.abs(p.x - bedroom.doorX) < doorWidth / 2 &&
         p.z > 3.6 && walkable(p.x, p.z) && oldX < 4;
       if (!fromExtension && !entering) return false;
@@ -439,7 +380,6 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
       return true;
     },
     step(player: Positions, dt: number) {
-      aud.door.update(player, dt);
       doors.forEach(door => {
         const { room } = door;
         const inThreshold = Math.abs(player.x - room.doorX) < doorWidth / 2 &&
