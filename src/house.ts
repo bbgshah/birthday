@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { BAY_STARTS as bayStarts, HALL_FAR, HALL_NEAR, ROOM_HEIGHT as wallHeight, ROOM_LAYOUT, type RoomId } from "./rooms";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, GARAGE, GARAGE_LIGHTS, ROOF_DOOR, SCREEN, TERRACE, TIER_Y, TUNNEL,
+  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, GARAGE, GARAGE_LIGHTS, ROOF_DOOR, TERRACE, TIER_Y, TUNNEL,
   audLevel, buildAuditorium, floorAt, garageBlocked, isBlocked,
   type SeatSpot,
 } from "./rooms/auditorium";
@@ -72,10 +72,9 @@ type Controls = {
   toggleLight: (state: () => number, set: (value: number) => void, pos: Positions) => void;
   doorSound: (pos: Positions) => void;
   sit?: (spot: SeatSpot) => void;
-  toggleScreen?: () => void;
 };
 
-export function createHouse({ root, floor, state, interact, ceiling, toggleLight, doorSound, sit, toggleScreen }: Controls) {
+export function createHouse({ root, floor, state, interact, ceiling, toggleLight, doorSound, sit }: Controls) {
   const group = new THREE.Group();
   group.name = "Hall, bedrooms, stairwell and auditorium";
   group.visible = false;
@@ -244,7 +243,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   });
   batches.push(auditoriumGroup);
   const aud = buildAuditorium(auditoriumGroup, {
-    interact, sit, toggleScreen,
+    interact, sit,
     inRoom: p => houseZone(p.x, p.z) === "auditorium",
   });
   const audPortal = new THREE.Box3(
@@ -404,7 +403,6 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   return {
     batches,
     tracingLights: lights,
-    auditorium: { tv: aud.screen, x: SCREEN.apex, z: SCREEN.z },
     view,
     inspectRoom(id: RoomId) {
       const door = byId.get(id);

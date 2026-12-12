@@ -68,7 +68,6 @@ var home = createHouse({
   floor:new THREE.MeshStandardMaterial({color:0xffffff,map:plT,roughness:.63}),
   state:L,
   sit:function(s){sit(s)},
-  toggleScreen:function(){tog("tv")},
   interact:function(size,pos,label,range,available,action){
     var target=hit(size[0],size[1],size[2],pos.x,pos.y,pos.z,null,label,range,action);
     target.userData.available=available;
@@ -552,20 +551,18 @@ function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'
 var tvGainAt = 0;
 var tv = createTVOS($("#tvl"), tvs, { powerOn: function() { if (!L.tv) tog("tv"); }, scene: scene });
 function tvStep(now) {
-  var p = camera.position, aud = houseZone(p.x,p.z) === "auditorium", AS = home.auditorium;
+  var p = camera.position, aud = houseZone(p.x,p.z) === "auditorium";
   var idle = !(window.PHN && PHN.held) && !echoOpen && !window.WINFULL;
-  AS.tv.update(camera, !!L.tv, aud && idle && p.x > AS.x + 1, document.pointerLockElement === stage, now);
   tv.update(camera, !!L.tv, !aud && p.x > -3.65 && p.x < 4.15 && houseZone(p.x,p.z)==="L1" && idle, document.pointerLockElement !== stage, Math.hypot(p.x + 3.55, p.z - .5) < 3.4);
   if (now - tvGainAt < 60) return;
   tvGainAt = now;
-  var dx = (aud ? AS.x : -3.55) - p.x, dz = (aud ? AS.z : .5) - p.z;
-  var d = Math.max(.6, Math.hypot(dx, (aud ? 4.8 : .95) - p.y, dz));
-  var outside = aud ? 0 : isBalcony(p.x,p.z) ? Math.max(0, Math.min(1, (p.x - 4) / .9)) : houseZone(p.x,p.z) === "L1" ? 0 : 1;
+  var dx = -3.55 - p.x, dz = .5 - p.z;
+  var d = Math.max(.6, Math.hypot(dx, .95 - p.y, dz));
+  var outside = isBalcony(p.x,p.z) ? Math.max(0, Math.min(1, (p.x - 4) / .9)) : houseZone(p.x,p.z) === "L1" ? 0 : 1;
   outside = outside * outside * (3 - 2 * outside);
   var door = Math.max(0, Math.min(1, -doorA / 1.7));
   var face = (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / (Math.hypot(dx, dz) || 1);
-  var gain = .8 * Math.min(1, (aud ? 9 : 1.4) / d) * (.78 + .22 * face) * (1 - outside * (.88 - .3 * door));
-  AS.tv.setVolume(gain);
+  var gain = .8 * Math.min(1, 1.4 / d) * (.78 + .22 * face) * (1 - outside * (.88 - .3 * door));
   tv.setVolume(aud ? 0 : gain);
 }
 window.TVC = tv;

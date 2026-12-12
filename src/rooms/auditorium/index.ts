@@ -15,7 +15,7 @@ import {
 } from "./layout";
 
 export { garageBlocked } from "./garage";
-export { AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, GARAGE, GARAGE_LIGHTS, ROOF_DOOR, TUNNEL, SCREEN, TERRACE, TIER_Y, audLevel, floorAt, isBlocked } from "./layout";
+export { AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, GARAGE, GARAGE_LIGHTS, ROOF_DOOR, TUNNEL, TERRACE, TIER_Y, audLevel, floorAt, isBlocked } from "./layout";
 export type { SeatSpot } from "./layout";
 
 // Cinema auditorium at the west end of the hall, entered through a sliding glass door. house.ts only wires up
@@ -27,11 +27,10 @@ type Interact = (
 type Controls = {
   interact: Interact;
   sit?: (spot: SeatSpot) => void;
-  toggleScreen?: () => void;
   inRoom: (player: Point) => boolean;
 };
 
-export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScreen, inRoom }: Controls) {
+export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: Controls) {
   const kit = createKit(parent);
   const { box, rbox, slab, mats: m } = kit;
   const a = AUDITORIUM, door = AUDITORIUM_DOOR, roof = ROOF_DOOR, H = a.height;
@@ -83,7 +82,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   const sliders = [entrance, roofDoor, ...silver, underSlider];
 
   buildDecor(kit);
-  const screen = buildScreen(kit, { interact, toggleScreen, inRoom });
+  buildScreen(kit);
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
   for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
@@ -98,7 +97,6 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
 
   return {
     leaves: sliders.flatMap(s => s.leaves),
-    screen,
     garage,
     populate() {
       populateAuditorium(contents);

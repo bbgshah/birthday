@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- Removed the auditorium screen OS and playback controls. The curved cinema panel remains in place.
+
 - Audi Screen 1 tries Invidious and Piped for YouTube playback. Local video files use the same curved screen.
 
 - Audi Screen 1: renamed the auditorium TV and added on-panel YouTube search results. Search and pasted links use the same curved playback.
