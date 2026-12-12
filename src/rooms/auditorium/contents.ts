@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { bistroChair, cup } from "./furniture";
 import { DECK_Y, FLIGHT, FOYER, SIDE_STAIRS, STAIR_X, TIER_X, TIER_Y } from "./layout";
 import { buildPiano } from "./piano";
-import { Batch, OX, OZ, blockAt, boxG, cylG, pm, planeG, signMat } from "./prop";
+import { Batch, OX, OZ, blockAt, boxG, cylG, pm } from "./prop";
 import { buildSpeakers } from "./speakers";
 
 // Auditorium hall dressing, positioned relative to the centre of the floor (y up). Static props are batched per material
@@ -34,8 +34,7 @@ export function populateAuditorium(contents: THREE.Group): void {
   bistroChair(b.frame(tx - OX, TIER_Y, tz + .9 - OZ, Math.PI));
   blockAt(tx, tz, .8, 2.2, TIER_Y - .1, 99);
 
-  // Birthday marquee signs on the east wall behind the seats, and the terrace exit sign
-  for (const z of [-1.35, 12.35]) b.add(planeG(4.6, 1.15), signMat("HAPPY BIRTHDAY"), [-4.31 - OX, 7.6, z - OZ], [0, -Math.PI / 2, 0]);
+  // Terrace exit marker.
   b.add(boxG(.03, .2, .6), m.exitSign, [-4.31 - OX, 9.4, 5.5 - OZ]);
 
   b.flush(contents.parent!, "hall props");

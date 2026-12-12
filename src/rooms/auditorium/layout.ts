@@ -23,16 +23,12 @@ export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: (HALL_NEAR + HALL_FAR) 
 
 // Big curved ultrawide screen on the west wall. Everything that frames it follows the same arc around a focal
 // point `CENTER` in the seating area (slat backdrop, plinth, edge lights, ceiling rings), which is what makes the
-// curve read from the seats. The native curved UI (curvedos.ts) is drawn on the panel; the flat TV OS (`os*`) is a
-// 16:9 window just in front of it, used only by the "TV Apps" mode.
+// curve read from the seats. The TV interface and video are drawn on the panel.
 export const SCREEN_RADIUS = 12;
 const PANEL_WIDTH = 18;
 const APEX = AUDITORIUM.x1 + .9;
-const OS_WIDTH = 11.6;
 export const SCREEN = {
   panelWidth: PANEL_WIDTH, panelHeight: 8, bottom: 3.6, apex: APEX, z: AUDITORIUM.z, radius: SCREEN_RADIUS,
-  osWidth: OS_WIDTH, osHeight: 6.5, osBottom: 4.35,
-  x: APEX + SCREEN_RADIUS - Math.sqrt(SCREEN_RADIUS ** 2 - (OS_WIDTH / 2) ** 2) + .04,
 };
 export const CENTER = { x: APEX + SCREEN_RADIUS, z: AUDITORIUM.z };
 export const BACKDROP = { radius: SCREEN_RADIUS + .6, half: (48 * Math.PI) / 180 };

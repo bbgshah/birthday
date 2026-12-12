@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { AUDITORIUM, solid } from "./layout";
 import { roundedBoxGeometry } from "./kit";
-import { brushedMetalTexture, harpTexture, keysTexture, leatherTexture, rng, signTexture, stripeTexture, woodTexture } from "./tex";
+import { brushedMetalTexture, harpTexture, keysTexture, leatherTexture, rng, stripeTexture, woodTexture } from "./tex";
 
 export { rng };
 export type V3 = [number, number, number];
@@ -117,10 +117,3 @@ function build() {
 
 let mats: ReturnType<typeof build> | undefined;
 export const pm = () => (mats ??= build());
-
-const signs = new Map<string, THREE.MeshBasicMaterial>();
-export function signMat(text: string) {
-  let m = signs.get(text);
-  if (!m) signs.set(text, (m = new THREE.MeshBasicMaterial({ map: signTexture(text) })));
-  return m;
-}

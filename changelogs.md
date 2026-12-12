@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- Auditorium TV: one full-width curved interface with YouTube link playback, play and pause, seek, and fit or fill controls. Removed the flat app overlay, other apps, and birthday lettering.
+
 - Auditorium: wooden treads on the foyer, side and fan stairs. Six chairs sit on a shared polished steel platform.
 - Clear reflective glass replaces the milky glazing on the doors, control-room windows and rails. Glass rails now flank the deck stairs.
 - Rail panes use single two-sided surfaces. Removed unused auditorium geometry and materials and fixed the Home Hub wallpaper path.

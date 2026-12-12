@@ -553,11 +553,9 @@ var tvGainAt = 0;
 var tv = createTVOS($("#tvl"), tvs, { powerOn: function() { if (!L.tv) tog("tv"); }, scene: scene });
 function tvStep(now) {
   var p = camera.position, aud = houseZone(p.x,p.z) === "auditorium", AS = home.auditorium;
-  tv.setScreen(aud ? AS.screen : tvs);
   var idle = !(window.PHN && PHN.held) && !echoOpen && !window.WINFULL;
-  var os = aud ? AS.screen.userData.os : null;
-  if (os) os.update(camera, !!L.tv, idle && p.x > AS.x + 1, document.pointerLockElement === stage, now);
-  tv.update(camera, !!L.tv, aud ? idle && p.x > AS.x + 1 && os.flat : p.x > -3.65 && p.x < 4.15 && houseZone(p.x,p.z)==="L1" && idle, document.pointerLockElement !== stage, aud || Math.hypot(p.x + 3.55, p.z - .5) < 3.4);
+  AS.tv.update(camera, !!L.tv, aud && idle && p.x > AS.x + 1, document.pointerLockElement === stage, now);
+  tv.update(camera, !!L.tv, !aud && p.x > -3.65 && p.x < 4.15 && houseZone(p.x,p.z)==="L1" && idle, document.pointerLockElement !== stage, Math.hypot(p.x + 3.55, p.z - .5) < 3.4);
   if (now - tvGainAt < 60) return;
   tvGainAt = now;
   var dx = (aud ? AS.x : -3.55) - p.x, dz = (aud ? AS.z : .5) - p.z;
@@ -566,7 +564,9 @@ function tvStep(now) {
   outside = outside * outside * (3 - 2 * outside);
   var door = Math.max(0, Math.min(1, -doorA / 1.7));
   var face = (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / (Math.hypot(dx, dz) || 1);
-  tv.setVolume(.8 * Math.min(1, (aud ? 9 : 1.4) / d) * (.78 + .22 * face) * (1 - outside * (.88 - .3 * door)));
+  var gain = .8 * Math.min(1, (aud ? 9 : 1.4) / d) * (.78 + .22 * face) * (1 - outside * (.88 - .3 * door));
+  AS.tv.setVolume(gain);
+  tv.setVolume(aud ? 0 : gain);
 }
 window.TVC = tv;
 var black=$("#black"),hint=$("#hint");var lc=$("#lids"),lx=lc.getContext("2d"),LD=Math.min(devicePixelRatio||1,1.5),lastO=0,lashes=[];for(var j=0;j<54;j++)lashes.push({u:.92*(2*Math.random()-1),l:.5+.9*Math.random(),a:.8*(Math.random()-.5),top:j<34});var seq=[[0,0,16],[450,0,15],[750,.06,13],[1e3,0,13],[1350,.17,10],[1600,.05,10],[1950,.42,6],[2250,.26,6],[2750,.8,2],[3150,1.05,0]]

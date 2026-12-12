@@ -94,21 +94,6 @@ export function woodTexture() {
   });
 }
 
-// Marquee sign: gold border, chaser bulbs, glowing letters.
-export function signTexture(text: string) {
-  return paint(1024, 256, (c, w, h) => {
-    c.fillStyle = "#1a0d12"; c.fillRect(0, 0, w, h);
-    c.strokeStyle = "#d9a441"; c.lineWidth = 6; c.strokeRect(14, 14, w - 28, h - 28);
-    for (let x = 36; x < w - 20; x += 40) for (const y of [30, h - 30]) { c.fillStyle = "#ffe9a8"; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); }
-    c.textAlign = "center"; c.textBaseline = "middle";
-    c.font = "bold 120px Georgia, serif";
-    const size = Math.min(120, 120 * (w - 140) / c.measureText(text).width);
-    c.font = `bold ${size}px Georgia, serif`;
-    c.shadowColor = "#ffb74d"; c.shadowBlur = 24; c.fillStyle = "#fff1c9";
-    c.fillText(text, w / 2, h / 2 + 6);
-  });
-}
-
 export const stripeTexture = () => paint(128, 32, (c, w, h) => {
   for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#f4efe4" : "#c62828"; c.fillRect((i * w) / 8, 0, w / 8, h); }
 });

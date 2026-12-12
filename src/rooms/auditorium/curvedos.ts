@@ -1,225 +1,269 @@
 import * as THREE from "three";
 
-// Native curved UI for the auditorium. The TV OS is a DOM iframe and can only be projected flat,
-// so this draws its own interface on a canvas and wraps it around the cylinder panel itself.
-type Hit = { id: string; x: number; y: number; w: number; h: number };
-const W = 2304, H = 1024, K = .6, FONT = "-apple-system, 'SF Pro Display', Inter, system-ui, sans-serif";
-const APPS = [
-  { id: "wishes", n: "Wishes", e: "🎂", c: ["#ff6b81", "#ff2d6f"] },
-  { id: "clock", n: "Clock", e: "🕒", c: ["#4facfe", "#0080ff"] },
-  { id: "aurora", n: "Scenes", e: "🌌", c: ["#7f5af0", "#2cb67d"] },
-  { id: "eq", n: "Equalizer", e: "🎚️", c: ["#f9a826", "#ff5e3a"] },
-  { id: "flat", n: "TV Apps", e: "📺", c: ["#3b4252", "#5e6a82"] },
+// Match the panel's 18:8 aspect ratio so canvas UI and video share its UV mapping.
+const WIDTH = 1440, HEIGHT = 640;
+const PROVIDERS = [
+  "https://pipedapi.kavin.rocks",
+  "https://pipedapi.adminforge.de",
+  "https://api.piped.private.coffee",
 ];
 
-function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+export function youtubeId(input: string) {
+  const value = input.trim();
+  const valid = (id: string | null) => id && /^[\w-]{11}$/.test(id) ? id : null;
+  if (valid(value)) return value;
+  try {
+    const url = new URL(value.includes("://") ? value : `https://${value}`);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.hostname === "youtu.be") return valid(url.pathname.split("/")[1]);
+    if (!["youtube.com", "www.youtube.com", "m.youtube.com"].includes(url.hostname)) return null;
+    const [, route, id] = url.pathname.split("/");
+    return route === "watch" ? valid(url.searchParams.get("v")) :
+      ["shorts", "live", "embed"].includes(route) ? valid(id) : null;
+  } catch {
+    return null;
+  }
 }
 
-export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { toggle?: () => void }) {
-  const cv = document.createElement("canvas");
-  // Drawn in 2304×1024 logical units on a 0.6× backing canvas: the texture upload is the main cost.
-  cv.width = Math.round(W * K); cv.height = Math.round(H * K);
-  const c = cv.getContext("2d")!;
-  const tex = new THREE.CanvasTexture(cv);
-  tex.encoding = THREE.sRGBEncoding;
-  tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
-  // The panel is seen from inside, where u runs right-to-left: mirror it back.
-  tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; tex.offset.x = 1;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false });
+type Stream = { url: string; videoOnly: boolean; mimeType: string; height: number };
+type Button = { x: number; y: number; width: number; action: () => void };
 
-  let settling = false, dirty = true, view = "home", hover = "", cx = -1, cy = -1, pcx = -1, pcy = -1, hits: Hit[] = [], variant = 0, last = 0, lastPick = 0, lt = 0;
-  let active = false, locked = false, cam: THREE.Camera | null = null, mx = 0, my = 0, down: number[] | null = null;
-  const hv: Record<string, number> = {};
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  type P = { x: number; y: number; vx: number; vy: number; r: number; h: number; a: number };
-  const conf: P[] = [];
-  const spawn = (n: number, up: boolean) => {
-    for (let i = 0; i < n; i++) conf.push({
-      x: Math.random() * W, y: up ? H * (.6 + Math.random() * .3) : Math.random() * H,
-      vx: (Math.random() - .5) * (up ? 14 : 2), vy: up ? -8 - Math.random() * 14 : 2 + Math.random() * 4,
-      r: 8 + Math.random() * 14, h: Math.random() * 360, a: Math.random() * 6,
-    });
-  };
-  spawn(140, false);
+export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, { toggle }: { toggle?: () => void }) {
+  const canvas = document.createElement("canvas");
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+  const context = canvas.getContext("2d")!;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.encoding = THREE.sRGBEncoding;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.repeat.x = -1;
+  texture.offset.x = 1;
+  const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.BackSide, toneMapped: false });
 
-  const text = (s: string, x: number, y: number, size: number, w = "600", al: CanvasTextAlign = "left", col: string | CanvasGradient = "#fff") => {
-    c.font = `${w} ${size}px ${FONT}`; c.textAlign = al; c.fillStyle = col; c.fillText(s, x, y);
-  };
-  const hit = (id: string, x: number, y: number, w: number, h: number) => hits.push({ id, x, y, w, h });
+  const video = document.createElement("video");
+  video.crossOrigin = "anonymous";
+  video.playsInline = true;
+  video.preload = "auto";
 
-  const pick = () => {
-    cx = cy = -1; hover = "";
-    if (!cam) return;
-    ndc.set(locked ? 0 : (mx / innerWidth) * 2 - 1, locked ? 0 : 1 - (my / innerHeight) * 2);
-    ray.setFromCamera(ndc, cam);
-    const h = ray.intersectObject(panel)[0];
-    if (!h || !h.uv) return;
-    cx = (1 - h.uv.x) * W; cy = (1 - h.uv.y) * H;
-    hover = hits.find(t => cx >= t.x && cx <= t.x + t.w && cy >= t.y && cy <= t.y + t.h)?.id ?? "";
-  };
+  const ray = new THREE.Raycaster();
+  const aim = new THREE.Vector2();
+  const buttons: Button[] = [];
+  let camera: THREE.Camera;
+  let active = false, locked = false, dirty = true, fill = true;
+  let ready = false, resume = false, lastDraw = -Infinity;
+  let status = "", title = "";
+  let request: AbortController | undefined;
 
-  const bc = document.createElement("canvas");
-  bc.width = 112; bc.height = 51;
-  const b = bc.getContext("2d")!;
-  const bg = (t: number) => {
-    b.fillStyle = "#04050b"; b.fillRect(0, 0, 112, 51);
-    const hue = (t * 6 + variant * 80) % 360;
-    for (let i = 0; i < 3; i++) {
-      const x = 112 * (.15 + .35 * i + .08 * Math.sin(t * .3 + i)), y = 51 * (.5 + .25 * Math.cos(t * .25 + i * 2));
-      const g = b.createRadialGradient(x, y, 0, x, y, 48);
-      g.addColorStop(0, `hsla(${hue + i * 60},75%,50%,.38)`); g.addColorStop(1, "hsla(0,0%,0%,0)");
-      b.fillStyle = g; b.fillRect(0, 0, 112, 51);
-    }
-    c.globalCompositeOperation = "source-over";
-    c.drawImage(bc, 0, 0, W, H);
-  };
-
-  const pill = (id: string, x: number, y: number, w: number, h: number) => {
-    hit(id, x, y, w, h);
-    c.fillStyle = `rgba(255,255,255,${hover === id ? .3 : .14})`; rr(c, x, y, w, h, h / 2); c.fill();
-  };
-
-  const home = () => {
-    settling = false;
-    const d = new Date();
-    text(d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), 110, 230, 150, "700");
-    text(d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }), 116, 295, 44, "500", "left", "rgba(255,255,255,.65)");
-    pill("power", W - 206, 74, 112, 112);
-    c.strokeStyle = "#fff"; c.lineWidth = 8; c.lineCap = "round";
-    c.beginPath(); c.arc(W - 150, 132, 26, -Math.PI * .3, Math.PI * 1.3 + 0, false); c.stroke();
-    c.beginPath(); c.moveTo(W - 150, 96); c.lineTo(W - 150, 130); c.stroke();
-    const S = 300, G = 90, x0 = (W - (APPS.length * S + (APPS.length - 1) * G)) / 2, y0 = H / 2 - 120;
-    APPS.forEach((a, i) => {
-      const x = x0 + i * (S + G);
-      hit(a.id, x, y0, S, S + 90);
-      const to = hover === a.id ? 1 : 0, k = hv[a.id] = (hv[a.id] || 0) + (to - (hv[a.id] || 0)) * .25, s = 1 + .1 * k;
-      if (Math.abs(to - k) > .01) settling = true;
-      c.save(); c.translate(x + S / 2, y0 + S / 2); c.scale(s, s);
-      const g = c.createLinearGradient(-S / 2, -S / 2, S / 2, S / 2);
-      g.addColorStop(0, a.c[0]); g.addColorStop(1, a.c[1]);
-      c.fillStyle = g; rr(c, -S / 2, -S / 2, S, S, 64); c.fill();
-      if (k > .02) { c.lineWidth = 8; c.strokeStyle = `rgba(255,255,255,${k * .85})`; c.stroke(); }
-      text(a.e, 0, 52, 150, "400", "center");
-      c.restore();
-      text(a.n, x + S / 2, y0 + S + 75, 40, hover === a.id ? "700" : "500", "center", hover === a.id ? "#fff" : "rgba(255,255,255,.7)");
-    });
-    text("Paina’s Birthday", W / 2, H - 70, 36, "500", "center", "rgba(255,255,255,.4)");
-  };
-
-  const app = (t: number, dt: number) => {
-    pill("back", 70, 60, 300, 100);
-    text("‹ Home", 220, 128, 46, "600", "center");
-    if (view === "wishes") {
-      for (const p of conf) {
-        p.x += p.vx * dt * 60 * .5; p.y += p.vy * dt * 60 * .5; p.vy += .06 * dt * 60 * (p.vy < 3 ? 1 : 0); p.a += .08;
-        if (p.y > H + 30) { p.y = -30; p.x = Math.random() * W; p.vx = (Math.random() - .5) * 2; p.vy = 2 + Math.random() * 4; }
-        c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = `hsl(${p.h},90%,60%)`;
-        c.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); c.restore();
-      }
-      if (conf.length > 260) conf.splice(0, conf.length - 260);
-      const g = c.createLinearGradient(0, 0, W, 0);
-      for (let i = 0; i <= 4; i++) g.addColorStop(i / 4, `hsl(${(t * 40 + i * 70) % 360},95%,68%)`);
-      text("Happy Birthday", W / 2, H / 2 + 80, 320, "800", "center", g);
-      text("Make a wish 🎉  ·  click for more confetti", W / 2, H / 2 + 200, 60, "500", "center", "rgba(255,255,255,.7)");
-    } else if (view === "clock") {
-      const d = new Date();
-      text(d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }), W / 2, H / 2 + 120, 420, "200", "center");
-      text(d.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" }), W / 2, H / 2 + 230, 60, "500", "center", "rgba(255,255,255,.7)");
-      c.fillStyle = "rgba(255,255,255,.15)"; rr(c, 200, H - 170, W - 400, 20, 10); c.fill();
-      c.fillStyle = "#fff"; rr(c, 200, H - 170, Math.max(20, (W - 400) * ((d.getSeconds() + d.getMilliseconds() / 1000) / 60)), 20, 10); c.fill();
-    } else if (view === "aurora") {
-      c.globalCompositeOperation = "lighter";
-      if (variant === 2) {
-        for (let i = 0; i < 220; i++) {
-          const z = ((t * .12 + i / 220) % 1), a = (i * 2.399) % (Math.PI * 2), r = z * z * W * .7;
-          const x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r * .55;
-          c.fillStyle = `rgba(255,255,255,${z})`; c.fillRect(x, y, 2 + z * 8, 2 + z * 8);
-        }
-      } else {
-        for (let k = 0; k < 6; k++) {
-          c.beginPath();
-          for (let x = 0; x <= W; x += 32) {
-            const y = H * (.3 + .09 * k) + 90 * Math.sin(x * .003 + t * .6 + k) + 60 * Math.sin(x * .007 - t * .4 + k * 2);
-            x ? c.lineTo(x, y) : c.moveTo(x, y);
-          }
-          c.lineWidth = 150; c.lineJoin = "round"; c.strokeStyle = `hsla(${(variant ? 15 : 140) + k * 28},85%,55%,.2)`; c.stroke();
-        }
-      }
-      c.globalCompositeOperation = "source-over";
-      text("Click to change scene", W / 2, H - 70, 40, "500", "center", "rgba(255,255,255,.6)");
-    } else if (view === "eq") {
-      const n = 72, bw = (W - 240) / n;
-      for (let i = 0; i < n; i++) {
-        const h = 60 + H * .5 * Math.abs(Math.sin(t * 2 + i * .35) * Math.cos(t * 1.3 + i * .12));
-        c.fillStyle = `hsl(${(i * 5 + t * 30) % 360},85%,60%)`; rr(c, 120 + i * bw + 4, H - 180 - h, bw - 8, h, 10); c.fill();
-        c.globalAlpha = .18; rr(c, 120 + i * bw + 4, H - 170, bw - 8, h * .4, 10); c.fill(); c.globalAlpha = 1;
-      }
-    }
-  };
-
-  const draw = (t: number) => {
-    const dt = Math.min(.1, t - lt); lt = t; hits = [];
-    c.setTransform(K, 0, 0, K, 0, 0);
-    bg(t);
-    view === "home" ? home() : app(t, dt);
-    if (cx >= 0) {
-      c.lineWidth = 5; c.strokeStyle = "rgba(255,255,255,.9)";
-      c.beginPath(); c.arc(cx, cy, hover ? 22 : 14, 0, 7); c.stroke();
-    }
-  };
-
-  const click = () => {
+  function stop() {
+    request?.abort();
+    request = undefined;
+    ready = resume = false;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
     dirty = true;
-    pick();
-    if (!hover) return;
-    if (hover === "power") return o.toggle?.();
-    if (hover === "back") { view = "home"; return; }
-    if (view === "home") {
-      if (hover === "flat") os.flat = true; else { view = hover; if (view === "wishes") spawn(90, true); }
-      return;
-    }
-    if (view === "aurora") variant = (variant + 1) % 3; else if (view === "wishes") spawn(90, true);
-  };
+  }
 
-  addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; }, { passive: true });
-  addEventListener("pointerdown", e => { mx = e.clientX; my = e.clientY; down = [e.clientX, e.clientY]; });
-  addEventListener("pointerup", e => {
-    const d = down; down = null;
-    if (!active || !d) return;
-    if (!locked && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 10) return;
-    mx = e.clientX; my = e.clientY; click();
-  });
-  addEventListener("keydown", e => {
-    if (e.code === "KeyC" && os.flat) os.flat = false;
-    else if (e.code === "Backspace" && active && view !== "home") { view = "home"; dirty = true; }
-  });
+  function play() {
+    void video.play().catch(() => { dirty = true; });
+  }
 
-  const os = {
-    on: false,
-    // True while the flat TV OS (YouTube, Music…) is shown over the panel instead of the curved UI.
-    flat: false,
-    update(camera: THREE.Camera, power: boolean, inFront: boolean, lock: boolean, now: number) {
-      cam = camera; locked = lock; os.on = power;
-      if (!power) { os.flat = false; view = "home"; active = false; panel.material = off; return; }
-      panel.material = os.flat ? off : mat;
-      const was = active;
-      active = inFront && !os.flat;
-      if (!active) return;
-      if (!was) dirty = true;
-      // Aim at ~15 Hz; redraw (and re-upload the texture, the costly part) only when something changed:
-      // animated views and hover easing ~24 FPS, an idle home screen ~4 FPS.
-      if (now - lastPick >= 66) {
-        lastPick = now;
-        const h = hover;
-        pick();
-        if (h !== hover || Math.hypot(cx - pcx, cy - pcy) > 4) { dirty = true; pcx = cx; pcy = cy; }
+  function loadMedia(url: string, signal: AbortSignal) {
+    return new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(fail, 5000);
+      function cleanup() {
+        clearTimeout(timeout);
+        signal.removeEventListener("abort", fail);
+        video.removeEventListener("loadeddata", loaded);
+        video.removeEventListener("error", fail);
       }
-      if (!dirty && now - last < (view !== "home" || settling ? 42 : 250)) return;
-      last = now; dirty = false;
-      draw(now / 1000); tex.needsUpdate = true;
+      function loaded() { cleanup(); resolve(); }
+      function fail() { cleanup(); reject(new Error("Video could not load")); }
+      if (signal.aborted) { fail(); return; }
+      signal.addEventListener("abort", fail, { once: true });
+      video.addEventListener("loadeddata", loaded, { once: true });
+      video.addEventListener("error", fail, { once: true });
+      video.src = url;
+      video.load();
+    });
+  }
+
+  async function load(id: string) {
+    stop();
+    const controller = new AbortController();
+    request = controller;
+    status = "Loading YouTube video…";
+    dirty = true;
+    const attempts = PROVIDERS.map(async provider => {
+      const response = await fetch(`${provider}/streams/${id}`, {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+      });
+      if (!response.ok) throw new Error("Stream unavailable");
+      const data = await response.json() as { title?: string; videoStreams?: Stream[] };
+      const streams = (data.videoStreams ?? [])
+        .filter(stream => stream.videoOnly === false && stream.url?.startsWith("https://") &&
+          stream.mimeType && video.canPlayType(stream.mimeType))
+        .sort((a, b) => Math.abs(720 - a.height) - Math.abs(720 - b.height));
+      if (!streams.length) throw new Error("No compatible stream");
+      return { title: data.title, streams };
+    });
+
+    // Start with the first usable metadata response, then try the other providers if its media fails.
+    const jobs = attempts.map((attempt, index) =>
+      attempt.then(result => ({ index, result }), () => ({ index, result: null })));
+    const pending = new Set(jobs);
+    while (pending.size && !controller.signal.aborted) {
+      const { index, result } = await Promise.race(pending);
+      pending.delete(jobs[index]);
+      if (!result || controller.signal.aborted) continue;
+      for (const stream of result.streams.slice(0, 2)) {
+        try {
+          await loadMedia(stream.url, controller.signal);
+          if (controller.signal.aborted) return;
+          title = result.title ?? "YouTube";
+          status = "";
+          ready = dirty = true;
+          if (active) play();
+          return;
+        } catch {
+          if (controller.signal.aborted) return;
+        }
+      }
+    }
+    if (controller.signal.aborted) return;
+    stop();
+    status = "This video could not load. Try another YouTube link.";
+  }
+
+  function chooseVideo() {
+    document.exitPointerLock?.();
+    const input = window.prompt("Paste a YouTube video link or ID");
+    if (input === null) return;
+    const id = youtubeId(input);
+    if (id) void load(id);
+    else {
+      status = "Enter a YouTube video link or an 11-character video ID.";
+      dirty = true;
+    }
+  }
+
+  function label(text: string, x: number, y: number, size: number, color = "#fff") {
+    context.font = `600 ${size}px system-ui, sans-serif`;
+    context.fillStyle = color;
+    context.fillText(text, x, y, WIDTH - x - 48);
+  }
+
+  function button(text: string, x: number, y: number, width: number, action: () => void) {
+    context.fillStyle = "#242e42";
+    context.fillRect(x, y, width, 54);
+    label(text, x + 16, y + 35, 22);
+    buttons.push({ x, y, width, action });
+  }
+
+  function draw() {
+    buttons.length = 0;
+    context.fillStyle = "#080d17";
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+    if (ready && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      const scale = (fill ? Math.max : Math.min)(WIDTH / video.videoWidth, HEIGHT / video.videoHeight);
+      const w = video.videoWidth * scale, h = video.videoHeight * scale;
+      context.drawImage(video, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h);
+      context.fillStyle = "rgba(0,0,0,.72)";
+      context.fillRect(0, HEIGHT - 124, WIDTH, 124);
+      label(status || title, 36, HEIGHT - 91, 22);
+      button(video.paused ? "Play" : "Pause", 36, HEIGHT - 70, 104, () => video.paused ? play() : video.pause());
+      button("−10 s", 154, HEIGHT - 70, 99, () => { video.currentTime = Math.max(0, video.currentTime - 10); });
+      button("+10 s", 267, HEIGHT - 70, 99, () => {
+        if (Number.isFinite(video.duration)) video.currentTime = Math.min(video.duration, video.currentTime + 10);
+      });
+      button(fill ? "Fit video" : "Fill screen", 380, HEIGHT - 70, 138, () => { fill = !fill; });
+      button("Open YouTube link", 532, HEIGHT - 70, 234, chooseVideo);
+    } else {
+      const gradient = context.createLinearGradient(0, 0, WIDTH, HEIGHT);
+      gradient.addColorStop(0, "#101c30");
+      gradient.addColorStop(1, "#080d17");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+      label("TV", 96, 218, 108);
+      label(status || "Play a YouTube video on the cinema screen.", 100, 276, 34, "#d3deef");
+      button("Open YouTube link", (WIDTH - 234) / 2, 306, 234, chooseVideo);
+    }
+    button("Power off", WIDTH - 158, ready ? HEIGHT - 70 : 44, 138, () => toggle?.());
+    texture.needsUpdate = true;
+  }
+
+  function buttonAt(event: PointerEvent) {
+    const bounds = document.querySelector("#gl")?.getBoundingClientRect();
+    if (!bounds?.width || !bounds.height) return;
+    aim.set(locked ? 0 : 2 * (event.clientX - bounds.left) / bounds.width - 1,
+      locked ? 0 : 1 - 2 * (event.clientY - bounds.top) / bounds.height);
+    ray.setFromCamera(aim, camera);
+    const uv = ray.intersectObject(panel)[0]?.uv;
+    if (!uv) return;
+    const x = (1 - uv.x) * WIDTH, y = (1 - uv.y) * HEIGHT;
+    return buttons.find(b => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + 54);
+  }
+
+  let down: { id: number; x: number; y: number } | undefined;
+  addEventListener("pointerdown", event => {
+    if (!active || event.button !== 0 || !(event.target instanceof Element) ||
+      !event.target.closest("#stage") || !buttonAt(event)) return;
+    down = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    // A TV control takes priority over room movement and pointer capture.
+    event.stopPropagation();
+  }, true);
+  addEventListener("pointerup", event => {
+    if (!down || down.id !== event.pointerId) return;
+    const start = down;
+    down = undefined;
+    event.stopPropagation();
+    if (!active || (!locked && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10)) return;
+    const button = buttonAt(event);
+    if (button) { button.action(); dirty = true; }
+  }, true);
+  addEventListener("pointercancel", () => { down = undefined; });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !video.paused) {
+      resume = true;
+      video.pause();
+      active = false;
+    }
+  });
+  for (const event of ["play", "pause", "ended", "seeked"]) {
+    video.addEventListener(event, () => { dirty = true; });
+  }
+  video.addEventListener("error", () => {
+    if (!ready) return;
+    stop();
+    status = "Playback stopped. Open the link again or try another video.";
+  });
+
+  return {
+    on: false,
+    setVolume(volume: number) { video.volume = Math.max(0, Math.min(1, volume)); },
+    update(nextCamera: THREE.Camera, power: boolean, inFront: boolean, lock: boolean, now: number) {
+      camera = nextCamera;
+      locked = lock;
+      const wasActive = active;
+      active = power && inFront && !document.hidden;
+      if (!power) {
+        if (this.on) { stop(); status = ""; panel.material = off; }
+        this.on = false;
+        return;
+      }
+      this.on = true;
+      panel.material = material;
+      if (wasActive && !active) {
+        resume = !video.paused;
+        video.pause();
+      }
+      if (!active) return;
+      if (!wasActive && resume) { resume = false; play(); }
+      if (!dirty && (!ready || video.paused || now - lastDraw < 1000 / 30)) return;
+      lastDraw = now;
+      dirty = false;
+      draw();
     },
   };
-  return os;
 }

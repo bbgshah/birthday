@@ -10,10 +10,7 @@ type Interact = (
   range: number, available: (player: Point) => boolean, action: () => void,
 ) => void;
 
-// Big curved ultrawide panel (a cylinder section seen from inside) with curved top and bottom frames.
-// The panel shows the native curved UI (curvedos.ts), driven by room.ts through `screen.userData.os`.
-// The flat TV OS (a DOM iframe) is only used by the "TV Apps" mode: it is projected onto the invisible
-// `screen` plane returned here, a flat 16:9 window just in front of the curve.
+// The interface and video share the cylinder’s UV coordinates.
 export function buildScreen({ parent, mats: m, band }: Kit, o: { interact: Interact; toggleScreen?: () => void; inRoom: (p: Point) => boolean }) {
   const R = SCREEN.radius, arc = SCREEN.panelWidth / R, theta = -Math.PI / 2 - arc / 2;
   const section = (height: number, y: number, mat: THREE.Material, name: string) => {
@@ -32,18 +29,9 @@ export function buildScreen({ parent, mats: m, band }: Kit, o: { interact: Inter
   section(.3, SCREEN.bottom - .15, m.frame, "Auditorium screen frame");
   section(.3, SCREEN.bottom + SCREEN.panelHeight + .15, m.frame, "Auditorium screen frame");
 
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.osWidth, SCREEN.osHeight));
-  screen.name = "Auditorium screen";
-  screen.visible = false;
-  screen.rotation.y = Math.PI / 2;
-  screen.position.set(SCREEN.x, SCREEN.osBottom + SCREEN.osHeight / 2, SCREEN.z);
-  parent.add(screen);
-
   // Look at the screen to switch the TV on when it is off (the OS overlay takes clicks once on).
   if (o.toggleScreen) {
     o.interact([.6, SCREEN.panelHeight, SCREEN.panelWidth], { x: SCREEN.apex + .5, y: cy, z: SCREEN.z }, "TV", 45, p => o.inRoom(p) && !os.on, o.toggleScreen);
   }
-  // Curved UI: room.ts drives it through screen.userData.os. The flat plane above only hosts the TV OS apps.
-  screen.userData.os = os;
-  return screen;
+  return os;
 }
