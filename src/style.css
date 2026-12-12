@@ -70,10 +70,6 @@ canvas{dynamic-range-limit:no-limit}
 #hint{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:6;text-align:center;color:#fff;font-size:15px;opacity:0;transition:opacity 1s;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translate(-50%,-8px);padding:9px 16px;background:rgba(20,10,16,.86);border-radius:99px;font-size:14px;color:#fff;opacity:0;transition:.35s;z-index:7;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-#pops{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
-.pop{position:absolute;left:0;top:0;margin-top:-10px;padding:5px 12px;border-radius:99px;background:rgba(20,10,16,.8);color:#fff;font-size:12.5px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .2s;transform:translate(-999px,-999px);will-change:transform,opacity}
-.pop::after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0}
-.pop.on{opacity:1}
 #stand,#keep{position:absolute;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:8;display:none;width:62px;height:62px;padding:0;border:0;border-radius:50%;color:#fff;cursor:pointer;background:linear-gradient(180deg,rgba(var(--ac,255,255,255),.46),rgba(var(--ac,255,255,255),.16));-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 1px rgba(var(--ab,255,255,255),.55),inset 0 0 0 1px rgba(var(--ab,255,255,255),.38),0 8px 26px rgba(0,0,0,.35),0 0 24px rgba(var(--ac,255,255,255),.3);transition:transform .18s}
 #stand:active,#keep:active{transform:translateX(-50%) scale(.9)}
 #keep{width:auto;min-width:62px;padding:0 24px;border-radius:31px;font:600 17px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",Arial,sans-serif;letter-spacing:-.01em;text-shadow:0 1px 2px rgba(0,0,0,.35)}
@@ -134,20 +130,6 @@ canvas{dynamic-range-limit:no-limit}
 #cur.open img.bw{animation:bowOut .95s cubic-bezier(.45,0,.7,.4) both}
 @keyframes bowIn{0%{transform:scale(.55) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
 @keyframes bowOut{0%{transform:scale(1) rotate(0);opacity:1;filter:none}30%{transform:scale(1.08) rotate(-2deg);opacity:1}100%{transform:scale(1.7) rotate(-7deg);opacity:0;filter:blur(7px) brightness(1.5)}}
-/* interactive markers: a small dot that melts into the object's logo when you are close */
-.pop{width:34px;height:34px;margin:0;padding:0;border-radius:0;background:none;box-shadow:none;color:#d3d5da;font-size:0;line-height:0;transition:opacity .4s ease}
-.pop::before,.pop::after{content:none;animation:none}
-.pop .d{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:currentColor;box-shadow:0 0 9px rgba(255,255,255,.4),0 1px 4px rgba(0,0,0,.55);transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .35s ease}
-.pop .g{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.25);filter:blur(5px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.25,1.15),filter .5s ease}
-.pop .g svg{width:23px;height:23px;display:block;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
-.pop.near .d{transform:scale(0);opacity:0}
-.pop.near .g{opacity:1;transform:none;filter:none}
-
-.pop.unr{color:#ff4d1f}
-.pop.unr:not(.near) .d{animation:unrb 1s ease-in-out infinite}
-.pop.unr.near .g svg{animation:unrg 1s ease-in-out infinite}
-@keyframes unrb{0%,100%{opacity:1;box-shadow:0 0 12px rgba(255,77,31,.95),0 1px 4px rgba(0,0,0,.55)}50%{opacity:.2;box-shadow:0 0 2px rgba(255,77,31,.2)}}
-@keyframes unrg{0%,100%{opacity:1}50%{opacity:.25}}
 
 /* onboarding: device info + graphics / audio & video */
 .obw{width:min(560px,100%);display:flex;flex-direction:column;gap:12px;margin-top:2dvh;flex:1;min-height:0}

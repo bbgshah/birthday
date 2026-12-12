@@ -65,7 +65,7 @@ export {};
     '<h2>Instructions</h2><div class="pi-sub">Explore the mansion and use the devices in any of the four bedrooms.</div>' +
     sec("Getting around", [
       row("walk", "Walk", "Drag to move and turn, or use W A S D / arrow keys."),
-      row("tap", "Interact", "Objects with a dot can be used. Get close, then tap the object."),
+      row("tap", "Interact", "Get close to an object, then tap it."),
       row("stand", "Stand up", "Tap the stand-up button after sitting.")
     ]) +
     sec("Lights & ambience", [
@@ -80,7 +80,7 @@ export {};
       row("cup", "Tea cup", "Tap to take a sip. Tap Keep to put it back; it refills when empty."),
       row("hub", "Home Hub", "Bedside panel: Home, Lights, Devices, Scenes and Graphics."),
       row("phone", "Phone", "Pick it up from the bed. Double-tap to maximize or minimize; tap X to put it down."),
-      row("note", "Notifications", "An unread dot floats over the phone, and a popout reminds you to check it.")
+      row("note", "Notifications", "A popout reminds you to check the phone for unread notifications.")
     ]) +
     sec("Furniture", [
       row("drawer", "Drawers", "Tap a drawer or cabinet door to slide it open or closed.")
