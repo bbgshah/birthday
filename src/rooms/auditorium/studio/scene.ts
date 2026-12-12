@@ -29,7 +29,7 @@ function tex(w: number, h: number) {
   return { cv, cx: cv.getContext("2d")!, t };
 }
 // Unlit, so the faceplates and meters stay visible whatever the room lighting or tracing does.
-const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xc4c4c4 });
+const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xe6e6e6 });
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
 export function buildScene(contents: THREE.Group, e: Engine, api: { interact: Interact; inRoom: (p: Point) => boolean }) {

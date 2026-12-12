@@ -42,7 +42,7 @@ function control(c: C, d: Dev, r: Rect) {
     c.fillStyle = "#07080a"; c.fillRect(cx - 2, top, 4, len);
     c.fillStyle = "#d6dae2"; c.fillRect(cx - R, top + (1 - frac(k, v)) * (len - 6), R * 2, 6);
   } else if (k.k === "knob") knobArt(c, cx, cy, R, frac(k, v));
-  else if (k.k === "toggle") { rr(c, cx - R, cy - R * .7, R * 2, R * 1.4, 3); c.fillStyle = v === 1 ? "#f2d46b" : "#3a3e46"; c.fill(); }
+  else if (k.k === "toggle") { rr(c, cx - R, cy - R * .7, R * 2, R * 1.4, 3); c.fillStyle = v === 1 ? "#eeaf31" : "#3a3e46"; c.fill(); }
   else if (k.k === "select") { rr(c, r.x + 3, cy - size, r.w - 6, size * 2, 3); c.fillStyle = "#06100b"; c.fill(); txt(c, (k.opts[v] ?? "").slice(0, Math.floor(r.w / size * 1.6)), cx, cy, size, "#8dffb8", "center", "500"); }
   else { rr(c, cx - R, cy - R * .6, R * 2, R * 1.2, 4); c.fillStyle = "#4a4f59"; c.fill(); }
   const num = k.k === "knob" ? " " + Math.round(v * 100) / 100 : "";

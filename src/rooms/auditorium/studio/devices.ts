@@ -32,7 +32,7 @@ function plain(d: Dev, e: Engine, c: CanvasRenderingContext2D, w: number, h: num
   cs.slice(0, cols * rows).forEach((k, i) => {
     const x = 270 + (i % cols) * cw + cw / 2, y = 8 + Math.floor(i / cols) * 46, v = d.st[k.id];
     if (k.k === "knob") knobArt(c, x, y + 17, 13, (v - k.min) / (k.max - k.min));
-    else if (k.k === "toggle") led(c, x, y + 17, 7, v === 1, "#f2d46b");
+    else if (k.k === "toggle") led(c, x, y + 17, 7, v === 1, "#eeaf31");
     else if (k.k === "select") { rr(c, x - 28, y + 6, 56, 22, 3); c.fillStyle = "#06100b"; c.fill(); txt(c, k.opts[v] ?? "", x, y + 17, 10, "#8dffb8", "center", "500"); }
     else { rr(c, x - 18, y + 8, 36, 18, 4); c.fillStyle = "#3a3e46"; c.fill(); }
     txt(c, k.name.slice(0, 11), x, y + 38, 9, "#9aa0aa", "center", "600");
@@ -44,7 +44,7 @@ const POW: DevDef = {
   id: "pow", model: "PS-8", name: "Power Sequencer", U: 1, stage: 0, ports: [], ctls: [tog("main", "MAIN BREAKER", 0)], anim: true,
   info: (d, e) => [d.st.main ? "Breaker ON. " + [1, 2, 3].map(i => `stage ${i} ${e.mains[i] ? "up" : "..."}`).join(", ") : "Breaker OFF: nothing in the room has power.", "Stage 1 sources · 2 processing · 3 amplifiers (last on, first off)."],
   art: (d, e, c, w, h) => plain(d, e, c, w, h, () => {
-    led(c, 320, h * .5, 8, d.st.main === 1, "#f2d46b"); txt(c, "MAIN", 320, h * .85, 10, "#9aa0aa", "center");
+    led(c, 320, h * .5, 8, d.st.main === 1, "#eeaf31"); txt(c, "MAIN", 320, h * .85, 10, "#9aa0aa", "center");
     ["SRC", "PROC", "AMP"].forEach((s, i) => { led(c, 420 + i * 60, h * .5, 8, e.mains[i + 1], "#38e07b"); txt(c, s, 420 + i * 60, h * .85, 10, "#9aa0aa", "center"); });
   }),
 };
@@ -236,7 +236,7 @@ const MX: DevDef = {
     for (let j = 0; j < 8; j++) {
       const i = j + 1, x = 20 + j * sw, cx = x + sw / 2, st = d.st; c.fillStyle = j & 1 ? "#272a31" : "#2b2e36"; c.fillRect(x, 44, sw - 6, h - 52);
       txt(c, "CH " + i, cx, 60, 15, "#cfd3da", "center", "700");
-      knobArt(c, cx, 100, 17, (st["t" + i] + 10) / 70, "#ffb347"); ([["eh", 150], ["em", 190], ["el", 230]] as [string, number][]).forEach(([k, y]) => knobArt(c, cx, y, 14, (st[k + i] + 15) / 30));
+      knobArt(c, cx, 100, 17, (st["t" + i] + 10) / 70, "#eeaf31"); ([["eh", 150], ["em", 190], ["el", 230]] as [string, number][]).forEach(([k, y]) => knobArt(c, cx, y, 14, (st[k + i] + 15) / 30));
       knobArt(c, cx, 275, 13, (st["pn" + i] + 1) / 2, "#6ec1ff");
       led(c, cx - 22, 318, 6, st["mu" + i] === 1, "#ff4d4d"); led(c, cx + 22, 318, 6, st["so" + i] === 1, "#ffd23b"); led(c, cx, 346, 5, st["ph" + i] === 1, "#ff6b6b");
       const fy0 = 380, fy1 = h - 40, f = Math.max(0, Math.min(1, (st["f" + i] + 80) / 90)), fy = fy1 - f * (fy1 - fy0);
@@ -244,9 +244,9 @@ const MX: DevDef = {
       ladder(c, cx + 28, fy0, 9, fy1 - fy0, m[j]?.v ?? -90, -90, 16);
     }
     const mx = 20 + 8 * sw + 10; c.fillStyle = "#2b2e36"; c.fillRect(mx, 44, w - mx - 20, h - 52); txt(c, "MASTER", mx + 150, 60, 15, "#cfd3da", "center", "700");
-    knobArt(c, mx + 70, 120, 22, (d.st.crl + 60) / 60, "#ffb347"); txt(c, "CTRL RM", mx + 70, 156, 12, "#9aa0aa", "center");
+    knobArt(c, mx + 70, 120, 22, (d.st.crl + 60) / 60, "#eeaf31"); txt(c, "CTRL RM", mx + 70, 156, 12, "#9aa0aa", "center");
     knobArt(c, mx + 150, 120, 22, (d.st.tk + 40) / 50); txt(c, "2TK", mx + 150, 156, 12, "#9aa0aa", "center");
-    led(c, mx + 230, 110, 7, d.st.dim === 1, "#ffb347"); txt(c, "DIM", mx + 230, 136, 12, "#9aa0aa", "center");
+    led(c, mx + 230, 110, 7, d.st.dim === 1, "#eeaf31"); txt(c, "DIM", mx + 230, 136, 12, "#9aa0aa", "center");
     const fy0 = 380, fy1 = h - 40, f = Math.max(0, Math.min(1, (d.st.mf + 80) / 90)), fy = fy1 - f * (fy1 - fy0), fx = mx + 110;
     c.fillStyle = "#0b0c0e"; c.fillRect(fx - 3, fy0, 6, fy1 - fy0); c.fillStyle = "#e0b35a"; rr(c, fx - 24, fy - 13, 48, 26, 3); c.fill();
     ladder(c, fx + 40, fy0, 11, fy1 - fy0, m[8]?.v ?? -90, -90, 16); ladder(c, fx + 56, fy0, 11, fy1 - fy0, m[9]?.v ?? -90, -90, 16);
@@ -275,7 +275,7 @@ const GEQ: DevDef = {
   },
   info: (d, e) => [power(e, d), d.st.bp ? "BYPASSED" : "Active", `${cabled(d, ["il", "ir"])}/2 inputs patched`],
   art(d, e, c, w, h) {
-    face(c, w, h); txt(c, "GEQ-231", 38, 22, 20, "#f2f4f8", "left", "800"); led(c, 160, 22, 5, e.pwr(d)); txt(c, d.st.bp ? "BYPASS" : "EQ IN", 200, 22, 11, d.st.bp ? "#ffb347" : "#38e07b");
+    face(c, w, h); txt(c, "GEQ-231", 38, 22, 20, "#f2f4f8", "left", "800"); led(c, 160, 22, 5, e.pwr(d)); txt(c, d.st.bp ? "BYPASS" : "EQ IN", 200, 22, 11, d.st.bp ? "#eeaf31" : "#38e07b");
     (["l", "r"] as const).forEach((s, r) => { const y0 = 36 + r * 70, x0 = 36, bw = (w - 72) / 31;
       BANDS.forEach((f, i) => { const x = x0 + i * bw + bw / 2, v = d.st[s + i]; c.fillStyle = "#07080a"; c.fillRect(x - 1.5, y0, 3, 56);
         c.fillStyle = "#d9dde4"; c.fillRect(x - 5, y0 + 28 - v * 2.2 - 3, 10, 6); if (i % 3 === 1) txt(c, bn(f), x, y0 + 64, 8, "#8b919b", "center"); }); });
@@ -423,7 +423,7 @@ const PA: DevDef = {
     "Wire amplifier channel n to the speaker panel terminal of the speaker you want it to drive."].filter(Boolean),
   art(d, e, c, w, h) {
     face(c, w, h); txt(c, "PA-8", 38, 36, 30, "#f2f4f8", "left", "800"); txt(c, "8-CHANNEL POWER AMPLIFIER", 38, 66, 11, "#8b919b", "left", "500"); led(c, 200, 36, 5, e.pwr(d));
-    led(c, 40, 100, 6, e.pwr(d) && !d.n.ready, "#ffb347"); txt(c, "PROTECT", 56, 100, 10, "#9aa0aa"); led(c, 40, 124, 6, e.pwr(d) && !!d.n.ready, "#38e07b"); txt(c, "READY", 56, 124, 10, "#9aa0aa");
+    led(c, 40, 100, 6, e.pwr(d) && !d.n.ready, "#eeaf31"); txt(c, "PROTECT", 56, 100, 10, "#9aa0aa"); led(c, 40, 124, 6, e.pwr(d) && !!d.n.ready, "#38e07b"); txt(c, "READY", 56, 124, 10, "#9aa0aa");
     const m = e.pwr(d) && d.n.g ? (d.def.meters!(d, e) as { v: number }[]) : [];
     range(8, i => { const x = 190 + i * 53, v = m[i]?.v ?? -90; ladder(c, x, 20, 18, h - 64, v, e.ctx ? e.pk(e.port(d, "o" + (i + 1))) : -90, 18); led(c, x + 9, h - 32, 6, v > -3, "#ff4d4d"); txt(c, String(i + 1), x + 9, h - 12, 11, "#9aa0aa", "center"); });
   },

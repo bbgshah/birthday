@@ -442,7 +442,20 @@ var BLM={ok:1,mats:null,rt:null,mips:[],w:0,h:0,n:0,hdr:!0,chk:0,dark:0,sc:new T
     for(var previous of peers)previous.parent.remove(previous);
   }
 }function dedupeMats(list){var c={};list.forEach(function(o){var m=o.material;if(!(!m.isMeshStandardMaterial||m.map||m.emissiveMap||m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile&&m.onBeforeCompile!==rtHook)){var k=[m.color.getHex(),m.roughness,m.metalness,m.side,m.transparent?1:0,m.opacity,m.emissive.getHex(),m.emissiveIntensity,m.flatShading?1:0].join();c[k]?o.material=c[k]:c[k]=m}})}
-function warmUp(){renderer.compileAsync(scene,camera).catch(function(){}).then(function(){renderer.render(scene,camera)})}
+function warmUp(){
+  // Compile and upload the hidden rooms (cinema, studio, bedrooms) now, so walking in does not stall on shader compiles.
+  var hid=home.groups.concat(deviceRooms.roots).filter(function(g){return g&&!g.visible});
+  function show(v){hid.forEach(function(g){g.visible=v})}
+  show(true);
+  var job=renderer.compileAsync(scene,camera);
+  show(false);
+  job.catch(function(){}).then(function(){
+    show(true);
+    try{renderer.render(scene,camera)}catch(e){}
+    show(false);
+    renderer.render(scene,camera);
+  })
+}
 function optScene(){scene.updateMatrixWorld(!0);var dyn=home.groups.concat(deviceRooms.roots),cand=[];scene.traverse(function(o){if(o.isMesh&&o.userData.st&&!Array.isArray(o.material)&&!1!==o.material.visible){for(var p=o.parent;p;p=p.parent)if(dyn.indexOf(p)>=0)return;cand.push(o)}});dedupeMats(cand);mergeByMat(cand,scene);
 for(var root of [dk,tg,bd]){
   mergeByMat(root.children.filter(function(o){return o.isMesh&&o.userData.st&&!Array.isArray(o.material)}),root);
