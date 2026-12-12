@@ -35,22 +35,13 @@ export const BACKDROP = { radius: SCREEN_RADIUS + .6, half: (48 * Math.PI) / 180
 // Side-wall dressing and ceiling features start where the backdrop ends.
 export const WALL_FROM = AUDITORIUM.x1 + 4.6;
 
-// The screen floats (bottom 3.6 m). Under it a curved wall (same arc as the screen, 0.8 m closer to the seats) closes a platform
-// behind an auto-opening glass door. A fan of stairs, rotated around CENTER like the screen, runs from the deck down to it.
+// The screen floats (bottom 3.6 m). Under it a curved wall (same arc as the screen, 0.8 m closer to the seats) forms a closed landing. A fan of stairs, rotated around CENTER like the screen, runs from the deck down to it.
 export const UNDER = {
   half: PANEL_WIDTH / SCREEN_RADIUS / 2,   // the fan spans the screen's wrap
   rTop: 3, rBot: SCREEN_RADIUS - 1.8, rDoor: SCREEN_RADIUS - .8, steps: 16,
-  top: SCREEN.bottom - .3, endHalf: BACKDROP.half, doorW: 3, doorH: 2.6,
+  top: SCREEN.bottom - .3, endHalf: BACKDROP.half,
 };
 export const FAN_W = UNDER.rTop * Math.sin(UNDER.half); // half-width of the fan where it meets the deck
-export const underDoor = { open: () => 1 };             // set by under.ts: door progress, used for collision
-// Parking hall for about 10 cars behind the door under the screen, reached by a short tunnel through the west wall.
-export const GARAGE = { x1: AUDITORIUM.x1 - WALL - 25, x2: AUDITORIUM.x1 - WALL - 3, z1: AUDITORIUM.z1, z2: AUDITORIUM.z2, height: 4.5 };
-export const TUNNEL = { x1: GARAGE.x2, x2: CENTER.x - BACKDROP.radius - .02, z: AUDITORIUM.z, half: 1.7, height: UNDER.top };
-export const GARAGE_LIGHTS: Point[] = [
-  { x: GARAGE.x2 - 6, y: GARAGE.height - .6, z: AUDITORIUM.z },
-  { x: GARAGE.x1 + 6, y: GARAGE.height - .6, z: AUDITORIUM.z },
-];
 // Point at radius r and angle phi (0 = straight toward the screen, + toward +z) around CENTER.
 export const polar = (r: number, phi: number) => ({ x: CENTER.x - r * Math.cos(phi), z: CENTER.z + r * Math.sin(phi) });
 
@@ -173,12 +164,12 @@ const near = (b: Bounds, lo: number, hi: number) => { NEAR.push({ ...b, lo, hi }
     const a = polar(UNDER.rTop + k * run, sgn * UNDER.half), b = polar(UNDER.rTop + (k + 1) * run, sgn * UNDER.half);
     near({ x1: Math.min(a.x, b.x) - .05, x2: Math.max(a.x, b.x) + .05, z1: Math.min(a.z, b.z) - .05, z2: Math.max(a.z, b.z) + .05 }, 0, 99);
   }
-  // The deck's closed front edge beside the fan, and the curved wall under the screen (door gap in the middle) with its end plates.
+  // The deck's closed front edge beside the fan, and the curved wall under the screen with its end plates.
   near({ x1: FRONT_X - .1, x2: FRONT_X + .1, z1: AUDITORIUM.z1, z2: AUDITORIUM.z - FAN_W }, 0, UP);
   near({ x1: FRONT_X - .1, x2: FRONT_X + .1, z1: AUDITORIUM.z + FAN_W, z2: AUDITORIUM.z2 }, 0, UP);
-  const gap = UNDER.doorW / UNDER.rDoor, d = .035;
+  const d = .035;
   for (const sgn of [-1, 1]) {
-    for (let p = gap / 2; p < UNDER.endHalf; p += d) {
+    for (let p = 0; p < UNDER.endHalf; p += d) {
       const a = polar(UNDER.rDoor, sgn * p), b = polar(UNDER.rDoor, sgn * (p + d));
       near({ x1: Math.min(a.x, b.x) - .08, x2: Math.max(a.x, b.x) + .08, z1: Math.min(a.z, b.z) - .08, z2: Math.max(a.z, b.z) + .08 }, 0, UP);
     }
@@ -190,10 +181,7 @@ const near = (b: Bounds, lo: number, hi: number) => { NEAR.push({ ...b, lo, hi }
 }
 
 export function isBlocked(x: number, z: number, margin: number) {
-  if (x < FRONT_X + .5 && level < UP && underDoor.open() < .85) { // closed door under the screen
-    const dx = CENTER.x - x, dz = z - CENTER.z;
-    if (Math.abs(Math.hypot(dx, dz) - UNDER.rDoor) < .12 + margin && Math.abs(Math.atan2(dz, dx)) < UNDER.doorW / UNDER.rDoor / 2) return true;
-  }
+
   if (x < FRONT_X + .5 && hit(NEAR, x, z, margin)) return true;
   return hit(BLOCKS, x, z, margin);
 }

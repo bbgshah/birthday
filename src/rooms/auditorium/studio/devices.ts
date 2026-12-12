@@ -433,7 +433,7 @@ const SPK: DevDef = {
   ports: range(8, i => I("s" + (i + 1), "→ " + PRE[i] + " SPEAKER", "spk", "speaker")), ctls: [],
   init(d, e) { range(8, i => e.port(d, "s" + (i + 1)).node.connect(e.sp.hall[i])); },
   meters: (d, e) => range(8, i => ({ n: PRE[i], v: e.lvl(e.port(d, "s" + (i + 1))) })),
-  info: (d, e) => [`${cabled(d, range(8, i => "s" + (i + 1)))}/8 speaker lines connected`, "Each terminal is wired to the speaker named on it. Cross two cables and the sound comes from the wrong place."],
+  info: (d) => [`${cabled(d, range(8, i => "s" + (i + 1)))}/8 speaker lines connected`, "Each terminal is wired to the speaker named on it. Cross two cables and the sound comes from the wrong place."],
   art(d, e, c, w, h) {
     face(c, w, h); txt(c, "SP-8", 38, 26, 22, "#f2f4f8", "left", "800"); txt(c, "SPEAKER LINE PANEL", 38, 52, 10, "#8b919b", "left", "500");
     const m = d.n.tm !== undefined || e.ctx ? (d.def.meters!(d, e) as { v: number }[]) : [];

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { HALL_FAR, HALL_NEAR, ROOM_HEIGHT, type RoomId } from "./rooms";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, GARAGE, GARAGE_LIGHTS, ROOF_DOOR, TERRACE, TIER_Y, TUNNEL,
-  audLevel, buildAuditorium, floorAt, garageBlocked, isBlocked,
+  AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, ROOF_DOOR, TERRACE, TIER_Y,
+  audLevel, buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
 import { CONTROL_ROOMS } from "./rooms/auditorium/layout";
 import { Batch, boxG, rboxG } from "./rooms/auditorium/prop";
@@ -17,13 +17,12 @@ const DOOR_X = -3.02, DOOR_Z = 4.1, DOOR_WIDTH = 1.36, DOOR_HEIGHT = 2.25;
 const MARGIN = .28;
 export const bedroomOpening = [DOOR_X - DOOR_WIDTH / 2, DOOR_X + DOOR_WIDTH / 2, 0, DOOR_HEIGHT] as const;
 const auditoriumBounds = { ...AUDITORIUM, x2: AUDITORIUM_DOOR.x + .1 };
-const tunnelBounds = { x1: GARAGE.x2, x2: AUDITORIUM.x1, z1: TUNNEL.z - TUNNEL.half, z2: TUNNEL.z + TUNNEL.half };
 let mansionFloor = 0;
 type HouseZone = EstateZone | "L1" | "hall" | "auditorium" | null;
 
 export function houseZone(x: number, z: number): HouseZone {
   if ((audLevel() > TIER_Y - .3 && mansionFloor === 0 && within(TERRACE, x, z, -.08)) ||
-      within(auditoriumBounds, x, z, -.08) || within(GARAGE, x, z, -.08) || within(tunnelBounds, x, z, -.08)) return "auditorium";
+      within(auditoriumBounds, x, z, -.08)) return "auditorium";
   if (within(BEDROOM, x, z, -.13)) return "L1";
   if (within(HALL, x, z, -.08) && !within(CORE, x, z)) return "hall";
   return estateZone(x, z, mansionFloor);
@@ -32,7 +31,6 @@ export function houseZone(x: number, z: number): HouseZone {
 export function floorHeight(x: number, z: number, previous?: number) {
   if ((previous !== undefined && previous >= TIER_Y - .3 && within(TERRACE, x, z)) || houseZone(x, z) === "auditorium") {
     mansionFloor = 0;
-    if (within(GARAGE, x, z) || within(tunnelBounds, x, z)) return 0;
     return floorAt(x, z, previous);
   }
   return (mansionFloor = estateFloor(x, z, previous ?? mansionFloor));
@@ -116,7 +114,6 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     fixture("Auditorium ceiling", p, i ? .45 : .55, 0xffb070, 21));
   const fillLights = [
     ...tracingLights,
-    ...GARAGE_LIGHTS.map(p => fixture("Garage overhead", p, .52, 0xffecd5, 14)),
     ...CONTROL_ROOMS.map(r => fixture("Control room ceiling",
       { x: (r.x1 + r.x2) / 2, y: 2.8, z: (r.z1 + r.z2) / 2 }, .63, 0xffe7cb, 6.4)),
     fixture("West gallery", { x: .1, y: 2.75, z: 5.55 }, .56, WARM_INTERIOR.secondary, 7.2),
@@ -143,7 +140,7 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
 
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
     aud.update(camera, zone ?? "");
-    const p = camera.position, inAud = zone === "auditorium";
+    const inAud = zone === "auditorium";
     if (!inAud) aud.cinema.pause();
     const bedroom = zone === "L1";
     daylight.intensity = day?.strength ?? 1;
@@ -159,7 +156,6 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     exterior.visible = bedroom ? gardenWindow : estate.visible;
     visible = !bedroom || gardenWindow || studyWindow || angle > .35;
     group.visible = visible;
-    aud.garage.visible = inAud && (p.x < AUDITORIUM.x1 + 1 || aud.door.under() > .02);
     return bedroom;
   }
 
@@ -174,9 +170,6 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     if (cinemaEntry) return wasAud || houseZone(previous.x, previous.z) === "hall";
     if (next === "auditorium" || wasAud) {
       if (!wasAud) return false;
-      if (within(GARAGE, x, z, MARGIN)) return !garageBlocked(x, z, MARGIN);
-      if (x > GARAGE.x2 - .1 && x < AUDITORIUM.x1 + MARGIN + .1 &&
-          Math.abs(z - TUNNEL.z) <= TUNNEL.half - MARGIN) return true;
       return within(AUDITORIUM, x, z, MARGIN) && !isBlocked(x, z, MARGIN);
     }
 
@@ -191,7 +184,7 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
       return x > CORE.x1 - .34 && within(HALL, x, z, -.02) && mansion.walkable(x, z, previous, MARGIN);
     }
     if (x >= CORE.x1 - .38 && x < CORE.x1 + .75 && z >= HALL_NEAR + MARGIN && z <= HALL_FAR - MARGIN && Math.abs(previous.y - EYE) < .4) return mansion.walkable(x, z, previous, MARGIN);
-    const protectedEdge = [BEDROOM, AUDITORIUM, GARAGE, HALL, tunnelBounds].some(b => within(b, x, z, -MARGIN));
+    const protectedEdge = [BEDROOM, AUDITORIUM, HALL].some(b => within(b, x, z, -MARGIN));
     return !protectedEdge && mansion.walkable(x, z, previous, MARGIN);
   }
 

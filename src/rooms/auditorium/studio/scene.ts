@@ -150,7 +150,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
   const paint = (all: boolean) => {
     for (const p of plates) {
       if (p.f && (all || p.d.def.anim)) { const s = frontSize(p.d); drawPanel(p.d, e, p.f.cx, s.w, s.h); p.f.t.needsUpdate = true; }
-      if (all) { const s = rearSize(p.d); drawRear(p.d, e, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
+      if (all) { const s = rearSize(p.d); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
     }
   };
   let last = 0;

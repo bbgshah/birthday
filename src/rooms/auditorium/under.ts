@@ -1,7 +1,6 @@
 import * as THREE from "three";
 
-import { buildArcSlider } from "./door";
-import { BACKDROP, CENTER, DECK_Y, FRONT_X, UNDER, polar, underDoor } from "./layout";
+import { BACKDROP, CENTER, DECK_Y, FRONT_X, UNDER, polar } from "./layout";
 import type { Kit } from "./kit";
 
 // Flat-shaded surfaces from quads, in world coordinates (all static, so the house batches them).
@@ -46,11 +45,11 @@ const radial = (s: Surf, phi: number, r1: number, r2: number, y0: number, y1: nu
   s.quad(P(r1, phi, y0), P(r2, phi, y0), P(r2, phi, y1), P(r1, phi, y1));
 
 // Under the screen: a fan of stairs from the deck down to a landing, the curved wall (same arc as the screen, slightly
-// closer to the seats) with an auto-opening curved glass door, and the platform behind it, which is empty for now.
+// closer to the seats).
 export function buildUnder(kit: Kit) {
   const { band, add, mats: m } = kit;
   const { half: A, rTop, rBot, rDoor, steps: n, top: T, endHalf: E } = UNDER;
-  const run = (rBot - rTop) / n, rise = DECK_Y / n, back = BACKDROP.radius, gap = UNDER.doorW / rDoor;
+  const run = (rBot - rTop) / n, rise = DECK_Y / n, back = BACKDROP.radius;
 
   // Wooden fan treads and landing share one mesh.
   const steps = new Surf();
@@ -71,27 +70,12 @@ export function buildUnder(kit: Kit) {
   }
   add(st.geometry(), m.solid, 0, 0, 0);
 
-  // Wall under the screen with the door gap, closed top (the separation from the screen), end plates.
+  // Closed curved wall and end plates under the screen.
   const w = new Surf();
-  wall(w, rDoor, 0, T, -E, -gap / 2);
-  wall(w, rDoor, 0, T, gap / 2, E);
-  wall(w, rDoor, UNDER.doorH, T, -gap / 2, gap / 2);
+  wall(w, rDoor, 0, T, -E, E);
   tread(w, rDoor, back, T, -E, E);
   for (const sgn of [-1, 1]) radial(w, sgn * E, rDoor, back, 0, T);
   add(w.geometry(), m.underWall, 0, 0, 0);
 
-  // Silver door frame and a lit line along the top of the wall.
-  const f = new Surf();
-  wall(f, rDoor - .01, UNDER.doorH, UNDER.doorH + .07, -gap / 2 - .02, gap / 2 + .02);
-  for (const sgn of [-1, 1]) wall(f, rDoor - .01, 0, UNDER.doorH, sgn * gap / 2, sgn * (gap / 2 + .015));
-  add(f.geometry(), m.silverBoth, 0, 0, 0);
   band(CENTER, rDoor - .02, .05, T - .06, -Math.PI / 2 - E, 2 * E, m.glow);
-
-  const doorAt = polar(rDoor, 0);
-  const door = buildArcSlider(kit, {
-    name: "Under-screen door", cx: CENTER.x, cz: CENTER.z, r: rDoor + .05, half: gap / 2, height: UNDER.doorH,
-    near: p => Math.hypot(p.x - doorAt.x, p.z - doorAt.z) < 3.2 && p.y < 3,
-  });
-  underDoor.open = door.open;
-  return door;
 }

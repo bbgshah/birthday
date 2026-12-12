@@ -1,4 +1,4 @@
-import type { Dev, Engine, Port } from "./engine";
+import type { Dev, Port } from "./engine";
 import { rr, txt } from "./gfx";
 
 // Shared faceplate / rear-panel drawing used by the 3D racks and the overlay preview.
@@ -43,7 +43,7 @@ function connector(c: CanvasRenderingContext2D, p: Port, s: Spot, col: string | 
   }
 }
 
-export function drawRear(d: Dev, e: Engine, c: CanvasRenderingContext2D, w: number, h: number) {
+export function drawRear(d: Dev, c: CanvasRenderingContext2D, w: number, h: number) {
   const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#2a2d33"); g.addColorStop(1, "#1a1c20"); c.fillStyle = g; c.fillRect(0, 0, w, h);
   c.fillStyle = "#101114"; c.fillRect(0, 0, 18, h); c.fillRect(w - 18, 0, 18, h);
   const spots = layoutRear(d), lab = Math.max(7, Math.min(10, h / 9));
