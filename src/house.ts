@@ -317,6 +317,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
     const active = zone && zone !== "hall" && zone !== "stairs" && zone !== "auditorium" ? byId.get(zone) : undefined;
     const inHall = zone === "hall";
     const inAud = zone === "auditorium";
+    if (!inAud) aud.cinema.pause();
     const onStairs = zone === "stairs";
     const outside = isBalcony(camera.position.x, camera.position.z);
     const legacy = !zone || zone === "L1";

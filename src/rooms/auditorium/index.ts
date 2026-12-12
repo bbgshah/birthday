@@ -11,7 +11,7 @@ import { buildLevels } from "./levels";
 import { buildScreen } from "./screen";
 import { buildSeats } from "./seats";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, CONTROL_ROOMS, ROOF_DOOR, TIER_Y, TUNNEL, WALL, controlDoorZ, type Point, type SeatSpot,
+  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, CONTROL_ROOMS, ROOF_DOOR, TIER_Y, SCREEN, TUNNEL, WALL, controlDoorZ, type Point, type SeatSpot,
 } from "./layout";
 
 export { garageBlocked } from "./garage";
@@ -82,7 +82,10 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   const sliders = [entrance, roofDoor, ...silver, underSlider];
 
   buildDecor(kit);
-  buildScreen(kit);
+  const cinema = buildScreen(kit);
+  interact([.6, SCREEN.panelHeight, SCREEN.panelWidth],
+    { x: SCREEN.apex + .5, y: SCREEN.bottom + SCREEN.panelHeight / 2, z: SCREEN.z },
+    "Cinema controls", 24, p => inRoom(p) && p.x > SCREEN.apex + 1, cinema.open);
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
   for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
@@ -98,6 +101,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   return {
     leaves: sliders.flatMap(s => s.leaves),
     garage,
+    cinema,
     populate() {
       populateAuditorium(contents);
     },

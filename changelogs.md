@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- Audi Screen 1: added a curved playback test with a bundled clip, local movie selection, play/pause and seeking.
+
 - Removed the auditorium screen OS and playback controls. The curved cinema panel remains in place.
 
 - Audi Screen 1 tries Invidious and Piped for YouTube playback. Local video files use the same curved screen.

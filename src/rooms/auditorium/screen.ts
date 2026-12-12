@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { CENTER, SCREEN } from "./layout";
+import { createCinemaPlayer } from "./movie";
 import type { Kit } from "./kit";
 
 export function buildScreen({ parent, mats: m, band }: Kit) {
@@ -16,7 +17,8 @@ export function buildScreen({ parent, mats: m, band }: Kit) {
   // Thin lit edges along the top and bottom of the panel, on the same arc.
   band(CENTER, R - .03, .05, SCREEN.bottom - .02, theta, arc, m.glow);
   band(CENTER, R - .03, .05, SCREEN.bottom + SCREEN.panelHeight + .02, theta, arc, m.glow);
-  section(SCREEN.panelHeight, cy, m.panel, "Auditorium screen panel");
+  const panel = section(SCREEN.panelHeight, cy, m.panel, "Auditorium screen panel");
   section(.3, SCREEN.bottom - .15, m.frame, "Auditorium screen frame");
   section(.3, SCREEN.bottom + SCREEN.panelHeight + .15, m.frame, "Auditorium screen frame");
+  return createCinemaPlayer(panel);
 }
