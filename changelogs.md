@@ -2,6 +2,26 @@
 
 ## 2026-12-12
 
+- AUD-N control room: working audio/video studio with interactable racks, console, VU, RTA, DAC, EQ, 7.1 processor and amplifier, patchable ports and cables, per-channel metering, and a video chain that feeds the cinema screen.
+
+- Audi Screen 1: added a curved playback test with a bundled clip, local movie selection, play/pause and seeking.
+
+- Removed the auditorium screen OS and playback controls. The curved cinema panel remains in place.
+
+- Audi Screen 1 tries Invidious and Piped for YouTube playback. Local video files use the same curved screen.
+
+- Audi Screen 1: renamed the auditorium TV and added on-panel YouTube search results. Search and pasted links use the same curved playback.
+- Auditorium TV: one full-width curved interface with YouTube link playback, play and pause, seek, and fit or fill controls. Removed the flat app overlay, other apps, and birthday lettering.
+
+- Auditorium: wooden treads on the foyer, side and fan stairs. Six chairs sit on a shared polished steel platform.
+- Clear reflective glass replaces the milky glazing on the doors, control-room windows and rails. Glass rails now flank the deck stairs.
+- Rail panes use single two-sided surfaces. Removed unused auditorium geometry and materials and fixed the Home Hub wallpaper path.
+- Auditorium: removed the balloons and the gift boxes they were tied to, plus their physics driver (`Sim`), `balloons.ts`, the gift model and materials, and two unused leftovers (`zMid`, unused imports).
+- L1: the furnished bedroom module moved from `src/room.ts` to `src/rooms/l1.ts` unchanged (imports repointed); `main.ts` loads it from there and `room.ts` is gone.
+- Auditorium cleanup: removed the flowers and planters, the ceiling trusses with their moving heads and swinging lamps, the popcorn machine, drinks fridge and posters in the foyer, and everything inside both control rooms (now empty shells). Deleted `foyer.ts`, `booth.ts`, `control-north.ts`, `control-south.ts`, `rig.ts` (speakers kept in `speakers.ts`), the unused furniture and materials, the LED and pendulum sims, and three unused procedural textures.
+- Auditorium seats were still built at tier height, 3 m above the deck: now on the deck, with the sit prompt checked against deck height.
+- Auditorium glass and steel now match the bedroom balcony: frosted glass (same colour and opacity) on doors, window and fences, brushed steel (`0xd0d1d4`), and a new `fence.ts` (round posts and handrail, base bar, clamped glass panels, sloped on the side stairs) replaces the plain glass rails.
+- Fixed streaks and flicker on the seats and panels: the seat base shared a plane with the deck, and the leather and fabric bump maps were stretched on bevelled geometry and shimmered on the long wall panels. Both bump maps removed.
 - Garage: the door under the screen now leads through a tunnel to a 22 × 19 × 4.5 m parking hall with ten cars in two rows, bay lines and light strips. Built from a few merged meshes, hidden unless seen, with its own lights.
 - Auditorium: deck stairs are now a fan around the screen's focal point. The screen floats 3.6 m up; the stairs land on a platform before a curved wall (11.2 m arc) with an auto curved glass door. Behind it is empty. Hall 2 m longer and 12 m high; plinth removed; deck edge closed with a low silver bar (0.5 m); seated view tilted up.
 - Cleanup: removed unused plinth and stage materials; stair, deck-edge and wall collision is only tested near the screen; coarser curve tessellation.

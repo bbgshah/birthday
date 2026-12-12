@@ -196,12 +196,24 @@ export function createCurvedOS(panel: THREE.Mesh, off: THREE.Material, o: { togg
     else if (e.code === "Backspace" && active && view !== "home") { view = "home"; dirty = true; }
   });
 
+  // External picture (the studio's display processor): replaces the curved UI while a signal arrives.
+  let fed: THREE.MeshBasicMaterial | null = null, fedTex: THREE.CanvasTexture | null = null;
   const os = {
     on: false,
+    feed(src: HTMLCanvasElement | null) {
+      if (!src) { if (fed) { fed = null; panel.material = os.on && !os.flat ? mat : off; dirty = true; } return; }
+      if (!fedTex || fedTex.image !== src) {
+        fedTex = new THREE.CanvasTexture(src); fedTex.encoding = THREE.sRGBEncoding; fedTex.generateMipmaps = false; fedTex.minFilter = THREE.LinearFilter;
+        fedTex.wrapS = THREE.RepeatWrapping; fedTex.repeat.x = -1; fedTex.offset.x = 1;
+        fed = new THREE.MeshBasicMaterial({ map: fedTex, side: THREE.BackSide, toneMapped: false });
+      }
+      fedTex.needsUpdate = true; panel.material = fed!;
+    },
     // True while the flat TV OS (YouTube, Music…) is shown over the panel instead of the curved UI.
     flat: false,
     update(camera: THREE.Camera, power: boolean, inFront: boolean, lock: boolean, now: number) {
       cam = camera; locked = lock; os.on = power;
+      if (fed) { active = false; panel.material = fed; return; }
       if (!power) { os.flat = false; view = "home"; active = false; panel.material = off; return; }
       panel.material = os.flat ? off : mat;
       const was = active;

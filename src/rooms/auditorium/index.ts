@@ -90,6 +90,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   buildLevels(kit);
   const controls = CONTROL_ROOMS.map(room => buildControlRoom(kit, room));
 
+  let studio: ReturnType<typeof populateControlNorth> | null = null;
   const garage = buildGarage();
   parent.add(garage);
 
@@ -104,9 +105,10 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
     garage,
     contents,
     controls,
+    update(camera: THREE.Camera, zone: string) { studio?.update(camera, zone); },
     populate() {
       populateAuditorium(contents);
-      populateControlNorth(controls[0]);
+      studio = populateControlNorth(controls[0], { interact, os: screen.userData.os });
       populateControlSouth(controls[1]);
     },
     door: {

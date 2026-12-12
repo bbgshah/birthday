@@ -168,6 +168,9 @@ for (const r of CONTROL_ROOMS) {
   solid({ x1: r.doorX + CONTROL_DOOR.width / 2, x2: r.x2, z1: wz1, z2: wz2 }, 0, UP);
 }
 
+// Lets props (e.g. the studio racks) register their own solid footprint.
+export const addSolid = (b: Bounds, lo: number, hi: number) => { solid(b, lo, hi); };
+
 // Fan stairs, deck edge and the wall under the screen: kept apart and only tested near the screen.
 const NEAR: Block[] = [];
 const near = (b: Bounds, lo: number, hi: number) => { NEAR.push({ ...b, lo, hi }); };

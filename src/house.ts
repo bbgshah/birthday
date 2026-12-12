@@ -313,6 +313,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
   const portalVisible = (door: typeof doors[number]) => door.angle > .025 && frustum.intersectsBox(door.portal);
 
   function view(camera: THREE.Camera, zone: HouseZone) {
+    aud.update(camera, zone ?? "");
     setLight(0);
     setLight(1);
     const active = zone && zone !== "hall" && zone !== "stairs" && zone !== "auditorium" ? byId.get(zone) : undefined;
