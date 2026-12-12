@@ -65,7 +65,7 @@ export function buildArcSlider({ parent, mats: m }: Kit, s: {
       mesh.position.y = y;
       leaf.add(mesh);
     };
-    seg(s.height - .4, s.height / 2, m.rail);
+    seg(s.height - .4, s.height / 2, m.glass);
     seg(.14, s.height - .15, m.silverBoth);
     seg(.16, .08, m.silverBoth);
     leaf.position.set(s.cx, 0, s.cz);

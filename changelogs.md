@@ -2,6 +2,10 @@
 
 ## 2026-12-12
 
+- Auditorium cleanup: removed the flowers and planters, the ceiling trusses with their moving heads and swinging lamps, the popcorn machine, drinks fridge and posters in the foyer, and everything inside both control rooms (now empty shells). Deleted `foyer.ts`, `booth.ts`, `control-north.ts`, `control-south.ts`, `rig.ts` (speakers kept in `speakers.ts`), the unused furniture and materials, the LED and pendulum sims, and three unused procedural textures.
+- Auditorium seats were still built at tier height, 3 m above the deck: now on the deck, with the sit prompt checked against deck height.
+- Auditorium glass and steel now match the bedroom balcony: frosted glass (same colour and opacity) on doors, window and fences, brushed steel (`0xd0d1d4`), and a new `fence.ts` (round posts and handrail, base bar, clamped glass panels, sloped on the side stairs) replaces the plain glass rails.
+- Fixed streaks and flicker on the seats and panels: the seat base shared a plane with the deck, and the leather and fabric bump maps were stretched on bevelled geometry and shimmered on the long wall panels. Both bump maps removed.
 - Garage: the door under the screen now leads through a tunnel to a 22 × 19 × 4.5 m parking hall with ten cars in two rows, bay lines and light strips. Built from a few merged meshes, hidden unless seen, with its own lights.
 - Auditorium: deck stairs are now a fan around the screen's focal point. The screen floats 3.6 m up; the stairs land on a platform before a curved wall (11.2 m arc) with an auto curved glass door. Behind it is empty. Hall 2 m longer and 12 m high; plinth removed; deck edge closed with a low silver bar (0.5 m); seated view tilted up.
 - Cleanup: removed unused plinth and stage materials; stair, deck-edge and wall collision is only tested near the screen; coarser curve tessellation.

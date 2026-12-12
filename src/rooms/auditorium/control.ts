@@ -1,11 +1,9 @@
-import * as THREE from "three";
-
 import { CONTROL_DOOR, CONTROL_HEIGHT as H, WALL, controlDoorZ, type ControlRoom } from "./layout";
 import type { Kit } from "./kit";
 
-// One control room: floor, ceiling, wood facade with a doorway (silver sliding door, see door.ts) onto the foyer, and a tinted window
-// onto the auditorium. Returns an empty `contents` group centred on the floor for later props.
-export function buildControlRoom({ box, slab, parent, mats: m }: Kit, r: ControlRoom) {
+// One empty control room: floor, ceiling, wood facade with a doorway (silver sliding door, see door.ts) onto the foyer, and a frosted
+// window onto the auditorium.
+export function buildControlRoom({ box, slab, mats: m }: Kit, r: ControlRoom) {
   const door = CONTROL_DOOR;
   slab(r, .004, m.controlFloor);
   slab(r, H, m.ceiling, false);
@@ -26,13 +24,7 @@ export function buildControlRoom({ box, slab, parent, mats: m }: Kit, r: Control
   box(WALL, H - y1, ze - zs, wx, (H + y1) / 2, (zs + ze) / 2, m.wood);
   box(WALL, y1 - y0, zA - zs, wx, (y0 + y1) / 2, (zs + zA) / 2, m.wood);
   box(WALL, y1 - y0, ze - zB, wx, (y0 + y1) / 2, (zB + ze) / 2, m.wood);
-  box(.03, y1 - y0, zB - zA, wx, (y0 + y1) / 2, (zA + zB) / 2, m.tint);
+  box(.03, y1 - y0, zB - zA, wx, (y0 + y1) / 2, (zA + zB) / 2, m.glass);
   box(.07, .05, zB - zA, wx, y0 + .025, (zA + zB) / 2, m.silver);
   box(.07, .05, zB - zA, wx, y1 - .025, (zA + zB) / 2, m.silver);
-
-  const contents = new THREE.Group();
-  contents.name = `${r.id} contents`;
-  contents.position.set((r.x1 + r.x2) / 2, 0, (r.z1 + r.z2) / 2);
-  parent.add(contents);
-  return contents;
 }

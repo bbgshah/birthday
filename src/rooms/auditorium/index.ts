@@ -1,8 +1,6 @@
 import * as THREE from "three";
 
 import { populateAuditorium } from "./contents";
-import { populateControlNorth } from "./control-north";
-import { populateControlSouth } from "./control-south";
 import { buildControlRoom } from "./control";
 import { buildDecor } from "./decor";
 import { buildGarage } from "./garage";
@@ -88,7 +86,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   const screen = buildScreen(kit, { interact, toggleScreen, inRoom });
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
-  const controls = CONTROL_ROOMS.map(room => buildControlRoom(kit, room));
+  for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
 
   const garage = buildGarage();
   parent.add(garage);
@@ -103,11 +101,8 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
     screen,
     garage,
     contents,
-    controls,
     populate() {
       populateAuditorium(contents);
-      populateControlNorth(controls[0]);
-      populateControlSouth(controls[1]);
     },
     door: {
       open: entrance.open,

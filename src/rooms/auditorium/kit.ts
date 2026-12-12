@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
-import { carpetTexture, fabricBump, leatherBump, paint, woodTexture } from "./tex";
+import { carpetTexture, paint, woodTexture } from "./tex";
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
@@ -43,39 +43,33 @@ export function createKit(parent: THREE.Group) {
     aisle: std(0x4a2f35, .92),
     controlFloor: std(0x1d1b20, .85),
     deck: std(0x2a2125, .65),
-    silver: std(0xcfd3d8, .24, .85),
+    silver: std(0xd0d1d4, .32, .9),                 // same brushed steel as the balcony fence
     leather: std(0x6b1e2a, .55),
     dark: std(0x1a1a1d, .6, .3),
     panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .35, side: THREE.BackSide }),
     frame: new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .6, side: THREE.BackSide }),
+    // Frosted glass, same colour and opacity as the balcony fence panels (the bedroom's blur pass is not used here).
     glass: new THREE.MeshStandardMaterial({
-      color: 0xbfd8e6, transparent: true, opacity: .2, roughness: .05, metalness: .1, depthWrite: false,
-    }),
-    rail: new THREE.MeshStandardMaterial({
-      color: 0xbfd8e6, transparent: true, opacity: .22, roughness: .05, metalness: .1, depthWrite: false, side: THREE.DoubleSide,
-    }),
-    tint: new THREE.MeshStandardMaterial({
-      color: 0x20303a, transparent: true, opacity: .35, roughness: .05, metalness: .2, depthWrite: false,
+      color: 0xc4c4c4, emissive: 0x2a2a2a, transparent: true, opacity: .62, roughness: .5, depthWrite: false, side: THREE.DoubleSide,
     }),
     slats: new THREE.MeshStandardMaterial({ map: slatTexture(), roughness: .85, side: THREE.BackSide }),
     grill: new THREE.MeshStandardMaterial({ map: grillTexture(), roughness: .5, metalness: .55 }),
     // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).
     solid: new THREE.MeshStandardMaterial({ color: 0x2a2125, roughness: .65, side: THREE.DoubleSide }),
     underWall: new THREE.MeshStandardMaterial({ color: 0x232127, roughness: .8, side: THREE.DoubleSide }),
-    silverBoth: new THREE.MeshStandardMaterial({ color: 0xcfd3d8, roughness: .24, metalness: .85, side: THREE.DoubleSide }),
+    silverBoth: new THREE.MeshStandardMaterial({ color: 0xd0d1d4, roughness: .32, metalness: .9, side: THREE.DoubleSide }),
     // Unlit emissive-looking materials: free to render, no real lights.
     lamp: new THREE.MeshBasicMaterial({ color: 0xe8cfa0 }),
     exit: new THREE.MeshBasicMaterial({ color: 0x2bd96a }),
     glow: new THREE.MeshBasicMaterial({ color: 0xbfe3ff, side: THREE.BackSide }),
   };
 
-  // Surface detail on the existing materials: cinema carpet, pebbled leather, wood grain and fabric weave.
+  // Surface detail on the existing materials: cinema carpet and wood grain. (No bump maps on bevelled or tall props: their UVs
+  // are in metres, which streaked the seats, and the weave shimmered on the long panels.)
   mats.carpet.map = mats.carpet.bumpMap = carpetTexture(22 / 1.4, 19 / 1.4);
   mats.aisle.map = mats.aisle.bumpMap = carpetTexture(4.1 / 1.4, 19 / 1.4);
   mats.carpet.bumpScale = mats.aisle.bumpScale = .6;
-  mats.leather.bumpMap = leatherBump(); mats.leather.bumpScale = .8;
   mats.wood.map = woodTexture();
-  mats.fabric.bumpMap = fabricBump(); mats.fabric.bumpScale = .7;
 
   function box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, to: THREE.Object3D = parent) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);

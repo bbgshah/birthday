@@ -1,13 +1,13 @@
 import {
   AUDITORIUM as a, CTRL_X, DECK_Y, FAN_W, FLIGHT, FOYER, FRONT_X, POCKETS, RAILS, SIDE_STAIRS, STAIR_X, TERRACE, TIER_X, TIER_Y, WALL,
 } from "./layout";
+import { fence } from "./fence";
 import type { Kit } from "./kit";
 
-const RAIL_H = 1.05;
-
 // Everything above the ground floor: the flight of stairs from the foyer, the levitated deck with its open front edge and
-// the wide steps down from it, the side stairs, the terrace tier and the roof terrace. All static boxes on a few shared materials.
-export function buildLevels({ box, slab, mats: m }: Kit) {
+// the wide steps down from it, the side stairs, the terrace tier and the roof terrace. Static boxes on a few shared materials; fences in fence.ts.
+export function buildLevels(kit: Kit) {
+  const { box, slab, mats: m } = kit;
   // Deck: one slab with a straight front edge, closed below beside the fan of stairs (see under.ts) that leads down from it.
   const x0 = CTRL_X - WALL, w = a.z2 - a.z1;
   box(x0 - FRONT_X, .24, w, (x0 + FRONT_X) / 2, DECK_Y - .12, a.z, m.deck);
@@ -28,28 +28,24 @@ export function buildLevels({ box, slab, mats: m }: Kit) {
   for (let i = 0; i < FLIGHT.steps; i++) {
     box(run, rise * (i + 1), FOYER.z2 - FOYER.z1, FLIGHT.x2 - run * (i + .5), (rise * (i + 1)) / 2, a.z, m.deck);
   }
-  // Long side stairs from the deck up to the tier, at both ends. Their inner glass rail steps up with them.
+  // Long side stairs from the deck up to the tier, at both ends, each with a sloped fence on its inner side.
   const n = 12, sRun = (TIER_X - STAIR_X) / n, sRise = (TIER_Y - DECK_Y) / n;
   for (const s of SIDE_STAIRS) {
-    const inner = s.z1 < a.z ? s.z2 : s.z1;
+    fence(kit, STAIR_X, s.z1 < a.z ? s.z2 : s.z1, DECK_Y, TIER_X, s.z1 < a.z ? s.z2 : s.z1, TIER_Y);
     for (let i = 0; i < n; i++) {
-      const cx = STAIR_X + sRun * (i + .5), top = DECK_Y + sRise * (i + 1);
+      const cx = STAIR_X + sRun * (i + .5);
       box(sRun, sRise * (i + 1), s.z2 - s.z1, cx, DECK_Y + (sRise * (i + 1)) / 2, (s.z1 + s.z2) / 2, m.deck);
-      box(sRun, RAIL_H, .03, cx, top + RAIL_H / 2, inner, m.rail);
-      box(sRun, .05, .07, cx, top + RAIL_H, inner, m.silver);
     }
   }
 
-  // Straight glass rails with a silver handrail.
+  // Straight fences (steel posts and frosted glass, as on the balcony).
   for (const [x1, z1, x2, z2, y] of RAILS) {
-    if (x1 === STAIR_X) continue; // stair rails are drawn with the steps above
+    if (x1 === STAIR_X) continue; // stair fences are drawn with the steps above
     if (x1 === FRONT_X) { // deck front edge: low plain silver bar
       box(.06, .5, Math.abs(z2 - z1), x1, y + .25, (z1 + z2) / 2, m.silver);
       continue;
     }
-    const alongX = Math.abs(x2 - x1) > Math.abs(z2 - z1), l = Math.max(Math.abs(x2 - x1), Math.abs(z2 - z1)), cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-    box(alongX ? l : .03, RAIL_H, alongX ? .03 : l, cx, y + RAIL_H / 2, cz, m.rail);
-    box(alongX ? l : .07, .05, alongX ? .07 : l, cx, y + RAIL_H, cz, m.silver);
+    fence(kit, x1, z1, y, x2, z2, y);
   }
 
   // Roof terrace behind the glass door.

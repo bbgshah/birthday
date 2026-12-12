@@ -1,9 +1,7 @@
 import * as THREE from "three";
 
 import { AUDITORIUM, solid } from "./layout";
-import {
-  consoleTexture, harpTexture, keysTexture, posterTexture, rng, screenTexture, signTexture, stripeTexture,
-} from "./tex";
+import { harpTexture, keysTexture, rng, signTexture, stripeTexture } from "./tex";
 
 export { rng };
 export type V3 = [number, number, number];
@@ -103,27 +101,18 @@ function build() {
   const std = (color: number, roughness = .6, metalness = 0, o: THREE.MeshStandardMaterialParameters = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, ...o });
   const basic = (color: number) => new THREE.MeshBasicMaterial({ color });
-  const glassy = (color: number, opacity: number) =>
-    new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: .04, metalness: .1, depthWrite: false });
   return {
     chrome: std(0xdfe3e8, .12, 1), steel: std(0x8d939b, .38, .9), black: std(0x0e0e10, .38, .35), gloss: std(0x050507, .1, .3),
-    plastic: std(0x1c1d21, .5, .1), rubber: std(0x101012, .92), white: std(0xe8e5de, .42), brass: std(0xb68a3c, .28, .9),
-    gold: std(0xd6a53a, .25, .9), walnut: std(0x4b3425, .42), oak: std(0x9a7650, .55), pot: std(0xa4552f, .85), soil: std(0x2b2018, 1),
-    leaf: std(0x2f6b34, .62, 0, { side: THREE.DoubleSide }), leaf2: std(0x477f3a, .6, 0, { side: THREE.DoubleSide }),
-    red: std(0xb3202a, .35), paper: std(0xf1ece0, .8), popcorn: std(0xf2e2b4, .88), fabricDark: std(0x24262b, .92),
+    brass: std(0xb68a3c, .28, .9), gold: std(0xd6a53a, .25, .9), walnut: std(0x4b3425, .42),
+    red: std(0xb3202a, .35), paper: std(0xf1ece0, .8), popcorn: std(0xf2e2b4, .88),
     leatherBlack: std(0x141416, .45), giftA: std(0xd64550, .5), giftB: std(0x2b7de9, .5), giftC: std(0x1f9e6b, .5),
-    bottleG: std(0x2f7d3b, .2, 0, { transparent: true, opacity: .85 }), bottleA: std(0x9a5a1b, .2, 0, { transparent: true, opacity: .85 }),
-    bottleB: std(0x6fb1e0, .2, 0, { transparent: true, opacity: .8 }), bottleR: std(0xc23b3b, .25),
-    glass: glassy(0xcfe6f0, .14), glassTint: glassy(0x1f2a30, .55),
     bucket: new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: .7 }),
     harp: new THREE.MeshStandardMaterial({ map: harpTexture(), roughness: .35, metalness: .6, side: THREE.DoubleSide }),
     keys: new THREE.MeshStandardMaterial({ map: keysTexture(), roughness: .35 }),
-    desk: new THREE.MeshStandardMaterial({ map: consoleTexture(), roughness: .5 }),
-    scr: [0, 1, 2].map(k => new THREE.MeshBasicMaterial({ map: screenTexture(k) })),
-    ledG: basic(0x37ff7a), ledA: basic(0xffb340), ledR: basic(0xff3b30), ledB: basic(0x4da3ff),
-    step: basic(0xb97a35), panelLight: basic(0xf4e6c8), lens: basic(0xfff2d0), exitSign: basic(0x2bd96a),
+    step: basic(0xb97a35), lens: basic(0xfff2d0), exitSign: basic(0x2bd96a),
   };
 }
+
 let mats: ReturnType<typeof build> | undefined;
 export const pm = () => (mats ??= build());
 
@@ -133,14 +122,6 @@ export function signMat(text: string) {
   if (!m) signs.set(text, (m = new THREE.MeshBasicMaterial({ map: signTexture(text) })));
   return m;
 }
-const posters: THREE.MeshStandardMaterial[] = [];
-export function posterMat(i: number) {
-  const k = i % 3;
-  return (posters[k] ??= new THREE.MeshStandardMaterial({
-    map: posterTexture(["HAPPY\nBIRTHDAY", "MIDNIGHT\nCAKE", "THE GREAT\nPARTY"][k], ["A FILM IN ONE ACT", "COMING SOON", "NOW SHOWING"][k], [330, 215, 28][k]), roughness: .55,
-  }));
-}
-
 // ---- Physics driver ----
 // One invisible, zero-area mesh whose onBeforeRender steps every registered simulation once per frame, so it
 // runs only while the auditorium is actually being drawn. Cube-map probe captures (aspect 1) are ignored.
