@@ -1,5 +1,11 @@
 # Changelog
 
+## L1 window and floor
+
+- Widened the L1 north window from 2.4 m to 4.8 m. Trim and wall panels adjust to the opening.
+- Fixed the L1 floor not drawing (grass showing through) since the three 0.187 upgrade: the floor shader used the removed `vUv`; it now uses `vMapUv`.
+- Removed the clearcoat from the L1 floor material.
+
 ## Glass, lighting and daylight
 
 - Removed striped metal bump maps and softened tracing highlights on polished steel, chrome and brass.
