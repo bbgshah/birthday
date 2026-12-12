@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { BALCONY, BALCONY_DOOR, CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
+import { BEDROOM_STUDY_WINDOW } from "./bedroom";
 import type { Interact, Kit } from "./kit";
 
 type Axis = "x" | "z";
@@ -55,7 +56,7 @@ export function mansionShell(kit: Kit) {
   const { batch, box, materials: m, column } = kit;
   const wall = walls(kit);
   const tall = (center: number, width: number): Opening => ({ center, width, bottom: .38, height: 6.8, glass: true });
-  const windowAt = (center: number): Opening => ({ center, width: 2.1, bottom: .68, height: 2.45, glass: true });
+  const windowAt = (center: number): Opening => ({ center, width: 3.15, bottom: .5, height: 3.05, glass: true });
   const aperture = (center: number, width: number): Opening => ({ center, width, bottom: 0, height: 2.8 });
   box(28, .22, 30, [18, -.11, 5], m.marble);
   wall("x", CORE.z2, 4, BALCONY.x1, 0, 8.7, [tall(9, 3.5)], true);
@@ -64,7 +65,7 @@ export function mansionShell(kit: Kit) {
   box(BALCONY.x2 - BALCONY.x1, .22, .25, [FRONT.x, UPPER + BALCONY_DOOR.height + .11, CORE.z2], m.limestone);
   wall("x", CORE.z1, 4, 32, 0, 8.7, [tall(8, 3.2), tall(14, 3.4), aperture(18, 3), tall(22, 3.4), tall(28, 3.2)], true);
   for (const x of [CORE.x1, CORE.x2]) {
-    wall("z", x, -10, 20, 0, 4.2, [windowAt(-6), aperture(5.5, 2.62), windowAt(13.5)], true);
+    wall("z", x, -10, 20, 0, 4.2, [windowAt(-6), x === CORE.x1 ? { ...windowAt(.62), height: BEDROOM_STUDY_WINDOW[3] - BEDROOM_STUDY_WINDOW[2] } : windowAt(.62), aperture(5.5, 2.62), windowAt(14.5)], true);
     wall("z", x, -10, 20, UPPER, 4.5, [-6, 1, 10, 16].map(windowAt), true);
   }
   box(28, .2, 30, [18, 8.7, 5], m.plaster);

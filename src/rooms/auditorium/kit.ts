@@ -66,7 +66,7 @@ export function createKit(parent: THREE.Group) {
     wood: std(0x5a4030, .7),
     fabric: std(0x3d3a46, 1),
     base: std(0x232127, .8),
-    ceiling: std(0x1f1e24, .96),
+    ceiling: new THREE.MeshPhysicalMaterial({ color: 0x71452d, roughness: .32, clearcoat: .32, clearcoatRoughness: .31 }),
     carpet: std(0x2c2224, .92),
     aisle: std(0x4a2f35, .92),
     controlFloor: std(0x1d1b20, .85),
@@ -95,6 +95,7 @@ export function createKit(parent: THREE.Group) {
 
   // Surface detail on the existing materials: cinema carpet and wood grain. (No bump maps on bevelled or tall props: their UVs
   // are in metres, which streaked the seats, and the weave shimmered on the long panels.)
+  mats.ceiling.map = woodTexture();
   mats.carpet.map = mats.carpet.bumpMap = carpetTexture(22 / 1.4, 19 / 1.4);
   mats.aisle.map = mats.aisle.bumpMap = carpetTexture(4.1 / 1.4, 19 / 1.4);
   mats.carpet.bumpScale = mats.aisle.bumpScale = .6;

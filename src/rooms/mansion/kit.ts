@@ -34,7 +34,7 @@ export function finishes() {
   const wood = woodTexture();
   const material = (color: number, roughness = .72, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const palette = {
-    plaster: material(0xe6dacc), limestone: material(0xddd4c4), trim: material(0xfff3dc),
+    plaster: material(0xe6dacc), limestone: material(0xd4a17d), trim: material(0xfff3dc),
     marble: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tile, roughness: .24, clearcoat: .55, clearcoatRoughness: .25 }),
     stone: new THREE.MeshStandardMaterial({ color: 0xfffbf0, map: stone, roughness: .4 }),
     walnut: new THREE.MeshPhysicalMaterial({ color: 0x80543a, map: wood, roughness: .44, clearcoat: .33 }),

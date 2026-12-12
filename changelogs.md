@@ -1,5 +1,11 @@
 # Changelog
 
+## Glass, lighting and daylight
+
+- Added sliding glass doors at the entrance and veranda, enlarged the mansion windows, and replaced the L1 shelf with glazing.
+- Matched the exterior to the reference’s warm plaster and resurfaced the cinema ceiling in walnut.
+- Added a device-time daylight cycle and separated reflection capture and shadow refresh to reduce traversal hitches.
+
 ## Balcony
 
 - Added full-height sliding glass doors above the entrance, a walkable balcony with glass and steel rails, and a guard at the upper gallery’s rear edge.
