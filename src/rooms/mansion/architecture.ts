@@ -43,7 +43,8 @@ export function walls(kit: Kit) {
         }
         frame.add(rboxG(o.width + .34, .12, .57, .028), m.stone, [o.center, o.bottom - .07, 0]);
       }
-      for (const x of [left, right]) frame.add(rboxG(.14, o.height, .35, .035), m.trim, [x, o.bottom + o.height / 2, 0]);
+      const jambHeight = o.height - .076;
+      for (const x of [left, right]) frame.add(rboxG(.14, jambHeight, .35, .035), m.trim, [x, o.bottom + jambHeight / 2, 0]);
       frame.add(rboxG(o.width + .24, .15, .35, .035), m.trim, [o.center, o.bottom + o.height, 0]);
       cursor = right;
     }

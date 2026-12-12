@@ -83,7 +83,8 @@ export function createHouse({ root, floor, state, interact, doorSound, sit }: Co
     [DOOR_X, (ROOM_HEIGHT + DOOR_HEIGHT) / 2, HALL_NEAR - .075]);
   shell.flush(hall, "West gallery");
   threshold.add(boxG(DOOR_WIDTH, .105, .4), floor, [DOOR_X, -.052, DOOR_Z]);
-  for (const x of [left, right]) threshold.add(rboxG(.08, DOOR_HEIGHT, .27, .023), trim, [x, DOOR_HEIGHT / 2, DOOR_Z]);
+  const jambHeight = DOOR_HEIGHT - .043;
+  for (const x of [left, right]) threshold.add(rboxG(.08, jambHeight, .27, .023), trim, [x, jambHeight / 2, DOOR_Z]);
   threshold.add(rboxG(DOOR_WIDTH + .15, .084, .27, .023), trim, [DOOR_X, DOOR_HEIGHT, DOOR_Z]);
   threshold.flush(passage, "L1 casing");
   const hinge = new THREE.Group(), leaf = new Batch();

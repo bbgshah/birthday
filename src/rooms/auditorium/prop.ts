@@ -111,7 +111,7 @@ function build() {
   out.chrome.bumpMap = out.steel.bumpMap = out.brass.bumpMap = brushed;
   out.chrome.bumpScale = out.steel.bumpScale = out.brass.bumpScale = .014;
   out.leatherBlack.bumpMap = leatherTexture(); out.leatherBlack.bumpScale = .025;
-  out.walnut.map = out.walnut.bumpMap = woodTexture(); out.walnut.bumpScale = .03;
+  out.walnut.map = woodTexture();
   return out;
 }
 

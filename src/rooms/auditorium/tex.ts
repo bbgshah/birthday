@@ -82,15 +82,23 @@ export function carpetTexture(rx: number, ry: number) {
   }), rx, ry);
 }
 
-// Vertical wood grain, light enough to tint with the material colour.
+// Broad, gently curved grain survives across narrow trim and camera angles.
 export function woodTexture() {
-  const r = rng(3);
   return paint(128, 256, (c, w, h) => {
-    for (let x = 0; x < w; x++) {
-      const v = Math.min(255, 218 + Math.sin(x * .45) * 16 + (r() - .5) * 40);
-      c.fillStyle = `rgb(${v},${v - 8},${v - 20})`; c.fillRect(x, 0, 1, h);
+    const image = c.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const t = y / h;
+      for (let x = 0; x < w; x++) {
+        const u = x / w + .023 * Math.sin(t * 6.28) + .013 * Math.sin(t * 14 + x / w * 5);
+        const v = 219 + 8 * Math.sin(u * 24 + t) + 4 * Math.sin(u * 53 - t * 2) + 2 * Math.sin(u * 93);
+        const i = (y * w + x) * 4;
+        image.data[i] = v;
+        image.data[i + 1] = v - 8;
+        image.data[i + 2] = v - 19;
+        image.data[i + 3] = 255;
+      }
     }
-    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(0,0,0,${.04 + r() * .06})`; c.fillRect(r() * w, r() * h, 1, 20 + r() * 90); }
+    c.putImageData(image, 0, 0);
   });
 }
 

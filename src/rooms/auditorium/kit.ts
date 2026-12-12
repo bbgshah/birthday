@@ -39,6 +39,7 @@ export function roundedBoxGeometry(w: number, h: number, d: number, radius = .04
   const geometry = new THREE.BoxGeometry(2, 2, 2, 6, 6, 6);
   const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
   const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
+  const uv = geometry.getAttribute("uv") as THREE.BufferAttribute;
   const corners = [-1, -1, -1, 0, 1, 1, 1];
   const offsets = [-1, -.5, 0, 0, 0, .5, 1];
   const ax = w / 2 - r, ay = h / 2 - r, az = d / 2 - r;
@@ -49,10 +50,16 @@ export function roundedBoxGeometry(w: number, h: number, d: number, radius = .04
     let nx = offsets[ix], ny = offsets[iy], nz = offsets[iz];
     const length = Math.hypot(nx, ny, nz) || 1;
     nx /= length; ny /= length; nz /= length;
-    positions.setXYZ(i, corners[ix] * ax + nx * r, corners[iy] * ay + ny * r, corners[iz] * az + nz * r);
+    const x = corners[ix] * ax + nx * r, y = corners[iy] * ay + ny * r, z = corners[iz] * az + nz * r;
+    // Reproject after rounding. The original box UVs put a third of the texture on each tiny bevel.
+    const faceX = normals.getX(i), faceY = normals.getY(i), faceZ = normals.getZ(i);
+    if (faceX) uv.setXY(i, .5 - faceX * z / d, .5 + y / h);
+    else if (faceY) uv.setXY(i, .5 + x / w, .5 - faceY * z / d);
+    else uv.setXY(i, .5 + faceZ * x / w, .5 + y / h);
+    positions.setXYZ(i, x, y, z);
     normals.setXYZ(i, nx, ny, nz);
   }
-  positions.needsUpdate = normals.needsUpdate = true;
+  positions.needsUpdate = normals.needsUpdate = uv.needsUpdate = true;
   geometry.computeBoundingBox(); geometry.computeBoundingSphere();
   roundedBoxes.set(key, geometry);
   return geometry;
@@ -100,7 +107,6 @@ export function createKit(parent: THREE.Group) {
   mats.aisle.map = mats.aisle.bumpMap = carpetTexture(4.1 / 1.4, 19 / 1.4);
   mats.carpet.bumpScale = mats.aisle.bumpScale = .6;
   mats.wood.map = woodTexture();
-  mats.wood.bumpMap = mats.wood.map; mats.wood.bumpScale = .035;
   mats.wall.bumpMap = plasterTexture(); mats.wall.bumpScale = .045;
   mats.fabric.bumpMap = fabricTexture(); mats.fabric.bumpScale = .055;
   mats.leather.bumpMap = leatherTexture(); mats.leather.bumpScale = .03;
