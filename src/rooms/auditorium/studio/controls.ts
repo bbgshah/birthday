@@ -11,7 +11,15 @@ const DISPLAY = ["vu", "rta", "mon", "nfl", "nfr"], SIDE = .78;
 const ctls = (d: Dev): Ctl[] => (d.def.stage ? [{ k: "toggle", id: "pwr", name: "POWER" } as Ctl, ...d.def.ctls] : d.def.ctls);
 const head = (w: number, h: number) => (h > 400 ? { w: 0, h: 60 } : { w: Math.min(150, w * .24), h: 0 });
 
+// Dolby processor: hot spots in the 1280 x 265 artwork (fader knob, power strip, input knob, mute icon, four page buttons).
+const DCP_SPOTS: [string, number, number, number, number][] = [["fader", 135, 90, 110, 95], ["pwr", 640, 20, 22, 225], ["in", 668, 100, 72, 65], ["mu", 308, 58, 38, 32],
+  ["pg0", 557, 55, 31, 37], ["pg1", 557, 93, 31, 38], ["pg2", 557, 131, 31, 37], ["pg3", 557, 168, 31, 37]];
+
 export function layout(d: Dev, w: number, h: number): Rect[] {
+  if (d.def.id === "dcp") {
+    const sx = w / 1280, sy = h / 265;
+    return DCP_SPOTS.map(([id, x, y, rw, rh]) => ({ c: id === "pwr" ? ({ k: "toggle", id: "pwr", name: "POWER" } as Ctl) : d.def.ctls.find(q => q.id === id)!, x: x * sx, y: y * sy, w: rw * sx, h: rh * sy }));
+  }
   const list = ctls(d), out: Rect[] = [];
   if (DISPLAY.includes(d.def.id)) return list.map((c, i) => ({ c, x: w * SIDE, y: i * h / list.length, w: w * (1 - SIDE), h: h / list.length }));
   const o = head(w, h), W = w - o.w - 24, H = h - o.h;
@@ -42,6 +50,7 @@ function control(c: C, d: Dev, r: Rect) {
 }
 
 export function drawPanel(d: Dev, e: Engine, c: C, w: number, h: number) {
+  if (d.def.id === "dcp") { d.def.art!(d, e, c, w, h); return; }
   if (DISPLAY.includes(d.def.id) && d.def.art) {
     face(c, w, h); c.save(); c.scale(SIDE, 1); d.def.art(d, e, c, w, h); c.restore();
   } else {
