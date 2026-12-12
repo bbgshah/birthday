@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { AUDITORIUM, CONTROL_ROOMS } from "../layout";
 import type { Point } from "../layout";
+import { buildAcoustics } from "./acoustics";
 import { Engine } from "./engine";
 import { buildScene } from "./scene";
 import { Ui } from "./ui";
@@ -14,6 +15,7 @@ export interface StudioApi { interact: Interact; os: { feed(cv: HTMLCanvasElemen
 export function buildStudio(contents: THREE.Group, api: StudioApi) {
   const r = CONTROL_ROOMS[0], e = new Engine(), ui = new Ui(e);
   const inRoom = (p: Point) => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2 && p.y < 3.2;
+  buildAcoustics(contents, r.x2 - r.x1, r.z2 - r.z1);
   const scene = buildScene(contents, e, ui, { interact: api.interact, inRoom });
   const feed = document.createElement("canvas"); feed.width = 1152; feed.height = 512;
   const fx = feed.getContext("2d")!; let fed = false, lastF = 0, audible = true;
