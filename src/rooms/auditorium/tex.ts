@@ -19,6 +19,51 @@ function repeat(t: THREE.Texture, x: number, y: number) {
   return t;
 }
 
+// Neutral micro-surface maps. Materials provide the colour; these only break up perfectly smooth highlights.
+export function plasterTexture() {
+  const r = rng(29);
+  return repeat(paint(128, 128, (c, w, h) => {
+    c.fillStyle = "#808080"; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3600; i++) {
+      const v = 112 + Math.floor(r() * 32);
+      c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(r() * w, r() * h, 1 + r() * 1.5, 1 + r() * 1.5);
+    }
+  }, false), 5, 5);
+}
+
+export function fabricTexture() {
+  return repeat(paint(128, 128, (c, w, h) => {
+    c.fillStyle = "#777"; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "rgba(255,255,255,.24)"; c.lineWidth = 1;
+    for (let i = -h; i < w; i += 4) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); }
+    c.strokeStyle = "rgba(0,0,0,.22)";
+    for (let i = 0; i < w + h; i += 4) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i - h, h); c.stroke(); }
+  }, false), 7, 7);
+}
+
+export function leatherTexture() {
+  const r = rng(41);
+  return repeat(paint(128, 128, (c, w, h) => {
+    c.fillStyle = "#858585"; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 700; i++) {
+      const x = r() * w, y = r() * h, rr = .25 + r() * 1.1;
+      c.strokeStyle = `rgba(${r() > .5 ? "255,255,255" : "0,0,0"},${.05 + r() * .12})`;
+      c.beginPath(); c.arc(x, y, rr, 0, Math.PI * 2); c.stroke();
+    }
+  }, false), 5, 5);
+}
+
+export function brushedMetalTexture() {
+  const r = rng(53);
+  return repeat(paint(64, 256, (c, w, h) => {
+    c.fillStyle = "#8a8a8a"; c.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y++) {
+      const v = 112 + Math.floor(r() * 34);
+      c.fillStyle = `rgba(${v},${v},${v},.45)`; c.fillRect(0, y, w, 1);
+    }
+  }, false), 2, 8);
+}
+
 // Diamond-lattice cinema carpet; also serves as its own bump map.
 export function carpetTexture(rx: number, ry: number) {
   const r = rng(11);

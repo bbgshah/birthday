@@ -17,13 +17,16 @@ export function buildSeats({ parent, mats: m }: Kit, o: { interact: Interact; si
     f.add(rboxG(.62, .05, .8, .02), m.dark, [0, .025, 0]);
     f.add(rboxG(.18, .3, .3, .03), m.dark, [0, .2, -.05]);
     f.add(rboxG(.58, .16, .6, .06), m.leather, [0, .46, .05], [-.06, 0, 0]);
+    f.add(rboxG(.48, .11, .3, .045), m.leather, [0, .28, .43], [.16, 0, 0]);
     const bk = f.frame(0, .55, -.3, 0, -.2);
     bk.add(rboxG(.58, .8, .16, .07), m.leather, [0, .4, 0]);
+    bk.add(rboxG(.46, .26, .075, .035), m.leather, [0, .36, .095]);
     bk.add(rboxG(.3, .22, .12, .05), m.leather, [0, .96, -.01]);
     for (const y of [.25, .4, .55]) bk.add(boxG(.5, .008, .012), m.dark, [0, y, .08]);
     bk.add(boxG(.06, .03, .006), m.silver, [0, .72, .082]);
     for (const s of [-1, 1]) {
       f.add(rboxG(.1, .1, .62, .04), m.leather, [s * .34, .66, 0]);
+      f.add(rboxG(.055, .12, .52, .025), m.leather, [s * .275, .51, .04], [-.04, 0, 0]);
       f.rod([s * .34, .62, .1], [s * .34, .06, .1], .012, m.silver);
     }
     f.add(cylG(.05, .05, .012, 16), m.silver, [.34, .717, .1]);

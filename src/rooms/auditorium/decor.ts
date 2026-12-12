@@ -4,7 +4,7 @@ import type { Kit } from "./kit";
 // Cinema dressing: slat backdrop and plinth curved around the screen, acoustic wall panels,
 // concentric light rings and speaker grills on the ceiling, sconces and exit sign.
 // All static, with a few shared materials, so the house batches them into a handful of draws.
-export function buildDecor({ box, ring, band, disc, mats: m }: Kit) {
+export function buildDecor({ box, rbox, ring, band, disc, mats: m }: Kit) {
   const a = AUDITORIUM, H = a.height, C = CENTER;
   const controlX = CONTROL_ROOMS[0].x1 - WALL - .2; // side-wall dressing stops at the control rooms
 
@@ -20,11 +20,11 @@ export function buildDecor({ box, ring, band, disc, mats: m }: Kit) {
   const count = Math.floor(span / 1.3), pitch = span / count;
   for (const wall of [a.z1 + .04, a.z2 - .04]) {
     const toward = wall < a.z ? 1 : -1;
-    box(span, .7, .08, WALL_FROM + span / 2, .35, wall, m.base);
-    box(span, .16, .14, WALL_FROM + span / 2, 6.7, wall + toward * .03, m.base);
+    rbox(span, .7, .08, WALL_FROM + span / 2, .35, wall, m.base, .035);
+    rbox(span, .16, .14, WALL_FROM + span / 2, 6.7, wall + toward * .03, m.base, .035);
     for (let i = 0; i < count; i++) {
-      box(pitch - .1, 5.8, .08, WALL_FROM + pitch * (i + .5), 3.6, wall, i % 2 ? m.wood : m.fabric);
-      if (i % 3 === 1) box(.14, .5, .06, WALL_FROM + pitch * (i + .5), 3.0, wall + toward * .07, m.lamp); // sconce
+      rbox(pitch - .1, 5.8, .08, WALL_FROM + pitch * (i + .5), 3.6, wall, i % 2 ? m.wood : m.fabric, .045);
+      if (i % 3 === 1) rbox(.14, .5, .06, WALL_FROM + pitch * (i + .5), 3.0, wall + toward * .07, m.lamp, .025); // sconce
     }
   }
 

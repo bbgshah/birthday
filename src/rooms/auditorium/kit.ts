@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
-import { carpetTexture, paint, woodTexture } from "./tex";
+import { brushedMetalTexture, carpetTexture, fabricTexture, leatherTexture, paint, plasterTexture, woodTexture } from "./tex";
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
@@ -30,6 +30,34 @@ const slatTexture = () => {
   return t;
 };
 
+const roundedBoxes = new Map<string, THREE.BufferGeometry>();
+export function roundedBoxGeometry(w: number, h: number, d: number, radius = .04) {
+  const r = Math.min(radius, w * .49, h * .49, d * .49);
+  const key = [w, h, d, r].map(v => v.toFixed(4)).join("|");
+  const cached = roundedBoxes.get(key);
+  if (cached) return cached;
+  const geometry = new THREE.BoxGeometry(2, 2, 2, 6, 6, 6);
+  const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
+  const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
+  const corners = [-1, -1, -1, 0, 1, 1, 1];
+  const offsets = [-1, -.5, 0, 0, 0, .5, 1];
+  const ax = w / 2 - r, ay = h / 2 - r, az = d / 2 - r;
+  for (let i = 0; i < positions.count; i++) {
+    const ix = Math.round(3 * (positions.getX(i) + 1));
+    const iy = Math.round(3 * (positions.getY(i) + 1));
+    const iz = Math.round(3 * (positions.getZ(i) + 1));
+    let nx = offsets[ix], ny = offsets[iy], nz = offsets[iz];
+    const length = Math.hypot(nx, ny, nz) || 1;
+    nx /= length; ny /= length; nz /= length;
+    positions.setXYZ(i, corners[ix] * ax + nx * r, corners[iy] * ay + ny * r, corners[iz] * az + nz * r);
+    normals.setXYZ(i, nx, ny, nz);
+  }
+  positions.needsUpdate = normals.needsUpdate = true;
+  geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+  roundedBoxes.set(key, geometry);
+  return geometry;
+}
+
 export function createKit(parent: THREE.Group) {
   const std = (color: number, roughness = .9, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -44,7 +72,7 @@ export function createKit(parent: THREE.Group) {
     controlFloor: std(0x1d1b20, .85),
     deck: std(0x2a2125, .65),
     silver: std(0xd0d1d4, .32, .9),                 // same brushed steel as the balcony fence
-    leather: std(0x6b1e2a, .55),
+    leather: new THREE.MeshPhysicalMaterial({ color: 0x6b1e2a, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
     dark: std(0x1a1a1d, .6, .3),
     panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .35, side: THREE.BackSide }),
     frame: new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .6, side: THREE.BackSide }),
@@ -74,9 +102,23 @@ export function createKit(parent: THREE.Group) {
   mats.aisle.map = mats.aisle.bumpMap = carpetTexture(4.1 / 1.4, 19 / 1.4);
   mats.carpet.bumpScale = mats.aisle.bumpScale = .6;
   mats.wood.map = woodTexture();
+  mats.wood.bumpMap = mats.wood.map; mats.wood.bumpScale = .035;
+  mats.wall.bumpMap = plasterTexture(); mats.wall.bumpScale = .045;
+  mats.fabric.bumpMap = fabricTexture(); mats.fabric.bumpScale = .055;
+  mats.leather.bumpMap = leatherTexture(); mats.leather.bumpScale = .03;
+  const brushed = brushedMetalTexture();
+  mats.silver.bumpMap = mats.silverBoth.bumpMap = brushed;
+  mats.silver.bumpScale = mats.silverBoth.bumpScale = .018;
 
   function box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, to: THREE.Object3D = parent) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    if (to === parent) mesh.userData.st = 1;
+    to.add(mesh);
+    return mesh;
+  }
+  function rbox(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, radius = .04, to: THREE.Object3D = parent) {
+    const mesh = new THREE.Mesh(roundedBoxGeometry(w, h, d, radius).clone(), m);
     mesh.position.set(x, y, z);
     if (to === parent) mesh.userData.st = 1;
     to.add(mesh);
@@ -115,6 +157,6 @@ export function createKit(parent: THREE.Group) {
     g.rotateX(Math.PI / 2);
     return add(g, m, x, y, z);
   }
-  return { parent, mats, box, slab, add, ring, band, disc };
+  return { parent, mats, box, rbox, slab, add, ring, band, disc };
 }
 export type Kit = ReturnType<typeof createKit>;

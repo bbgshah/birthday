@@ -33,7 +33,7 @@ type Controls = {
 
 export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScreen, inRoom }: Controls) {
   const kit = createKit(parent);
-  const { box, slab, mats: m } = kit;
+  const { box, rbox, slab, mats: m } = kit;
   const a = AUDITORIUM, door = AUDITORIUM_DOOR, roof = ROOF_DOOR, H = a.height;
 
   slab(a, 0, m.carpet);
@@ -59,11 +59,11 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, toggleScre
   wall(rz1, rz2, rTop, H);
 
   // Silver frames (posts sit inside the openings so they never share a face with the wall ends).
-  box(.24, door.height, .08, door.x, door.height / 2, lo + .04, m.silver);
-  box(.24, door.height, .08, door.x, door.height / 2, hi - .04, m.silver);
-  box(.24, .08, door.width, door.x, door.height - .04, door.z, m.silver);
-  for (const z of [rz1 + .04, rz2 - .04]) box(.24, roof.height, .08, door.x, TIER_Y + roof.height / 2, z, m.silver);
-  box(.24, .08, roof.width, door.x, rTop - .04, roof.z, m.silver);
+  rbox(.24, door.height, .08, door.x, door.height / 2, lo + .04, m.silver, .03);
+  rbox(.24, door.height, .08, door.x, door.height / 2, hi - .04, m.silver, .03);
+  rbox(.24, .08, door.width, door.x, door.height - .04, door.z, m.silver, .03);
+  for (const z of [rz1 + .04, rz2 - .04]) rbox(.24, roof.height, .08, door.x, TIER_Y + roof.height / 2, z, m.silver, .03);
+  rbox(.24, .08, roof.width, door.x, rTop - .04, roof.z, m.silver, .03);
 
   // Sliding doors: glass entrance, long glass door to the roof, and a silver door into each control room.
   const entrance = buildSlider(kit, {

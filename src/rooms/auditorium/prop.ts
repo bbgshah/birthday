@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
 import { AUDITORIUM, solid } from "./layout";
-import { harpTexture, keysTexture, rng, signTexture, stripeTexture } from "./tex";
+import { roundedBoxGeometry } from "./kit";
+import { brushedMetalTexture, harpTexture, keysTexture, leatherTexture, rng, signTexture, stripeTexture, woodTexture } from "./tex";
 
 export { rng };
 export type V3 = [number, number, number];
@@ -19,14 +20,9 @@ export const boxG = (w: number, h: number, d: number) => geo(`b${w}|${h}|${d}`, 
 export const cylG = (rt: number, rb: number, h: number, s = 16) => geo(`c${rt}|${rb}|${h}|${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s));
 export const sphG = (r: number, w = 14, h = 10) => geo(`s${r}|${w}|${h}`, () => new THREE.SphereGeometry(r, w, h));
 export const planeG = (w: number, h: number) => geo(`p${w}|${h}`, () => new THREE.PlaneGeometry(w, h));
-// Box with bevelled edges (extruded outline with a bevel), centred on its origin.
-export const rboxG = (w: number, h: number, d: number, r = .02) => geo(`r${w}|${h}|${d}|${r}`, () => {
-  const x = w / 2 - r, y = h / 2 - r, depth = Math.max(.002, d - 2 * r), s = new THREE.Shape();
-  s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelOffset: 0, bevelSegments: 2, curveSegments: 1 });
-  g.translate(0, 0, -depth / 2);
-  return g;
-});
+// Fully rounded cuboid, shared with the architectural kit so furniture catches highlights like L1's soft-edge geometry.
+export const rboxG = (w: number, h: number, d: number, r = .02) =>
+  geo(`r${w}|${h}|${d}|${r}`, () => roundedBoxGeometry(w, h, d, r));
 
 export function mergeGeometries(list: THREE.BufferGeometry[]) {
   let vc = 0, ic = 0;
@@ -101,16 +97,23 @@ function build() {
   const std = (color: number, roughness = .6, metalness = 0, o: THREE.MeshStandardMaterialParameters = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, ...o });
   const basic = (color: number) => new THREE.MeshBasicMaterial({ color });
-  return {
-    chrome: std(0xdfe3e8, .12, 1), steel: std(0x8d939b, .38, .9), black: std(0x0e0e10, .38, .35), gloss: std(0x050507, .1, .3),
+  const out = {
+    chrome: std(0xdfe3e8, .12, 1), steel: std(0x8d939b, .38, .9), black: std(0x0e0e10, .38, .35),
+    gloss: new THREE.MeshPhysicalMaterial({ color: 0x050507, roughness: .08, metalness: .2, clearcoat: 1, clearcoatRoughness: .08 }),
     brass: std(0xb68a3c, .28, .9), gold: std(0xd6a53a, .25, .9), walnut: std(0x4b3425, .42),
     red: std(0xb3202a, .35), paper: std(0xf1ece0, .8), popcorn: std(0xf2e2b4, .88),
-    leatherBlack: std(0x141416, .45),
+    leatherBlack: new THREE.MeshPhysicalMaterial({ color: 0x141416, roughness: .43, clearcoat: .12, clearcoatRoughness: .75 }),
     bucket: new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: .7 }),
     harp: new THREE.MeshStandardMaterial({ map: harpTexture(), roughness: .35, metalness: .6, side: THREE.DoubleSide }),
     keys: new THREE.MeshStandardMaterial({ map: keysTexture(), roughness: .35 }),
     step: basic(0xb97a35), lens: basic(0xfff2d0), exitSign: basic(0x2bd96a),
   };
+  const brushed = brushedMetalTexture();
+  out.chrome.bumpMap = out.steel.bumpMap = out.brass.bumpMap = brushed;
+  out.chrome.bumpScale = out.steel.bumpScale = out.brass.bumpScale = .014;
+  out.leatherBlack.bumpMap = leatherTexture(); out.leatherBlack.bumpScale = .025;
+  out.walnut.map = out.walnut.bumpMap = woodTexture(); out.walnut.bumpScale = .03;
+  return out;
 }
 
 let mats: ReturnType<typeof build> | undefined;

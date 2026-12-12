@@ -3,7 +3,7 @@ import type { Kit } from "./kit";
 
 // One empty control room: floor, ceiling, wood facade with a doorway (silver sliding door, see door.ts) onto the foyer, and a frosted
 // window onto the auditorium.
-export function buildControlRoom({ box, slab, mats: m }: Kit, r: ControlRoom) {
+export function buildControlRoom({ box, rbox, slab, mats: m }: Kit, r: ControlRoom) {
   const door = CONTROL_DOOR;
   slab(r, .004, m.controlFloor);
   slab(r, H, m.ceiling, false);
@@ -14,7 +14,7 @@ export function buildControlRoom({ box, slab, mats: m }: Kit, r: ControlRoom) {
   box(left - x0, H, WALL, (x0 + left) / 2, H / 2, wz, m.wood);
   box(r.x2 - right, H, WALL, (right + r.x2) / 2, H / 2, wz, m.wood);
   box(door.width, H - door.height, WALL, r.doorX, (H + door.height) / 2, wz, m.wood);
-  for (const x of [left + .03, right - .03]) box(.06, door.height, WALL + .04, x, door.height / 2, wz, m.silver);
+  for (const x of [left + .03, right - .03]) rbox(.06, door.height, WALL + .04, x, door.height / 2, wz, m.silver, .025);
 
   // Auditorium-side wall with a long window
   const wx = r.x1 - WALL / 2;
@@ -25,6 +25,6 @@ export function buildControlRoom({ box, slab, mats: m }: Kit, r: ControlRoom) {
   box(WALL, y1 - y0, zA - zs, wx, (y0 + y1) / 2, (zs + zA) / 2, m.wood);
   box(WALL, y1 - y0, ze - zB, wx, (y0 + y1) / 2, (zB + ze) / 2, m.wood);
   box(.03, y1 - y0, zB - zA, wx, (y0 + y1) / 2, (zA + zB) / 2, m.glass);
-  box(.07, .05, zB - zA, wx, y0 + .025, (zA + zB) / 2, m.silver);
-  box(.07, .05, zB - zA, wx, y1 - .025, (zA + zB) / 2, m.silver);
+  rbox(.07, .05, zB - zA, wx, y0 + .025, (zA + zB) / 2, m.silver, .02);
+  rbox(.07, .05, zB - zA, wx, y1 - .025, (zA + zB) / 2, m.silver, .02);
 }

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { Kit } from "./kit";
+import { roundedBoxGeometry, type Kit } from "./kit";
 import type { Point } from "./layout";
 
 type Spec = {
@@ -14,7 +14,7 @@ type Spec = {
 export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
   const y0 = s.y ?? 0, w = s.width / s.leaves, flat = s.axis === "z";
   const part = (leaf: THREE.Group, len: number, h: number, t: number, y: number, face: number, mat: THREE.Material) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(flat ? t : len, h, flat ? len : t), mat);
+    const mesh = new THREE.Mesh(roundedBoxGeometry(flat ? t : len, h, flat ? len : t, Math.min(.025, t * .35)).clone(), mat);
     mesh.position.set(flat ? face : 0, y0 + y, flat ? 0 : face);
     leaf.add(mesh);
   };
