@@ -2,6 +2,7 @@
 
 ## Glass, lighting and daylight
 
+- Removed automatic HDR highlight boosting and dimming from the 3D scene when crossing between rooms.
 - Added sliding glass doors at the entrance and veranda, enlarged the mansion windows, and replaced the L1 shelf with glazing.
 - Matched the exterior to the reference’s warm plaster and resurfaced the cinema ceiling in walnut.
 - Added a device-time daylight cycle and separated reflection capture and shadow refresh to reduce traversal hitches.
