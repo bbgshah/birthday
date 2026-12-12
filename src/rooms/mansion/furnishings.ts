@@ -102,8 +102,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
   table(18, -5.6, 0, 2.1, 1.05, .49);
   sofa(6.1, 15.4, 0, 2.65, -Math.PI / 2, darkLinen);
   table(8.25, 15.6, 0, 1.42, .76, .48);
-  sofa(30.4, 2.85, 0, 2.55, Math.PI / 2, m.linen);
-  table(28.4, 3.4, 0, 1.5, .8, .48);
+
   table(28.6, 15.7, 0, 2, 3.25, .76);
   for (const x of [27.25, 29.95]) for (const z of [14.7, 15.7, 16.7]) {
     const yaw = x < 28 ? -Math.PI / 2 : Math.PI / 2;
@@ -114,23 +113,6 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     block(x, z, .52, .52, 0, 1);
     sitAt("Sit at dining table", x, 0, z, .49, yaw, .67);
   }
-  const library = batch.frame(6.48, 0, -.72, Math.PI / 2);
-  library.add(rboxG(3.15, 2.8, .28, .049), m.walnut, [0, 1.4, .17]);
-  const books = [0x713e34, 0x28453d, 0x51516a, 0x805e38, 0xb29162].map(color => new THREE.MeshStandardMaterial({ color, roughness: .75 }));
-  for (const height of [.32, .88, 1.44, 2, 2.56]) {
-    library.add(rboxG(3.18, .08, .5, .034), m.walnut, [0, height, 0]);
-    if (height > 2) continue;
-    for (let i = 0; i < 23; i++) {
-      const w = .07 + (i % 4) * .018, h = .24 + (i % 5) * .033, x = -1.42 + .122 * i;
-      library.add(rboxG(w, h, .16, .014), books[(i + Math.round(height * 3)) % books.length], [x, height + .04 + h / 2, -.11]);
-      library.add(rboxG(w * .8, .015, .01, .003), m.brass, [x, height + .15, -.197]);
-    }
-  }
-  block(6.48, -.72, .52, 3.2, 0, 2.85);
-  table(7.95, -6.8, 0, 1.78, .91, .75);
-  sofa(7.95, -8.1, 0, 1.6, Math.PI, darkLinen);
-  sofa(29.2, -7.5, 0, 2.15, Math.PI, m.linen);
-  table(29.2, -5.66, 0, 1.26, .82, .49);
   const ceiling = batch.frame(18, 8.6, 7.25);
   for (const z of [-8.4, 8.4]) {
     ceiling.add(rboxG(13.3, .27, .2, .035), m.trim, [0, -.075, z]);
@@ -145,7 +127,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
   for (const suite of SUITES) {
     const x = (suite.x1 + suite.x2) / 2;
     const rear = suite.z1 === -10;
-    const z = rear ? -7.8 : 15.6;
+    const z = suite.bedZ;
     const color = m.linen.clone();
     color.color.setHex(suite.tint);
     const f = batch.frame(x, UPPER, z, rear ? Math.PI : 0);
@@ -155,6 +137,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     for (let i = 0; i < 9; i++) f.add(rboxG(.254, 1.07, .115, .048), color, [(i - 4) * .258, .9, .955]);
     for (const side of [-1, 1]) {
       f.add(rboxG(.91, .16, .54, .07), m.linen, [side * .52, .72, .64], [.12, 0, side * .06]);
+      if (side === (suite.x1 < 18 ? 1 : -1) * (rear ? -1 : 1)) continue;
       f.add(rboxG(.61, .55, .56, .045), m.walnut, [side * 1.67, .33, .55]);
       f.rod([side * 1.67, .6, .55], [side * 1.67, .95, .55], .026, m.brass);
       f.add(cylG(.13, .21, .27, 24), m.glow, [side * 1.67, 1.04, .55]);

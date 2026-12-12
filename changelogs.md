@@ -1,5 +1,13 @@
 # Changelog
 
+## Glass mansion and basement cinema
+
+- Removed L1, its passage and unused assets. Start in the foyer with four independently defined bedrooms.
+- Wall-mounted the bedroom TVs and placed Home Hubs on bedside tables. Replaced laptops with a centre display, a landscape extension and a portrait extension.
+- Moved the curved-screen cinema below the rear grounds and connected it to the veranda by stairs. Kept the control rooms and local playback.
+- Added curtain-wall glazing, frosted partitions, laminated stair treads and a balanced ground-floor plan with kitchen, bathroom, billiards and table tennis.
+- Removed L1-specific rendering and door code. Cinema tracing uses world-space lighting. Older position saves return to the foyer.
+
 ## Bedroom devices and performance
 
 - Added the L1 TV, phone, laptop and Home Hub interfaces to all five bedrooms with shared playback and preferences.

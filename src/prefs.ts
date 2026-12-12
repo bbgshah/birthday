@@ -118,7 +118,7 @@ async function warm(min) {
       try { navigator.gpu && (await navigator.gpu.requestAdapter()); } catch (e) {}
     },
     () => Promise.all(["500 20px Fredoka", "600 20px Fredoka"].map((f) => document.fonts && document.fonts.load(f))),
-    () => Promise.all(["img/rug.png", "img/photo.jpg", "img/spotify.png", "img/ui/bow.png", "img/ui/dolby.png", "img/ui/atmos.png", "img/ui/dd.png", "img/ui/dvision.png", "img/ui/hdr10.png"].map(preImg)),
+    () => Promise.all(["img/spotify.png", "img/ui/bow.png", "img/ui/dolby.png", "img/ui/atmos.png", "img/ui/dd.png", "img/ui/dvision.png", "img/ui/hdr10.png"].map(preImg)),
     async () => { try { build(); } catch (e) {} },
     async () => { try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const x = new C(); x.close && x.close(); } } catch (e) {} },
   ];

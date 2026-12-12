@@ -1,8 +1,8 @@
 // @ts-nocheck
 import "./phone.css";
 export {};
-// Bedside phone: tapping the 3D phone on the bed raises l1.ts' PHN model into a
-// holding pose. The iPhone lock-screen DOM is drawn ON that model's screen: l1.ts projects the four screen
+// Bedside phone: tapping the 3D phone on the bed raises runtime.ts' PHN model into a
+// holding pose. The iPhone lock-screen DOM is drawn ON that model's screen: runtime.ts projects the four screen
 // corners every frame (PhoneIntro.place) and this file maps the DOM onto them with a matrix3d homography.
 // Double-tapping maximizes the held phone. The side control locks it or returns it to the room.
 (function () {
@@ -62,7 +62,7 @@ export {};
   function row(k, t, d) { return '<div class="pi-row"><div class="pi-ico"><svg viewBox="0 0 24 24">' + IC[k] + '</svg></div><div class="pi-tx"><b>' + t + '</b><span>' + d + '</span></div></div>'; }
   function sec(h, rows) { return '<div class="pi-sec"><h3>' + h + '</h3><div class="pi-card">' + rows.join("") + '</div></div>'; }
   var INS =
-    '<h2>Instructions</h2><div class="pi-sub">Explore the mansion and use the devices in the main bedroom.</div>' +
+    '<h2>Instructions</h2><div class="pi-sub">Explore the mansion and use the devices in any of the four bedrooms.</div>' +
     sec("Getting around", [
       row("walk", "Walk", "Drag to move and turn, or use W A S D / arrow keys."),
       row("tap", "Interact", "Objects with a dot can be used. Get close, then tap the object."),
@@ -71,12 +71,12 @@ export {};
     sec("Lights & ambience", [
       row("ceil", "Ceiling light", "Turns the room light on or off."),
       row("lamp", "Desk lamp & bedside lamp", "Switch each lamp on or off."),
-      row("door", "Passage door", "Open the main bedroom door to reach the west gallery.")
+      row("door", "Bedroom doors", "Go upstairs to find all four bedrooms off the gallery.")
     ]) +
     sec("Devices", [
       row("tv", "TV", "Search songs, play, pause, skip and set the volume."),
       row("spk", "Speaker", "Switches the speaker’s glow on or off."),
-      row("laptop", "Laptop", "Sit at the desk, tap to power on (PIN 0201). Double-tap the screen to maximize or minimize."),
+      row("laptop", "Desktop PC", "Sit at the desk and tap the centre monitor (PIN 0201). Use the arrow in each window title bar to move it to a side monitor."),
       row("cup", "Tea cup", "Tap to take a sip. Tap Keep to put it back; it refills when empty."),
       row("hub", "Home Hub", "Bedside panel: Home, Lights, Devices, Scenes and Graphics."),
       row("phone", "Phone", "Pick it up from the bed. Double-tap to maximize or minimize; tap X to put it down."),
@@ -89,11 +89,11 @@ export {};
       row("bed", "Bed", "Tap, then choose Sit or Lay."),
       row("bean", "Bean bags", "Two bean bags by the TV."),
       row("bench", "Reading bench", "Sit against the upholstered wall."),
-      row("dchair", "Desk chair", "Sit here to use the laptop.")
+      row("dchair", "Desk chair", "Sit here to use the desktop PC.")
     ]) +
     sec("Mansion", [
       row("walk", "Guest suites", "Take either curved staircase from the foyer to the four upper bedrooms."),
-      row("tv", "Auditorium", "Enter the west cinema pavilion from the west gallery and open the screen controls."),
+      row("tv", "Auditorium", "Take the stair from the rear veranda down to the cinema. Aim at the curved screen for controls."),
       row("door", "Gardens", "Use the grand entrance, veranda doors or east garden door.")
     ]) +
     sec("Graphics settings", [
@@ -272,7 +272,7 @@ export {};
     app.style.clipPath = ncp();
     setTimeout(function () { app.classList.remove("on"); busy = false; }, 480);
   }
-  // Now Playing in the Dynamic Island, fed by l1.ts (window.TVC): compact while TV music plays,
+  // Now Playing in the Dynamic Island, fed by runtime.ts (window.TVC): compact while TV music plays,
   // long-press to expand into controls (expanded stays open while paused until collapsed).
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
   function np() {
@@ -358,7 +358,7 @@ export {};
     open: function (dn) { if (mode === "off") { onDown = dn || null; show(); } },
     close: putDown,
     active: function () { return mode !== "off"; },
-    // l1.ts, every frame while active: projected screen corners [TL, TR, BR, BL] in CSS px, or null
+    // runtime.ts, every frame while active: projected screen corners [TL, TR, BR, BL] in CSS px, or null
     place: function (q) { if (mode === "hold" || mode === "down") apply(q); }
   };
 })();
