@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Birthday cake (bow cake, pedestal stand, candles, blow-out interaction). Extracted from room.ts buildRoom.
+// Birthday cake (bow cake, pedestal stand, candles, blow-out interaction). Extracted from l1.ts buildRoom.
 import * as THREE from "three";
 import { AU } from "./audio";
 export function buildCake(c){

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 await import('./prefs');
 await import('./setup');
 await import('./bridge');
-await import('./room');
+await import('./rooms/l1');
 await import('./phone');
 await import('./phoneos');
 await import('./hdrui');

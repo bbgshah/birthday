@@ -1,18 +1,18 @@
 // @ts-nocheck
 // Migrated from the original standalone experience; type coverage can be added incrementally.
 import * as THREE from "three";
-import { createBmwM3, CAR_PAINTS } from "./bmw-m3";
-import { AU } from "./audio";
-import { mountRoomHaptics } from "./haptics";
-import { ROOM_IDS } from "./rooms";
-import { bedroomOpening, createHouse, floorHeight, houseZone, isBalcony } from "./house";
-import { buildCake } from "./cake";
-import { createTVOS } from "./tvos";
-import { mkSky, mkBld } from "./city-textures";
-import { createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "./video-render";
-import { ICN } from "./icons";
-import { createCaptureGate, getTracingQuality } from "./tracing";
-import { RTDECL, RTMAIN, BLP, BLC } from "./shaders";
+import { createBmwM3, CAR_PAINTS } from "../bmw-m3";
+import { AU } from "../audio";
+import { mountRoomHaptics } from "../haptics";
+import { ROOM_IDS } from "./index";
+import { bedroomOpening, createHouse, floorHeight, houseZone, isBalcony } from "../house";
+import { buildCake } from "../cake";
+import { createTVOS } from "../tvos";
+import { mkSky, mkBld } from "../city-textures";
+import { createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "../video-render";
+import { ICN } from "../icons";
+import { createCaptureGate, getTracingQuality } from "../tracing";
+import { RTDECL, RTMAIN, BLP, BLC } from "../shaders";
 
 // Skip lighting maths for lights that add nothing to a pixel (switched off or out of range). Same image, less GPU work.
 THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(

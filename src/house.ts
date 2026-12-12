@@ -403,7 +403,7 @@ export function createHouse({ root, floor, state, interact, ceiling, toggleLight
 
   return {
     batches,
-    // The auditorium screen the TV OS can be projected onto (see tvStep in room.ts).
+    // The auditorium screen the TV OS can be projected onto (see tvStep in l1.ts).
     auditorium: { screen: aud.screen, x: SCREEN.x, z: SCREEN.z },
     view,
     inspectRoom(id: RoomId) {

@@ -3,7 +3,7 @@
 Read the architecture roadmap in [README.md](README.md) for source locations, room IDs, interaction anchors, and the GitHub Pages workflow.
 
 - Install with `npm ci`, start locally with `npm run dev`, and verify with `npm run build -- --base=./` and `git diff --check`.
-- When changing `src/room.ts`, copy it to a temporary `.mjs` and run `node --check`. The file uses `@ts-nocheck`.
-- The room registry is `src/rooms/index.ts`. Shared house behavior is in `src/house.ts`, and the furnished L1 room and device logic live in `src/room.ts`. Preserve the saved door and light slot order.
+- When changing `src/rooms/l1.ts`, copy it to a temporary `.mjs` and run `node --check`. The file uses `@ts-nocheck`.
+- The room registry is `src/rooms/index.ts`. Shared house behavior is in `src/house.ts`, and the furnished L1 room and device logic live in `src/rooms/l1.ts`. Preserve the saved door and light slot order.
 - The repository has no automated test suite or coverage gate. Exercise changed room behavior in a browser.
 - Leave generated `dist/` and `node_modules/` out of commits. Keep credentials and private files out of the repo.

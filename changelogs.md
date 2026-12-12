@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- L1: the furnished bedroom module moved from `src/room.ts` to `src/rooms/l1.ts` unchanged (imports repointed); `main.ts` loads it from there and `room.ts` is gone.
 - Auditorium cleanup: removed the flowers and planters, the ceiling trusses with their moving heads and swinging lamps, the popcorn machine, drinks fridge and posters in the foyer, and everything inside both control rooms (now empty shells). Deleted `foyer.ts`, `booth.ts`, `control-north.ts`, `control-south.ts`, `rig.ts` (speakers kept in `speakers.ts`), the unused furniture and materials, the LED and pendulum sims, and three unused procedural textures.
 - Auditorium seats were still built at tier height, 3 m above the deck: now on the deck, with the sit prompt checked against deck height.
 - Auditorium glass and steel now match the bedroom balcony: frosted glass (same colour and opacity) on doors, window and fences, brushed steel (`0xd0d1d4`), and a new `fence.ts` (round posts and handrail, base bar, clamped glass panels, sloped on the side stairs) replaces the plain glass rails.

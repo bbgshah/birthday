@@ -39,7 +39,7 @@ function star(x, cx, cy, r) {
   x.fill();
 }
 
-// Cute wallpaper = the same pink heart pattern used for the room walls and the bed sheet (mkWall in room.ts).
+// Cute wallpaper = the same pink heart pattern used for the room walls and the bed sheet (mkWall in l1.ts).
 function wallpaper() {
   if (wallUrl) return wallUrl;
   const c = document.createElement("canvas");
@@ -256,7 +256,7 @@ function hom(q) {
   return "matrix3d(" + [a, d, 0, g / SW, b, e, 0, h / SH, 0, 0, 1, 0, x0, y0, 0, 1].join(",") + ")";
 }
 let projectedTransform = "";
-// Called every frame from room.ts (window.LAPF): pins the OS onto the 3D laptop screen.
+// Called every frame from l1.ts (window.LAPF): pins the OS onto the 3D laptop screen.
 function place() {
   if (!root || full || !on) return;
   const q = window.LAP && window.LAP.q(), m = q && hom(q);
@@ -292,7 +292,7 @@ function layoutFull() {
 }
 function setFull(f) {
   full = f;
-  (window as unknown as { WINFULL?: boolean }).WINFULL = f; // room.ts stops rendering the 3D scene while the OS covers the screen
+  (window as unknown as { WINFULL?: boolean }).WINFULL = f; // l1.ts stops rendering the 3D scene while the OS covers the screen
   root.classList.toggle("fl", f); root.classList.toggle("scr", !f);
   if (f) msg.classList.remove("on");
   root.classList.remove("hid", "tiny", "sw"); void root.offsetWidth; root.classList.add("sw");

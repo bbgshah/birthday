@@ -255,7 +255,7 @@ function mountTV(frame: HTMLIFrameElement) {
     `<div class="li" data-i="${i}"><img alt="" loading="lazy" src="${art(x.id)}"><div><div>${esc(x.title)}</div><small>${esc(x.by)}</small></div></div>`;
   const card = (x: MediaItem, i: number) =>
     `<div class="card" data-i="${i}"><img alt="" loading="lazy" src="${art(x.id)}"><p>${esc(x.title)}<small>${esc(x.by)}</small></p></div>`;
-  /* ---------- music engine (YouTube IFrame, ported from room.ts) ---------- */
+  /* ---------- music engine (YouTube IFrame, ported from l1.ts) ---------- */
   let player: YouTubePlayer | undefined;
   let playerReady = false;
   let playerLoad: Promise<YouTubeAPI> | undefined;

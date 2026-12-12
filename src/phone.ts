@@ -1,8 +1,8 @@
 // @ts-nocheck
 import "./phone.css";
 export {};
-// Bedside phone: tapping the 3D phone on the bed raises room.ts' PHN model into a
-// holding pose. The iPhone lock-screen DOM is drawn ON that model's screen: room.ts projects the four screen
+// Bedside phone: tapping the 3D phone on the bed raises l1.ts' PHN model into a
+// holding pose. The iPhone lock-screen DOM is drawn ON that model's screen: l1.ts projects the four screen
 // corners every frame (PhoneIntro.place) and this file maps the DOM onto them with a matrix3d homography.
 // Double-tapping maximizes the held phone. The side control locks it or returns it to the room.
 (function () {
@@ -278,7 +278,7 @@ export {};
     app.style.clipPath = ncp();
     setTimeout(function () { app.classList.remove("on"); busy = false; }, 480);
   }
-  // Now Playing in the Dynamic Island, fed by room.ts (window.TVC): compact while TV music plays,
+  // Now Playing in the Dynamic Island, fed by l1.ts (window.TVC): compact while TV music plays,
   // long-press to expand into controls (expanded stays open while paused until collapsed).
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
   function np() {
@@ -364,7 +364,7 @@ export {};
     open: function (dn) { if (mode === "off") { onDown = dn || null; show(); } },
     close: putDown,
     active: function () { return mode !== "off"; },
-    // room.ts, every frame while active: projected screen corners [TL, TR, BR, BL] in CSS px, or null
+    // l1.ts, every frame while active: projected screen corners [TL, TR, BR, BL] in CSS px, or null
     place: function (q) { if (mode === "hold" || mode === "down") apply(q); }
   };
 })();
