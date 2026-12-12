@@ -97,8 +97,29 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   const pause = () => { if (!video.paused) video.pause(); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
 
+  // Picture from the studio's display processor (a canvas). Covers the whole panel while a signal arrives.
+  let feedMesh: THREE.Mesh | undefined, feedTex: THREE.CanvasTexture | undefined;
+  function feed(source: HTMLCanvasElement | null) {
+    if (!source) { if (feedMesh) feedMesh.visible = false; return; }
+    if (!feedMesh) {
+      feedTex = new THREE.CanvasTexture(source);
+      feedTex.encoding = THREE.sRGBEncoding; feedTex.minFilter = THREE.LinearFilter; feedTex.generateMipmaps = false;
+      feedTex.repeat.x = -1; feedTex.offset.x = 1;
+      const arc = SCREEN.panelWidth / SCREEN.radius, radius = SCREEN.radius - .02;
+      feedMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, SCREEN.panelHeight, 40, 1, true, -Math.PI / 2 - arc / 2, arc),
+        new THREE.MeshBasicMaterial({ map: feedTex, side: THREE.BackSide, toneMapped: false }),
+      );
+      feedMesh.name = "Studio feed";
+      panel.add(feedMesh);
+    }
+    feedMesh.visible = true;
+    feedTex!.needsUpdate = true;
+  }
+
   return {
     pause,
+    feed,
     open() {
       if (document.pointerLockElement) document.exitPointerLock();
       if (!dialog.open) dialog.showModal();

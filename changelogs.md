@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- AUD-N control room: working audio/video studio with interactable racks, console, VU, RTA, DAC, EQ, 7.1 processor and amplifier, patchable ports and cables, per-channel metering, and a video chain that feeds the cinema screen.
+
 - Audi Screen 1: added a curved playback test with a bundled clip, local movie selection, play/pause and seeking.
 
 - Removed the auditorium screen OS and playback controls. The curved cinema panel remains in place.

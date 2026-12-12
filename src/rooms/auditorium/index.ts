@@ -5,6 +5,7 @@ import { buildControlRoom } from "./control";
 import { buildDecor } from "./decor";
 import { buildGarage } from "./garage";
 import { buildSlider } from "./door";
+import { buildStudio } from "./studio";
 import { buildUnder } from "./under";
 import { createKit } from "./kit";
 import { buildLevels } from "./levels";
@@ -98,12 +99,21 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   contents.position.set(a.x, 0, a.z);
   parent.add(contents);
 
+  // AUD-N is a working audio/video control room (studio/); its group sits at the room centre.
+  const studioGroup = new THREE.Group();
+  studioGroup.name = "AUD-N studio";
+  studioGroup.position.set((CONTROL_ROOMS[0].x1 + CONTROL_ROOMS[0].x2) / 2, 0, (CONTROL_ROOMS[0].z1 + CONTROL_ROOMS[0].z2) / 2);
+  parent.add(studioGroup);
+  let studio: ReturnType<typeof buildStudio> | null = null;
+
   return {
     leaves: sliders.flatMap(s => s.leaves),
     garage,
     cinema,
+    update(camera: THREE.Camera, zone: string) { studio?.update(camera, zone); },
     populate() {
       populateAuditorium(contents);
+      studio = buildStudio(studioGroup, { interact, os: { feed: cinema.feed } });
     },
     door: {
       open: entrance.open,
