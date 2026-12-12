@@ -152,32 +152,6 @@ const SG: DevDef = {
 };
 
 // ---- Turntable + phono preamp + microphone ----
-const TT: DevDef = {
-  id: "tt", model: "TT-1", name: "Reference Turntable", stage: 1, ports: [O("l", "PHONO L", "rca", "phono"), O("r", "PHONO R", "rca", "phono")], anim: true,
-  ctls: [sel("spd", "Speed", ["33⅓", "45"], 0), tog("sty", "Stylus down", 0), sel("side", "Side", ["Side A", "Side B"], 0)],
-  init(d, e) {
-    const c = e.ctx!, n = d.n, i = G(c, 1, 2), lo = F(c, "lowshelf", 500, .7, -16), hi = F(c, "highshelf", 2122, .7, 16), lv = G(c, .004);
-    n.inp = i; i.connect(lo); lo.connect(hi); hi.connect(lv);   // inverse RIAA + cartridge output (~5 mV): needs a phono preamp
-    const sp = c.createChannelSplitter(2); lv.connect(sp); sp.connect(e.port(d, "l").node, 0); sp.connect(e.port(d, "r").node, 1);
-  },
-  apply(d, e) {
-    if (!e.ctx) return;
-    const n = d.n, run = e.pwr(d) && d.st.sty === 1, key = `${d.st.spd}${d.st.side}`;
-    if (n.stop && (!run || n.key !== key)) { n.stop(); n.stop = null; }
-    if (run && !n.stop) { n.key = key; n.stop = music(e.ctx, n.inp, { bpm: d.st.side ? 92 : 112, vinyl: true, pitch: d.st.spd ? 1.36 : 1 }); }
-  },
-  info: (d, e) => [power(e, d), d.st.sty ? "Stylus down: record playing." : "Stylus up. Lower it to play.", "Output is phono level (about 5 mV, RIAA-cut): patch it into a PHONO preamp, not a line input."],
-  art: (d, e, c, w, h) => {
-    c.fillStyle = "#2a2220"; c.fillRect(0, 0, w, h); c.fillStyle = "#17110f"; rr(c, 10, 10, w - 20, h - 20, 10); c.fill();
-    const cx = 140, cy = h / 2, t = performance.now() / 1000, spin = e.pwr(d) && d.st.sty === 1 ? t * (d.st.spd ? 4.7 : 3.5) : 0;
-    c.beginPath(); c.arc(cx, cy, 112, 0, 7); c.fillStyle = "#0a0a0c"; c.fill(); c.strokeStyle = "#2b2b30"; c.lineWidth = 1;
-    for (let r = 40; r < 110; r += 7) { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); }
-    c.beginPath(); c.arc(cx, cy, 34, 0, 7); c.fillStyle = "#c0392b"; c.fill();
-    c.strokeStyle = "#f0f0f0"; c.lineWidth = 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(spin) * 30, cy + Math.sin(spin) * 30); c.stroke();
-    c.strokeStyle = "#c9ced6"; c.lineWidth = 6; c.lineCap = "round"; c.beginPath(); c.moveTo(w - 50, 50); c.lineTo(d.st.sty ? cx + 70 : w - 80, d.st.sty ? cy + 50 : h - 90); c.stroke();
-    txt(c, "TT-1  " + (d.st.spd ? "45" : "33⅓") + " rpm", w - 130, h - 28, 16, "#cfd3da", "center", "700");
-  },
-};
 const PH: DevDef = {
   id: "ph", model: "PH-1", name: "Phono Preamplifier (RIAA)", U: 1, stage: 1,
   ports: [I("l", "PHONO IN L", "rca", "phono"), I("r", "PHONO IN R", "rca", "phono"), O("ol", "LINE OUT L", "rca", "line"), O("or", "LINE OUT R", "rca", "line")],
@@ -523,4 +497,4 @@ const MON: DevDef = {
   },
 };
 
-export const DEFS: DevDef[] = [POW, MS, SG, TT, PH, DAC, MX, GEQ, LIM, VU, RTA, AVP, PA, SPK, NF("nfl", 0), NF("nfr", 1), TPG, VMX, VSC, DPX, MON];
+export const DEFS: DevDef[] = [POW, MS, SG, PH, DAC, MX, GEQ, LIM, VU, RTA, AVP, PA, SPK, NF("nfl", 0), NF("nfr", 1), TPG, VMX, VSC, DPX, MON];

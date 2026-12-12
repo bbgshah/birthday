@@ -11,14 +11,13 @@ interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number
 interface Plate { d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
-const U = .072, W = .78, GAP = .035, BASE = .4, FX = 1.25, BX = 2.0, RZ = [-1.95, -.85, .25];
+const U = .072, W = .78, GAP = .035, BASE = .4, FZ = -1.65, BZ = -2.4, RX = [-.76, .1, .96]; // three joined cabinets along the right-hand wall
 // Each rack, bottom to top.
 const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms"], ["avp", "lim", "geq", "vu", "rta"], ["pa", "spk"]];
 const PI2 = Math.PI / 2;
 // Desk equipment: front/rear plate placement (room-local metres), hit box.
 const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {
   mx: { f: { x: -1.9, y: .846, z: 0, ry: 0, w: 2.6, h: 1.09 }, flat: true, r: { x: -2.478, y: .5, z: 0, ry: -PI2, w: 2.3, h: .41 } },
-  tt: { f: { x: -2, y: .562, z: 2.35, ry: 0, w: .72, h: .576 }, flat: true, r: { x: -1.596, y: .42, z: 2.35, ry: PI2, w: .6, h: .25 } },
   mon: { f: { x: -2.428, y: 1.5, z: 0, ry: PI2, w: .96, h: .54 }, r: { x: -2.473, y: 1.3, z: 0, ry: -PI2, w: .5, h: .2 } },
   nfl: { f: { x: -2.128, y: 1.25, z: 1.65, ry: PI2, w: .36, h: .526 }, r: { x: -2.472, y: 1.05, z: 1.65, ry: -PI2, w: .3, h: .165 } },
   nfr: { f: { x: -2.128, y: 1.25, z: -1.65, ry: PI2, w: .36, h: .526 }, r: { x: -2.472, y: 1.05, z: -1.65, ry: -PI2, w: .3, h: .165 } },
@@ -45,15 +44,14 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
   e.subs.add(() => { dirty = true; });
 
   // racks
-  for (const z of RZ) { add(BX - FX, 1.66, W + .08, (FX + BX) / 2, .85, z, dark); add(BX - FX + .04, .04, W + .12, (FX + BX) / 2, .02, z, metal); add(BX - FX + .04, .04, W + .12, (FX + BX) / 2, 1.7, z, metal); }
-  solid({ x1: cx0 + FX, x2: cx0 + BX, z1: cz0 + RZ[0] - W / 2 - .06, z2: cz0 + RZ[2] + W / 2 + .06 }, 0, DECK_Y - .1);
+  for (const x of RX) { const z = (FZ + BZ) / 2, D = FZ - BZ; add(W + .08, 1.66, D, x, .85, z, dark); add(W + .08, .04, D + .04, x, .02, z, metal); add(W + .08, .04, D + .04, x, 1.7, z, metal); }
+  solid({ x1: cx0 + RX[0] - W / 2 - .04, x2: cx0 + RX[2] + W / 2 + .04, z1: cz0 + BZ, z2: cz0 + FZ }, 0, DECK_Y - .1);
 
-  // desk, turntable table, monitor arm and near-field stands
-  add(1.15, .84, 2.7, -1.9, .42, 0, wood); add(.8, .55, .85, -2, .275, 2.35, wood);
+  // desk, monitor arm and near-field stands
+  add(1.15, .84, 2.7, -1.9, .42, 0, wood);
   add(.04, .42, .3, -2.45, 1.05, 0, metal); add(.04, .58, .98, -2.45, 1.5, 0, dark);
   for (const z of [1.65, -1.65]) { add(.1, .97, .1, -2.3, .49, z, metal); add(.34, .04, .34, -2.3, .02, z, metal); add(.34, .54, .37, -2.3, 1.25, z, dark); }
   solid({ x1: cx0 - 2.48, x2: cx0 - 1.32, z1: cz0 - 1.85, z2: cz0 + 1.85 }, 0, DECK_Y - .1);
-  solid({ x1: cx0 - 2.4, x2: cx0 - 1.6, z1: cz0 + 1.92, z2: cz0 + 2.78 }, 0, DECK_Y - .1);
 
   const mkPlane = (t: THREE.CanvasTexture, p: Pl, flat: boolean) => {
     const g = new THREE.PlaneGeometry(p.w, p.h);
@@ -65,7 +63,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
     let y = BASE;
     for (const id of RACKS[r]) { if (id === d.def.id) break; y += (e.dev(id).def.U ?? 1) * U + GAP; }
     const h = (d.def.U ?? 1) * U;
-    return { x: rear ? BX + .003 : FX - .003, y: y + h / 2, z: RZ[r], ry: rear ? PI2 : -PI2, w: W, h };
+    return { x: RX[r], y: y + h / 2, z: rear ? BZ - .003 : FZ + .003, ry: rear ? Math.PI : 0, w: W, h };
   };
 
   // Message strip for what a tap just did.
@@ -88,9 +86,10 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
 
   // A thin hit box lying on the plate, so the tapped point maps straight onto the drawing.
   function touch(d: Dev, pl: Pl, flat: boolean, mesh: THREE.Mesh, rear: boolean) {
-    const size: [number, number, number] = flat ? [pl.h, .012, pl.w] : [.012, pl.h, pl.w];
-    const out = flat ? { x: 0, y: .006 } : { x: pl.ry > 0 ? .006 : -.006, y: 0 };
-    api.interact(size, { x: cx0 + pl.x + out.x, y: pl.y + out.y, z: cz0 + pl.z }, d.def.model, 2.8, api.inRoom, (hit?: any) => {
+    const nx = Math.round(Math.sin(pl.ry)), nz = Math.round(Math.cos(pl.ry));
+    const size: [number, number, number] = flat ? [pl.h, .012, pl.w] : nx ? [.012, pl.h, pl.w] : [pl.w, pl.h, .012];
+    const at = { x: cx0 + pl.x + (flat ? 0 : nx * .006), y: pl.y + (flat ? .006 : 0), z: cz0 + pl.z + (flat ? 0 : nz * .006) };
+    api.interact(size, at, d.def.model, 2.8, api.inRoom, (hit?: any) => {
       if (!hit?.point) return;
       const q = mesh.worldToLocal(hit.point.clone());
       const u = flat ? .5 - q.z / pl.w : .5 + q.x / pl.w, v = flat ? .5 + q.x / pl.h : .5 - q.y / pl.h;
@@ -118,8 +117,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
   // cables (one merged mesh)
   const portPos = (p: Port) => {
     const pl = plates.find(x => x.d === p.dev); if (!pl) return null;
-    const s = layoutRear(p.dev).get(p.def.id)!, sz = rearSize(p.dev), u = (s.x / sz.w - .5) * pl.rp.w, v = (.5 - s.y / sz.h) * pl.rp.h, n = pl.rp.ry > 0 ? 1 : -1;
-    return { p: new THREE.Vector3(pl.rp.x, pl.rp.y + v, pl.rp.z - n * u), n: new THREE.Vector3(n, 0, 0) };
+    const s = layoutRear(p.dev).get(p.def.id)!, sz = rearSize(p.dev), u = (s.x / sz.w - .5) * pl.rp.w, v = (.5 - s.y / sz.h) * pl.rp.h, sn = Math.sin(pl.rp.ry), cs = Math.cos(pl.rp.ry);
+    return { p: new THREE.Vector3(pl.rp.x + cs * u, pl.rp.y + v, pl.rp.z - sn * u), n: new THREE.Vector3(sn, 0, cs) };
   };
   const cableMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 });
   const cableMesh = new THREE.Mesh(new THREE.BufferGeometry(), cableMat); cableMesh.frustumCulled = false; contents.add(cableMesh);
@@ -129,7 +128,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
     for (const cb of e.cables) {
       const A = portPos(cb.a), B = portPos(cb.b); if (!A || !B) continue;
       const out = A.p.clone().addScaledVector(A.n, .12), inn = B.p.clone().addScaledVector(B.n, .12), mid = out.clone().add(inn).multiplyScalar(.5);
-      const dist = out.distanceTo(inn), k = .05 + cb.id % 5 * .02; mid.x += (A.n.x + B.n.x) * (.1 + k); mid.y -= .1 + dist * .12;
+      const dist = out.distanceTo(inn), k = .05 + cb.id % 5 * .02; mid.addScaledVector(A.n.clone().add(B.n), .1 + k); mid.y -= .1 + dist * .12;
       const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([A.p, out, mid, inn, B.p]), 28, cableRadius(cb.a), 5, false), col = new THREE.Color(cableColor(cb.a));
       const n = g.getAttribute("position").count, arr = new Float32Array(n * 3); for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
       g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts.push(g);

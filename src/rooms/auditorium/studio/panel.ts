@@ -3,8 +3,8 @@ import { rr, txt } from "./gfx";
 
 // Shared faceplate / rear-panel drawing used by the 3D racks and the overlay preview.
 export const PXU = 59, PW = 640;   // canvas px per rack unit and per 19" width
-const FRONT: Record<string, [number, number]> = { mx: [1520, 640], tt: [400, 320], mon: [640, 360], nfl: [260, 380], nfr: [260, 380] };
-const REAR: Record<string, [number, number]> = { mx: [1360, 240], tt: [360, 150], mon: [320, 130], nfl: [200, 110], nfr: [200, 110] };
+const FRONT: Record<string, [number, number]> = { mx: [1520, 640], mon: [640, 360], nfl: [260, 380], nfr: [260, 380] };
+const REAR: Record<string, [number, number]> = { mx: [1360, 240], mon: [320, 130], nfl: [200, 110], nfr: [200, 110] };
 export const frontSize = (d: Dev) => { const s = FRONT[d.def.id]; return s ? { w: s[0], h: s[1] } : { w: PW, h: (d.def.U ?? 1) * PXU }; };
 export const rearSize = (d: Dev) => { const s = REAR[d.def.id]; return s ? { w: s[0], h: s[1] } : frontSize(d); };
 

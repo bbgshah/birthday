@@ -6,7 +6,7 @@ import { face, hbar, knobArt, led, rr, txt } from "./gfx";
 interface Rect { c: Ctl; x: number; y: number; w: number; h: number }
 type C = CanvasRenderingContext2D;
 // Devices whose own art is a display: it keeps the left of the plate, controls sit in a column on the right.
-const DISPLAY = ["vu", "rta", "mon", "nfl", "nfr", "tt"], SIDE = .78;
+const DISPLAY = ["vu", "rta", "mon", "nfl", "nfr"], SIDE = .78;
 
 const ctls = (d: Dev): Ctl[] => (d.def.stage ? [{ k: "toggle", id: "pwr", name: "POWER" } as Ctl, ...d.def.ctls] : d.def.ctls);
 const head = (w: number, h: number) => (h > 400 ? { w: 0, h: 60 } : { w: Math.min(150, w * .24), h: 0 });
