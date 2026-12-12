@@ -4,10 +4,13 @@ import { STAIR, UPPER, stairPoint } from "./layout";
 import type { Kit } from "./kit";
 
 export function buildStairs({ batch, materials: m }: Kit) {
-  const cladding = m.walnut.clone();
+  const cladding = m.iron.clone();
+  const laminated = m.glass.clone();
+  laminated.opacity = .55;
+  laminated.roughness = .19;
   cladding.side = THREE.DoubleSide;
   for (const side of [-1, 1]) {
-    // Each tread is an extruded annular wedge with a softened timber nosing.
+    // Each tread is an extruded annular wedge with a steel nosing.
     for (let i = 0; i < STAIR.steps; i++) {
       const outline = new THREE.Shape();
       const points: THREE.Vector2[] = [];
@@ -22,7 +25,7 @@ export function buildStairs({ batch, materials: m }: Kit) {
       const tread = new THREE.ExtrudeGeometry(outline, { depth: .13, bevelEnabled: true, bevelSegments: 2, bevelSize: .013, bevelThickness: .014 });
       tread.rotateX(-Math.PI / 2);
       const y = (i + 1) * UPPER / STAIR.steps;
-      batch.add(tread, m.walnut, [STAIR.x, y - .144, STAIR.z]);
+      batch.add(tread, laminated, [STAIR.x, y - .144, STAIR.z]);
       const end = stairPoint(side, i / STAIR.steps, STAIR.inner + .09), outer = stairPoint(side, i / STAIR.steps, STAIR.outer - .09);
       batch.rod([end.x, y - .09, end.z], [outer.x, y - .09, outer.z], .018, m.brass, 6);
     }
@@ -31,9 +34,9 @@ export function buildStairs({ batch, materials: m }: Kit) {
         const t = i / 36, p = stairPoint(side, t, radius);
         return new THREE.Vector3(p.x, UPPER * t + lift, p.z);
       }));
-      batch.add(new THREE.TubeGeometry(path(1), 72, .074, 12, false), m.walnut, [0, 0, 0]);
+      batch.add(new THREE.TubeGeometry(path(1), 72, .074, 12, false), m.iron, [0, 0, 0]);
       const curve = path(-.14);
-      batch.add(new THREE.TubeGeometry(curve, 72, .11, 12, false), m.walnut, [0, 0, 0]);
+      batch.add(new THREE.TubeGeometry(curve, 72, .11, 12, false), m.iron, [0, 0, 0]);
       const stringer = new THREE.BufferGeometry();
       const positions: number[] = [], uv: number[] = [], indices: number[] = [];
       for (let i = 0; i <= 72; i++) {
@@ -51,11 +54,19 @@ export function buildStairs({ batch, materials: m }: Kit) {
       stringer.setIndex(indices);
       stringer.computeVertexNormals();
       batch.add(stringer, cladding, [0, 0, 0]);
-      for (let i = 0; i <= STAIR.steps; i++) {
+      for (let i = 0; i <= STAIR.steps; i += 3) {
         const t = i / STAIR.steps, p = stairPoint(side, t, radius);
-        const post = i % 6 === 0 ? .053 : .022;
-        batch.add(cylG(post, post * 1.16, .98, 10), m.brass, [p.x, t * UPPER + .49, p.z]);
-        batch.add(cylG(post * 1.45, post * 1.15, .11, 10), m.walnut, [p.x, t * UPPER + .13, p.z]);
+        batch.add(cylG(.035, .042, .94, 10), m.iron, [p.x, t * UPPER + .51, p.z]);
+        if (i === STAIR.steps) continue;
+        const end = (i + 3) / STAIR.steps, next = stairPoint(side, end, radius);
+        const panel = new THREE.BufferGeometry();
+        panel.setAttribute("position", new THREE.Float32BufferAttribute([
+          p.x, t * UPPER + .21, p.z, next.x, end * UPPER + .21, next.z,
+          next.x, end * UPPER + .91, next.z, p.x, t * UPPER + .91, p.z,
+        ], 3));
+        panel.setIndex([0, 1, 2, 0, 2, 3]);
+        panel.computeVertexNormals();
+        batch.add(panel, m.glass, [0, 0, 0]);
       }
     }
   }

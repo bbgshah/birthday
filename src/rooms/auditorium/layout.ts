@@ -1,4 +1,4 @@
-import { HALL_FAR, HALL_NEAR } from "../index";
+
 
 // Pure numbers, floor heights and collision for the auditorium. No three.js here, so every other file can import it.
 export type Point = { x: number; y: number; z: number };
@@ -19,7 +19,7 @@ export const AUDITORIUM = {
   x1: eastX - 22 - EXTRA, x2: eastX, z1: -4, z2: southZ,
   x: eastX - 12.5 - EXTRA / 2, z: (southZ - 4) / 2, height: 12,
 };
-export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: (HALL_NEAR + HALL_FAR) / 2, width: 2.2, height: 2.6 };
+export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: AUDITORIUM.z, width: 2.2, height: 2.6 };
 
 // Big curved ultrawide screen on the west wall. Everything that frames it follows the same arc around a focal
 // point `CENTER` in the seating area (slat backdrop, plinth, edge lights, ceiling rings), which is what makes the

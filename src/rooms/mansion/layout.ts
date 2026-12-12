@@ -1,6 +1,11 @@
+import { gardenSuite } from "./rooms/garden-suite";
+import { silkSuite } from "./rooms/silk-suite";
+import { westGuest } from "./rooms/west-guest";
+import { eastGuest } from "./rooms/east-guest";
+
 export type Bounds = { x1: number; x2: number; z1: number; z2: number };
 export const CORE: Bounds = { x1: 4, x2: 32, z1: -10, z2: 20 };
-export const GROUNDS: Bounds = { x1: -60, x2: 49, z1: -27, z2: 42 };
+export const GROUNDS: Bounds = { x1: -21, x2: 57, z1: -38, z2: 42 };
 export const UPPER = 4.2;
 export const EYE = 1.6;
 export const FRONT = { x: 18, z: CORE.z2, width: 3.4 };
@@ -16,12 +21,7 @@ export const stairLanding = (side: number) => {
   return { left, right };
 };
 
-export const SUITES = [
-  { id: "L2", name: "Garden suite", x1: 4, x2: 11.5, z1: -10, z2: -1, doorAxis: "x", doorAt: -1, door: 8.6, tint: 0x708479 },
-  { id: "L3", name: "Silk suite", x1: 24.5, x2: 32, z1: -10, z2: -1, doorAxis: "x", doorAt: -1, door: 27.4, tint: 0xb38d77 },
-  { id: "L4", name: "West guest suite", x1: 4, x2: 11.5, z1: 5.35, z2: 19, doorAxis: "z", doorAt: 11.5, door: 9.5, tint: 0x798596 },
-  { id: "L5", name: "East guest suite", x1: 24.5, x2: 32, z1: 5.35, z2: 19, doorAxis: "z", doorAt: 24.5, door: 9.5, tint: 0x9683a2 },
-] as const;
+export const SUITES = [gardenSuite, silkSuite, westGuest, eastGuest] as const;
 export type Suite = typeof SUITES[number];
 export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds";
 export type Point = { x: number; y: number; z: number };

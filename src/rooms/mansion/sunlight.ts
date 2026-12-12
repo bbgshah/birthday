@@ -1,19 +1,17 @@
 import { ShaderChunk } from "three";
 import type { Material, MeshStandardMaterial } from "three";
-import { AUDITORIUM } from "../auditorium/layout";
-import { HALL_FAR, HALL_NEAR } from "../index";
+import { cinemaBounds } from "./basement";
+
 import { CORE } from "./layout";
 
-const mask = (bounds: { x1: number; x2: number; z1: number; z2: number }, height: number) => {
+const mask = (bounds: { x1: number; x2: number; z1: number; z2: number }, height: number, bottom = -.28) => {
   const vec = (x: number, y: number, z: number) => `vec3(${x.toFixed(3)}, ${y.toFixed(3)}, ${z.toFixed(3)})`;
-  return `daylightInside(p, ${vec(bounds.x1, -.28, bounds.z1)}, ${vec(bounds.x2, height, bounds.z2)})`;
+  return `daylightInside(p, ${vec(bounds.x1, bottom, bounds.z1)}, ${vec(bounds.x2, height, bounds.z2)})`;
 };
 
 const building = [
   mask(CORE, 8.7),
-  mask({ x1: -4, x2: 4, z1: -4, z2: 4 }, 3.2),
-  mask({ x1: AUDITORIUM.x2, x2: CORE.x1, z1: HALL_NEAR, z2: HALL_FAR }, 3.2),
-  mask(AUDITORIUM, AUDITORIUM.height),
+  mask(cinemaBounds(), cinemaBounds().y2, cinemaBounds().y1),
 ].join(" + ");
 
 const fragment = `

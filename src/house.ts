@@ -1,226 +1,144 @@
 import * as THREE from "three";
-import { HALL_FAR, HALL_NEAR, ROOM_HEIGHT, type RoomId } from "./rooms";
+import type { RoomId } from "./rooms";
 import {
   AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, ROOF_DOOR, TERRACE, TIER_Y,
-  audLevel, buildAuditorium, floorAt, isBlocked,
+  buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
 import { CONTROL_ROOMS } from "./rooms/auditorium/layout";
-import { Batch, boxG, rboxG } from "./rooms/auditorium/prop";
 import { buildMansion } from "./rooms/mansion";
-import { CORE, EYE, estateFloor, estateZone, SUITES, within, type EstateZone, type Point } from "./rooms/mansion/layout";
+import { BASEMENT_STAIR, BASEMENT_Y, basementStairHeight, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
+import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
 import { WARM_INTERIOR } from "./rooms/mansion/daylight";
 import type { Interact, Seating } from "./rooms/mansion/kit";
 
-const BEDROOM = { x1: -4, x2: 4, z1: -4, z2: 4 };
-const HALL = { x1: AUDITORIUM_DOOR.x, x2: CORE.x1 + .4, z1: HALL_NEAR, z2: HALL_FAR };
-const DOOR_X = -3.02, DOOR_Z = 4.1, DOOR_WIDTH = 1.36, DOOR_HEIGHT = 2.25;
 const MARGIN = .28;
-export const bedroomOpening = [DOOR_X - DOOR_WIDTH / 2, DOOR_X + DOOR_WIDTH / 2, 0, DOOR_HEIGHT] as const;
-const auditoriumBounds = { ...AUDITORIUM, x2: AUDITORIUM_DOOR.x + .1 };
-let mansionFloor = 0;
-type HouseZone = EstateZone | "L1" | "hall" | "auditorium" | null;
+let activeFloor = 0;
+type HouseZone = EstateZone | "basement stairs" | "auditorium" | null;
+
+function cinemaSurface(x: number, z: number, floor: number) {
+  if (floor > BASEMENT_Y + TIER_Y + .3) return false;
+  const q = cinemaLocal({ x, y: floor, z });
+  return within(AUDITORIUM, q.x, q.z, -.10) ||
+    (floor >= BASEMENT_Y + TIER_Y - .4 && within(TERRACE, q.x, q.z, -.10));
+}
 
 export function houseZone(x: number, z: number): HouseZone {
-  if ((audLevel() > TIER_Y - .3 && mansionFloor === 0 && within(TERRACE, x, z, -.08)) ||
-      within(auditoriumBounds, x, z, -.08)) return "auditorium";
-  if (within(BEDROOM, x, z, -.13)) return "L1";
-  if (within(HALL, x, z, -.08) && !within(CORE, x, z)) return "hall";
-  return estateZone(x, z, mansionFloor);
+  if (cinemaSurface(x, z, activeFloor)) return "auditorium";
+  if (activeFloor < -.05 && within(BASEMENT_STAIR, x, z, -.05)) return "basement stairs";
+  return estateZone(x, z, activeFloor);
 }
 
-export function floorHeight(x: number, z: number, previous?: number) {
-  if ((previous !== undefined && previous >= TIER_Y - .3 && within(TERRACE, x, z)) || houseZone(x, z) === "auditorium") {
-    mansionFloor = 0;
-    return floorAt(x, z, previous);
+export function floorHeight(x: number, z: number, previous = activeFloor) {
+  if (cinemaSurface(x, z, previous)) {
+    const q = cinemaLocal({ x, y: previous, z });
+    return (activeFloor = BASEMENT_Y + floorAt(q.x, q.z, q.y));
   }
-  return (mansionFloor = estateFloor(x, z, previous ?? mansionFloor));
+  if (previous < .35 && within(BASEMENT_STAIR, x, z)) return (activeFloor = basementStairHeight(z));
+  return (activeFloor = estateFloor(x, z, previous));
 }
 
-type Controls = {
-  root: THREE.Scene;
-  floor: THREE.Material;
-  state: { room: number; passageOpen: number };
-  interact: Interact;
-  doorSound: (pos: Point) => void;
-  sit?: (spot: Seating) => void;
-};
+type Controls = { root: THREE.Scene; interact: Interact; sit?: (spot: Seating) => void };
 
-export function createHouse({ root, floor, state, interact, doorSound, sit }: Controls) {
-  const group = new THREE.Group();
-  group.name = "Mansion and west cinema pavilion";
-  group.visible = false;
-  root.add(group);
-  const estate = new THREE.Group(), hall = new THREE.Group(), cinema = new THREE.Group();
-  estate.name = "Mansion estate";
-  cinema.name = "West cinema pavilion";
-  group.add(estate, hall, cinema);
-  const passage = new THREE.Group();
-  passage.name = "L1 passage";
-  root.add(passage);
+export function createHouse({ root, interact, sit }: Controls) {
+  const estate = new THREE.Group(), cinema = new THREE.Group();
+  estate.name = "Glass mansion";
+  cinema.name = "Underground auditorium";
+  placeCinema(cinema);
+  root.add(estate, cinema);
   const mansion = buildMansion(estate, interact, sit);
-  const aud = buildAuditorium(cinema, { interact, sit, inRoom: p => houseZone(p.x, p.z) === "auditorium" });
+  const aud = buildAuditorium(cinema, {
+    interact: (size, p, label, range, allowed, action) => {
+      interact([size[2], size[1], size[0]], cinemaWorld(p), label, range,
+        player => cinemaSurface(player.x, player.z, player.y - EYE) && allowed(cinemaLocal(player)), action);
+    },
+    sit: sit && (spot => {
+      const p = cinemaWorld(spot), out = cinemaWorld({ ...spot.out, y: 0 });
+      sit({ ...spot, ...p, yaw: spot.yaw - Math.PI / 2,
+        out: { x: out.x, z: out.z, yaw: spot.out.yaw - Math.PI / 2 } });
+    }),
+    inRoom: p => p.y > 0 && p.y < AUDITORIUM.height && within(AUDITORIUM, p.x, p.z, -.12),
+  });
   aud.populate();
-
-  const walnut = Object.assign(new THREE.MeshPhysicalMaterial({ color: 0x694631, roughness: .48 }), { userData: { coat: .25 } });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xb58a4c, roughness: .34, metalness: .75 });
-  const plaster = new THREE.MeshStandardMaterial({ color: 0xcfc4af, roughness: .84 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0xeee1c7, roughness: .7 });
-  const shell = new Batch();
-  const mid = (HALL.x1 + HALL.x2) / 2, width = HALL.x2 - HALL.x1, span = HALL_FAR - HALL_NEAR;
-  shell.add(boxG(width, .12, span), floor, [mid, -.06, 5.5]);
-  shell.add(boxG(width, .16, span), plaster, [mid, ROOM_HEIGHT + .08, 5.5]);
-  const threshold = new Batch();
-  const [left, right] = bedroomOpening;
-  for (const [a,b] of [[HALL.x1, left], [right, HALL.x2]]) {
-    // L1 already provides the inner wall. The gallery has its own plaster face.
-    shell.add(boxG(b - a, ROOM_HEIGHT, .2), plaster, [(a + b) / 2, ROOM_HEIGHT / 2, HALL_NEAR - .075]);
-    shell.add(rboxG(b - a, .16, .24, .02), trim, [(a + b) / 2, .09, HALL_NEAR - .065]);
-  }
-  shell.add(boxG(width, ROOM_HEIGHT, .2), plaster, [mid, ROOM_HEIGHT / 2, HALL_FAR + .1]);
-  shell.add(boxG(DOOR_WIDTH, ROOM_HEIGHT - DOOR_HEIGHT, .20), plaster,
-    [DOOR_X, (ROOM_HEIGHT + DOOR_HEIGHT) / 2, HALL_NEAR - .075]);
-  shell.flush(hall, "West gallery");
-  threshold.add(boxG(DOOR_WIDTH, .105, .4), floor, [DOOR_X, -.052, DOOR_Z]);
-  const jambHeight = DOOR_HEIGHT - .043;
-  for (const x of [left, right]) threshold.add(rboxG(.08, jambHeight, .27, .023), trim, [x, jambHeight / 2, DOOR_Z]);
-  threshold.add(rboxG(DOOR_WIDTH + .15, .084, .27, .023), trim, [DOOR_X, DOOR_HEIGHT, DOOR_Z]);
-  threshold.flush(passage, "L1 casing");
-  const hinge = new THREE.Group(), leaf = new Batch();
-  hinge.position.set(left + .035, 0, DOOR_Z);
-  const leafWidth = DOOR_WIDTH - .07;
-  leaf.add(rboxG(leafWidth, DOOR_HEIGHT - .03, .065, .021), walnut, [leafWidth / 2, DOOR_HEIGHT / 2, 0]);
-  for (const sign of [-1, 1]) leaf.rod([leafWidth - .22, 1.02, sign * .07], [leafWidth - .08, 1.02, sign * .07], .022, brass);
-  leaf.flush(hinge, "L1 passage door");
-  passage.add(hinge);
-  let angle = 0;
-  const doorPos = { x: DOOR_X, y: 1.12, z: DOOR_Z };
-  interact([DOOR_WIDTH, DOOR_HEIGHT, .3], doorPos, "Passage door", 2.45,
-    p => Math.abs(p.y - EYE) < .38 && Math.abs(p.z - DOOR_Z) < 1.8, () => {
-      state.passageOpen = +!state.passageOpen;
-      doorSound(doorPos);
-    });
-
+  const localCamera = new THREE.PerspectiveCamera();
+  const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
   const daylight = new THREE.DirectionalLight(0xffdec2, 0);
-  daylight.position.set(25, 42, 31);
   root.add(daylight);
-  function fixture(name: string, p: Point, intensity: number, color: number, range: number) {
-    const light = new THREE.PointLight(color, intensity, range);
-    light.name = name;
+  function fixture(p: Point, intensity: number, color: number, distance: number) {
+    const light = new THREE.PointLight(color, intensity, distance);
     light.position.set(p.x, p.y, p.z);
     root.add(light);
     return light;
   }
-  const tracingLights = AUDITORIUM_LIGHTS.map((p, i) =>
-    fixture("Auditorium ceiling", p, i ? .45 : .55, 0xffb070, 21));
-  const fillLights = [
-    ...tracingLights,
-    ...CONTROL_ROOMS.map(r => fixture("Control room ceiling",
-      { x: (r.x1 + r.x2) / 2, y: 2.8, z: (r.z1 + r.z2) / 2 }, .63, 0xffe7cb, 6.4)),
-    fixture("West gallery", { x: .1, y: 2.75, z: 5.55 }, .56, WARM_INTERIOR.secondary, 7.2),
-    fixture("Foyer chandelier", { x: 18, y: 6.5, z: 9.3 }, .68, WARM_INTERIOR.ceiling, 15),
-    fixture("Rear salon chandelier", { x: 18, y: 6.5, z: -5.1 }, .62, WARM_INTERIOR.secondary, 13),
-    ...[7.65, 28.35].map(x => fixture("Ground-floor wing", { x, y: 3.3, z: 7 }, .54, WARM_INTERIOR.secondary, 12.5)),
-    ...SUITES.map(s => fixture(s.name, { x: (s.x1 + s.x2) / 2, y: 7.55, z: (s.z1 + s.z2) / 2 },
-      .49, WARM_INTERIOR.secondary, 7.6)),
-  ];
-  const saved = fillLights.map(light => light.intensity);
-  const exterior = mansion.outside;
-  estate.remove(exterior);
-  group.add(exterior);
-  const frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
-  const portal = new THREE.Box3(
-    new THREE.Vector3(AUDITORIUM.x2 - .1, 0, AUDITORIUM_DOOR.z - AUDITORIUM_DOOR.width / 2),
-    new THREE.Vector3(AUDITORIUM_DOOR.x + .2, AUDITORIUM_DOOR.height, AUDITORIUM_DOOR.z + AUDITORIUM_DOOR.width / 2),
-  );
-  const bedroomView = [
-    new THREE.Box3(new THREE.Vector3(-1.2, .78, -4.15), new THREE.Vector3(1.2, 2.97, -3.98)),
-    new THREE.Box3(new THREE.Vector3(3.98, .5, -.955), new THREE.Vector3(4.18, 2.99, 2.195)),
-  ];
-  let visible = false;
+  const tracingLights = AUDITORIUM_LIGHTS.map((p, i) => fixture(cinemaWorld(p), i ? .45 : .55, 0xffb070, 21));
+  for (const room of CONTROL_ROOMS) fixture(cinemaWorld({ x: (room.x1 + room.x2) / 2, y: 2.8, z: (room.z1 + room.z2) / 2 }),
+    .63, 0xffe7cb, 6.4);
+  fixture({ x: 18, y: 6.5, z: 9.3 }, .68, WARM_INTERIOR.ceiling, 15);
+  fixture({ x: 18, y: 6.5, z: -5.1 }, .62, WARM_INTERIOR.secondary, 13);
+  for (const x of [7.65, 28.35]) fixture({ x, y: 3.3, z: 7 }, .54, WARM_INTERIOR.secondary, 12.5);
+  const bedroomLights = SUITES.map(room => fixture({ x: (room.x1 + room.x2) / 2, y: 7.55, z: (room.z1 + room.z2) / 2 },
+    .49, WARM_INTERIOR.secondary, 7.6));
+  for (const [y, z] of [[-.5, -13], [-5, -22], [-11, -30]]) fixture({ x: 18, y, z }, .44, WARM_INTERIOR.secondary, 6);
 
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
-    aud.update(camera, zone ?? "");
-    const inAud = zone === "auditorium";
-    if (!inAud) aud.cinema.pause();
-    const bedroom = zone === "L1";
+    const inCinema = zone === "auditorium";
+    cinema.visible = inCinema || (zone === "basement stairs" && camera.position.y < BASEMENT_Y + 4);
+    estate.visible = !inCinema || camera.position.z > BASEMENT_STAIR.z1 - 2;
+    if (!inCinema) aud.cinema.pause();
+    const local = cinemaLocal(camera.position);
+    localCamera.position.set(local.x, local.y, local.z);
+    localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
+    localCamera.updateMatrixWorld(true);
+    aud.update(localCamera, zone ?? "");
     daylight.intensity = day?.strength ?? 1;
     if (day) {
       daylight.color.copy(day.sun);
       daylight.position.set(35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 26);
     }
-    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    cinema.visible = inAud || ((zone === "hall" || zone === "foyer") && frustum.intersectsBox(portal));
-    const gardenWindow = bedroom && frustum.intersectsBox(bedroomView[0]);
-    const studyWindow = bedroom && frustum.intersectsBox(bedroomView[1]);
-    estate.visible = bedroom ? studyWindow || angle > .35 : !inAud || frustum.intersectsBox(portal);
-    exterior.visible = bedroom ? gardenWindow : estate.visible;
-    visible = !bedroom || gardenWindow || studyWindow || angle > .35;
-    group.visible = visible;
-    return bedroom;
   }
 
   function walkable(x: number, z: number, previous: Point) {
-    const wasAud = houseZone(previous.x, previous.z) === "auditorium", next = houseZone(x, z);
-    if (wasAud && audLevel() > TIER_Y - .3 && x > AUDITORIUM.x2 - .3) {
-      return within(TERRACE, x, z, MARGIN) || (aud.door.roof() > .85 && x <= TERRACE.x1 + MARGIN + .1 &&
-        Math.abs(z - ROOF_DOOR.z) <= ROOF_DOOR.width / 2 - MARGIN);
+    const feet = previous.y - EYE;
+    const q = cinemaLocal({ x, y: feet, z });
+    const from = cinemaLocal(previous);
+    const oldCinema = cinemaSurface(previous.x, previous.z, feet);
+    const fromStair = feet < -.05 && within(BASEMENT_STAIR, previous.x, previous.z, -.05);
+    const entry = feet < BASEMENT_Y + .45 && Math.abs(q.z - AUDITORIUM_DOOR.z) <= AUDITORIUM_DOOR.width / 2 - MARGIN &&
+      q.x >= AUDITORIUM.x2 - .4 && q.x <= AUDITORIUM_DOOR.x + MARGIN + .15 && aud.door.open() > .85;
+    if (entry) return oldCinema || fromStair;
+    if (oldCinema) {
+      if (from.y >= TIER_Y + 1 && q.x > AUDITORIUM.x2 - .28) {
+        return within(TERRACE, q.x, q.z, MARGIN) || (aud.door.roof() > .85 &&
+          q.x < TERRACE.x1 + MARGIN + .1 && Math.abs(q.z - ROOF_DOOR.z) <= ROOF_DOOR.width / 2 - MARGIN);
+      }
+      return within(AUDITORIUM, q.x, q.z, MARGIN) && !isBlocked(q.x, q.z, MARGIN);
     }
-    const cinemaEntry = Math.abs(z - AUDITORIUM_DOOR.z) < AUDITORIUM_DOOR.width / 2 - MARGIN &&
-      x >= AUDITORIUM.x2 - .32 && x <= HALL.x1 + MARGIN + .14 && aud.door.open() > .85;
-    if (cinemaEntry) return wasAud || houseZone(previous.x, previous.z) === "hall";
-    if (next === "auditorium" || wasAud) {
-      if (!wasAud) return false;
-      return within(AUDITORIUM, x, z, MARGIN) && !isBlocked(x, z, MARGIN);
+    const nearStair = feet < .4 && within(BASEMENT_STAIR, x, z, -MARGIN);
+    if (nearStair) {
+      const insideWidth = x >= BASEMENT_STAIR.x1 + MARGIN && x <= BASEMENT_STAIR.x2 - MARGIN;
+      return insideWidth && z >= BASEMENT_STAIR.z1 && (fromStair || previous.z >= BASEMENT_STAIR.z2 - .06);
     }
-
-    const bedroomEntry = Math.abs(x - DOOR_X) < DOOR_WIDTH / 2 - MARGIN && Math.abs(z - DOOR_Z) < .55;
-    const fromZone = houseZone(previous.x, previous.z);
-    if (bedroomEntry && angle > 1.12 && Math.abs(previous.y - EYE) < .5 &&
-        (fromZone === "L1" || fromZone === "hall" || (Math.abs(previous.z - DOOR_Z) < .55 &&
-          Math.abs(previous.x - DOOR_X) < DOOR_WIDTH / 2 - MARGIN))) return true;
-    if (next === "L1" || fromZone === "L1") return next === "L1" && within(BEDROOM, x, z, MARGIN);
-    if (within(HALL, x, z, MARGIN)) return fromZone === "hall" || previous.x > CORE.x1 - .2;
-    if (next === "hall" || fromZone === "hall") {
-      return x > CORE.x1 - .34 && within(HALL, x, z, -.02) && mansion.walkable(x, z, previous, MARGIN);
-    }
-    if (x >= CORE.x1 - .38 && x < CORE.x1 + .75 && z >= HALL_NEAR + MARGIN && z <= HALL_FAR - MARGIN && Math.abs(previous.y - EYE) < .4) return mansion.walkable(x, z, previous, MARGIN);
-    const protectedEdge = [BEDROOM, AUDITORIUM, HALL].some(b => within(b, x, z, -MARGIN));
-    return !protectedEdge && mansion.walkable(x, z, previous, MARGIN);
+    if (fromStair && (feet < -.5 || z < BASEMENT_STAIR.z2)) return false;
+    return mansion.walkable(x, z, previous, MARGIN);
   }
 
   return {
-    groups: [hall, passage, cinema, estate, exterior],
-    estateGroups: [estate, exterior, hall],
-    batches: [hall, passage, cinema],
-    tracingLights,
-    view,
+    groups: [cinema, estate], estateGroups: [estate], tracingLights, view,
+    bedroomLighting(strength: number) {
+      for (const light of bedroomLights) light.intensity = .49 * strength;
+    },
     inspectRoom(id: RoomId) {
-      if (id === "L1") return { id, name: "Main bedroom", bounds: BEDROOM, floor: 0, door: { open: !!state.passageOpen, angle } };
       const room = SUITES.find(s => s.id === id);
-      return room && { ...room, floor: 4.2 };
-    },
-    hideFromBedroomCaptures() {
-      group.visible = false;
-      fillLights.forEach((l, i) => { saved[i] = l.intensity; l.intensity = 0; });
-    },
-    restoreView() {
-      group.visible = visible;
-      fillLights.forEach((l, i) => { l.intensity = saved[i]; });
+      return room && { ...room, floor: UPPER };
     },
     move(p: Point, oldX: number, oldZ: number) {
-      if (houseZone(oldX, oldZ) === "L1" && within(BEDROOM, p.x, p.z, MARGIN)) return false;
       const previous = { x: oldX, y: p.y, z: oldZ };
-      if (walkable(p.x, p.z, previous)) return true;
+      if (walkable(p.x, p.z, previous)) return;
       if (!walkable(p.x, oldZ, previous)) p.x = oldX;
       if (!walkable(p.x, p.z, previous)) p.z = oldZ;
-      return true;
     },
     step(p: Point, dt: number) {
-      aud.door.update(p, dt);
+      aud.door.update(cinemaLocal(p), dt);
       mansion.step(p, dt);
-      const crossing = Math.abs(p.x - DOOR_X) < DOOR_WIDTH / 2 && Math.abs(p.z - DOOR_Z) < .55;
-      angle = THREE.MathUtils.damp(angle, state.passageOpen || (crossing && angle > 1.12) ? 1.51 : 0, 7, dt);
-      hinge.rotation.y = -angle;
     },
   };
 }

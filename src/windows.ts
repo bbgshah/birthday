@@ -8,7 +8,7 @@ const PIN = "0201";
 const USER = "Zaina";
 const FILES = import.meta.glob("/desktop/*", { eager: true, query: "?url", import: "default" });
 const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
-const SW = 1280, SH = 800; // logical size of the OS screen (laptop screen is ~16:10)
+const SW = 1280, SH = 800; // logical size of the OS screen (PC monitor is ~16:10)
 const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
 
 let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", wallBlur = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, msgOff = false, msgEnd = 0, msgWas = false, lx = 0, ly = 0, on = false, full = false, lq = null;
@@ -39,7 +39,7 @@ function star(x, cx, cy, r) {
   x.fill();
 }
 
-// Cute wallpaper = the same pink heart pattern used for the room walls and the bed sheet (mkWall in l1.ts).
+// Shared desktop wallpaper for all three displays.
 function wallpaper() {
   if (wallUrl) return wallUrl;
   const c = document.createElement("canvas");
@@ -72,7 +72,7 @@ function wallpaper() {
   return wallUrl;
 }
 
-// point-in-quad test for the projected laptop screen (taps outside it never count as taps on the laptop)
+// point-in-quad test for the projected PC monitor (taps outside it never count as taps on the laptop)
 function inQuad(x, y) {
   if (!lq) return false;
   let s = 0;
@@ -81,6 +81,20 @@ function inQuad(x, y) {
     if (c !== 0) { if (s && (c > 0) !== (s > 0)) return false; s = c; }
   }
   return true;
+}
+
+const extensions = [[1280, 800], [800, 1280]].map(([width, height]) => ({ width, height, panel: null, layer: null }));
+const displayNames = ["Centre monitor", "Left monitor", "Portrait monitor"];
+
+function placeExtensions() {
+  extensions.forEach(({ width, height, panel }, index) => {
+    const quad = on && !full && state === "dsk" && window.LAP?.q(index + 1);
+    const matrix = quad && hom(quad, width, height);
+    const visible = !!matrix && Math.hypot(quad[1][0] - quad[0][0], quad[1][1] - quad[0][1]) > 24 &&
+      quad.some(([x, y]) => x > 0 && x < innerWidth && y > 0 && y < LVH());
+    panel.hidden = !visible;
+    if (visible && panel.style.transform !== matrix) panel.style.transform = matrix;
+  });
 }
 
 function build() {
@@ -104,12 +118,24 @@ function build() {
   q(".un").textContent = USER; q(".h1").textContent = "Hi, " + USER; q(".sn").textContent = USER;
   sm = q(".sm"); wl = q(".wl");
   document.body.appendChild(root);
+  extensions.forEach((display, index) => {
+    const panel = $('<section class="win-extension"><div class="wl"></div></section>');
+    panel.setAttribute("aria-label", displayNames[index + 1]);
+    panel.style.width = display.width + "px";
+    panel.style.height = display.height + "px";
+    panel.hidden = true;
+    ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "wheel", "click"]
+      .forEach(type => panel.addEventListener(type, event => event.stopPropagation(), { passive: true }));
+    display.panel = panel;
+    display.layer = panel.firstElementChild;
+    document.body.appendChild(panel);
+  });
   msg = $('<div id="winmsg"><span>Double-tap the screen to maximize / minimize it</span><button type="button" aria-label="Dismiss hint">\u00d7</button></div>');
   document.body.appendChild(msg);
   const mx = msg.querySelector("button");
   mx.addEventListener("click", () => { msgOff = true; msg.classList.remove("on"); });
   ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach((t) => mx.addEventListener(t, (e) => e.stopPropagation()));
-  // the hint closes 6s after the last touch on the laptop screen
+  // the hint closes 6s after the last touch on the PC monitor
   root.addEventListener("pointerdown", () => { if (msgWas) msgEnd = Date.now() + 6000; });
   window.addEventListener("resize", sync);
 
@@ -163,7 +189,9 @@ function tick() {
 }
 function setS(s) { state = s; root.dataset.s = s; }
 function dots() { root.querySelectorAll(".dots i").forEach((el, i) => el.classList.toggle("on", i < pin.length)); }
-function closeWins() { wl.textContent = ""; }
+function closeWins() {
+  for (const layer of [wl, ...extensions.map(display => display.layer)]) layer.replaceChildren();
+}
 
 function reset() {
   clr(); pin = ""; busy = false;
@@ -205,7 +233,7 @@ function press(d) {
 
 function openFile(k) {
   const name = nameOf(k), url = FILES[k], ext = extOf(k);
-  const w = $('<div class="wnd"><div class="wt"><span class="wn"></span><button class="wx" aria-label="Close">✕</button></div><div class="wb"></div></div>');
+  const w = $('<div class="wnd"><div class="wt"><span class="wn"></span><button class="wm" aria-label="Move to next monitor" title="Move to next monitor">⇥</button><button class="wx" aria-label="Close">✕</button></div><div class="wb"></div></div>');
   w.querySelector(".wn").textContent = name;
   const b = w.querySelector(".wb");
   if (isImg(k)) { const i = new Image(); i.src = url; i.alt = name; b.append(i); }
@@ -221,9 +249,18 @@ function openFile(k) {
   requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add("in")));
   w.addEventListener("pointerdown", () => { w.style.zIndex = ++wz; });
   w.querySelector(".wx").addEventListener("click", () => { w.classList.remove("in"); setTimeout(() => w.remove(), 360); });
+  const move = w.querySelector(".wm");
+  move.addEventListener("click", () => {
+    if (full) return;
+    const layers = [wl, ...extensions.map(display => display.layer)];
+    const next = (layers.indexOf(w.parentElement) + 1) % layers.length;
+    layers[next].append(w);
+    w.style.left = w.style.top = w.style.translate = "";
+    move.title = "Move to " + displayNames[(next + 1) % layers.length];
+  });
   const bar = w.querySelector(".wt"); let sx = 0, sy = 0, l0 = 0, t0 = 0, on = false;
   bar.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".wx")) return;
+    if (e.target.closest("button")) return;
     if (w.style.translate !== "none") {
       l0 = w.offsetLeft - w.offsetWidth / 2; t0 = w.offsetTop - w.offsetHeight / 2;
       w.style.translate = "none";
@@ -243,7 +280,7 @@ function openFile(k) {
 }
 
 // Homography (square -> quad) for the SW x SH element onto corners TL, TR, BR, BL (CSS px); null if back-facing.
-function hom(q) {
+function hom(q, width = SW, height = SH) {
   const [x0, y0] = q[0], [x1, y1] = q[1], [x2, y2] = q[2], [x3, y3] = q[3];
   if ((x1 - x0) * (y3 - y0) - (y1 - y0) * (x3 - x0) <= 1) return null;
   const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
@@ -252,13 +289,15 @@ function hom(q) {
     const den = dx1 * dy2 - dx2 * dy1; if (Math.abs(den) < 1e-12) return null;
     g = (dx3 * dy2 - dx2 * dy3) / den; h = (dx1 * dy3 - dx3 * dy1) / den;
   }
-  const a = (x1 - x0 + g * x1) / SW, b = (x3 - x0 + h * x3) / SH, d = (y1 - y0 + g * y1) / SW, e = (y3 - y0 + h * y3) / SH;
-  return "matrix3d(" + [a, d, 0, g / SW, b, e, 0, h / SH, 0, 0, 1, 0, x0, y0, 0, 1].join(",") + ")";
+  const a = (x1 - x0 + g * x1) / width, b = (x3 - x0 + h * x3) / height, d = (y1 - y0 + g * y1) / width, e = (y3 - y0 + h * y3) / height;
+  return "matrix3d(" + [a, d, 0, g / width, b, e, 0, h / height, 0, 0, 1, 0, x0, y0, 0, 1].join(",") + ")";
 }
 let projectedTransform = "";
-// Called every frame from l1.ts (window.LAPF): pins the OS onto the 3D laptop screen.
+// Called every frame by the room runtime to project the desktop across the three monitors.
 function place() {
-  if (!root || full || !on) return;
+  if (!root) return;
+  placeExtensions();
+  if (full || !on) return;
   const q = window.LAP && window.LAP.q(), m = q && hom(q);
   let ok = !!m, tiny = true;
   if (ok) { const W = innerWidth, H = LVH(); ok = q.every((p) => Math.abs(p[0] - W / 2) < 2 * W && Math.abs(p[1] - H / 2) < 2 * H); }
@@ -310,7 +349,14 @@ function setFull(f) {
 // Double-tap the screen: maximize in-page (landscape layout, rotated when the viewport is portrait). No Fullscreen API / screen lock (unsupported on iPhone Safari).
 function toggleFull() {
   if (full) return exitFull();
+  for (const display of extensions) {
+    for (const w of [...display.layer.children]) {
+      wl.append(w);
+      w.style.left = w.style.top = w.style.translate = "";
+    }
+  }
   setFull(true);
+  placeExtensions();
 }
 function sync() { if (full) layoutFull(); }
 function exitFull() { if (full) setFull(false); }
@@ -343,6 +389,7 @@ function powerOn() {
   on = true;
   try { window.AU && AU.boot({ x: 0, y: .95, z: 3.4 }); } catch (e) {}
   q(".wp").style.backgroundImage = "url(" + wallpaper() + ")"; q(".wpb").style.backgroundImage = "url(" + wallBlur + ")";
+  for (const display of extensions) display.panel.style.backgroundImage = "url(" + wallUrl + ")";
   fillDesk(); reset(); tick();
   clockT = setInterval(() => { if (!document.hidden) tick(); }, 1000);
   window.addEventListener("keydown", kd, true);
@@ -359,10 +406,12 @@ function shut() {
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
   root.classList.add("off");
+  closeWins();
+  placeExtensions();
 }
 
-// Off by default. Tapping the laptop (while seated) toggles power, double-tapping maximizes; the OS then runs on the 3D screen itself.
-// A double-tap on the 3D laptop must maximize, not power-cycle: when on, a lone tap powers off after 350ms; a second tap in that window maximizes instead.
+// Off by default. Tapping the primary monitor (while seated) toggles power, double-tapping maximizes; the OS then runs on the 3D screen itself.
+// A double-tap on the primary monitor must maximize, not power-cycle: when on, a lone tap powers off after 350ms; a second tap in that window maximizes instead.
 window.addEventListener("room:computer", () => {
   const now = Date.now();
   if (!on) { powerOn(); lastOn = now; return; }

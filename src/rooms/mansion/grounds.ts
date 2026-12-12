@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
+import { BASEMENT_STAIR } from "./basement";
 import { GROUNDS } from "./layout";
 import type { Kit } from "./kit";
 
@@ -22,13 +23,25 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   const bark = new THREE.MeshStandardMaterial({ color: 0x574333, roughness: .96 });
   const petals = [0xc98177, 0xb77e91, 0xe5c3a3].map(color => new THREE.MeshStandardMaterial({ color, roughness: .8 }));
   const { x1, x2, z1, z2 } = GROUNDS;
-  batch.add(new THREE.PlaneGeometry(x2 - x1 + 4, z2 - z1 + 4), grass, [(x1 + x2) / 2, -.045, (z1 + z2) / 2], [-Math.PI / 2, 0, 0]);
+  const cut = BASEMENT_STAIR;
+  const lawn = (a: number, b: number, c: number, d: number) => {
+    const g = new THREE.PlaneGeometry(b - a, d - c);
+    const uv = g.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) uv.setXY(i,
+      (a + (b - a) * uv.getX(i) - x1) / (x2 - x1),
+      (d - (d - c) * uv.getY(i) - z1) / (z2 - z1));
+    batch.add(g, grass, [(a + b) / 2, -.045, (c + d) / 2], [-Math.PI / 2, 0, 0]);
+  };
+  lawn(x1 - 2, cut.x1, z1 - 2, z2 + 2);
+  lawn(cut.x2, x2 + 2, z1 - 2, z2 + 2);
+  lawn(cut.x1, cut.x2, z1 - 2, cut.z1);
+  lawn(cut.x1, cut.x2, cut.z2, z2 + 2);
 
   // Curved arrival drive, rear walk, and stone paving outside the entrance.
   const drive = new THREE.RingGeometry(8.8, 13.1, 72);
   batch.add(drive, granite, [18, -.023, 30], [-Math.PI / 2, 0, 0]);
   batch.add(rboxG(6.5, .045, 3.6, .02), m.stone, [18, -.025, 21]);
-  batch.add(rboxG(3.2, .045, 14.4, .02), m.stone, [18, -.024, -17.1]);
+  batch.add(rboxG(3.2, .045, 2.1, .02), m.stone, [18, -.024, -10.99]);
   batch.add(rboxG(5, .045, 3.7, .02), granite, [33.4, -.024, 5.5]);
 
   const crown = new THREE.IcosahedronGeometry(1, 1);
@@ -42,9 +55,9 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
     }
     block(x, z, .55 * scale, .55 * scale, 0, 5 * scale);
   };
-  for (let i = 0; i < 29; i++) tree(x1 + 2.8 + i * 3.7, z1 + 2 + random() * 2.3, .8 + random() * .6);
+  for (let i = 0; i < 24; i++) tree(x1 + 2.8 + i * 3.15, z1 + 2 + random() * 2.3, .8 + random() * .6);
   for (let i = 0; i < 12; i++) tree(x2 - 2.7 - random() * 2.6, z1 + 5 + i * 5.3, .7 + random() * .5);
-  for (let i = 0; i < 16; i++) tree(x1 + 4 + i * 3.2, 27 + (i % 3) * 4, .7 + random() * .6);
+  for (let i = 0; i < 16; i++) tree(x1 + 4 + i * 2.0, 27 + (i % 3) * 4, .7 + random() * .6);
   const shrub = new THREE.IcosahedronGeometry(1, 2);
   const bloom = new THREE.IcosahedronGeometry(.1, 1);
   for (const z of [23, -12.7]) for (let x = 5; x < 32; x += 1.15) {
@@ -75,7 +88,7 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
 
   // Rear reflecting pool and raised basin.
   const water = new THREE.MeshPhysicalMaterial({ color: 0x3d7775, roughness: .21, metalness: .37, clearcoat: 1 });
-  const poolZ = -19.2;
+  const poolZ = 30;
   batch.add(cylG(2.5, 2.62, .32, 64), m.stone, [18, .15, poolZ]);
   batch.add(cylG(2.32, 2.32, .025, 64), water, [18, .298, poolZ]);
   batch.add(new THREE.TorusGeometry(2.38, .115, 10, 64), m.trim, [18, .32, poolZ], [-Math.PI / 2, 0, 0]);

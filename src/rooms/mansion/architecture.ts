@@ -1,20 +1,43 @@
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { BALCONY, BALCONY_DOOR, CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
-import { BEDROOM_STUDY_WINDOW } from "./bedroom";
 import type { Interact, Kit } from "./kit";
 
 type Axis = "x" | "z";
-type Opening = { center: number; width: number; bottom: number; height: number; glass?: boolean };
+type Opening = { center: number; width: number; bottom: number; height: number; glass?: boolean | "frosted" };
 
 export function walls(kit: Kit) {
   const { batch, block, materials: m } = kit;
-  return (axis: Axis, at: number, from: number, to: number, base: number, height: number, openings: Opening[] = [], exterior = false) => {
+  const privacyGlass = m.glass.clone();
+  privacyGlass.color.setHex(0xc4d5e2);
+  privacyGlass.roughness = .49;
+  privacyGlass.opacity = .57;
+  return (axis: Axis, at: number, from: number, to: number, base: number, height: number, openings: Opening[] = [], exterior = false, glazed: false | "clear" | "frosted" = exterior ? "clear" : false) => {
     const alongX = axis === "x", frame = batch.frame(alongX ? 0 : at, base, alongX ? at : 0, alongX ? 0 : -Math.PI / 2);
     const side = exterior ? m.limestone : m.plaster;
     function strip(start: number, end: number, bottom: number, h: number) {
       if (end <= start || h <= 0) return;
-      frame.add(new THREE.BoxGeometry(end - start, h, .24), side, [(start + end) / 2, bottom + h / 2, 0]);
+      const w = end - start;
+      const center = (start + end) / 2;
+      if (!glazed || w < .34 || h < 2.45) {
+        frame.add(new THREE.BoxGeometry(w, h, .24), side, [center, bottom + h / 2, 0]);
+        return;
+      }
+      const columns = Math.ceil(w / 1.55);
+      const rows = Math.ceil(h / 4.45);
+      const material = glazed === "frosted" ? privacyGlass : m.glass;
+      for (let col = 0; col < columns; col++) {
+        for (let row = 0; row < rows; row++) {
+          frame.add(new THREE.PlaneGeometry(w / columns, h / rows), material,
+            [start + (col + .5) * w / columns, bottom + (row + .5) * h / rows, 0]);
+        }
+      }
+      for (let col = 0; col <= columns; col++) {
+        frame.add(new THREE.BoxGeometry(.065, h, .14), m.iron, [start + col * w / columns, bottom + h / 2, 0]);
+      }
+      for (let row = 0; row <= rows; row++) {
+        frame.add(new THREE.BoxGeometry(w, .10, .15), m.iron, [center, bottom + row * h / rows, 0]);
+      }
     }
     function collision(start: number, end: number) {
       if (end <= start) return;
@@ -34,7 +57,7 @@ export function walls(kit: Kit) {
       strip(left, right, o.bottom + o.height, height - o.bottom - o.height);
       if (o.glass) {
         collision(left, right);
-        frame.add(new THREE.PlaneGeometry(o.width, o.height), m.glass, [o.center, o.bottom + o.height / 2, 0]);
+        frame.add(new THREE.PlaneGeometry(o.width, o.height), o.glass === "frosted" ? privacyGlass : m.glass, [o.center, o.bottom + o.height / 2, 0]);
         for (let ix = 0; ix <= 4; ix++) {
           frame.add(rboxG(.047, o.height, .09, .012), m.iron, [left + ix * o.width / 4, o.bottom + o.height / 2, 0]);
         }
@@ -54,27 +77,34 @@ export function walls(kit: Kit) {
 }
 
 export function mansionShell(kit: Kit) {
-  const { batch, box, materials: m, column } = kit;
+  const { box, materials: m, column } = kit;
   const wall = walls(kit);
   const tall = (center: number, width: number): Opening => ({ center, width, bottom: .38, height: 6.8, glass: true });
-  const windowAt = (center: number): Opening => ({ center, width: 3.15, bottom: .5, height: 3.05, glass: true });
+  const windowAt = (center: number): Opening => ({ center, width: 3.15, bottom: .26, height: 3.45, glass: true });
   const aperture = (center: number, width: number): Opening => ({ center, width, bottom: 0, height: 2.8 });
   box(28, .22, 30, [18, -.11, 5], m.marble);
   wall("x", CORE.z2, 4, BALCONY.x1, 0, 8.7, [tall(9, 3.5)], true);
   wall("x", CORE.z2, BALCONY.x2, 32, 0, 8.7, [tall(27, 3.5)], true);
   wall("x", CORE.z2, BALCONY.x1, BALCONY.x2, 0, UPPER, [aperture(FRONT.x, FRONT.width)], true);
   box(BALCONY.x2 - BALCONY.x1, .22, .25, [FRONT.x, UPPER + BALCONY_DOOR.height + .11, CORE.z2], m.limestone);
-  wall("x", CORE.z1, 4, 32, 0, 8.7, [tall(8, 3.2), tall(14, 3.4), aperture(18, 3), tall(22, 3.4), tall(28, 3.2)], true);
+  wall("x", CORE.z1, 4, 25.2, 0, 8.7, [tall(8, 3.2), tall(14, 3.4), aperture(18, 3), tall(22, 3.4)], true);
+  wall("x", CORE.z1, 25.2, 32, 0, UPPER, [{ ...windowAt(28.6), glass: "frosted" }], true, "frosted");
+  wall("x", CORE.z1, 25.2, 32, UPPER, 4.5, [windowAt(28.6)], true);
   for (const x of [CORE.x1, CORE.x2]) {
-    wall("z", x, -10, 20, 0, 4.2, [windowAt(-6), x === CORE.x1 ? { ...windowAt(.62), height: BEDROOM_STUDY_WINDOW[3] - BEDROOM_STUDY_WINDOW[2] } : windowAt(.62), aperture(5.5, 2.62), windowAt(14.5)], true);
+    const rear = x === CORE.x2 ? "frosted" : "clear";
+    wall("z", x, -10, -3, 0, UPPER, [{ ...windowAt(-6), glass: rear === "frosted" ? "frosted" : true }], true, rear);
+    wall("z", x, -3, 20, 0, UPPER, [windowAt(.62), aperture(5.5, 2.62), windowAt(14.5)], true);
     wall("z", x, -10, 20, UPPER, 4.5, [-6, 1, 10, 16].map(windowAt), true);
   }
   box(28, .2, 30, [18, 8.7, 5], m.plaster);
   // Ground floor rooms open from the foyer and connect to the rear salon.
-  for (const x of [10.8, 25.2]) wall("z", x, -5, 19.85, 0, UPPER, [aperture(1.2, 2.2), aperture(9.6, 2.0), aperture(16.6, 2.1)]);
+  for (const x of [10.8, 25.2]) {
+    wall("z", x, -10, -3, 0, UPPER, [], false, x < 18 ? "clear" : "frosted");
+    wall("z", x, -3, 19.85, 0, UPPER, [aperture(1.2, 2.2), aperture(9.6, 2.0), aperture(16.6, 2.1)], false, "clear");
+  }
   for (const [left, right] of [[4.15, 10.8], [25.2, 31.85]]) {
-    wall("x", 11.7, left, right, 0, UPPER, [aperture((left + right) / 2, 1.6)]);
-    wall("x", -3, left, right, 0, UPPER, [aperture((left + right) / 2, 1.65)]);
+    wall("x", 11.7, left, right, 0, UPPER, [aperture((left + right) / 2, 1.6)], false, "clear");
+    wall("x", -3, left, right, 0, UPPER, [aperture((left + right) / 2, 1.65)], false, left > 18 ? "frosted" : "clear");
   }
 
   for (const b of SUITES) {
@@ -82,12 +112,12 @@ export function mansionShell(kit: Kit) {
   }
   for (const b of SUITES) {
     if (b.doorAxis === "x") {
-      wall("x", b.z2, b.x1, b.x2, UPPER, 4.5, [aperture(b.door, 1.48)]);
-      wall("z", b.x1 === CORE.x1 ? b.x2 : b.x1, b.z1, b.z2, UPPER, 4.5);
+      wall("x", b.z2, b.x1, b.x2, UPPER, 4.5, [aperture(b.door, 1.48)], false, "frosted");
+      wall("z", b.x1 === CORE.x1 ? b.x2 : b.x1, b.z1, b.z2, UPPER, 4.5, [], false, "frosted");
     } else {
-      wall("z", b.doorAt, b.z1, b.z2, UPPER, 4.5, [aperture(b.door, 1.48)]);
-      wall("x", b.z1, b.x1, b.x2, UPPER, 4.5);
-      wall("x", b.z2, b.x1, b.x2, UPPER, 4.5);
+      wall("z", b.doorAt, b.z1, b.z2, UPPER, 4.5, [aperture(b.door, 1.48)], false, "frosted");
+      wall("x", b.z1, b.x1, b.x2, UPPER, 4.5, [], false, "frosted");
+      wall("x", b.z2, b.x1, b.x2, UPPER, 4.5, [], false, "frosted");
     }
   }
   for (const x of [7, 10.3, 25.7, 29]) column(x, 20.18, 0, 8.1);
@@ -95,32 +125,13 @@ export function mansionShell(kit: Kit) {
     column(x, 21.4, 0, 3.85, .33);
     column(x, -10.9, 0, 4.1, .28);
   }
-  const roof = (x: number, z: number, w: number, d: number, y: number, rise: number) => {
-    const a = w / 2, b = d / 2, ridge = b * .58;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute([
-      -a, 0, -b, a, 0, -b, a, 0, b, -a, 0, b, 0, rise, -ridge, 0, rise, ridge,
-    ], 3));
-    g.setIndex([0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 3, 5, 4, 3, 4, 0]);
-    const facets = g.toNonIndexed();
-    facets.computeVertexNormals();
-    batch.add(facets, m.slate, [x, y, z]);
-    box(w + .1, .18, d + .12, [x, y - .06, z], m.trim);
-    for (const sign of [-1, 1]) {
-      for (let row = 1; row <= 8; row++) {
-        const t = row / 9;
-        batch.rod([x + sign * a * (1 - t), y + rise * t, z - (b + (ridge - b) * t)],
-          [x + sign * a * (1 - t), y + rise * t, z + b + (ridge - b) * t], .025, m.iron);
-      }
-    }
-  };
-  roof(9.5, 5, 11.8, 31.5, 8.8, 2.4);
-  roof(26.5, 5, 11.8, 31.5, 8.8, 2.4);
-  roof(18, 5, 8, 31.5, 8.8, 3.4);
+  box(29, .31, 31.2, [18, 8.94, 5], m.iron);
+  box(28.4, .14, 30.6, [18, 9.16, 5], m.stone);
+  box(12.8, .44, 29.8, [18, 9.43, 5], m.iron);
 }
 
 export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, axis: Axis, at: number,
-  center: number, width: number, floor: number, label: string, sign = 1) {
+  center: number, width: number, floor: number, label: string, sign = 1, frosted = floor > 0) {
   const { block, materials: m } = kit;
   const alongX = axis === "x";
   const x = alongX ? center : at, z = alongX ? at : center;
@@ -130,12 +141,16 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
   pivot.rotation.y = base;
   parent.add(pivot);
   const door = new Batch();
-  door.add(rboxG(width - .06, 2.72, .105, .032), m.walnut, [width / 2, 1.39, 0]);
+  const pane = frosted ? m.glass.clone() : m.glass;
+  if (frosted) {
+    pane.roughness = .46;
+    pane.opacity = .57;
+  }
+  door.add(new THREE.PlaneGeometry(width - .105, 2.62), pane, [width / 2, 1.37, 0]);
+  for (const x of [.04, width - .04]) door.add(rboxG(.065, 2.72, .105, .012), m.iron, [x, 1.39, 0]);
+  for (const y of [.06, 2.72]) door.add(rboxG(width - .03, .07, .105, .012), m.iron, [width / 2, y, 0]);
   for (const face of [-1, 1]) {
-    for (const y of [.68, 1.92]) {
-      door.add(rboxG(width - .24, .86, .047, .023), m.walnut, [width / 2, y, face * .065]);
-    }
-    door.rod([width - .33, 1.06, face * .09], [width - .15, 1.06, face * .09], .024, m.brass, 10);
+    door.rod([width - .19, 1.02, face * .09], [width - .19, 1.40, face * .09], .023, m.brass, 10);
   }
   door.flush(pivot, label);
   let angle = 0, open = false;
