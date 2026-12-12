@@ -1,5 +1,13 @@
 # Changelog
 
+## Mansion
+
+- Replaced the old bedroom wing with a two-storey mansion, four upper guest suites and a west cinema pavilion.
+- Restyled L1 with upholstered wall panels, walnut finishes and cove lights. Kept its devices and removed the birthday balcony, windows, cake, notes and city scene.
+- Added curved walnut stairs, gallery railings, furnished salons, curtains, a fenced garden, driveway and reflecting pool.
+- Connected doors, seats, stair levels and collision to the floor plan. Continue remembers the player’s floor.
+- Retained the curved local video player, studio controls and cinema garage.
+
 ## 2026-12-12
 
 - AUD-N control room: working audio/video studio with interactable racks, console, VU, RTA, DAC, EQ, 7.1 processor and amplifier, patchable ports and cables, per-channel metering, and a video chain that feeds the cinema screen.

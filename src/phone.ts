@@ -41,19 +41,15 @@ export {};
     door: '<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21"/><path d="M4 21h16"/><path d="M14.4 12.4v.2"/>',
     ceil: '<path d="M12 3v5"/><path d="M5 17a7 7 0 0 1 14 0z"/><path d="M10 20.5h4"/>',
     lamp: '<path d="M9 3h6l3 9H6z"/><path d="M12 12v8M8 21h8"/>',
-    cake: '<path d="M4 20h16v-5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16.5c2 1.5 4 1.5 6 0s4-1.5 6 0c1.2 1 2.6 1 4 0"/><path d="M12 13V9.5"/><path d="M12 3c1.1 1.2 1.1 2.4 0 3.3-1.1-.9-1.1-2.1 0-3.3z"/>',
-    chair: '<path d="M6.5 11V7a3 3 0 0 1 3-3h5a3 3 0 0 1 3 3v4"/><path d="M3.5 11.5a2 2 0 0 1 2 2V16h11v-2.5a2 2 0 0 1 4 0V19h-17z"/><path d="M7 19v2M17 19v2"/>',
     dchair: '<path d="M8 3h8v8H8z"/><path d="M6.5 14h11"/><path d="M12 14v4"/><path d="M7 21l5-3 5 3"/>',
     laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
     spk: '<rect x="6" y="2.5" width="12" height="19" rx="3.2"/><circle cx="12" cy="15" r="3"/><circle cx="12" cy="7.2" r="1.1"/>',
     tv: '<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/>',
     bean: '<path d="M5 20c-1.6-6 1-12 7-12s8.6 6 7 12c-4 1.2-10 1.2-14 0z"/><path d="M9 8.3c.6-2.2 5.4-2.2 6 0"/>',
-    cur: '<path d="M3 4h18"/><path d="M5 4c0 6 .3 10-2 16h5.5C7.4 14 7.6 10 8.4 4zM19 4c0 6-.3 10 2 16h-5.5c1.1-6 .9-10.1.1-16z"/>',
     drawer: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 12h16"/><path d="M9.5 8.5h5M9.5 15.5h5"/>',
     bench: '<path d="M4 11V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/><path d="M3 14a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3H3z"/><path d="M5 17v3M19 17v3"/>',
     bed: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.4" r="1.8"/>',
     hub: '<path d="M5 15a7 7 0 0 1 14 0v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 14.5c1.5 1 4.5 1 6 0"/>',
-    bal: '<path d="M3 6c4 4 14 4 18 0"/><path d="M7 9.4V11M12 11v1.6M17 9.4V11"/><circle cx="7" cy="13.4" r="1.6"/><circle cx="12" cy="15" r="1.6"/><circle cx="17" cy="13.4" r="1.6"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/>',
     cup: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 4v2M12 4v2"/>',
     stand: '<circle cx="12" cy="4.5" r="2"/><path d="M12 8v6M9 21l3-7 3 7M8 11l4-3 4 3"/>',
@@ -66,7 +62,7 @@ export {};
   function row(k, t, d) { return '<div class="pi-row"><div class="pi-ico"><svg viewBox="0 0 24 24">' + IC[k] + '</svg></div><div class="pi-tx"><b>' + t + '</b><span>' + d + '</span></div></div>'; }
   function sec(h, rows) { return '<div class="pi-sec"><h3>' + h + '</h3><div class="pi-card">' + rows.join("") + '</div></div>'; }
   var INS =
-    '<h2>Instructions</h2><div class="pi-sub">Everything in this room is interactive. Here’s what does what.</div>' +
+    '<h2>Instructions</h2><div class="pi-sub">Explore the mansion and use the devices in the main bedroom.</div>' +
     sec("Getting around", [
       row("walk", "Walk", "Drag to move and turn, or use W A S D / arrow keys."),
       row("tap", "Interact", "Objects with a dot can be used. Get close, then tap the object."),
@@ -75,9 +71,7 @@ export {};
     sec("Lights & ambience", [
       row("ceil", "Ceiling light", "Turns the room light on or off."),
       row("lamp", "Desk lamp & bedside lamp", "Switch each lamp on or off."),
-      row("bal", "Balcony lights", "Switches the balcony lights on or off."),
-      row("cur", "Curtains", "Open or close the curtains."),
-      row("door", "Door", "Open or close the balcony door.")
+      row("door", "Passage door", "Open the main bedroom door to reach the west gallery.")
     ]) +
     sec("Devices", [
       row("tv", "TV", "Search songs, play, pause, skip and set the volume."),
@@ -94,13 +88,13 @@ export {};
     sec("Seats", [
       row("bed", "Bed", "Tap, then choose Sit or Lay."),
       row("bean", "Bean bags", "Two bean bags by the TV."),
-      row("bench", "Window bench", "A seat under the window."),
-      row("dchair", "Desk chair", "Sit here to use the laptop."),
-      row("chair", "Balcony chairs", "Sit on the balcony by the table.")
+      row("bench", "Reading bench", "Sit against the upholstered wall."),
+      row("dchair", "Desk chair", "Sit here to use the laptop.")
     ]) +
-    sec("Outside", [
-      row("cake", "Birthday cake", "Tap the cake on the balcony table to blow out the candles."),
-      row("note", "Notes", "Tap the birthday card or the wish note on the chair to read it up close. Tap Keep to put it back.")
+    sec("Mansion", [
+      row("walk", "Guest suites", "Take either curved staircase from the foyer to the four upper bedrooms."),
+      row("tv", "Auditorium", "Enter the west cinema pavilion from the west gallery and open the screen controls."),
+      row("door", "Gardens", "Use the grand entrance, veranda doors or east garden door.")
     ]) +
     sec("Graphics settings", [
       row("hub", "Open Home Hub", "Walk up to the bedside Home Hub and tap it."),

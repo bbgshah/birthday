@@ -1,4 +1,4 @@
-import { HALL_FAR, HALL_NEAR, ROOM_LAYOUT } from "../index";
+import { HALL_FAR, HALL_NEAR } from "../index";
 
 // Pure numbers, floor heights and collision for the auditorium. No three.js here, so every other file can import it.
 export type Point = { x: number; y: number; z: number };
@@ -11,9 +11,9 @@ export type ControlRoom = Bounds & { id: string; side: -1 | 1; doorX: number };
 
 export const WALL = .2;
 const eastX = -4.3;
-const southZ = ROOM_LAYOUT.get("R1")!.z2;
+const southZ = 15;
 
-// Spans the bedroom, the hall and the opposite bedroom (z), and runs west from the hall (x).
+// The existing cinema footprint runs west from the mansion gallery.
 const EXTRA = 2; // hall pushed this much further west to make room for the stairs under the screen
 export const AUDITORIUM = {
   x1: eastX - 22 - EXTRA, x2: eastX, z1: -4, z2: southZ,
@@ -140,8 +140,8 @@ function surfaces(x: number, z: number): number[] {
   if (x > eastX && x <= TERRACE.x2 && z >= TERRACE.z1 && z <= TERRACE.z2) s.push(TIER_Y);
   return s.length ? s : [0];
 }
-export function floorAt(x: number, z: number) {
-  const all = surfaces(x, z), reach = level + .5;
+export function floorAt(x: number, z: number, previous = level) {
+  const all = surfaces(x, z), reach = previous + .5;
   let best = -1;
   for (const y of all) if (y <= reach && y > best) best = y;
   return (level = best < 0 ? Math.min(...all) : best);
