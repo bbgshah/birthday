@@ -172,7 +172,13 @@ export const AVP: DevDef = {
     const maxD = Math.max(...range(8, i => s["ds" + i])), large = s.sp === 1, v = s.mu ? 0 : DB(s.vol) * .03 / .03;
     for (let i = 0; i < 8; i++) {
       S(e, n.gI[i].gain, I8[i]); S(e, n.gL[i].gain, i > 1 ? L8[i] : 0); S(e, n.gR[i].gain, i > 1 ? R8[i] : 0);
-      if (i !== 3) { S(e, n.dir[i].gain, large ? 1 : 0); S(e, n.hpG[i].gain, large ? 0 : 1); S(e, n.lpG[i].gain, large ? 0 : 1); }
+      if (i !== 3) {
+        S(e, n.dir[i].gain, large ? 1 : 0);
+        S(e, n.hpG[i].gain, large ? 0 : 1);
+        // The upmixed center and surrounds already contain bass from the front pair.
+        const bassSend = i < 2 ? .7 : mode === 0 ? .45 : 0;
+        S(e, n.lpG[i].gain, large ? 0 : bassSend);
+      }
       S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 ? s.sub : 0))); S(e, n.dl[i].delayTime, (maxD - s["ds" + i]) / 343);
       S(e, n.vg[i].gain, v); S(e, n.tg[i].gain, tt > 0 && i === act ? 1 : 0);
     }

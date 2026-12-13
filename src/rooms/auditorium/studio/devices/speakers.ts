@@ -43,9 +43,9 @@ export const SPK: DevDef = {
 // near-field monitors
 export const NF = (id: string, lr: number): DevDef => ({
   id, model: "NF-" + "LR"[lr], name: "Active near-field monitor " + "LR"[lr], stage: 2, anim: true, ports: [I("in", "XLR IN", "xlr", "line")], ctls: [knob("lv", "Level", -40, 6, 0, "dB", { step: .5 })],
-  init(d, e) { const c = e.ctx!, g = G(c, 1); d.n.g = g; e.port(d, "in").node.connect(g); g.connect(e.sp.near[lr]); d.n.an = c.createAnalyser(); d.n.an.fftSize = 1024; g.connect(d.n.an); d.n.an.connect(e.sink); },
+  init(d, e) { const c = e.ctx!, g = G(c, 1); d.n.g = g; e.port(d, "in").node.connect(g); d.n.an = c.createAnalyser(); d.n.an.fftSize = 1024; g.connect(d.n.an); d.n.an.connect(e.sink); },
   apply(d, e) { if (e.ctx) S(e, d.n.g.gain, e.pwr(d) ? 1.6 * DB(d.st.lv) : 0); },
-  info: (d, e) => [power(e, d), d.by.get("in")!.cables.length ? "Fed from the console" : "No signal cable: patch console CTRL RM output here."],
+  info: (d, e) => [power(e, d), d.by.get("in")!.cables.length ? "Console signal on the meter" : "Patch a console output to meter this channel."],
   art(d, e, c, w, h) {
     c.fillStyle = "#101114"; rr(c, 0, 0, w, h, 14); c.fill(); const lv = d.n.an && e.pwr(d) ? rmsPk(d.n.an)[0] : -90, k = Math.max(0, (lv + 60) / 60);
     for (const [y, r] of [[h * .3, 38], [h * .68, 70]] as const) { c.beginPath(); c.arc(w / 2, y, r + 6, 0, 7); c.fillStyle = "#050506"; c.fill(); c.beginPath(); c.arc(w / 2, y, r - 4 + k * 5, 0, 7); c.fillStyle = "#23262c"; c.fill(); c.beginPath(); c.arc(w / 2, y, r * .35, 0, 7); c.fillStyle = "#0c0d10"; c.fill(); }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Auditorium sound tuning
+
+- Mute the console cue when transmitting and listen through the auditorium speakers.
+- Reduce bass buildup from upmixed channels. Bring vocals and instruments forward with a lighter room decay and clearer midrange.
+
 ## Auditorium MP3 support
 
 - List MP3 in the media picker and handle files supplied with generic or legacy MIME types.
