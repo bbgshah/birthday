@@ -17,18 +17,17 @@ const baseFinishes = new WeakMap<THREE.MeshStandardMaterial, {
   roughness: number;
 }>();
 
-export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, renderer: WebGPURenderer, scene: THREE.Scene, mobile: boolean) {
-  type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; cinema: boolean;
+export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, original: THREE.Group, renderer: WebGPURenderer, scene: THREE.Scene, mobile: boolean) {
+  type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; zone: "estate" | "cinema" | "original";
     map: THREE.Texture | null; intensity: number; roughness: number };
   const materials = new Map<THREE.MeshStandardMaterial, Reflective>();
-  for (const root of [estate, cinema]) root.traverse(object => {
+  for (const [root, zone] of [[estate, "estate"], [cinema, "cinema"], [original, "original"]] as const) root.traverse(object => {
     if (!(object as THREE.Mesh).isMesh) return;
     const source = (object as THREE.Mesh).material;
     for (const candidate of Array.isArray(source) ? source : [source]) {
       const material = candidate as THREE.MeshStandardMaterial;
       if (!material.isMeshStandardMaterial || materials.has(material)) continue;
-      const inCinema = root === cinema;
-      const kind = (inCinema
+      const kind = (zone === "cinema"
         ? material.transparent ? "glass" : material.roughness < .66 ? "finish" : ""
         : material.userData.estateReflection) as keyof typeof finishes;
       if (!Object.hasOwn(finishes, kind)) continue;
@@ -37,16 +36,16 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
         base = { map: material.envMap, intensity: material.envMapIntensity, roughness: material.roughness };
         baseFinishes.set(material, base);
       }
-      materials.set(material, { material, kind, cinema: inCinema, ...base });
+      materials.set(material, { material, kind, zone, ...base });
     }
   });
 
   type Capture = { targets: CubeRenderTarget[]; write: number; refresh: number; position: THREE.Vector3 };
-  const captures = new Map<"estate" | "cinema", Capture>();
+  const captures = new Map<"estate" | "cinema" | "original", Capture>();
   const cube = new THREE.CubeCamera(.12, 90, new CubeRenderTarget(1));
   cube.renderTarget.dispose();
   const sample = new THREE.Vector3();
-  let selected: "estate" | "cinema" | undefined;
+  let selected: "estate" | "cinema" | "original" | undefined;
   let face = -1, mode = -1, settle = 0;
   function reset() {
     for (const { material, map, intensity, roughness } of materials.values()) {
@@ -78,9 +77,9 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       }
     },
     update(camera: THREE.Camera, zone: string | null, now: number, moving: boolean) {
-      if (mode < 0 || mobile || zone === "elevator" || !zone) return;
+      if (mode < 0 || mobile || zone === "elevator" || zone === "archive" || !zone) return;
       const inCinema = zone === "auditorium";
-      const key = inCinema ? "cinema" : "estate";
+      const key = inCinema ? "cinema" : zone === "L1" ? "original" : "estate";
       if (key !== selected) {
         selected = key;
         settle = now + 2100;
@@ -121,8 +120,8 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       if (++face < 6) return;
 
       target.texture.needsPMREMUpdate = true;
-      for (const { material, kind, cinema: isCinema, roughness } of materials.values()) {
-        if (isCinema !== inCinema) continue;
+      for (const { material, kind, zone: materialZone, roughness } of materials.values()) {
+        if (materialZone !== key) continue;
         const [sharpness, intensity] = finishes[kind][mode];
         material.roughness = Math.min(roughness, sharpness);
         if (material.envMap !== target.texture) {

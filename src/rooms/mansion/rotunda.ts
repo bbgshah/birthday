@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, stairLanding } from "./layout";
+import { LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, stairLanding } from "./layout";
 import { rboxG } from "../auditorium/prop";
 import type { Kit } from "./kit";
 
@@ -51,16 +51,21 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
   for (const [a, b] of [[4, 11.5], [24.5, 32]]) {
     box(b - a, .2, 6.35, [(a + b) / 2, UPPER - .1, 2.175], m.marble);
   }
+  const { x1, x2, z1 } = LIFT_WALK;
+  floor([[x1, z1], [x2, z1], ...rim(x2, x1, () => back)]);
+  floor([...rim(x1, x2, rearEdge), ...rim(x2, x1, frontEdge)]);
+  for (const x of [x1, x2]) rail([[x, rearEdge(x)], [x, frontEdge(x)]]);
   const west = stairLanding(-1), east = stairLanding(1);
   for (const { left: a, right: b } of [west, east]) {
     floor([...rim(a.x, b.x, rearEdge, 12), [b.x, b.z], [a.x, a.z]]);
     rail([[a.x, rearEdge(a.x)], [a.x, a.z]]);
     rail([[b.x, rearEdge(b.x)], [b.x, b.z]]);
   }
-  for (const [a, b] of [[left, west.left.x], [west.right.x, east.left.x], [east.right.x, right]]) {
+  for (const [a, b] of [[left, west.left.x], [west.right.x, x1], [x2, east.left.x], [east.right.x, right]]) {
     rail(rim(a, b, rearEdge, Math.ceil((b - a) * 2)));
   }
-  rail(rim(left, right, frontEdge));
+  rail(rim(left, x1, frontEdge));
+  rail(rim(x2, right, frontEdge));
   for (const x of [left, right]) rail([[x, rearEdge(x)], [x, frontEdge(x)]]);
 
   // Concentric stone and bronze inlays ground the stairs and echo the glass gallery.

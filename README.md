@@ -2,7 +2,7 @@
 
 [Play](https://bbgshah.github.io/birthday/) · [Changelog](changelogs.md)
 
-First-person glass mansion with four bedrooms, a fenced estate and an underground cinema.
+First-person glass mansion with four upstairs bedrooms, the original L1 bedroom, a roof terrace, a fenced estate and an underground cinema.
 
 ## Play
 
@@ -11,7 +11,8 @@ First-person glass mansion with four bedrooms, a fenced estate and an undergroun
 - **Explore** the kitchen and billiards on the west side, bathroom and table tennis on the east, and four bedrooms and the front balcony upstairs.
 - **Bedroom devices** share playback and preferences across rooms. Each room has a wall-mounted TV, phone, bedside Home Hub and three-monitor PC. Sit at the PC and use PIN **0201**. Window arrows move apps to the left landscape or right portrait display.
 - **Garden** has layered planting around the front fountain, at the east garden door and along the veranda path, a rippling reflecting basin, and path lights that come on at dusk. Plant detail reduces with distance.
-- **Cinema and lift** are reached from the central rear gallery. Use the call button at the landing and choose **1** for the upper gallery, **G** for the ground floor, or **B** for the auditorium. The west lounge has a chess table, alongside the existing billiards and table tennis rooms.
+- **Lift** stops at **R** for the roof terrace, **1** for the upper gallery, **G** for the ground floor and **B** for the auditorium. The upper gallery walkway leads straight to the lift. Use the landing button to call it.
+- **Original L1** is behind the rear doors of the lift at **G**. Use the rear keypad with code **0201**, then open the L1 door in the landing. The original room runs inside the mansion and uses the shared phone, Home Hub, TV and PC. Use the landing button to bring the lift back.
 - **Studio** is in the right control room. The left monitor shows audio equipment and meters. Use the right monitor’s **Preview** to cue media at the desk, then **Transmit** to send it through the rack to the curved screen and 7.1 speakers. A powered screen displays **NO SIGNAL** while waiting for a feed. Use the equipment menus to change routing and settings. Local audio goes through the rack, so allow the power sequence to finish and check the selected inputs and patch cables. **Back** or Escape closes either monitor.
 
 ## Studio listening and metering
@@ -52,10 +53,10 @@ npm ci
 npm test
 npm run dev
 npm run build -- --base=./
-bash scripts/build-original-l1.sh
 ~~~
 
 - [House and navigation](src/house.ts) · [Room modules](src/rooms/mansion/rooms/) · [Room bounds](src/rooms/mansion/layout.ts)
+- [Original L1 room](src/rooms/mansion/original-room.ts) · [L1 access and navigation](src/rooms/mansion/archive.ts) · [Roof terrace](src/rooms/mansion/roof.ts)
 - [Devices and player controls](src/rooms/runtime.ts) · [Cinema and studio](src/rooms/auditorium/) · [Silver lift](src/rooms/mansion/elevator.ts)
 - [Studio controls](src/rooms/auditorium/studio/console/) · [Rack devices](src/rooms/auditorium/studio/devices/) · [Party sync](src/net.ts)
 - [Renderer](src/rooms/renderer.ts) · [Resolution controller](src/rooms/resolution.ts) · [Fixture lighting](src/rooms/mansion/lighting.ts) · [Reflections](src/rooms/mansion/reflections.ts)

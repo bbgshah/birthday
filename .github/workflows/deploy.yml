@@ -23,8 +23,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -37,9 +35,6 @@ jobs:
 
       - name: Build with relative base path
         run: npm run build -- --base=./
-
-      - name: Build the archived original L1
-        run: bash scripts/build-original-l1.sh
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

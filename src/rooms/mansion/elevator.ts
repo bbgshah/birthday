@@ -3,13 +3,14 @@ import { paint } from "../auditorium/tex";
 import { Batch, rboxG } from "../auditorium/prop";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL } from "./basement";
 import type { Finish, Interact } from "./kit";
-import { EYE, UPPER, within, type Point } from "./layout";
+import { EYE, ROOF_Y, UPPER, within, type Point } from "./layout";
 
 const WIDTH = LIFT.x2 - LIFT.x1;
 const DEPTH = LIFT.z2 - LIFT.z1;
 const CENTRE_Z = (LIFT.z1 + LIFT.z2) / 2;
 const HEIGHT = 2.85;
 const STOPS = [
+  { floor: ROOF_Y, name: "Roof terrace", label: "R" },
   { floor: UPPER, name: "Upper gallery", label: "1" },
   { floor: 0, name: "Ground floor", label: "G" },
   { floor: BASEMENT_Y, name: "Auditorium", label: "B" },
@@ -27,16 +28,21 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   const piece = (batch: Batch, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) =>
     batch.add(rboxG(w, h, d, .016), mat, [x, y, z]);
   const { x1, x2, z1, z2, center, opening } = LIFT;
-  const top = UPPER + HEIGHT;
+  const top = ROOF_Y + HEIGHT;
   for (const x of [x1, x2]) {
     piece(shaft, .22, top - BASEMENT_Y, DEPTH, x + Math.sign(x - center) * .11, (top + BASEMENT_Y) / 2, CENTRE_Z, m.limestone);
     piece(body, .09, HEIGHT, DEPTH - .12, x - Math.sign(x - center) * .07, HEIGHT / 2, CENTRE_Z, m.steel);
     body.rod([x - Math.sign(x - center) * .14, 1.02, z1 + .28], [x - Math.sign(x - center) * .14, 1.02, z2 - .28], .025, m.steel);
     piece(body, .048, .025, DEPTH - .44, x - Math.sign(x - center) * .19, HEIGHT - .1, CENTRE_Z, m.glow);
   }
-  const rearBottom = BASEMENT_Y + HEIGHT;
-  piece(shaft, WIDTH, top - rearBottom, .20, center, (top + rearBottom) / 2, z1 - .10, m.limestone);
-  for (const [bottom, end] of [[rearBottom, 0], [HEIGHT, UPPER]]) {
+  for (const [bottom, end] of [[BASEMENT_Y, 0], [HEIGHT, top]]) {
+    piece(shaft, WIDTH, end - bottom, .20, center, (end + bottom) / 2, z1 - .10, m.limestone);
+  }
+  for (const side of [-1, 1]) {
+    piece(shaft, (WIDTH - opening) / 2, HEIGHT, .20, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 - .1, m.limestone);
+  }
+  const frontSpans = [[BASEMENT_Y + HEIGHT, 0], [HEIGHT, UPPER], [UPPER + HEIGHT, ROOF_Y]];
+  for (const [bottom, end] of frontSpans) {
     piece(shaft, WIDTH, end - bottom, .20, center, (end + bottom) / 2, z2 + .1, m.limestone);
   }
   piece(shaft, WIDTH + .2, .17, DEPTH + .18, center, top + .07, CENTRE_Z, m.steel);
@@ -82,16 +88,23 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     phase = "closing";
   }
   ((window as any).SyncShared ??= {}).lift = {
-    get: () => ({ stop: target }),
-    set: ({ stop }: { stop: Floor }) => {
+    get: () => ({ stop: target, rearOpen: rearTarget === 1 }),
+    set: ({ stop, rearOpen }: { stop: Floor; rearOpen?: boolean }) => {
       if (!STOPS.some(({ floor }) => floor === stop)) return;
       if (stop !== target && phase !== "docked") return false;
       request(stop);
+      if (stop === 0 && rearOpen) {
+        if (phase !== "docked") return false;
+        rearTarget = 1;
+      } else if (rearOpen === false) {
+        rearTarget = 0;
+      }
     },
   };
 
   doors(z2 - .06, "cabin", cab, 0);
   doors(z1 + .06, "archive", cab, 0);
+  doors(z1 - .055, "archive", root, 0);
   for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 + .06, m.steel);
   piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z1 + .06, m.steel);
 
@@ -114,12 +127,12 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   for (const dx of [-.046, 0, .046]) for (const dy of [-.06, -.02]) {
     piece(body, .025, .025, .016, center + 1.30 + dx, 1.23 + dy, z1 + .185, m.glow);
   }
-  piece(shaft, .22, .30, .09, center + 1.28, BASEMENT_Y + 1.22, z1 - .17, m.steel);
-  piece(shaft, .075, .075, .02, center + 1.28, BASEMENT_Y + 1.22, z1 - .223, m.glow);
+  piece(shaft, .22, .30, .09, center + 1.28, 1.22, z1 - .17, m.steel);
+  piece(shaft, .075, .075, .02, center + 1.28, 1.22, z1 - .223, m.glow);
   const panelX = center + 1.30;
-  piece(body, .43, .75, .14, panelX, 1.31, z2 - .22, m.steel);
+  piece(body, .43, .97, .14, panelX, 1.31, z2 - .22, m.steel);
   STOPS.forEach(({ floor, label, name }, index) => {
-    const y = 1.55 - index * .22;
+    const y = 1.64 - index * .22;
     body.add(new THREE.PlaneGeometry(.195, .10), sign(label), [panelX, y, z2 - .299], [0, Math.PI, 0]);
     for (const { floor: departure } of STOPS) {
       interact([.32, .16, .22], { x: panelX, y: departure + y, z: z2 - .34 }, `Go to ${name}`, 3.3,
@@ -142,14 +155,16 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   return {
     get height() { return height; },
     get atAuditorium() { return phase === "docked" && target === BASEMENT_Y; },
-    callAuditorium() { request(BASEMENT_Y); },
-    get rearClear() { return rear > .96 && phase === "docked" && target === BASEMENT_Y; },
+    callGround() { request(0); },
+    get atGround() { return phase === "docked" && target === 0; },
+    get rearClear() { return rear > .96 && phase === "docked" && target === 0; },
     get rearFraction() { return rear; },
-    openRear(open: boolean) { rearTarget = open && phase === "docked" && target === BASEMENT_Y ? 1 : 0; },
+    openRear(open: boolean) { rearTarget = open && phase === "docked" && target === 0 ? 1 : 0; },
     clearPortal(y: number, x: number, margin: number) {
       return phase === "docked" && target === y && Math.abs(x - center) < opening / 2 - margin;
     },
     step(dt: number) {
+      if (phase === "docked" && rear === rearTarget) return;
       rear += Math.sign(rearTarget - rear) * Math.min(Math.abs(rearTarget - rear), dt * 1.3);
       if (phase === "closing") {
         gate = Math.max(0, gate - dt * 1.25);

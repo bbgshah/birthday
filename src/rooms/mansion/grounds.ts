@@ -42,13 +42,13 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   const drive = new THREE.RingGeometry(8.8, 13.1, 72);
   batch.add(drive, granite, [18, -.023, 30], [-Math.PI / 2, 0, 0]);
   batch.add(rboxG(6.5, .045, 3.6, .02), m.stone, [18, -.025, 21]);
-  batch.add(rboxG(3.2, .045, 2.1, .02), m.stone, [18, -.024, -10.99]);
+  batch.add(rboxG(3.2, .045, 2.1, .02), m.stone, [14, -.024, -10.99]);
   batch.add(rboxG(5, .045, 3.7, .02), granite, [33.4, -.024, 5.5]);
 
-  batch.add(rboxG(2.85, .047, 17.3, .02), m.stone, [18, -.024, -20.7]);
-  for (const side of [-1, 1]) {
-    batch.add(rboxG(.06, .052, 17.3, .015), m.steel, [18 + side * 1.41, -.023, -20.7]);
-  }
+  // The veranda exit now runs alongside the original room's extension.
+  batch.add(rboxG(2.5, .046, 9.6, .02), m.stone, [14, -.024, -15.7]);
+  batch.add(rboxG(4.0, .046, 2.5, .02), m.stone, [16, -.024, -20.55]);
+  batch.add(rboxG(2.85, .047, 8.9, .02), m.stone, [18, -.024, -24.95]);
   const crown = new THREE.IcosahedronGeometry(1, 1);
   const tree = (x: number, z: number, scale: number) => {
     const f = batch.frame(x, 0, z, random() * 6.28);
@@ -70,7 +70,7 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   const shrub = new THREE.IcosahedronGeometry(1, 2);
   const bloom = new THREE.IcosahedronGeometry(.1, 1);
   for (const z of [23, -12.7]) for (let x = 5; x < 32; x += 1.15) {
-    if (Math.abs(x - 18) < 3.2) continue;
+    if (z < 0 ? x > 12 && x < 25.4 : Math.abs(x - 18) < 3.2) continue;
     const s = .42 + random() * .21;
     batch.add(shrub, foliage[Math.floor(random() * foliage.length)], [x, s * .7, z], [0, random(), 0], [s, s * .85, s * .84]);
     for (let i = 0; i < 7; i++) batch.add(bloom, petals[i % 3], [x + (random() - .5) * .88, .13 + random() * .22, z + .48 + random() * .48]);

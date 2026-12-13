@@ -4,18 +4,19 @@ import {
   AUDITORIUM, TIER_Y,
   buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
-import { archiveSurface, archiveWalkable, createArchive } from "./rooms/mansion/archive";
+import { createArchive } from "./rooms/mansion/archive";
+import { archiveSurface, ORIGINAL_ROOM } from "./rooms/mansion/archive-layout";
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
 import { EstateSun } from "./rooms/mansion/lighting";
 import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
-import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
+import { EYE, estateFloor, estateZone, ROOF_Y, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
 import type { Interact, Seating } from "./rooms/mansion/kit";
 
 const MARGIN = .28;
 let activeFloor = 0;
 let liftFloor = 0;
-type HouseZone = EstateZone | "elevator" | "archive" | "auditorium" | null;
+type HouseZone = EstateZone | "L1" | "elevator" | "archive" | "auditorium" | null;
 
 export function cinemaSurface(x: number, z: number, floor: number) {
   if (floor > BASEMENT_Y + TIER_Y + .3) return false;
@@ -23,16 +24,18 @@ export function cinemaSurface(x: number, z: number, floor: number) {
   return within(AUDITORIUM, q.x, q.z, -.10);
 }
 
+const groundArchive = (x: number, z: number, floor: number) => Math.abs(floor) < .45 && archiveSurface(x, z);
+
 export function houseZone(x: number, z: number): HouseZone {
   if (within(LIFT, x, z)) return "elevator";
-  if (activeFloor < BASEMENT_Y + .45 && archiveSurface(x, z)) return "archive";
+  if (groundArchive(x, z, activeFloor)) return within(ORIGINAL_ROOM, x, z) ? "L1" : "archive";
   if (cinemaSurface(x, z, activeFloor)) return "auditorium";
   return estateZone(x, z, activeFloor);
 }
 
 export function floorHeight(x: number, z: number, previous = activeFloor) {
   if (within(LIFT, x, z)) return (activeFloor = liftFloor);
-  if (previous < BASEMENT_Y + .45 && archiveSurface(x, z)) return (activeFloor = BASEMENT_Y);
+  if (groundArchive(x, z, previous)) return (activeFloor = 0);
   if (cinemaSurface(x, z, previous)) {
     const q = cinemaLocal({ x, y: previous, z });
     return (activeFloor = BASEMENT_Y + floorAt(q.x, q.z, q.y));
@@ -52,7 +55,7 @@ export function createHouse({ root, interact, sit }: Controls) {
   root.add(estate, cinema, liftShaft);
   const mansion = buildMansion(estate, interact, sit);
   const lift = buildElevator(liftShaft, mansion.materials, interact);
-  const archive = createArchive(liftShaft, interact, lift, mansion.materials);
+  const archive = createArchive(root, interact, lift, mansion.materials, sit);
   liftFloor = lift.height;
   const aud = buildAuditorium(cinema, {
     interact: (size, p, label, range, allowed, action) => {
@@ -72,20 +75,24 @@ export function createHouse({ root, interact, sit }: Controls) {
   const daylight = new EstateSun(0xffdec2, 0);
   root.add(daylight);
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
-    const inCinema = zone === "auditorium", inArchive = zone === "archive";
+    const inCinema = zone === "auditorium", inArchive = zone === "archive", inOriginal = zone === "L1";
     cinema.visible = inCinema || (zone === "elevator" && lift.atAuditorium);
-    estate.visible = !inCinema && !inArchive && (zone !== "elevator" ||
-      lift.clearPortal(0, LIFT.center, 0) || lift.clearPortal(UPPER, LIFT.center, 0));
+    estate.visible = !inCinema && !inOriginal && (zone !== "elevator" ||
+      lift.clearPortal(0, LIFT.center, 0) || lift.clearPortal(UPPER, LIFT.center, 0) || lift.clearPortal(ROOF_Y, LIFT.center, 0));
     liftShaft.visible = !inCinema || (camera.position.z < LIFT_PORTAL + 4 && camera.position.y < BASEMENT_Y + 4);
-    archive.view(inArchive);
-    if (estate.visible) mansion.updateGarden(camera, day?.strength ?? 1);
-    if (!inCinema) aud.cinema.pause();
-    const local = cinemaLocal(camera.position);
-    localCamera.projectionMatrix.copy(camera.projectionMatrix);
-    localCamera.position.set(local.x, local.y, local.z);
-    localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
-    localCamera.updateMatrixWorld(true);
-    aud.update(localCamera, zone ?? "");
+    archive.view(inArchive, inOriginal, zone === "elevator");
+    archive.shell.visible = !inCinema && !inOriginal;
+    if (estate.visible && !inArchive && zone !== "roof") mansion.updateGarden(camera, day?.strength ?? 1);
+    if (inCinema) {
+      const local = cinemaLocal(camera.position);
+      localCamera.projectionMatrix.copy(camera.projectionMatrix);
+      localCamera.position.set(local.x, local.y, local.z);
+      localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
+      localCamera.updateMatrixWorld(true);
+      aud.update(localCamera, zone);
+    } else {
+      aud.cinema.pause();
+    }
     daylight.intensity = (day?.strength ?? 1) * .48;
     if (day) {
       daylight.color.copy(day.sun);
@@ -99,11 +106,11 @@ export function createHouse({ root, interact, sit }: Controls) {
     const oldCinema = cinemaSurface(previous.x, previous.z, feet);
     const fromCabin = within(LIFT, previous.x, previous.z);
     const toCabin = within(LIFT, x, z);
-    const fromArchive = feet < BASEMENT_Y + .45 && archiveSurface(previous.x, previous.z);
+    const fromArchive = groundArchive(previous.x, previous.z, feet);
     const land = liftLanding(feet);
     const frontOpen = () => land !== undefined && lift.clearPortal(land, x, MARGIN) &&
       (land !== BASEMENT_Y || aud.door.open() > .85);
-    const rearOpen = () => land === BASEMENT_Y && lift.rearClear &&
+    const rearOpen = () => land === 0 && lift.rearClear &&
       Math.abs(x - LIFT.center) < LIFT.opening / 2 - MARGIN;
     if (fromCabin || toCabin) {
       if (x < LIFT.x1 + MARGIN || x > LIFT.x2 - MARGIN) return false;
@@ -115,8 +122,9 @@ export function createHouse({ root, interact, sit }: Controls) {
     }
     if (fromArchive) {
       if (z >= LIFT.z1 - MARGIN && rearOpen()) return z < LIFT.z1 + .08;
-      return archiveWalkable(x, z, MARGIN);
+      return archive.walkable(x, z, MARGIN);
     }
+    if (Math.abs(feet) < .45 && (archiveSurface(x, z) || within(ORIGINAL_ROOM, x, z, -MARGIN))) return false;
     if (!oldCinema && land !== undefined && within(LIFT, x, z, -MARGIN) &&
       !(z > LIFT_PORTAL && frontOpen())) return false;
     if (oldCinema) {
@@ -127,9 +135,10 @@ export function createHouse({ root, interact, sit }: Controls) {
   }
 
   return {
-    groups: [cinema, estate, liftShaft], estate, cinema, view,
+    groups: [cinema, estate, liftShaft, archive.landing, archive.room, archive.shell], estate, cinema, original: archive.room, view,
     bedroomLighting: mansion.bedroomLighting,
     inspectRoom(id: RoomId) {
+      if (id === "L1") return { id, ...ORIGINAL_ROOM, floor: 0 };
       const room = SUITES.find(s => s.id === id);
       return room && { ...room, floor: UPPER };
     },
@@ -143,7 +152,7 @@ export function createHouse({ root, interact, sit }: Controls) {
       lift.step(dt);
       liftFloor = lift.height;
       if (within(LIFT, p.x, p.z)) p.y = liftFloor + EYE;
-      archive.step(p);
+      archive.step(p, dt);
       aud.door.update(cinemaLocal(p), dt);
       mansion.step(p, dt);
     },

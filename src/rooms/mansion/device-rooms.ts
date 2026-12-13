@@ -1,8 +1,9 @@
 import { Group, MeshStandardMaterial, Vector3, type Object3D } from "three";
 import { Batch, rboxG } from "../auditorium/prop";
+import { ORIGINAL_ORIGIN } from "./archive-layout";
 import { SUITES, UPPER, type Bounds } from "./layout";
 
-const guestDevices = SUITES.map(s => {
+const upperDevices = SUITES.map(s => {
   const west = s.x1 < 18, rear = s.z1 < 0, inner = west ? s.x2 : s.x1;
   const deskX = inner + (west ? -.53 : .53), deskZ = s.deskZ;
   const tvX = inner + (west ? -.13 : .13), tvZ = s.tvZ;
@@ -15,8 +16,17 @@ const guestDevices = SUITES.map(s => {
   } as const;
 });
 
+const { x, z } = ORIGINAL_ORIGIN;
+const originalDevices = {
+  id: "L1", desk: [x - 1, 0, z + 3.45], deskYaw: Math.PI,
+  tv: [x - 3.91, 0, z + .5], tvYaw: Math.PI / 2,
+  hub: [x + 2.06, .59, z + 3.63], hubYaw: Math.PI,
+  phone: [x + 2.9, .62, z + 2.45],
+} as const;
+const deviceRooms = [...upperDevices, originalDevices];
+
 export function guestDeviceBounds(): Bounds[] {
-  return guestDevices.flatMap(room => {
+  return upperDevices.flatMap(room => {
     const [x, , z] = room.desk, [tx, , tz] = room.tv;
     const inward = room.deskYaw < 0 ? -1 : 1;
     return [
@@ -30,7 +40,7 @@ type Rig = { desk: Group; tv: Group; hub: Group; phone: Object3D; phoneRest: Vec
 export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
   const wood = new MeshStandardMaterial({ color: 0x75513b, roughness: .56 });
   const dark = new MeshStandardMaterial({ color: 0x222326, roughness: .48 });
-  const placeholders = guestDevices.map(room => {
+  const placeholders = upperDevices.map(room => {
     const batch = new Batch();
     const build = (p: readonly number[], yaw = 0) => batch.frame(p[0], p[1], p[2], yaw);
     const deskFrame = build(room.desk, room.deskYaw);
@@ -66,10 +76,10 @@ export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
   return {
     roots: [...controls, ...placeholders.map(item => item.group)],
     get active() { return current; },
-    isBedroom(zone: unknown) { return guestDevices.some(room => room.id === zone); },
+    isBedroom(zone: unknown) { return deviceRooms.some(room => room.id === zone); },
     anchor(zone: unknown) {
-      const room = guestDevices.find(g => g.id === zone);
-      const showNearby = zone === "gallery" || guestDevices.some(guest => guest.id === zone);
+      const room = deviceRooms.find(g => g.id === zone);
+      const showNearby = zone === "gallery" || upperDevices.some(guest => guest.id === zone);
       for (const item of placeholders) item.group.visible = showNearby && item.id !== room?.id;
       if ((room?.id ?? null) === current) return false;
       current = room?.id ?? null;

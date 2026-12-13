@@ -40,10 +40,20 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     }
   }
 
+  for (const z of [-1.8, 3.6, 9.0, 14.4]) {
+    batch.add(trim, m.iron, [18, 8.686, z]);
+    batch.add(tip, diffuser, [18, 8.658, z]);
+    const light = new THREE.SpotLight(0xffead0, 48, 7.4, .92, .83, 2);
+    light.position.set(18, 8.61, z);
+    light.target.position.set(18, UPPER, z);
+    root.add(bakeFixture(light, "fixed"), light.target);
+  }
+
   // Stone thresholds articulate the full-height entrance and veranda glazing.
   for (const z of [CORE.z1 + .12, CORE.z2 - .12]) {
-    for (const dz of [-.18, .18]) box(2.66, .008, .025, [18, .009, z + dz], m.steel);
-    for (const x of [16.25, 19.75]) {
+    const doorX = z < 0 ? 14 : 18;
+    for (const dz of [-.18, .18]) box(2.66, .008, .025, [doorX, .009, z + dz], m.steel);
+    for (const x of [doorX - 1.75, doorX + 1.75]) {
       box(.15, .42, .12, [x, 2.62, z - Math.sign(z) * .16], m.steel, .026);
       box(.072, .31, .07, [x, 2.62, z - Math.sign(z) * .22], diffuser, .02);
     }
@@ -58,7 +68,8 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
 
   const garden = exterior.batch;
   for (const z of [-13.4, -17.6, -21.8, -26, -28.4]) {
-    for (const x of [16.35, 19.65]) {
+    for (const side of [-1, 1]) {
+      const x = (z > -20 ? 14 : 18) + side * 1.57;
       garden.add(cylG(.12, .16, .10, 12), m.limestone, [x, .052, z]);
       garden.add(cylG(.048, .064, .51, 12), m.steel, [x, .32, z]);
       garden.add(cylG(.063, .063, .09, 12), diffuser, [x, .56, z]);

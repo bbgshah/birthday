@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
-import { BALCONY, BALCONY_DOOR, EYE, FRONT, ROTUNDA, UPPER } from "./layout";
+import { BALCONY, BALCONY_DOOR, EYE, FRONT, LIFT_WALK, ROTUNDA, UPPER } from "./layout";
 import type { Interact, Kit } from "./kit";
 
 export function buildBalcony(root: THREE.Group, { batch, box, block, materials: m }: Kit, interact: Interact) {
@@ -27,7 +27,9 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
   guard(x1, z, x1, z2);
   guard(x2, z, x2, z2);
   guard(x1, z2, x2, z2);
-  guard(x1, ROTUNDA.back, x2, ROTUNDA.back);
+  guard(x1, ROTUNDA.back, LIFT_WALK.x1, ROTUNDA.back);
+  guard(LIFT_WALK.x2, ROTUNDA.back, x2, ROTUNDA.back);
+  for (const x of [LIFT_WALK.x1, LIFT_WALK.x2]) guard(x, LIFT_WALK.z1, x, ROTUNDA.back);
 
   // Six full-height panels. Two fixed end panels hide the stacked leaves when open.
   const panelWidth = width / 6;
@@ -36,22 +38,19 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
     const leaf = new THREE.Group();
     const frame = new Batch();
     const half = panelWidth / 2;
-    frame.add(new THREE.PlaneGeometry(panelWidth - .075, height - .075), m.glass, [0, height / 2, 0]);
-    for (const x of [-half + .025, half - .025]) {
-      frame.add(rboxG(.052, height, .042, .009), steel, [x, height / 2, 0]);
-    }
+    frame.add(new THREE.PlaneGeometry(panelWidth - .012, height - .065), m.glass, [0, height / 2, 0]);
     for (const y of [.024, height - .024]) {
-      frame.add(rboxG(panelWidth, .048, .048, .01), steel, [0, y, 0]);
+      frame.add(rboxG(panelWidth, .043, .044, .008), m.iron, [0, y, 0]);
     }
     if (i === 0) for (const face of [-1, 1]) {
-      frame.rod([-side * (half - .14), 1, face * .064], [-side * (half - .14), 1.35, face * .064], .019, steel);
+      frame.rod([-side * (half - .14), 1, face * .064], [-side * (half - .14), 1.35, face * .064], .019, m.brass);
     }
     frame.flush(leaf, "Balcony door panel");
     leaf.position.set(FRONT.x + side * (i + .5) * panelWidth, UPPER, z + (i - 1) * .06);
     root.add(leaf);
     panels.push({ leaf, side, i });
   }
-  for (const y of [.008, height]) box(width, .036, .29, [FRONT.x, UPPER + y, z], steel, .012);
+  for (const y of [.008, height]) box(width, .036, .29, [FRONT.x, UPPER + y, z], m.iron, .012);
   for (const side of [-1, 1]) block(FRONT.x + side * (width / 2 - panelWidth / 2), z, panelWidth, .24,
     UPPER, UPPER + height);
   // Prevent the approach from reaching the narrow gap between the balcony and suites.
