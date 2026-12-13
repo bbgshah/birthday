@@ -35,7 +35,7 @@ The VU modules have warm gold backlighting. The Fosi amplifier has two circular 
 
 ## Play with friends
 
-- Enter the party PIN on your first visit. The game assigns a guest name. Returning visits show the animated bow tie while the mansion loads, then open directly at your saved location. The first player hosts and can play immediately. Up to five friends can join for six players total. Open **Watch party** in Home Hub to see your name and connection status.
+- Enter the party PIN on your first visit, then choose your audio and display formats. The game assigns a guest name and remembers your choices. Returning visits show the animated bow tie while the mansion loads, then open directly at your saved location. The first player hosts and can play immediately. Up to five friends can join for six players total. Open **Watch party** in Home Hub to see your name and connection status.
 - See each other’s named walking avatars. Join and leave notices appear briefly at the top left. House controls, doors, the lift, studio settings and patch cables, and supported TV, phone and PC controls sync.
 - Bedroom TV YouTube shares playback state. For cinema video, each person opens the same local file to sync play, pause and seeking. Local files and FLAC playback stay on each device.
 

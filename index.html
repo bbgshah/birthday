@@ -16,7 +16,7 @@
 </div>
 <main id="party-gate" hidden>
  <div class="pin-panel">
-  <h1 id="pin-heading">Enter PIN</h1>
+  <h1 id="pin-heading" class="setup-heading">Enter PIN</h1>
   <div class="pin-entry">
    <input id="party-pin" type="text" inputmode="numeric" autocomplete="off" aria-labelledby="pin-heading" aria-describedby="pin-status">
    <div class="pin-slots" aria-hidden="true">
@@ -26,6 +26,28 @@
   </div>
   <p id="pin-status" role="status"></p>
  </div>
+</main>
+<main id="av-setup" hidden>
+ <form aria-labelledby="audio-heading">
+  <h1 id="audio-heading" class="setup-heading" tabindex="-1">Audio Format</h1>
+  <p>Choose how sound is delivered on this device.</p>
+  <div class="format-options" role="group" aria-labelledby="audio-heading">
+   <label class="format-card"><input type="radio" name="audio" value="stereo" checked><span><strong>Stereo</strong><small>Lossless · 2 Channel · 24-bit / 48 kHz</small></span></label>
+   <label class="format-card" hidden><input type="radio" name="audio" value="atmos"><span><strong>Dolby Atmos</strong><small>7.1.4 Channel · 128 Objects</small></span></label>
+   <label class="format-card" hidden><input type="radio" name="audio" value="dd"><span><strong>Dolby Digital</strong><small>5.1 Channel</small></span></label>
+  </div>
+  <button type="submit">Next</button>
+ </form>
+ <form aria-labelledby="display-heading" hidden>
+  <h1 id="display-heading" class="setup-heading" tabindex="-1">Display Format</h1>
+  <p>Choose how visuals are rendered.</p>
+  <div class="format-options" role="group" aria-labelledby="display-heading">
+   <label class="format-card"><input type="radio" name="display" value="sdr" checked><span><strong>Standard (SDR)</strong><small>Standard Dynamic Range</small></span></label>
+   <label class="format-card"><input type="radio" name="display" value="hdr10"><span><strong>HDR10</strong><small>Static metadata · 10-bit PQ · Wide color</small></span></label>
+   <label class="format-card" hidden><input type="radio" name="display" value="dv"><span><strong>Dolby Vision HDR</strong><small>Dynamic metadata · 12-bit</small></span></label>
+  </div>
+  <button type="submit">Next</button>
+ </form>
 </main>
 <dialog class="party-dialog" aria-labelledby="party-heading">
  <h2 id="party-heading">Watch party</h2>

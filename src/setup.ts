@@ -5,6 +5,7 @@ const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc
 
 const splash = document.querySelector<HTMLElement>('#cur')!;
 const gate = document.querySelector<HTMLElement>('#party-gate')!;
+const avSetup = document.querySelector<HTMLElement>('#av-setup')!;
 const pin = gate.querySelector<HTMLInputElement>('#party-pin')!;
 const slots = gate.querySelectorAll<HTMLElement>('.pin-slot');
 const pinStatus = gate.querySelector<HTMLElement>('#pin-status')!;
@@ -32,7 +33,7 @@ async function savedName() {
 }
 
 function loadGameSave() {
-  const defaults = { v: 1, mode: 0, st: { a: { k: 'stereo' }, d: { k: 'sdr' } }, room: null };
+  const defaults = { v: 1, avConfigured: false, mode: 0, st: { a: { k: 'stereo' }, d: { k: 'sdr' } }, room: null };
   try {
     const save = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
     if (save?.v === 1) {
@@ -40,19 +41,61 @@ function loadGameSave() {
       const display = mode ? save.st?.d : defaults.st.d;
       const format = save.st?.a?.k;
       const audio = format === 'ddp' ? { k: 'atmos' } : format && format !== 'pcm' ? save.st.a : defaults.st.a;
-      return { ...defaults, mode, st: { a: audio, d: display ?? defaults.st.d }, room: save.room };
+      const avConfigured = save.avConfigured === true || Boolean(
+        (save.st?.a && save.st?.d && (save.st.a.n || save.st.d.n)) || (format && format !== 'stereo') || mode
+      );
+      return { ...defaults, avConfigured, mode, st: { a: audio, d: display ?? defaults.st.d }, room: save.room };
     }
   } catch { /* storage may be unavailable */ }
   return defaults;
 }
 
-async function launch(name: string) {
+function selectFormat(form: HTMLFormElement, name: string) {
+  form.hidden = false;
+  form.querySelector('h1')!.focus();
+  return new Promise<string>(resolve => {
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const format = new FormData(form).get(name);
+      if (typeof format !== 'string') return;
+      form.hidden = true;
+      resolve(format);
+    }, { once: true });
+  });
+}
+
+async function finishSetup(name: string) {
   gate.hidden = true;
-  splash.hidden = false;
-  const save = loadGameSave();
   try {
     localStorage.setItem(PARTY_KEY, JSON.stringify({ verified: true, name }));
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch { /* storage may be unavailable */ }
+
+  const save = loadGameSave();
+  if (!save.avConfigured) {
+    splash.hidden = true;
+    avSetup.hidden = false;
+    const [audioForm, displayForm] = avSetup.querySelectorAll('form');
+    const audio = document.createElement('audio');
+    const video = document.createElement('video');
+    const supports = (element: HTMLMediaElement, format: string) =>
+      Boolean(element.canPlayType(format) || window.MediaSource?.isTypeSupported(format));
+    const showFormat = (format: string, supported: boolean) => {
+      avSetup.querySelector<HTMLInputElement>(`[value="${format}"]`)!.closest('label')!.hidden = !supported;
+    };
+    showFormat('atmos', supports(audio, 'audio/mp4; codecs="ec-3"'));
+    showFormat('dd', supports(audio, 'audio/mp4; codecs="ac-3"'));
+    showFormat('dv', supports(video, 'video/mp4; codecs="dvh1.05.06"') || supports(video, 'video/mp4; codecs="dvhe.05.06"'));
+
+    const audioFormat = await selectFormat(audioForm, 'audio');
+    const displayFormat = await selectFormat(displayForm, 'display');
+    save.st = { a: { k: audioFormat }, d: { k: displayFormat } };
+    save.mode = displayFormat === 'dv' ? 2 : displayFormat === 'hdr10' ? 1 : 0;
+    avSetup.hidden = true;
+  }
+
+  splash.hidden = false;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, avConfigured: true }));
   } catch { /* storage may be unavailable */ }
 
   // Give the bow a frame before importing and building the mansion.
@@ -75,7 +118,7 @@ async function launch(name: string) {
 async function enter() {
   const name = await savedName();
   if (name) {
-    void launch(name);
+    void finishSetup(name);
     return;
   }
 
@@ -98,7 +141,7 @@ async function enter() {
       displayPin('');
       if (valid) {
         const number = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
-        void launch(`Guest ${String(number).padStart(6, '0')}`);
+        void finishSetup(`Guest ${String(number).padStart(6, '0')}`);
         return;
       }
       pin.setAttribute('aria-invalid', 'true');
