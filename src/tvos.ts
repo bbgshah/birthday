@@ -37,6 +37,7 @@ const markup = `<canvas id="wp"></canvas><div id="shade"></div>
 
 function mountTV(frame: HTMLIFrameElement) {
   const doc = frame.contentDocument!;
+  (window as any).SyncTVDoc = doc;
   const win = frame.contentWindow as TVWindow;
   const $ = (selector: string) => doc.querySelector<HTMLElement>(selector);
   const get = <T extends HTMLElement = HTMLElement>(selector: string) =>

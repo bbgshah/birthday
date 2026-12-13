@@ -87,6 +87,11 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     target = stop;
     phase = "closing";
   }
+  ((window as any).SyncShared ??= {}).lift = {
+    get: () => ({ stop: target }),
+    // Returns false while the lift is busy, so the request is retried.
+    set: (v: { stop: Stop }) => { if (v.stop !== target && phase !== 'docked') return false; request(v.stop); },
+  };
   for (const { y, z, normal } of landings) {
     doors(z + .045 * normal, y, false);
     doors(z - .045 * normal, y, true);

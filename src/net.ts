@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt-sync';
+import { replay, startUiSync, type UiMsg } from './ui-sync';
 
 // PeerJS is loaded from a pinned CDN build only when someone hosts or joins.
 type DataConnection = any;
@@ -13,7 +14,7 @@ const loadPeer = () => new Promise<void>((ok, fail) => {
 });
 type Cine = { demo: boolean; paused: boolean; t: number; at: number };
 type Pose = { id: string; n: string; x: number; y: number; z: number; ry: number };
-type Msg = YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
+type Msg = UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 // SHA-256 of the PIN. This only keeps casual visitors out: the site and its source are public.
 const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc0c';
@@ -126,7 +127,9 @@ function publish() {
 }
 
 // Shared state is compared a few times a second; only changes are sent.
-const shared: Record<string, { get(): any; set(v: any): void }> = {
+// Doors and the lift register themselves on window.SyncShared.
+const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
+  ...(window as any).SyncShared,
   house: {
     get: () => ({ ...room.state }),
     set: v => { Object.assign(room.state, v); room.refresh(); },
@@ -153,7 +156,7 @@ setInterval(() => {
   for (const key in shared) {
     if (!shared[key].get()) continue;
     if (key in pending) {
-      shared[key].set(pending[key]);
+      if (shared[key].set(pending[key]) === false) continue;
       delete pending[key];
       known[key] = read(key);
       continue;
@@ -196,6 +199,7 @@ function wire(c: DataConnection) {
     else if (m.k === 'bye') drop(m.id);
     else if (m.k === 'state') pending[m.key] = m.v;
     else if (m.k === 'yid' || m.k === 'yt') receive(m);
+    else if (m.k === 'ui') replay(m);
     else { m.s.at = Date.now(); last = m.s; apply(); }
     if (hosting) send(m, c);
   });
@@ -246,6 +250,7 @@ setInterval(() => {
 
 hookCinema();
 startYouTubeSync(m => send(m));
+startUiSync(m => send(m));
 const button = box.querySelector('button')!, pin = box.querySelector('input')!;
 const nameInput = box.querySelectorAll('input')[1], join = box.querySelector<HTMLButtonElement>('[data-join]')!;
 button.onclick = () => { button.hidden = true; pin.hidden = false; pin.focus(); };

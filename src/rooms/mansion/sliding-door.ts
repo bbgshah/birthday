@@ -28,6 +28,10 @@ export function slidingGlassDoor(root: THREE.Group, { batch, box, block, materia
   block(x, z, width, .24, 0, height, () => progress > .97);
   interact([width, height, .45], { x, y: 1.32, z }, label, 2.85,
     p => Math.abs(p.y - EYE) < .55 && Math.abs(p.z - z) < 2.65, () => { target = !target; });
+  ((window as any).SyncShared ??= {})[`door:${label}:${x}:${z}`] = {
+    get: () => ({ open: target }),
+    set: (v: { open: boolean }) => { target = v.open; },
+  };
   return (p: Point, dt: number) => {
     const crossing = Math.abs(p.x - x) < half && Math.abs(p.z - z) < .6 && Math.abs(p.y - EYE) < .55;
     const goal = target || (crossing && progress > .97) ? 1 : 0;
