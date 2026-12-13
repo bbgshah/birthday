@@ -160,3 +160,8 @@ html,body{height:100lvh}
 .party-dialog h2{margin:0 0 12px}
 #party-notices{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:calc(34px + env(safe-area-inset-top,0px));z-index:2147483000;max-width:min(260px,75vw);pointer-events:none;display:grid;gap:6px}
 #party-notices>div{background:#171719ec;color:#f5f5f7;border:1px solid #444447;border-radius:10px;padding:7px 11px;font:500 13px var(--dfont);overflow-wrap:anywhere}
+
+.original-l1-view{position:fixed;inset:0;z-index:2147483647;background:#000}
+.original-l1-view iframe{display:block;width:100%;height:100%;border:0}
+.original-l1-view button{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));padding:9px 14px;border:1px solid #ffffff65;border-radius:999px;background:#171719e8;color:#fff;font:600 14px system-ui;cursor:pointer}
+.original-l1-view [role=status]{position:absolute;top:50%;left:0;right:0;margin:0;text-align:center;pointer-events:none}

@@ -1,0 +1,40 @@
+import * as THREE from "three";
+
+// The historical build runs in its own iframe. Keep its preferences and saves
+// separate because both versions originally used the same storage keys.
+const prefix = "original-l1:";
+const getItem = Storage.prototype.getItem;
+const setItem = Storage.prototype.setItem;
+const removeItem = Storage.prototype.removeItem;
+Storage.prototype.getItem = function (key) { return getItem.call(this, prefix + key); };
+Storage.prototype.setItem = function (key, value) { setItem.call(this, prefix + key, value); };
+Storage.prototype.removeItem = function (key) { removeItem.call(this, prefix + key); };
+
+type LegacyWindow = Window & {
+  THREE: typeof THREE;
+  startWakeUp: (state: { resumeOnly: boolean }) => Promise<void>;
+};
+const legacy = window as unknown as LegacyWindow;
+legacy.THREE = THREE;
+
+try {
+  await import("./prefs");
+  await import("./bridge");
+  await import("./room");
+  await import("./phone");
+  await import("./phoneos");
+  await import("./hdrui");
+
+  window.addEventListener("room:computer", () => {
+    void import("./windows").then(() => window.dispatchEvent(new CustomEvent("room:computer")));
+  }, { once: true });
+
+  document.querySelector<HTMLElement>("#app")!.style.display = "none";
+  document.querySelector<HTMLElement>("#cur")!.style.display = "none";
+  document.querySelector<HTMLElement>("#wake")!.style.display = "block";
+  await legacy.startWakeUp({ resumeOnly: true });
+  parent.postMessage("original-l1:ready", location.origin);
+} catch (error) {
+  console.error("Original L1 could not start", error);
+  parent.postMessage("original-l1:error", location.origin);
+}

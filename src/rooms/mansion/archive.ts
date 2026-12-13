@@ -1,57 +1,105 @@
 import * as THREE from "three";
 import { BASEMENT_Y, LIFT } from "./basement";
 import { bakeFixture } from "./baked-lighting";
+import type { Finish } from "./kit";
 import { EYE, within, type Point } from "./layout";
 import type { Interact } from "./kit";
 
 const front = LIFT.z1;
-const entryDepth = 2.2;
-const originZ = front - entryDepth - 4;
-const roomBounds = { x1: LIFT.center - 4, x2: LIFT.center + 4, z1: originZ - 4, z2: originZ + 4 };
-const landing = { x1: LIFT.center - 2.6, x2: LIFT.center + 2.6, z1: roomBounds.z2, z2: front };
-const balcony = { x1: roomBounds.x2, x2: LIFT.center + 8.2, z1: originZ - 4.2, z2: originZ + .5 };
-const obstructions = [
-  { x1: 2.39, x2: 3.99, z1: 1.85, z2: 3.96 },
-  { x1: -2.2, x2: .2, z1: 3.2, z2: 3.99 },
-  { x1: -1.3, x2: -.7, z1: 2.5, z2: 3.12 },
-  { x1: -1.82, x2: 1.82, z1: -3.98, z2: -3.36 },
-  { x1: -3.99, x2: -3.45, z1: -1.1, z2: 2.1 },
-  { x1: 5.48, x2: 6.72, z1: -2.52, z2: -1.28 },
-];
+const landing = { x1: LIFT.center - 2.6, x2: LIFT.center + 2.6, z1: front - 3.3, z2: front };
 
 export function archiveSurface(x: number, z: number) {
-  return [landing, roomBounds, balcony].some(bounds => within(bounds, x, z));
+  return within(landing, x, z);
 }
 
 export function archiveWalkable(x: number, z: number, margin: number) {
-  const u = x - LIFT.center, v = z - originZ;
-  const entry = u >= margin && u <= 2.4 - margin && Math.abs(z - landing.z1) <= margin;
-  const balconyDoor = v >= -2.9 + margin && v <= -.9 - margin && Math.abs(x - balcony.x1) <= margin;
-  return (entry || balconyDoor || within(landing, x, z, margin) ||
-    within(roomBounds, x, z, margin) || within(balcony, x, z, margin)) &&
-    !obstructions.some(bounds => within(bounds, u, v, -margin));
+  return within(landing, x, z, margin);
 }
 
 export function createArchive(root: THREE.Group, interact: Interact, lift: {
   atAuditorium: boolean; rearFraction: number; openRear(open: boolean): void; callAuditorium(): void;
-}) {
+}, materials: Finish) {
   const room = new THREE.Group();
-  room.name = "L1 archive";
-  room.position.set(LIFT.center, BASEMENT_Y, originZ);
+  room.name = "L1 archive landing";
   room.visible = false;
   root.add(room);
-
-  // Bake the original warm room lighting with the other fixed fixtures.
-  const lighting = new THREE.Group();
-  lighting.position.copy(room.position);
-  root.add(lighting);
-  for (const [x, z] of [[-2, -1.9], [2.2, 1.9], [0, 0], [5.8, -2]]) {
-    const light = bakeFixture(new THREE.PointLight(0xffdfb8, 15, 5.2), "fixed");
-    light.position.set(x, 2.83, z);
-    lighting.add(light);
+  const light = bakeFixture(new THREE.PointLight(0xffe0bf, 16, 4.5), "fixed");
+  light.position.set(LIFT.center, BASEMENT_Y + 2.68, front - 1.65);
+  root.add(light);
+  const center = LIFT.center;
+  const depth = front - landing.z1;
+  const middle = (front + landing.z1) / 2;
+  function panel(w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, BASEMENT_Y + y, z);
+    room.add(mesh);
   }
-  let loaded: Promise<void> | undefined;
+  panel(5.2, .18, depth, center, -.09, middle, materials.marble);
+  panel(5.2, .16, depth, center, 2.90, middle, materials.limestone);
+  for (const x of [landing.x1, landing.x2])
+    panel(.16, 2.85, depth, x, 1.425, middle, materials.limestone);
+  panel(5.2, 2.85, .18, center, 1.425, landing.z1, materials.limestone);
+  for (const side of [-1, 1]) {
+    panel(.09, 2.55, .09, center + side * 1.11, 1.27, landing.z1 + .12, materials.steel);
+    panel(1.49, 2.85, .17, center + side * 1.855, 1.425, front, materials.limestone);
+  }
+  panel(2.3, .09, .09, center, 2.53, landing.z1 + .12, materials.steel);
+  panel(2.09, 2.44, .08, center, 1.25, landing.z1 + .13, materials.steel);
+  panel(.23, .06, .10, center + .74, 1.12, landing.z1 + .21, materials.steel);
+  const plaque = document.createElement("canvas");
+  plaque.width = 256;
+  plaque.height = 80;
+  const ctx = plaque.getContext("2d")!;
+  ctx.fillStyle = "#302d32";
+  ctx.fillRect(0, 0, 256, 80);
+  ctx.fillStyle = "#fff3df";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "600 38px system-ui";
+  ctx.fillText("L1", 128, 40);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(.48, .15), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(plaque) }));
+  label.position.set(center, BASEMENT_Y + 2.66, landing.z1 + .16);
+  room.add(label);
   let entered = false;
+
+  function openOriginal() {
+    if (document.getElementById("original-l1")) return;
+    document.exitPointerLock?.();
+    const layer = document.createElement("div");
+    layer.id = "original-l1";
+    layer.className = "original-l1-view";
+    const frame = document.createElement("iframe");
+    frame.title = "Original L1";
+    frame.allow = "autoplay; fullscreen; microphone";
+    const back = document.createElement("button");
+    back.type = "button";
+    back.textContent = "Return to lift";
+    const loading = document.createElement("p");
+    loading.setAttribute("role", "status");
+    loading.textContent = "Opening original L1…";
+    const startupTimeout = window.setTimeout(() => {
+      loading.textContent = "The original room is taking longer to load.";
+    }, 15000);
+    function onMessage(event: MessageEvent) {
+      if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
+      if (event.data === "original-l1:ready" || event.data === "original-l1:error") {
+        clearTimeout(startupTimeout);
+      }
+      if (event.data === "original-l1:ready") loading.remove();
+      if (event.data === "original-l1:error") loading.textContent = "The original room could not start.";
+    }
+    back.onclick = () => {
+      window.removeEventListener("message", onMessage);
+      clearTimeout(startupTimeout);
+      document.body.classList.remove("original-l1-open");
+      layer.remove();
+    };
+    window.addEventListener("message", onMessage);
+    frame.src = `${import.meta.env.BASE_URL}original-l1/index.html`;
+    layer.append(frame, loading, back);
+    document.body.classList.add("original-l1-open");
+    document.body.append(layer);
+  }
 
   const dialog = document.createElement("dialog");
   dialog.className = "party-dialog";
@@ -63,37 +111,20 @@ export function createArchive(root: THREE.Group, interact: Interact, lift: {
   const form = dialog.querySelector("form")!;
   const pin = dialog.querySelector("input")!;
   const status = dialog.querySelector<HTMLElement>("[role=status]")!;
-  const submit = dialog.querySelector<HTMLButtonElement>("[type=submit]")!;
   dialog.querySelector<HTMLButtonElement>("[type=button]")!.onclick = () => dialog.close();
   dialog.addEventListener("keydown", event => event.stopPropagation());
-  form.onsubmit = async event => {
+  form.onsubmit = event => {
     event.preventDefault();
     if (pin.value !== "0201") {
       status.textContent = "Wrong code";
       pin.select();
       return;
     }
-    submit.disabled = true;
-    status.textContent = "Opening…";
-    try {
-      loaded ??= import("./rooms/l1-archive").then(({ buildOriginalL1 }) => {
-        const contents = new THREE.Group();
-        buildOriginalL1(contents);
-        room.add(contents);
-      });
-      await loaded;
-      if (dialog.open && lift.atAuditorium) {
-        lift.openRear(true);
-        dialog.close();
-      }
-    } catch (error) {
-      console.error("Could not load the L1 archive", error);
-      loaded = undefined;
-      status.textContent = "The room could not open. Try again.";
-    } finally {
-      submit.disabled = false;
-    }
+    if (lift.atAuditorium) lift.openRear(true);
+    dialog.close();
   };
+  interact([2.2, 2.5, .28], { x: center, y: BASEMENT_Y + 1.27, z: landing.z1 + .19 },
+    "Enter original L1", 2.8, p => p.y - EYE < BASEMENT_Y + .45 && archiveSurface(p.x, p.z), openOriginal);
   interact([.34, .40, .27], { x: LIFT.center + 1.27, y: BASEMENT_Y + 1.22, z: LIFT.z1 + .14 },
     "Enter code", 2.8, p => lift.atAuditorium && lift.rearFraction === 0 && within(LIFT, p.x, p.z),
     () => { pin.value = ""; status.textContent = ""; dialog.showModal(); pin.focus(); });

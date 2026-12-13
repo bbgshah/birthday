@@ -52,7 +52,7 @@ export function createHouse({ root, interact, sit }: Controls) {
   root.add(estate, cinema, liftShaft);
   const mansion = buildMansion(estate, interact, sit);
   const lift = buildElevator(liftShaft, mansion.materials, interact);
-  const archive = createArchive(liftShaft, interact, lift);
+  const archive = createArchive(liftShaft, interact, lift, mansion.materials);
   liftFloor = lift.height;
   const aud = buildAuditorium(cinema, {
     interact: (size, p, label, range, allowed, action) => {

@@ -52,6 +52,7 @@ npm ci
 npm test
 npm run dev
 npm run build -- --base=./
+bash scripts/build-original-l1.sh
 ~~~
 
 - [House and navigation](src/house.ts) · [Room modules](src/rooms/mansion/rooms/) · [Room bounds](src/rooms/mansion/layout.ts)

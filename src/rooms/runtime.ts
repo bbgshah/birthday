@@ -505,7 +505,7 @@ document.addEventListener("visibilitychange",function(){
 function tick(now){
 var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo());
 var limit=videoBudget?30:(+G.fps||0);
-var canDraw=!document.hidden&&(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL&&!(window.PHVID&&PHN.held&&PHN.mx);
+var canDraw=!document.hidden&&!document.body.classList.contains("original-l1-open")&&(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL&&!(window.PHVID&&PHN.held&&PHN.mx);
 if(!canDraw){
   frameMeter.reset();
   resolution.clearSamples();
