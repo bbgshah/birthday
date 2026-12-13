@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { Batch } from "../auditorium/prop";
 import { hingedDoor, mansionShell } from "./architecture";
 import { dressMansion } from "./furnishings";
+import { buildGardenDetails } from "./garden-details";
 import { buildGrounds } from "./grounds";
 import { buildKit, finishes, type Block, type Interact, type Seating } from "./kit";
 import { CORE, estateFloor, EYE, FRONT, GROUNDS, SUITES, UPPER, within, type Point } from "./layout";
@@ -30,6 +31,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const outside = new THREE.Group();
   outside.name = "Garden";
   root.add(outside);
+  const updateGarden = buildGardenDetails(outside, outdoorKit);
 
   const furniture = new Batch();
   const interiors = buildKit(furniture, m, blocks);
@@ -56,6 +58,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   return {
     materials: m,
     bedroomLighting,
+    updateGarden,
     step(p: Point, dt: number) {
       for (const update of doors) update(p, dt);
       animate(dt);

@@ -1,0 +1,148 @@
+import * as THREE from "three";
+import { cylG, rboxG } from "../auditorium/prop";
+import { paint, rng } from "../auditorium/tex";
+import type { Kit } from "./kit";
+
+const LOD_DISTANCE = 23;
+
+export function buildGardenDetails(root: THREE.Group, { batch, block, materials: m }: Kit) {
+  const random = rng(947);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const beds: { x: number; z: number; near: THREE.InstancedMesh; far: THREE.InstancedMesh }[] = [];
+  const grassMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: .94, emissive: 0x162412, emissiveIntensity: .18 });
+
+  // Bent leaves have a solid silhouette and use four triangles each.
+  function leaves(count: number) {
+    const positions: number[] = [], indices: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const yaw = i * 2.39996;
+      const dx = Math.cos(yaw), dz = Math.sin(yaw);
+      const height = .34 + .55 * random(), bend = .14 + .42 * random(), width = .039 + .025 * random();
+      const n = positions.length / 3;
+      positions.push(0, 0, 0);
+      for (const h of [.33, .67]) {
+        const offset = bend * h * h;
+        for (const side of [-1, 1]) positions.push(dx * offset + dz * width * side, h * height, dz * offset - dx * width * side);
+      }
+      positions.push(dx * bend, height, dz * bend);
+      indices.push(n, n+1, n+2, n+1, n+3, n+2, n+2, n+3, n+4, n+3, n+5, n+4);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+  const closeLeaves = leaves(9), distantLeaves = leaves(4);
+  const fern = leaves(14);
+  const fernMaterial = grassMaterial.clone();
+  const flower = new THREE.IcosahedronGeometry(.065, 0);
+  const flowerMaterial = new THREE.MeshStandardMaterial({ roughness: .8 });
+  const shades = [0x567339, 0x405c38, 0x657f48, 0x80974f];
+  const blooms = [0xf2ba73, 0xc75374, 0xbda0dc, 0xf0d4e1];
+  const place = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number,
+    width: number, height: number, yaw: number, tint: number) => {
+    dummy.position.set(x, y, z);
+    dummy.rotation.y = yaw;
+    dummy.scale.set(width, height, width);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    mesh.setColorAt(i, color.setHex(tint));
+  };
+
+  function plantBed(x: number, z: number, width: number, depth: number) {
+    const near = new THREE.InstancedMesh(closeLeaves, grassMaterial, 40);
+    const far = new THREE.InstancedMesh(distantLeaves, grassMaterial, 12);
+    near.name = "Ornamental grass";
+    far.name = "Ornamental grass at distance";
+    const ferns = new THREE.InstancedMesh(fern, fernMaterial, 6);
+    const flowers = new THREE.InstancedMesh(flower, flowerMaterial, 24);
+    ferns.name = "Garden ferns";
+    flowers.name = "Border flowers";
+    for (let i = 0; i < 40; i++) {
+      const px = x + (random() - .5) * width, pz = z + (random() - .5) * depth;
+      const scale = .28 + .6 * random(), yaw = random() * Math.PI * 2;
+      const shade = shades[Math.floor(random() * shades.length)];
+      place(near, i, px, 0, pz, scale, scale, yaw, shade);
+      if (i < far.count) place(far, i, px, 0, pz, scale * 1.4, scale, yaw, shade);
+      if (i < ferns.count) place(ferns, i, px, 0, pz, .9, .45, yaw, 0x427f48);
+      if (i < flowers.count) place(flowers, i, px, scale * .6, pz, .7, .85, yaw, blooms[i % blooms.length]);
+    }
+    for (const mesh of [near, far, ferns, flowers]) mesh.computeBoundingSphere();
+    near.add(ferns, flowers);
+    far.visible = false;
+    root.add(near, far);
+    beds.push({ x, z, near, far });
+    batch.add(rboxG(width + .36, .07, depth + .36, .03), m.iron, [x, -.009, z]);
+  }
+  for (const side of [-1, 1]) {
+    for (const z of [-13.8, -18.3, -22.8, -27.3]) plantBed(18 + side * 2.54, z, 1.35, 3.1);
+  }
+  for (const x of [7.7, 11.5, 24.5, 28.3]) plantBed(x, 22.65, 2.8, 1.45);
+
+  // Painted light pools replace per-bollard real-time lights.
+  const glowMap = paint(64, 64, (c, w, h) => {
+    const glow = c.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/2);
+    glow.addColorStop(0, "rgba(255,200,110,.72)");
+    glow.addColorStop(.45, "rgba(255,176,78,.29)");
+    glow.addColorStop(1, "rgba(255,150,66,0)");
+    c.fillStyle = glow; c.fillRect(0, 0, w, h);
+  });
+  const pools = new THREE.MeshBasicMaterial({ map: glowMap, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
+  const lens = new THREE.MeshBasicMaterial({ color: 0xa68959 });
+  const pool = new THREE.PlaneGeometry(2.6, 2.6);
+  for (const x of [16.24, 19.76]) for (const z of [-13.2, -17.7, -22.2, -26.7]) {
+    batch.add(cylG(.071, .102, .44, 8), m.iron, [x, .21, z]);
+    batch.add(cylG(.078, .078, .085, 8), lens, [x, .423, z]);
+    batch.add(cylG(.095, .095, .035, 8), m.iron, [x, .48, z]);
+    batch.add(pool, pools, [x, .011, z], [-Math.PI / 2, 0, 0]);
+  }
+
+  // Reflecting basin set back from the veranda path. Ripple normals reuse the
+  // estate's static reflection map and require no additional scene render.
+  const waterX = 25.2, waterZ = -15.8;
+  const waves = paint(128, 128, (c, w, h) => {
+    const data = c.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = 2 * Math.PI * x / w, v = 2 * Math.PI * y / h, i = 4 * (x + y * w);
+      data.data[i] = 128 + 22 * Math.sin(3*u + 2*v) + 16 * Math.sin(7*u - 3*v);
+      data.data[i+1] = 128 + 25 * Math.cos(2*u - 4*v);
+      data.data[i+2] = 250;
+      data.data[i+3] = 255;
+    }
+    c.putImageData(data, 0, 0);
+  }, false);
+  waves.wrapS = waves.wrapT = THREE.RepeatWrapping;
+  waves.repeat.set(2.6, 1.5);
+  const water = new THREE.MeshPhysicalMaterial({
+    color: 0x307876, roughness: .2, metalness: .42, clearcoat: .9,
+    envMap: m.glass.envMap, envMapIntensity: .9, normalMap: waves, normalScale: new THREE.Vector2(.48, .48),
+  });
+  const surface = new THREE.PlaneGeometry(4.45, 2.42);
+  batch.add(rboxG(4.8, .37, 2.78, .11), m.stone, [waterX, .17, waterZ]);
+  batch.add(surface, water, [waterX, .37, waterZ], [-Math.PI / 2, 0, 0]);
+  for (const side of [-1, 1]) {
+    batch.add(rboxG(4.84, .12, .19, .044), m.trim, [waterX, .4, waterZ + side * 1.3]);
+    batch.add(rboxG(.19, .12, 2.45, .044), m.trim, [waterX + side * 2.32, .4, waterZ]);
+  }
+  block(waterX, waterZ, 4.84, 2.8, 0, .7);
+
+  let last = -Infinity;
+  const lensColor = new THREE.Color(0xffce88);
+  return (camera: THREE.Camera, dayStrength: number) => {
+    const now = performance.now();
+    if (now - last < 65) return;
+    last = now;
+    for (const bed of beds) {
+      const close = Math.hypot(camera.position.x - bed.x, camera.position.z - bed.z) < LOD_DISTANCE;
+      bed.near.visible = close;
+      bed.far.visible = !close;
+    }
+    const dusk = 1 - THREE.MathUtils.smoothstep(dayStrength, .13, .65);
+    pools.opacity = dusk * .64;
+    pools.visible = dusk > .015;
+    lens.color.copy(lensColor).multiplyScalar(.32 + 2.2 * dusk);
+    waves.offset.set((now * .000026) % 1, (now * .000019) % 1);
+  };
+}

@@ -73,6 +73,7 @@ export function createHouse({ root, interact, sit }: Controls) {
     cinema.visible = inCinema || (zone === "elevator" && camera.position.y < BASEMENT_Y + 4);
     estate.visible = !inCinema && (zone !== "elevator" || camera.position.y > -1);
     liftShaft.visible = !inCinema || (camera.position.z < LIFT_LOWER.z + 4 && camera.position.y < BASEMENT_Y + 4);
+    if (estate.visible) mansion.updateGarden(camera, day?.strength ?? 1);
     if (!inCinema) aud.cinema.pause();
     const local = cinemaLocal(camera.position);
     localCamera.position.set(local.x, local.y, local.z);

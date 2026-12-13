@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { Batch, cylG, rboxG } from "../auditorium/prop";
 import { EYE, SUITES, UPPER } from "./layout";
+import { createContactShadows } from "./contact-shadows";
 import { chandelier } from "./stairs";
 import type { Interact, Kit, Seating } from "./kit";
 
 export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, sit?: (spot: Seating) => void) {
   const { batch, block, materials: m } = kit;
+  const shadow = createContactShadows(batch);
   const updates: Array<(dt: number) => void> = [];
 
   function sitAt(label: string, x: number, y: number, z: number, rise: number, face: number, reach: number) {
@@ -17,6 +19,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
 
   function sofa(x: number, z: number, y: number, w: number, face: number, material: THREE.Material) {
     const f = batch.frame(x, y, z, face);
+    shadow(x, y, z, w + .55, 1.37, face);
     f.add(rboxG(w, .23, .91, .09), m.walnut, [0, .24, 0]);
     f.add(rboxG(w - .22, .48, .19, .075), material, [0, .63, .38], [.12, 0, 0]);
     for (const side of [-1, 1]) {
@@ -38,6 +41,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
 
   function table(x: number, z: number, y: number, w: number, d: number, h: number) {
     const f = batch.frame(x, y, z);
+    shadow(x, y, z, w + .5, d + .46);
     f.add(rboxG(w, .075, d, .038), m.stone, [0, h, 0]);
     f.add(rboxG(w - .1, .085, d - .1, .03), m.walnut, [0, h - .075, 0]);
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
@@ -132,6 +136,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     const color = m.linen.clone();
     color.color.setHex(suite.tint);
     const f = batch.frame(x, UPPER, z, rear ? Math.PI : 0);
+    shadow(x, UPPER, z, 3.1, 2.86);
     f.add(rboxG(2.43, .34, 2.35, .1), m.walnut, [0, .27, 0]);
     f.add(rboxG(2.23, .24, 2.24, .1), m.linen, [0, .53, 0]);
     f.add(rboxG(2.56, 1.41, .21, .095), m.walnut, [0, .85, 1.1]);

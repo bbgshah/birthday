@@ -1,5 +1,10 @@
 # Changelog
 
+## Garden and interior finish
+
+- Add instanced ornamental grass, ferns, and flowers with lower-detail distant beds. Add dusk bollards and a reflecting basin with animated ripple normals.
+- Add contact shadows under furniture and stairs, varied roughness for four interior finishes, and warmer chandelier highlights.
+
 ## Indoor cinema access
 
 - Move the lift into the rear salon and reverse its auditorium exit. Preserve older auditorium saves in their original room coordinates.

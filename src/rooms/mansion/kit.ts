@@ -44,6 +44,27 @@ export function finishes() {
     glass: new THREE.MeshPhysicalMaterial({ color: 0xb4d5d2, metalness: .12, roughness: .15, clearcoat: .7, transparent: true, opacity: .21, depthWrite: false, side: THREE.DoubleSide }),
     glow: new THREE.MeshBasicMaterial({ color: 0xe7b982 }),
   };
+  // Linear-data maps give the finish highlights texture without additional lights.
+  const grain = (seed: number, pattern: (x: number, y: number) => number) => {
+    const sample = rng(seed);
+    return paint(128, 128, (c, w, h) => {
+      const pixels = c.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = (x + y * w) * 4;
+        const v = pattern(x, y) + 16 * sample();
+        pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = v;
+        pixels.data[i + 3] = 255;
+      }
+      c.putImageData(pixels, 0, 0);
+    }, false);
+  };
+  const mineral = grain(21, (x, y) => 188 + 29 * Math.sin(.09 * x + .26 * y + Math.sin(.09 * y)));
+  mineral.wrapS = mineral.wrapT = THREE.RepeatWrapping;
+  mineral.repeat.copy(tile.repeat);
+  palette.marble.roughnessMap = mineral;
+  palette.walnut.roughnessMap = grain(22, (x, y) => 196 + 38 * Math.sin(.65 * x + .25 * Math.sin(y * .18)));
+  palette.linen.roughnessMap = grain(23, (x, y) => 212 + 20 * ((x % 3 === 0 || y % 3 === 0) ? 1 : 0));
+  palette.steel.roughnessMap = grain(24, (_x, y) => 177 + 57 * ((y % 5) / 5));
   const outlook = Array.from({ length: 6 }, (_, side) => {
     return paint(128, 128, (c, w, h) => {
       const sky = c.createLinearGradient(0, 0, 0, h);

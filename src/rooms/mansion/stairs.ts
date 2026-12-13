@@ -2,6 +2,7 @@ import { bakeFixture } from "./baked-lighting";
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import { STAIR, UPPER, stairPoint } from "./layout";
+import { createContactShadows } from "./contact-shadows";
 import type { Kit } from "./kit";
 
 export function buildStairs({ batch, materials: m }: Kit) {
@@ -16,6 +17,11 @@ export function buildStairs({ batch, materials: m }: Kit) {
   laminated.opacity = .55;
   laminated.roughness = .19;
   cladding.side = THREE.DoubleSide;
+  const shadow = createContactShadows(batch);
+  for (const side of [-1, 1]) {
+    const start = stairPoint(side, 0, (STAIR.inner + STAIR.outer) / 2);
+    shadow(start.x, 0, start.z, 2.5, 2.2);
+  }
   for (const side of [-1, 1]) {
     // Each tread is an extruded annular wedge with a steel nosing.
     for (let i = 0; i < STAIR.steps; i++) {
@@ -81,7 +87,8 @@ export function buildStairs({ batch, materials: m }: Kit) {
 
 export function chandelier(parent: THREE.Group, { batch, materials: m }: Kit, x: number, z: number, y: number, size: number) {
   const bulb = m.glow.clone();
-  const color = bulb.color.clone();
+  const color = bulb.color.clone().multiplyScalar(size > 1 ? 2.35 : 1.48);
+  bulb.color.copy(color);
   const light = new THREE.PointLight(0xffdcad, size > 1 ? 175 : 52, size > 1 ? 15 : 9, 2);
   const power = light.intensity;
   light.position.set(x, y - .46 * size, z);
