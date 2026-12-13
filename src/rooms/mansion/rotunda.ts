@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearPoints } from "./layout";
+import { LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, rearPoints } from "./layout";
 import { rboxG } from "../auditorium/prop";
 import type { Kit } from "./kit";
 
