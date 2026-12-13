@@ -114,7 +114,6 @@ export function mansionShell(kit: Kit) {
 
   for (const b of SUITES) {
     box(b.x2 - b.x1, .25, b.z2 - b.z1, [(b.x1 + b.x2) / 2, UPPER - .125, (b.z1 + b.z2) / 2], m.marble);
-    box(b.x2 - b.x1 + .12, .2, b.z2 - b.z1 + .12, [(b.x1 + b.x2) / 2, UPPER - .104, (b.z1 + b.z2) / 2], m.plaster);
   }
   for (const b of SUITES) {
     const rear = b.z1 < 0;
