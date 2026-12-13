@@ -1,5 +1,9 @@
 # Changelog
 
+## Mobile render throughput
+
+- Remove the per-frame GPU wait that reduced mobile frame rates even with dynamic resolution enabled.
+
 ## Frame pacing and movement
 
 - Limit queued mobile WebGPU frames so rendering uses up-to-date movement and camera input.

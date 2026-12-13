@@ -3,7 +3,6 @@ import type { Camera, Object3D, RenderTarget, Scene } from "three";
 import { RenderPipeline, WebGPURenderer } from "three/webgpu";
 import { pass } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
-import { createFrameQueue } from "../video-render";
 import type { Reflections } from "../graphics-settings";
 
 type Display = { mode?: number; extOK?: boolean | null; p3?: boolean; mobile: boolean; forceWebGL?: boolean };
@@ -29,16 +28,14 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = .96;
   canvas.dataset.renderer = native ? "webgpu" : "webgl2";
-  let queue: GPUQueue | undefined;
   if (native) {
     const context = renderer.getContext() as GPUCanvasContext;
     const current = context.getConfiguration?.();
-    if (display.mobile) queue = current?.device.queue;
     if (current && display.p3) {
       try { context.configure({ ...current, colorSpace: "display-p3" }); } catch { /* use the renderer's default gamut */ }
     }
   }
-  const status = { renderer, hdr, native, frames: createFrameQueue(queue), lost: false };
+  const status = { renderer, hdr, native, lost: false };
   const onLost = renderer.onDeviceLost.bind(renderer);
   renderer.onDeviceLost = info => {
     onLost(info);

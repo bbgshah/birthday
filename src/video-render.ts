@@ -18,12 +18,12 @@ export function createRoomDrawGate() {
   let lastLimit = 0;
   let nextDraw = -Infinity;
 
-  return (now: number, limit: number, ready = true) => {
+  return (now: number, limit: number) => {
     if (limit !== lastLimit) {
       lastLimit = limit;
       nextDraw = -Infinity;
     }
-    if (!ready || (limit && now + 1 < nextDraw)) return false;
+    if (limit && now + 1 < nextDraw) return false;
     if (limit) {
       const interval = 1000 / limit;
       const late = now - nextDraw;
@@ -31,21 +31,6 @@ export function createRoomDrawGate() {
       nextDraw = late < interval / 2 ? nextDraw + interval : now + interval;
     }
     return true;
-  };
-}
-
-// WebGPU can accept work faster than the GPU presents it. Limit outstanding mobile
-// work and render the latest camera state as soon as the previous frame finishes.
-export function createFrameQueue(queue?: Pick<GPUQueue, "onSubmittedWorkDone">) {
-  let pending = false;
-  return {
-    get ready() { return !pending; },
-    submitted() {
-      if (!queue || pending) return;
-      pending = true;
-      const release = () => { pending = false; };
-      void queue.onSubmittedWorkDone().then(release, release);
-    },
   };
 }
 
