@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadGraphics, presetForDevice } from "../src/graphics-settings.ts";
+import { createResolution, pixelRatio } from "../src/rooms/resolution.ts";
+
+const ultra = { ...presetForDevice("ultra", true), drs: 1 };
+
+test("mobile Auto respects orientation, density and the attachment budget", () => {
+  const landscape = pixelRatio(ultra, true, 844, 390, 3, 1);
+  assert.equal(landscape, pixelRatio(ultra, true, 390, 844, 3, 1));
+  assert.ok(landscape > 2.5 && landscape <= 3);
+  assert.ok(Math.floor(844 * landscape) * Math.floor(390 * landscape) <= 2_200_000);
+  assert.equal(pixelRatio(ultra, true, 844, 390, 2, 1), 2);
+  assert.equal(pixelRatio({ ...ultra, res: "1" }, true, 844, 390, 3, 1), 1);
+  assert.equal(presetForDevice("ultra", false).res, "1.5");
+});
+
+test("Ultra protects detail under load, recovers and respects disabled scaling", () => {
+  const settings = { ...ultra };
+  const controller = createResolution(settings, true);
+  const ratio = () => controller.ratio(844, 390, 3);
+  const full = ratio();
+  controller.reset(0);
+  controller.reduce(200, 2);
+  assert.equal(ratio(), full);
+  controller.reduce(2000, 1);
+  controller.reduce(2100, 2);
+  assert.equal(ratio(), full * .88);
+  controller.reduce(3500, 2);
+  assert.equal(ratio(), full * .77);
+  for (let i = 0; i < 660; i++) controller.observe(16, 10000 + i * 16, 60);
+  assert.equal(ratio(), full);
+  settings.drs = 0;
+  controller.reduce(30000, 2);
+  for (let i = 0; i < 200; i++) controller.observe(90, 31000 + i * 90, 60);
+  assert.equal(ratio(), full);
+});
+
+test("old phone Ultra migrates without overriding later manual choices", t => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+    else delete globalThis.localStorage;
+  });
+  const saved = { ...presetForDevice("ultra", false), drs: 0 };
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true, value: { getItem: () => JSON.stringify(saved) },
+  });
+  assert.equal(loadGraphics(false).res, "1.5");
+  assert.equal(loadGraphics(true).res, "auto");
+  assert.equal(loadGraphics(true).drs, 0);
+  saved.scaleVersion = 1;
+  assert.equal(loadGraphics(true).res, "1.5");
+});

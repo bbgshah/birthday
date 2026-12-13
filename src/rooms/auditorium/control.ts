@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CONTROL_DOOR, CONTROL_HEIGHT as H, WALL, controlDoorZ, type ControlRoom } from "./layout";
+import { CONTROL_DOOR, DECK_Y as H, WALL, controlDoorZ, type ControlRoom } from "./layout";
 import type { Kit } from "./kit";
 
 // One empty control room: floor, ceiling, wood facade with a doorway (silver sliding door, see door.ts) onto the foyer, and a frosted

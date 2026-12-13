@@ -23,7 +23,7 @@ export const planeG = (w: number, h: number) => geo(`p${w}|${h}`, () => new THRE
 export const rboxG = (w: number, h: number, d: number, r = .02) =>
   geo(`r${w}|${h}|${d}|${r}`, () => roundedBoxGeometry(w, h, d, r));
 
-function mergeGeometries(list: THREE.BufferGeometry[]) {
+export function mergeGeometries(list: THREE.BufferGeometry[]) {
   let vc = 0, ic = 0;
   for (const g of list) { const n = g.getAttribute("position").count; vc += n; ic += g.index ? g.index.count : n; }
   const pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), uv = new Float32Array(vc * 2);
@@ -32,7 +32,7 @@ function mergeGeometries(list: THREE.BufferGeometry[]) {
   for (const g of list) {
     const p = g.getAttribute("position"), n = g.getAttribute("normal"), t = g.getAttribute("uv");
     pos.set(p.array as ArrayLike<number>, v * 3);
-    nor.set(n.array as ArrayLike<number>, v * 3);
+    if (n) nor.set(n.array as ArrayLike<number>, v * 3);
     if (t) uv.set(t.array as ArrayLike<number>, v * 2);
     if (g.index) for (let k = 0; k < g.index.count; k++) idx[i++] = g.index.getX(k) + v;
     else for (let k = 0; k < p.count; k++) idx[i++] = v + k;

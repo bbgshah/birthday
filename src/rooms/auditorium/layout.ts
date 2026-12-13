@@ -81,7 +81,6 @@ export const RAILS: [number, number, number, number, number][] = [
 ];
 
 // Two control rooms flank the entrance foyer (x runs west from the entrance wall). Their roofs are the deck level.
-export const CONTROL_HEIGHT = DECK_Y;
 export const CONTROL_DOOR = { width: 1.3, height: 2.3 };
 export const CONTROL_ROOMS: ControlRoom[] = [
   { id: "AUD-N", side: -1, x1: CTRL_X, x2: eastX, z1: AUDITORIUM.z1, z2: FOYER.z1 - WALL, doorX: eastX - 1.2 },

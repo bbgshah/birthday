@@ -9,16 +9,24 @@ export const GRAPHICS_PRESETS = {
 } as const;
 export const REFLECTION_OPTIONS = [["off", "Off"], ["live", "Live"], ["high", "High"]] as const;
 
-export function loadGraphics() {
-  const defaults = { ...GRAPHICS_PRESETS.med, fps: "0", meter: 0, drs: 1 };
+export function presetForDevice(q: keyof typeof GRAPHICS_PRESETS, mobile: boolean) {
+  const preset = GRAPHICS_PRESETS[q];
+  return mobile && q === "ultra" ? { ...preset, res: "auto" } : preset;
+}
+
+export function loadGraphics(mobile: boolean) {
+  const defaults = { scaleVersion: 1, ...GRAPHICS_PRESETS.med, fps: "0", meter: 0, drs: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(GRAPHICS_KEY) ?? "null");
     if (!saved || typeof saved !== "object") return defaults;
     const { rt, pt, reflections, q, res, an, fps, meter, drs, md } = saved;
+    // Upgrade the old phone Ultra preset once. Subsequent manual scale choices win.
+    const oldUltra = mobile && !saved.scaleVersion && q === "ultra" && res === "1.5" &&
+      an === "16" && reflections === "high";
     return {
       ...defaults,
       ...(Object.hasOwn(GRAPHICS_PRESETS, q) ? { q } : {}),
-      ...(typeof res === "string" ? { res } : {}),
+      res: !oldUltra && ["0.75", "1", "1.5", "2"].includes(res) ? res : "auto",
       ...(typeof an === "string" ? { an } : {}),
       ...(typeof fps === "string" ? { fps } : {}),
       meter: Number(Boolean(meter)),

@@ -1,5 +1,12 @@
 # Changelog
 
+## Mobile edge quality and rendering cleanup
+
+- Enable 4× MSAA on phones, including the scene rendered for bloom. Filter additional mipmapped surface textures at oblique angles.
+- Use density-aware Auto for mobile Ultra, including the previous 150% Ultra preset. Honor later manual scale choices. Recalculate the buffer on rotation and limit dynamic resolution drops.
+- Allocate bloom on demand and release it when leaving High reflections. Share geometry merging and remove obsolete graphics controls and unused allocations.
+- Add regression tests for density, rotation, scaling, recovery and saved settings.
+
 ## Garden views and lift controls
 
 - Move the ride controls to the far end of the cabin for each trip. Label the panels and keep the existing through-car doors and multiplayer lift state.

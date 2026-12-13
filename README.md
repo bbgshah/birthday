@@ -22,14 +22,15 @@ First-person glass mansion with four bedrooms, a fenced estate and an undergroun
 
 ## Graphics
 
-Use **Home Hub → Graphics** to change graphics settings in the mansion. Three.js WebGPU uses WebGL 2 as a fallback. Home Hub offers **Off**, **Live** and **High** reflections. High adds bloom on WebGPU. Off disables environment reflections. Desktop probes update at rest, and mobile uses prefiltered reflections in Live and High. Mobile uses a smaller render buffer, and dynamic resolution adjusts it as frame times change. The FPS overlay shows the longest frame gap and, on mobile WebGPU, how long pending frames stayed queued. Pipelines warm up at startup. Fixed interior fixtures use directional lighting probes baked at startup. Bedroom dimming and studio switches control separate baked layers. The outdoor sky and sun follow the device clock, while the elevator and bedroom device lights use live lighting.
+Use **Home Hub → Graphics** to change graphics settings in the mansion. Three.js WebGPU uses WebGL 2 as a fallback. Home Hub offers **Off**, **Live** and **High** reflections. High adds bloom when available. Off disables environment reflections. Desktop probes update at rest, and mobile uses prefiltered reflections in Live and High. The scene uses 4× MSAA on mobile and desktop. On phones, choose **Ultra → Auto** for the highest automatic scale, up to 3× CSS dimensions within a 2.2 megapixel budget. Manual percentages are relative to CSS pixels. Dynamic resolution can drop Ultra to 77% of its starting dimensions and High to 67%. Turn it off for a fixed scale. Lower the preset if the phone runs warm or misses its frame target. The FPS overlay shows the longest frame gap and, on mobile WebGPU, how long pending frames stayed queued. Pipelines warm up at startup. Fixed interior fixtures use directional lighting probes baked at startup. Bedroom dimming and studio switches control separate baked layers. The outdoor sky and sun follow the device clock, while the elevator and bedroom device lights use live lighting.
 
 ## Develop
 
-Requires Node 22. GitHub Pages builds and deploys `main`. [Deployment workflow](.github/workflows/deploy.yml)
+Requires Node 22.6 or newer. GitHub Pages builds and deploys `main`. [Deployment workflow](.github/workflows/deploy.yml)
 
 ~~~sh
 npm ci
+npm test
 npm run dev
 npm run build -- --base=./
 ~~~
@@ -37,5 +38,5 @@ npm run build -- --base=./
 - [House and navigation](src/house.ts) · [Room modules](src/rooms/mansion/rooms/) · [Room bounds](src/rooms/mansion/layout.ts)
 - [Devices and player controls](src/rooms/runtime.ts) · [Cinema and studio](src/rooms/auditorium/) · [Glass lift](src/rooms/mansion/elevator.ts)
 - [Studio controls](src/rooms/auditorium/studio/console/) · [Rack devices](src/rooms/auditorium/studio/devices/) · [Party sync](src/net.ts)
-- [Renderer](src/rooms/renderer.ts) · [Fixture lighting](src/rooms/mansion/lighting.ts) · [Reflections](src/rooms/mansion/reflections.ts)
+- [Renderer](src/rooms/renderer.ts) · [Resolution controller](src/rooms/resolution.ts) · [Fixture lighting](src/rooms/mansion/lighting.ts) · [Reflections](src/rooms/mansion/reflections.ts)
 - Debug with `Room.rooms.current()`, `Room.rooms.ids` and `Room.rooms.inspect("L2")`. Old layout saves respawn in the foyer. Device preferences and studio settings persist locally.

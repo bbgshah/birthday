@@ -1,5 +1,5 @@
 import { ACESFilmicToneMapping, HalfFloatType, LinearSRGBColorSpace, SRGBColorSpace, WebGPUCoordinateSystem } from "three";
-import type { Camera, Object3D, RenderTarget, Scene } from "three";
+import type { Camera, Mesh, MeshStandardMaterial, Object3D, RenderTarget, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer } from "three/webgpu";
 import { pass } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
@@ -16,9 +16,9 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
     canvas,
     forceWebGL,
     alpha: false,
-    // High-density mobile screens already oversample CSS pixels. Avoid multisampled color and depth buffers.
-    antialias: !display.mobile,
-    samples: display.mobile ? 0 : 4,
+    // Resolve geometry edges before display or bloom, without accumulating previous frames.
+    antialias: true,
+    samples: 4,
     powerPreference: "high-performance",
     ...(canHDR ? { outputType: HalfFloatType } : {}),
   });
@@ -55,26 +55,70 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
   return status;
 }
 
-export function roomEffects(renderer: WebGPURenderer, scene: Scene, camera: Camera, mobile: boolean) {
-  const main = pass(scene, camera);
+// Include surface relief and gloss, which can shimmer even when the base color is filtered.
+export function applyTextureFiltering(scene: Scene, renderer: WebGPURenderer, requested: number) {
+  const level = Math.max(1, Math.min(requested || 1, renderer.getMaxAnisotropy()));
+  const textures = new Set<Texture>();
+  const materials = new Set<MeshStandardMaterial>();
+  scene.traverse(object => {
+    const material = (object as Mesh).material;
+    if (!material) return;
+    if (Array.isArray(material)) {
+      for (const item of material) materials.add(item as MeshStandardMaterial);
+    } else materials.add(material as MeshStandardMaterial);
+  });
+  for (const m of materials) {
+    for (const map of [m.map, m.emissiveMap, m.normalMap, m.bumpMap, m.roughnessMap, m.metalnessMap]) {
+      if (map?.generateMipmaps && !map.isRenderTargetTexture) textures.add(map);
+    }
+  }
+  for (const texture of textures) {
+    if (texture.anisotropy === level) continue;
+    texture.anisotropy = level;
+    texture.needsUpdate = true;
+  }
+}
+
+function createBloom(renderer: WebGPURenderer, scene: Scene, camera: Camera, mobile: boolean) {
+  const main = pass(scene, camera, { samples: renderer.samples });
+  main.renderTarget.samples = renderer.samples;
   const highlights = bloom(main.getTextureNode(), .17, .32, 1.12);
   highlights.setResolutionScale(mobile ? .25 : .5);
   const pipeline = new RenderPipeline(renderer, main.add(highlights));
-  let useBloom = true;
-  const draw = (quality: Reflections) => {
-    if (quality === "high" && useBloom) {
+  return {
+    target: main.renderTarget,
+    render: () => pipeline.render(),
+    dispose() {
+      pipeline.dispose();
+      highlights.dispose();
+      main.dispose();
+    },
+  };
+}
+
+export function roomEffects(renderer: WebGPURenderer, scene: Scene, camera: Camera, mobile: boolean) {
+  let effect: ReturnType<typeof createBloom> | undefined;
+  let available = true;
+  const getBloom = () => effect ??= createBloom(renderer, scene, camera, mobile);
+  function dispose() {
+    effect?.dispose();
+    effect = undefined;
+  }
+  function draw(quality: Reflections) {
+    if (quality === "high" && available) {
       try {
-        pipeline.render();
+        getBloom().render();
         return;
       } catch (error) {
-        useBloom = false;
+        available = false;
         renderer.setRenderTarget(null);
+        dispose();
         console.warn("Room bloom unavailable", error);
       }
     }
     renderer.render(scene, camera);
-  };
-  return { draw, bloomTarget: main.renderTarget };
+  }
+  return { draw, dispose, get bloomTarget() { return getBloom().target; } };
 }
 
 // Warm each material and upload geometry once, while the game is still behind the startup curtain.
