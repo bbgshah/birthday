@@ -13,7 +13,9 @@ const loadPeer = () => new Promise<void>((ok, fail) => {
 type Cine = { demo: boolean; paused: boolean; t: number; at: number };
 type Pose = { id: string; x: number; y: number; z: number; ry: number };
 type Msg = { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
-const PREFIX = 'bbg-birthday-', MAX = 6;
+const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
+// SHA-256 of the PIN. This only keeps casual visitors out: the site and its source are public.
+const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc0c';
 const room = (window as any).Room;
 const conns = new Set<DataConnection>();
 const avatars = new Map<string, THREE.Mesh>();
@@ -21,7 +23,7 @@ let peer: any, hosting = false, last: Cine | null = null;
 
 const box = document.createElement('div');
 box.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;gap:6px;align-items:center;font:13px system-ui;color:#fff;background:#151922cc;padding:6px 10px;border-radius:12px';
-box.innerHTML = '<button data-h>Host</button><button data-j>Join</button><span></span>';
+box.innerHTML = '<button type="button">Play with friends</button><input inputmode="numeric" maxlength="6" placeholder="6-digit PIN" aria-label="PIN" hidden style="width:9em;font-size:16px"><span></span>';
 document.body.append(box);
 const status = (s: string) => { box.querySelector('span')!.textContent = s; };
 
@@ -92,7 +94,7 @@ function wire(c: DataConnection) {
   c.on('open', () => {
     if (hosting && conns.size >= MAX - 1) { c.close(); return; }
     conns.add(c);
-    status(hosting ? `${box.dataset.code} · ${conns.size + 1}/${MAX}` : 'Connected');
+    status(hosting ? `Friends ${conns.size + 1}/${MAX}` : 'Joined');
     if (hosting && cinema()?.video.src) void c.send({ k: 'cine', s: snapshot() });
   });
   c.on('data', (d: any) => {
@@ -105,33 +107,62 @@ function wire(c: DataConnection) {
   c.on('close', () => {
     if (!conns.delete(c)) return;
     drop(c.peer);
-    if (hosting) { send({ k: 'bye', id: c.peer }); status(`${box.dataset.code} · ${conns.size + 1}/${MAX}`); }
-    else { [...avatars.keys()].forEach(drop); status('Host left'); }
+    if (hosting) { send({ k: 'bye', id: c.peer }); status(`Friends ${conns.size + 1}/${MAX}`); }
+    else retry();
   });
 }
 
-async function start(code: string, asHost: boolean) {
-  hosting = asHost;
-  box.dataset.code = code;
-  box.querySelectorAll('button').forEach(b => b.remove());
+async function start() {
   status('Connecting…');
-  try { await loadPeer(); } catch { status('Could not load. Reload to retry.'); return; }
-  peer = asHost ? new Peer(PREFIX + code) : new Peer();
-  peer.on('open', () => {
-    if (asHost) status(`${code} · 1/${MAX}`);
-    else wire(peer.connect(PREFIX + code, { reliable: true }));
-  });
-  if (asHost) peer.on('connection', wire);
-  peer.on('error', (e: any) => status(`Error: ${e.type}. Reload to retry.`));
-  setInterval(() => {
-    const cam = room.camera, d = cam.getWorldDirection(new THREE.Vector3());
-    if (peer?.id) send({ k: 'pose', p: { id: peer.id, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-d.x, -d.z) } });
-  }, 100);
+  try { if (!Peer) await loadPeer(); } catch { status('Could not load. Reload to retry.'); return; }
+  // The first player in takes the fixed room id and hosts; everyone after joins.
+  open(true);
 }
+
+function open(asHost: boolean) {
+  hosting = asHost;
+  const p = peer = asHost ? new Peer(ROOM) : new Peer();
+  p.on('open', () => {
+    if (asHost) status(`Friends 1/${MAX}`);
+    else wire(p.connect(ROOM, { reliable: true }));
+  });
+  if (asHost) p.on('connection', wire);
+  p.on('error', (e: any) => {
+    if (asHost && e.type === 'unavailable-id') { p.destroy(); open(false); }
+    else if (e.type === 'peer-unavailable') retry();
+    else status(`Error: ${e.type}. Reload to retry.`);
+  });
+}
+
+// If the host leaves, one of the remaining players takes over.
+function retry() {
+  status('Reconnecting…');
+  peer?.destroy();
+  conns.clear();
+  [...avatars.keys()].forEach(drop);
+  setTimeout(() => open(true), 500 + Math.random() * 2500);
+}
+
+setInterval(() => {
+  if (!peer?.id || !conns.size) return;
+  const cam = room.camera, d = cam.getWorldDirection(new THREE.Vector3());
+  send({ k: 'pose', p: { id: peer.id, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-d.x, -d.z) } });
+}, 100);
 
 hookCinema();
-box.querySelector<HTMLButtonElement>('[data-h]')!.onclick = () => start(Math.random().toString(36).slice(2, 7).toUpperCase(), true);
-box.querySelector<HTMLButtonElement>('[data-j]')!.onclick = () => {
-  const code = prompt('Room code')?.trim().toUpperCase();
-  if (code) start(code, false);
+const button = box.querySelector('button')!, pin = box.querySelector('input')!;
+button.onclick = () => { button.hidden = true; pin.hidden = false; pin.focus(); };
+pin.addEventListener('keydown', e => e.stopPropagation());
+pin.oninput = async () => {
+  if (pin.value.length < 6) { status(''); return; }
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin.value));
+  if ([...new Uint8Array(hash)].map(x => x.toString(16).padStart(2, '0')).join('') !== PIN_HASH) { pin.value = ''; status('Wrong PIN'); return; }
+  pin.remove();
+  void start();
 };
+
+// Offered on the first selection screen; stays visible once joined.
+const screens = [...document.querySelectorAll('#sv, #s3')];
+const place = () => { box.style.display = peer || screens.some(x => x.classList.contains('on')) ? 'flex' : 'none'; };
+screens.forEach(x => new MutationObserver(place).observe(x, { attributes: true, attributeFilter: ['class'] }));
+place();
