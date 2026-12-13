@@ -2,7 +2,7 @@
 
 ## L1 lift keypad
 
-- The rear keypad opens the PIN prompt from anywhere inside the lift at G. The prompt focuses the numeric input and releases the mouse on desktop.
+- The rear keypad has a touch target over the 3D panel and an **L1 access** button inside the cabin. The popup offers **Go to G** at other stops and shows the PIN field when the lift arrives.
 
 ## Mansion glazing and warm panel lighting
 

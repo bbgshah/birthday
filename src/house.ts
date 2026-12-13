@@ -80,7 +80,7 @@ export function createHouse({ root, interact, sit }: Controls) {
     estate.visible = !inCinema && !inOriginal && (zone !== "elevator" ||
       lift.clearPortal(0, LIFT.center, 0) || lift.clearPortal(UPPER, LIFT.center, 0) || lift.clearPortal(ROOF_Y, LIFT.center, 0));
     liftShaft.visible = !inCinema || (camera.position.z < LIFT_PORTAL + 4 && camera.position.y < BASEMENT_Y + 4);
-    archive.view(inArchive, inOriginal, zone === "elevator");
+    archive.view(camera, inArchive, inOriginal, zone === "elevator");
     archive.shell.visible = !inCinema && !inOriginal;
     if (estate.visible && !inArchive && zone !== "roof") mansion.updateGarden(camera, day?.strength ?? 1);
     if (inCinema) {

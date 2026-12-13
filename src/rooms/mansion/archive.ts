@@ -4,12 +4,12 @@ import { paint } from "../auditorium/tex";
 import { ORIGINAL_DOOR, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./archive-layout";
 import { bakeFixture } from "./light-fixtures";
 import { LIFT } from "./basement";
-import { REAR_KEYPAD } from "./elevator";
+import { REAR_KEYPAD, type buildElevator } from "./elevator";
 import type { Interact, Finish, Seating } from "./kit";
 import { EYE, within, type Point } from "./layout";
 import { buildOriginalRoom } from "./original-room";
 
-type Lift = { atGround: boolean; rearFraction: number; openRear(open: boolean): void; callGround(): void };
+type Lift = Pick<ReturnType<typeof buildElevator>, "height" | "atGround" | "rearFraction" | "rearAccess" | "bindRearKeypad" | "openRear" | "callGround">;
 
 export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift, materials: Finish, sit?: (spot: Seating) => void) {
   const { x, z, width } = ORIGINAL_DOOR;
@@ -72,30 +72,109 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   const dialog = document.createElement("dialog");
   dialog.className = "party-dialog lift-pin-dialog";
   dialog.setAttribute("aria-labelledby", "lift-pin-heading");
-  dialog.innerHTML = `<form><h2 id="lift-pin-heading">Enter L1 PIN</h2>
-    <input aria-label="Four-digit PIN" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" autofocus required>
+  dialog.innerHTML = `<form><h2 id="lift-pin-heading">L1 lift access</h2>
+    <input aria-label="Four-digit PIN" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required>
     <p role="status"></p><button type="submit">Unlock</button>
-    <button type="button">Back</button></form>`;
+    <button type="button" data-go-ground>Go to G</button>
+    <button type="button" data-close>Back</button></form>`;
   document.body.append(dialog);
   const form = dialog.querySelector("form")!;
   const pin = dialog.querySelector("input")!;
   const status = dialog.querySelector<HTMLElement>("[role=status]")!;
-  dialog.querySelector<HTMLButtonElement>("[type=button]")!.onclick = () => dialog.close();
+  const unlock = dialog.querySelector<HTMLButtonElement>("[type=submit]")!;
+  const ground = dialog.querySelector<HTMLButtonElement>("[data-go-ground]")!;
+  dialog.querySelector<HTMLButtonElement>("[data-close]")!.onclick = () => dialog.close();
   dialog.addEventListener("keydown", event => event.stopPropagation());
+
+  const wake = document.getElementById("wake");
+  const keypadTap = document.createElement("button");
+  keypadTap.type = "button";
+  keypadTap.className = "lift-keypad-tap";
+  keypadTap.tabIndex = -1;
+  keypadTap.setAttribute("aria-label", "Open L1 keypad");
+  keypadTap.hidden = true;
+  const accessButton = document.createElement("button");
+  accessButton.type = "button";
+  accessButton.className = "lift-pin-access";
+  accessButton.textContent = "L1 access";
+  accessButton.hidden = true;
+  wake?.append(keypadTap, accessButton);
+
+  let displayedAccess: Lift["rearAccess"] | undefined;
+  function refreshDialog() {
+    const access = lift.rearAccess;
+    if (displayedAccess === access) return;
+    displayedAccess = access;
+    pin.hidden = unlock.hidden = access !== "locked";
+    pin.disabled = access !== "locked";
+    ground.hidden = access !== "otherFloor";
+    status.textContent = {
+      moving: "Wait for the lift to stop.",
+      otherFloor: "The L1 entrance is behind the lift at G.",
+      unlocked: "The rear doors are unlocked.",
+      locked: "",
+    }[access];
+  }
+  function openKeypad() {
+    if (dialog.open) return;
+    if (document.pointerLockElement) document.exitPointerLock();
+    pin.value = "";
+    displayedAccess = undefined;
+    refreshDialog();
+    dialog.showModal();
+    if (!pin.hidden) pin.focus();
+  }
+  keypadTap.onclick = accessButton.onclick = openKeypad;
+  lift.bindRearKeypad(openKeypad);
+  ground.onclick = () => {
+    if (lift.rearAccess !== "otherFloor") return;
+    lift.callGround();
+    // Keep the popup available as the cab travels and switches to PIN entry at G.
+    refreshDialog();
+  };
   form.onsubmit = event => {
     event.preventDefault();
+    if (lift.rearAccess !== "locked") {
+      refreshDialog();
+      return;
+    }
     if (pin.value !== "0201") {
       status.textContent = "Wrong code";
       pin.select();
       return;
     }
-    if (!lift.atGround) {
-      status.textContent = "The lift must be stopped at G.";
-      return;
-    }
     lift.openRear(true);
     dialog.close();
   };
+
+  const keypadTopLeft = new THREE.Vector3(), keypadBottomRight = new THREE.Vector3();
+  const keypadView = new THREE.Vector3();
+  function positionKeypadTap(camera: THREE.Camera, visible: boolean) {
+    if (!visible || !wake || !(camera instanceof THREE.PerspectiveCamera) || document.pointerLockElement) {
+      keypadTap.hidden = true;
+      return;
+    }
+    const { x, y, z } = REAR_KEYPAD;
+    keypadView.set(x, y + lift.height, z).applyMatrix4(camera.matrixWorldInverse);
+    if (keypadView.z >= -camera.near) {
+      keypadTap.hidden = true;
+      return;
+    }
+    const width = wake.clientWidth, height = wake.clientHeight;
+    keypadTopLeft.set(x - .12, y + lift.height + .16, z).project(camera);
+    keypadBottomRight.set(x + .12, y + lift.height - .16, z).project(camera);
+    const left = Math.min(keypadTopLeft.x, keypadBottomRight.x);
+    const right = Math.max(keypadTopLeft.x, keypadBottomRight.x);
+    const top = Math.max(keypadTopLeft.y, keypadBottomRight.y);
+    const bottom = Math.min(keypadTopLeft.y, keypadBottomRight.y);
+    const inView = right >= -1 && left <= 1 && top >= -1 && bottom <= 1;
+    keypadTap.hidden = !inView;
+    if (!inView) return;
+    keypadTap.style.left = `${(left + right + 2) * width / 4}px`;
+    keypadTap.style.top = `${(2 - top - bottom) * height / 4}px`;
+    keypadTap.style.width = `${Math.max(48, (right - left) * width / 2 + 12)}px`;
+    keypadTap.style.height = `${Math.max(48, (top - bottom) * height / 2 + 12)}px`;
+  }
 
   let angle = 0, requested = false, entered = false, returning = false;
   ((window as any).SyncShared ??= {})["door:original-L1"] = {
@@ -107,23 +186,15 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   const inRoom = (p: Point) => onGround(p) && within(ORIGINAL_ROOM, p.x, p.z);
   interact([width, 2.42, .36], { x, y: 1.23, z }, "Original L1 door", 2.8,
     p => inLanding(p) || inRoom(p), () => { requested = !requested; });
-  // The keypad must be reachable from the front corners of the 3.65 m deep cabin.
-  interact([.43, .49, .30], REAR_KEYPAD, "Enter L1 PIN", 4.75,
-    p => lift.atGround && lift.rearFraction === 0 && onGround(p) && within(LIFT, p.x, p.z),
-    () => {
-      if (dialog.open) return;
-      if (document.pointerLockElement) document.exitPointerLock();
-      pin.value = "";
-      status.textContent = "";
-      dialog.showModal();
-      pin.focus();
-    });
   interact([.34, .45, .27], { x: x + 1.28, y: 1.22, z: front - .22 },
     "Return to lift", 2.8, inLanding, () => { returning = true; });
 
   return {
     room, landing, shell, bedroomLighting: furniture.bedroomLighting,
-    view(inLanding: boolean, inRoom: boolean, inCabin: boolean) {
+    view(camera: THREE.Camera, inLanding: boolean, inRoom: boolean, inCabin: boolean) {
+      const showAccess = inCabin && !dialog.open && lift.rearAccess !== "unlocked";
+      accessButton.hidden = !showAccess;
+      positionKeypadTap(camera, showAccess);
       landing.visible = inLanding || inRoom || (inCabin && lift.rearFraction > 0);
       room.visible = inRoom || (inLanding && angle > .12) || (inCabin && lift.rearFraction > 0 && angle > .12);
     },
@@ -133,6 +204,10 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
       return within(ORIGINAL_ROOM, px, pz, margin) && !furniture.blocks.some(b => within(b, px, pz, -margin));
     },
     step(player: Point, dt: number) {
+      if (dialog.open) {
+        if (within(LIFT, player.x, player.z)) refreshDialog();
+        else dialog.close();
+      }
       const crossing = Math.abs(player.z - z) < .5 && onGround(player) && Math.abs(player.x - x) < width / 2 + .1;
       const target = requested || (crossing && angle > 1.39) ? 1.55 : 0;
       if (angle !== target) {

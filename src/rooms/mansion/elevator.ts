@@ -161,6 +161,17 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     get atGround() { return phase === "docked" && target === 0; },
     get rearClear() { return rear > .96 && phase === "docked" && target === 0; },
     get rearFraction() { return rear; },
+    get rearAccess() {
+      if (phase !== "docked") return "moving";
+      if (target !== 0) return "otherFloor";
+      return rearTarget === 1 ? "unlocked" : "locked";
+    },
+    bindRearKeypad(open: () => void) {
+      for (const { floor } of STOPS) {
+        interact([.43, .49, .30], { ...REAR_KEYPAD, y: REAR_KEYPAD.y + floor }, "L1 keypad", 4.75,
+          p => phase === "docked" && target === floor && liftLanding(p.y - EYE) === floor && inCabin(p), open);
+      }
+    },
     openRear(open: boolean) { rearTarget = open && phase === "docked" && target === 0 ? 1 : 0; },
     clearPortal(y: number, x: number, margin: number) {
       return phase === "docked" && target === y && Math.abs(x - center) < opening / 2 - margin;
