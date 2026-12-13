@@ -6,7 +6,7 @@ const finishes = {
   // Roughness and reflection strength for Live and High.
   floor: [[.21, .82], [.13, 1.28]],
   wall: [[.56, .23], [.39, .44]],
-  glass: [[.12, .95], [.075, 1.48]],
+  glass: [[.15, 1.1], [.105, 1.48]],
   finish: [[.27, .72], [.19, 1.17]],
 } as const;
 
@@ -46,10 +46,11 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   cube.renderTarget.dispose();
   const sample = new THREE.Vector3();
   let selected: "estate" | "cinema" | "original" | undefined;
-  let face = -1, mode = -1, settle = 0;
+  let face = -1, mode: Reflections = "off", settle = 0;
+  let initialized = false;
   function reset() {
     for (const { material, map, intensity, roughness } of materials.values()) {
-      const target = mode < 0 ? null : map;
+      const target = mode === "off" ? null : map;
       if (material.envMap !== target) {
         material.envMap = target;
         material.needsUpdate = true;
@@ -62,22 +63,22 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   }
   return {
     setMode(quality: Reflections) {
-      const next = quality === "off" ? -1 : quality === "high" ? 1 : 0;
-      if (next === mode) return;
-      mode = next;
+      if (initialized && quality === mode) return;
+      initialized = true;
+      mode = quality;
       reset();
       for (const capture of captures.values()) capture.targets.forEach(target => target.dispose());
       captures.clear();
-      if (mode >= 0 && mobile) {
+      if (mode !== "off" && (mobile || mode === "baked")) {
         for (const { material, kind, roughness, intensity } of materials.values()) {
-          const [sharpness, gain] = finishes[kind][mode];
-          material.roughness = Math.min(roughness, sharpness);
-          material.envMapIntensity = Math.min(gain, intensity * (mode === 1 ? 1.18 : 1));
+          const [sharpness, gain] = finishes[kind][mode === "high" ? 1 : 0];
+          material.roughness = kind === "glass" && roughness >= .4 ? roughness : Math.min(roughness, sharpness);
+          material.envMapIntensity = Math.min(gain, intensity * (mode === "high" ? 1.18 : 1));
         }
       }
     },
     update(camera: THREE.Camera, zone: string | null, now: number, moving: boolean) {
-      if (mode < 0 || mobile || zone === "elevator" || zone === "archive" || !zone) return;
+      if ((mode !== "live" && mode !== "high") || mobile || zone === "elevator" || zone === "archive" || !zone) return;
       const inCinema = zone === "auditorium";
       const key = inCinema ? "cinema" : zone === "L1" ? "original" : "estate";
       if (key !== selected) {
@@ -89,7 +90,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       if (now < settle) return;
       let capture = captures.get(key);
       if (!capture) {
-        const size = mode === 1 ? 128 : 64;
+        const size = mode === "high" ? 128 : 64;
         capture = { targets: [0, 1].map(() => new CubeRenderTarget(size, { minFilter: THREE.LinearFilter })),
           write: 0, refresh: 0, position: new THREE.Vector3() };
         captures.set(key, capture);
@@ -122,8 +123,8 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       target.texture.needsPMREMUpdate = true;
       for (const { material, kind, zone: materialZone, roughness } of materials.values()) {
         if (materialZone !== key) continue;
-        const [sharpness, intensity] = finishes[kind][mode];
-        material.roughness = Math.min(roughness, sharpness);
+        const [sharpness, intensity] = finishes[kind][mode === "high" ? 1 : 0];
+        material.roughness = kind === "glass" && roughness >= .4 ? roughness : Math.min(roughness, sharpness);
         if (material.envMap !== target.texture) {
           const needsVariant = !material.envMap;
           material.envMap = target.texture;

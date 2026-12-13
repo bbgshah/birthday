@@ -42,7 +42,7 @@ The VU modules have warm gold backlighting. The Fosi amplifier has two circular 
 
 ## Graphics
 
-Use **Home Hub → Graphics** to change graphics settings in the mansion. Three.js WebGPU uses WebGL 2 as a fallback. Home Hub offers **Off**, **Live** and **High** reflections. High adds bloom when available. Off disables environment reflections. Desktop probes update at rest, and mobile uses prefiltered reflections in Live and High. The scene uses 4× MSAA on mobile and desktop. On phones, choose **Ultra → Auto** for the highest automatic scale, up to 3× CSS dimensions within a 2.2 megapixel budget. Manual percentages are relative to CSS pixels. Dynamic resolution can drop Ultra to 77% of its starting dimensions and High to 67%. Turn it off for a fixed scale. Lower the preset if the phone runs warm or misses its frame target. The FPS overlay shows the longest frame gap and, on mobile WebGPU, how long pending frames stayed queued. Pipelines warm up at startup. Fixed interior fixtures use directional lighting probes baked at startup. Bedroom dimming and studio switches control separate baked layers. The outdoor sky and sun follow the device clock, while the elevator and bedroom device lights use live lighting.
+Use **Home Hub → Graphics** to change graphics settings in the mansion. Three.js WebGPU uses WebGL 2 as a fallback. Home Hub offers **Off**, **Baked**, **Live** and **High** reflections. Medium uses Baked reflections. Live and High use room captures while stationary on desktop and prefiltered maps on mobile. High adds bloom when available. The scene uses 4× MSAA on mobile and desktop. On phones, choose **Ultra → Auto** for the highest automatic scale, up to 3× CSS dimensions within a 2.2 megapixel budget. Manual percentages are relative to CSS pixels. Dynamic resolution can drop Ultra to 77% of its starting dimensions and High to 67%. Turn it off for a fixed scale. Lower the preset if the phone runs warm or misses its frame target. The FPS overlay shows the longest frame gap and, on mobile WebGPU, how long pending frames stayed queued. Pipelines warm up at startup. Warm interior panels and fixed fixtures use precomputed, compressed directional lighting probes. Bedroom dimming and studio switches control separate layers of the bake. The outdoor sky and sun follow the device clock, while the elevator and bedroom device lights use live lighting.
 
 ## Develop
 
@@ -56,8 +56,9 @@ npm run build -- --base=./
 ~~~
 
 - [House and navigation](src/house.ts) · [Room modules](src/rooms/mansion/rooms/) · [Room bounds](src/rooms/mansion/layout.ts)
+- After moving or retuning fixed fixtures, regenerate the checked-in light probes with `node scripts/bake-lighting.mjs`. Set `BIRTHDAY_CHROME` to a Chromium or Chrome executable if it is outside PATH.
 - [Original L1 room](src/rooms/mansion/original-room.ts) · [L1 access and navigation](src/rooms/mansion/archive.ts) · [Roof terrace](src/rooms/mansion/roof.ts)
 - [Devices and player controls](src/rooms/runtime.ts) · [Cinema and studio](src/rooms/auditorium/) · [Silver lift](src/rooms/mansion/elevator.ts)
 - [Studio controls](src/rooms/auditorium/studio/console/) · [Rack devices](src/rooms/auditorium/studio/devices/) · [Party sync](src/net.ts)
-- [Renderer](src/rooms/renderer.ts) · [Resolution controller](src/rooms/resolution.ts) · [Fixture lighting](src/rooms/mansion/lighting.ts) · [Reflections](src/rooms/mansion/reflections.ts)
+- [Renderer](src/rooms/renderer.ts) · [Resolution controller](src/rooms/resolution.ts) · [Fixture lighting](src/rooms/mansion/light-probes.ts) · [Reflections](src/rooms/mansion/reflections.ts)
 - Debug with `Room.rooms.current()`, `Room.rooms.ids` and `Room.rooms.inspect("L2")`. Old layout saves respawn in the foyer. Device preferences and studio settings persist locally.

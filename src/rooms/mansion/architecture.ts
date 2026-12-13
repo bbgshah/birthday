@@ -9,19 +9,20 @@ type Opening = { center: number; width: number; bottom: number; height: number; 
 
 function walls(kit: Kit) {
   const { batch, block, materials: m } = kit;
-  const privacyGlass = m.glass.clone();
-  privacyGlass.color.setHex(0xc4d5e2);
-  privacyGlass.roughness = .49;
-  privacyGlass.opacity = .57;
   return (axis: Axis, at: number, from: number, to: number, base: number, height: number, openings: Opening[] = [], exterior = false, glazed: false | "clear" | "frosted" = exterior ? "clear" : false) => {
     const alongX = axis === "x", frame = batch.frame(alongX ? 0 : at, base, alongX ? at : 0, alongX ? 0 : -Math.PI / 2);
     const side = exterior ? m.limestone : m.plaster;
     function panels(start: number, width: number, bottom: number, height: number, material: THREE.Material) {
       const count = Math.ceil(width / 2.35);
       const panelWidth = width / count;
+      for (const y of [bottom + .017, bottom + height - .017]) {
+        frame.add(new THREE.BoxGeometry(width, .034, .079), m.iron, [start + width / 2, y, 0]);
+      }
       for (let i = 0; i < count; i++) {
-        frame.add(new THREE.PlaneGeometry(panelWidth - .006, height), material,
+        frame.add(new THREE.PlaneGeometry(panelWidth - .011, height - .025), material,
           [start + (i + .5) * panelWidth, bottom + height / 2, 0]);
+        if (i) frame.add(new THREE.BoxGeometry(.011, height - .035, .024), m.iron,
+          [start + i * panelWidth, bottom + height / 2, 0]);
       }
     }
     function strip(start: number, end: number, bottom: number, h: number) {
@@ -31,7 +32,7 @@ function walls(kit: Kit) {
         frame.add(new THREE.BoxGeometry(w, h, .24), side, [(start + end) / 2, bottom + h / 2, 0]);
         return;
       }
-      panels(start, w, bottom, h, glazed === "frosted" ? privacyGlass : m.glass);
+      panels(start, w, bottom, h, glazed === "frosted" ? m.privacyGlass : m.visionGlass);
     }
     function collision(start: number, end: number, trim = !glazed) {
       if (end <= start) return;
@@ -52,7 +53,7 @@ function walls(kit: Kit) {
       strip(left, right, o.bottom + o.height, height - o.bottom - o.height);
       if (o.glass) {
         collision(left, right, false);
-        panels(left, o.width, o.bottom, o.height, o.glass === "frosted" ? privacyGlass : m.glass);
+        panels(left, o.width, o.bottom, o.height, o.glass === "frosted" ? m.privacyGlass : m.visionGlass);
       } else if (!glazed) {
         const jambHeight = o.height - .076;
         for (const x of [left, right]) frame.add(rboxG(.14, jambHeight, .35, .035), m.trim, [x, o.bottom + jambHeight / 2, 0]);
@@ -148,11 +149,7 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
   pivot.rotation.y = base;
   parent.add(pivot);
   const door = new Batch();
-  const pane = frosted ? m.glass.clone() : m.glass;
-  if (frosted) {
-    pane.roughness = .46;
-    pane.opacity = .57;
-  }
+  const pane = frosted ? m.privacyGlass : m.visionGlass;
   door.add(new THREE.PlaneGeometry(width - .028, 2.68), pane, [width / 2, 1.37, 0]);
   for (const y of [.16, 2.56]) door.add(rboxG(.16, .11, .075, .012), m.iron, [.075, y, 0]);
   for (const face of [-1, 1]) {

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { loadGraphics, presetForDevice } from "../src/graphics-settings.ts";
 import { createResolution, pixelRatio } from "../src/rooms/resolution.ts";
 
@@ -51,4 +53,36 @@ test("old phone Ultra migrates without overriding later manual choices", t => {
   assert.equal(loadGraphics(true).drs, 0);
   saved.scaleVersion = 1;
   assert.equal(loadGraphics(true).res, "1.5");
+});
+
+test("Medium defaults to baked reflections and an explicit Off choice survives reload", t => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+    else delete globalThis.localStorage;
+  });
+  let saved = null;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => saved } });
+  assert.equal(presetForDevice("med", true).reflections, "baked");
+  assert.equal(loadGraphics(true).reflections, "baked");
+  saved = JSON.stringify({ q: "med", reflections: "off" });
+  assert.equal(loadGraphics(true).reflections, "off");
+  saved = JSON.stringify({ q: "med", reflections: "baked" });
+  assert.equal(loadGraphics(false).reflections, "baked");
+});
+
+
+test("the published probe volume contains populated, bounded lighting layers", () => {
+  const data = gunzipSync(readFileSync(new URL("../src/assets/mansion-lighting.bin", import.meta.url)));
+  const start = 4 + data.readUInt32LE(0);
+  const layers = JSON.parse(data.subarray(4, start));
+  assert.deepEqual(layers.map(layer => layer.layer), ["fixed", "bedroom", "studioCeiling", "studioStrip"]);
+  let offset = start;
+  for (const layer of layers) {
+    assert.equal(layer.bytes, layer.size.reduce((size, axis) => size * axis, 4));
+    assert.equal(data[offset + 3], 0);
+    assert.ok(data.subarray(offset, offset + layer.bytes).some((value, index) => index % 4 === 3 && value > 0));
+    offset += layer.bytes;
+  }
+  assert.equal(offset, data.length);
 });

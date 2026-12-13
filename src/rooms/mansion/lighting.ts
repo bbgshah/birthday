@@ -1,6 +1,6 @@
 import { DirectionalLight, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
 import { DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder } from "three/webgpu";
-import { min, positionWorld, smoothstep, vec3 } from "three/tsl";
+import { materialOpacity, min, normalView, positionViewDirection, positionWorld, smoothstep, vec3 } from "three/tsl";
 import { ORIGINAL_ROOM } from "./archive-layout";
 import { CORE } from "./layout";
 
@@ -52,6 +52,10 @@ export function installFixtureLighting(...roots: Group[]) {
     if (!standard.isMeshStandardMaterial || converted.has(source)) return converted.get(source) ?? source;
     const target = (standard as MeshPhysicalMaterial).isMeshPhysicalMaterial ? new FixturePhysical() : new FixtureStandard();
     target.copy(source as typeof target);
+    if (source.userData.glazing) {
+      const grazing = normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus();
+      target.opacityNode = materialOpacity.add(grazing.pow(2.2).mul(.29)).min(.98);
+    }
     converted.set(source, target);
     return target;
   }

@@ -9,7 +9,7 @@ import { createHouse, cinemaSurface, floorHeight, houseZone } from "../house";
 import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
 import { convertOldCinemaSave } from "./mansion/basement";
-import { installBakedFixtures } from "./mansion/baked-lighting";
+import { installLightProbes } from "./mansion/light-probes";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import { createDaylight } from "./mansion/daylight";
 import { createTVOS } from "../tvos";
@@ -41,7 +41,7 @@ export let startWakeUp;
   var ready=await core;
   window.dispatchEvent(new Event("mansion:room-ready"));
   return ready.start(state);
-};function pad(n){return n<10?"0"+n:""+n}function buildRoom(output,glEl,mobileVideoBudget){
+};function pad(n){return n<10?"0"+n:""+n}async function buildRoom(output,glEl,mobileVideoBudget){
   var renderer=output.renderer, stage=$("#stage"), G=loadGraphics(mobileVideoBudget);
   if(!output.hdr)KittyBridge.settings.mode=0;
   const resolution=createResolution(G,mobileVideoBudget);
@@ -550,10 +550,10 @@ scene.fog.color.copy(day.sky);
 
 home.view(camera,zone,day);
 updateFixtures();
-updateBakedFixtures();
-if(!mobileVideoBudget&&G.reflections!=="off"){
+updateLightProbes();
+if(!mobileVideoBudget&&(G.reflections==="live"||G.reflections==="high")){
   try{roomReflections.update(camera,zone,now,spd>.08||!!tw||!!drag)}
-  catch(e){roomReflections.setMode("off");console.warn("Live reflections unavailable",e)}
+  catch(e){roomReflections.setMode("baked");console.warn("Live reflections unavailable",e)}
 }
 try{
   effects.draw(G.reflections);
@@ -595,7 +595,7 @@ window.TVC = tv;
 var black=$("#black"),hint=$("#hint");resize();
 optScene();
 installFixtureLighting(...home.groups);
-var updateBakedFixtures=installBakedFixtures(scene,home.groups);
+var updateLightProbes=await installLightProbes(scene,home.groups);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);
 var roomReflections,effects,recovery;
 function attachEffects(){

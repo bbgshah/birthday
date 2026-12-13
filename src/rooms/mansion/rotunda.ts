@@ -73,7 +73,4 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
     batch.add(new THREE.RingGeometry(radius - width, radius + width, 96), m.brass,
       [STAIR.x, .012, STAIR.z], [-Math.PI / 2, 0, 0]);
   }
-  for (const [r, y] of [[2.8, 8.58], [3.35, 8.52], [3.85, 8.61]]) {
-    batch.add(new THREE.TorusGeometry(r, .063, 10, 96), m.trim, [STAIR.x, y, STAIR.z], [-Math.PI / 2, 0, 0]);
-  }
 }

@@ -1,4 +1,4 @@
-import { bakeFixture } from "../mansion/baked-lighting";
+import { bakeFixture } from "../mansion/light-fixtures";
 import { PointLight, SpotLight } from "three";
 import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM } from "./layout";
 import type { Kit } from "./kit";

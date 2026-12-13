@@ -1,4 +1,4 @@
-import { bakeFixture } from "./baked-lighting";
+import { bakeFixture } from "./light-fixtures";
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import { STAIR, UPPER, stairPoint } from "./layout";

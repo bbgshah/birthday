@@ -3,7 +3,7 @@ import rugUrl from "../../assets/original-room-rug.png";
 import { Batch, boxG, cylG, rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
 import { ORIGINAL_DOOR, ORIGINAL_ORIGIN, ORIGINAL_ROOM } from "./archive-layout";
-import { bakeFixture } from "./baked-lighting";
+import { bakeFixture } from "./light-fixtures";
 import { createContactShadows } from "./contact-shadows";
 import { buildKit, type Block, type Finish, type Interact, type Seating } from "./kit";
 import { EYE, within } from "./layout";
@@ -235,7 +235,8 @@ export function buildOriginalRoom(root: THREE.Group, m: Finish, interact: Intera
   root.add(ceilingLight);
   frame.rod([0, HEIGHT, 0], [0, 2.72, 0], .012, wire);
   frame.add(new THREE.ConeGeometry(.28, .22, 20, 1, true), trim, [0, 2.65, 0]);
-  frame.add(warm, bulb, [0, 2.57, 0]);
+  const pendantBulb = bulb.clone();
+  frame.add(warm, pendantBulb, [0, 2.57, 0]);
   for (const edge of [-1, 1]) {
     frame.rod([-3.9, 3.03, edge * 3.9], [3.9, 3.03, edge * 3.9], .014, wire);
     frame.rod([edge * 3.9, 3.03, -3.9], [edge * 3.9, 3.03, 3.9], .014, wire);
@@ -253,5 +254,11 @@ export function buildOriginalRoom(root: THREE.Group, m: Finish, interact: Intera
     }
   }
   batch.flush(root, "Original L1 bedroom");
-  return blocks;
+  return {
+    blocks,
+    bedroomLighting(strength: number) {
+      ceilingLight.intensity = 25 * strength;
+      pendantBulb.color.setHex(0xffe7ba).multiplyScalar(.06 + .94 * strength);
+    },
+  };
 }

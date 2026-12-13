@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
 import { ORIGINAL_DOOR, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./archive-layout";
-import { bakeFixture } from "./baked-lighting";
+import { bakeFixture } from "./light-fixtures";
 import { LIFT } from "./basement";
 import type { Interact, Finish, Seating } from "./kit";
 import { EYE, within, type Point } from "./layout";
@@ -108,7 +108,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     "Return to lift", 2.8, inLanding, () => { returning = true; });
 
   return {
-    room, landing, shell,
+    room, landing, shell, bedroomLighting: furniture.bedroomLighting,
     view(inLanding: boolean, inRoom: boolean, inCabin: boolean) {
       landing.visible = inLanding || inRoom || (inCabin && lift.rearFraction > 0);
       room.visible = inRoom || (inLanding && angle > .12) || (inCabin && lift.rearFraction > 0 && angle > .12);
@@ -116,7 +116,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     walkable(px: number, pz: number, margin: number) {
       if (Math.abs(pz - z) < margin) return angle > 1.39 && Math.abs(px - x) < width / 2 - margin;
       if (within(ORIGINAL_LANDING, px, pz, margin)) return true;
-      return within(ORIGINAL_ROOM, px, pz, margin) && !furniture.some(b => within(b, px, pz, -margin));
+      return within(ORIGINAL_ROOM, px, pz, margin) && !furniture.blocks.some(b => within(b, px, pz, -margin));
     },
     step(player: Point, dt: number) {
       const crossing = Math.abs(player.z - z) < .5 && onGround(player) && Math.abs(player.x - x) < width / 2 + .1;

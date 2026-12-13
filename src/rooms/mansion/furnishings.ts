@@ -90,16 +90,6 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     block(x, z, .52, .52, 0, 1);
     sitAt("Sit at dining table", x, 0, z, .49, yaw, .67);
   }
-  const ceiling = batch.frame(18, 8.6, 7.25);
-  for (const z of [-8.4, 8.4]) {
-    ceiling.add(rboxG(13.3, .27, .2, .035), m.trim, [0, -.075, z]);
-    ceiling.add(rboxG(13.0, .018, .042, .008), m.glow, [0, -.218, z]);
-  }
-  for (const x of [-6.54, 6.54]) {
-    ceiling.add(rboxG(.2, .27, 16.6, .035), m.trim, [x, -.075, 0]);
-    ceiling.add(rboxG(.042, .018, 16.3, .008), m.glow, [x, -.218, 0]);
-  }
-
   const bedroomFixtures: ((strength: number) => void)[] = [];
   for (const suite of SUITES) {
     const x = (suite.x1 + suite.x2) / 2;

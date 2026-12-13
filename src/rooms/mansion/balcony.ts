@@ -38,7 +38,7 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
     const leaf = new THREE.Group();
     const frame = new Batch();
     const half = panelWidth / 2;
-    frame.add(new THREE.PlaneGeometry(panelWidth - .012, height - .065), m.glass, [0, height / 2, 0]);
+    frame.add(new THREE.PlaneGeometry(panelWidth - .012, height - .065), m.visionGlass, [0, height / 2, 0]);
     for (const y of [.024, height - .024]) {
       frame.add(rboxG(panelWidth, .043, .044, .008), m.iron, [0, y, 0]);
     }

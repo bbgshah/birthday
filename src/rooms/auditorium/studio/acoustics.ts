@@ -1,4 +1,4 @@
-import { bakeFixture } from "../../mansion/baked-lighting";
+import { bakeFixture } from "../../mansion/light-fixtures";
 import * as THREE from "three";
 
 // Control room finish: floating false ceiling, perimeter light strips and fabric acoustic panels.

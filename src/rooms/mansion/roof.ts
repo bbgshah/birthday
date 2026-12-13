@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { boxG, cylG } from "../auditorium/prop";
 import { rng } from "../auditorium/tex";
-import { bakeFixture } from "./baked-lighting";
+import { bakeFixture } from "./light-fixtures";
 import { LIFT } from "./basement";
 import { ROOF, ROOF_Y } from "./layout";
 import type { Kit } from "./kit";

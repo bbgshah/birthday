@@ -136,7 +136,10 @@ export function createHouse({ root, interact, sit }: Controls) {
 
   return {
     groups: [cinema, estate, liftShaft, archive.landing, archive.room, archive.shell], estate, cinema, original: archive.room, view,
-    bedroomLighting: mansion.bedroomLighting,
+    bedroomLighting(strength: number) {
+      mansion.bedroomLighting(strength);
+      archive.bedroomLighting(strength);
+    },
     inspectRoom(id: RoomId) {
       if (id === "L1") return { id, ...ORIGINAL_ROOM, floor: 0 };
       const room = SUITES.find(s => s.id === id);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Mansion glazing and warm panel lighting
+
+- Tint full-height windows and glazed doors, add an angle-dependent finish and distinguish bedroom privacy glass from the clearer facade. Keep slim dark seals and channels.
+- Add warm ceiling panels and light the underside of the gallery bridge, lift surrounds, bedroom edges and ground-floor rooms. Refine the stone grain and bronze details.
+- Bake the current fixtures to a compressed light volume. Preserve bedroom and studio controls and remove the startup baker and replaced fixtures. Medium uses prefiltered reflections without a live capture pass.
+
 ## Roof lift and original L1 bedroom
 
 - Clear the central gallery of hanging fixtures and connect the upper landing with a marble walkway. Add a roof stop and an outdoor terrace with concrete parapets, timber benches, steel framing and planters.
