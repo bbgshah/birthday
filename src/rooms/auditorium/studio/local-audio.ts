@@ -36,8 +36,11 @@ export function createLocalAudio(e: Engine) {
       cancelPending?.();
       const ctx = e.ensure();
       const flac = /\.flac$/i.test(file.name) || /^audio\/(?:x-)?flac$/i.test(file.type);
-      // Some file pickers provide no MIME type or use application/octet-stream.
-      const url = URL.createObjectURL(flac ? file.slice(0, file.size, "audio/flac") : file);
+      const mp3 = /\.mp3$/i.test(file.name) || /^audio\/(?:x-)?(?:mp3|mpeg3?|mpeg-3)$/i.test(file.type);
+      // Desktop and mobile pickers can omit the type or report a generic MIME type.
+      const type = flac ? "audio/flac" : mp3 ? "audio/mpeg" : file.type;
+      const media = type === file.type ? file : file.slice(0, file.size, type);
+      const url = URL.createObjectURL(media);
       const element = document.createElement("audio");
       element.preload = "metadata";
       const playable = await new Promise<boolean>(resolve => {
@@ -55,7 +58,10 @@ export function createLocalAudio(e: Engine) {
       if (attempt === request) cancelPending = undefined;
       if (!playable || attempt !== request) {
         release(element, url);
-        if (attempt === request) report(flac ? "This FLAC could not be decoded. Try another FLAC file." : "This audio file could not play.");
+        if (attempt === request) {
+          const format = flac ? "FLAC" : mp3 ? "MP3" : "audio file";
+          report(`This ${format} could not be decoded.`);
+        }
         return;
       }
 

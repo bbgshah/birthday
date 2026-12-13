@@ -28,7 +28,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   const controls = document.createElement("div");
   controls.innerHTML = `
     <p><button type="button" data-open-media>Open media</button>
-      <input type="file" aria-label="Open local image, video or audio" accept="image/*,video/*,audio/*,.flac,.mkv,.m4a,.m4v,.opus,.heic,.heif" hidden></p>
+      <input type="file" aria-label="Open local image, video or audio" accept="image/*,video/*,audio/*,audio/mpeg,.mp3,.flac,.mkv,.m4a,.m4v,.opus,.heic,.heif" hidden></p>
     <p role="status">Choose a local image, video or audio file.</p>
     <p role="group" aria-label="Auditorium output">
       <button type="button" data-preview-mode aria-pressed="true">Preview</button>
@@ -125,7 +125,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     status.textContent = "Opening " + selected.name + "…";
     const audioExtension = /\.(flac|mp3|wav|m4a|aac|ogg|opus|aiff?|alac)$/i.test(selected.name);
     const picture = selected.type.startsWith("image/") || /\.(png|jpe?g|gif|webp|avif|bmp|svg|ico|heic|heif|tiff?)$/i.test(selected.name);
-    if (picture) {
+    if (picture && !audioExtension) {
       const image = new Image(), url = URL.createObjectURL(selected);
       image.src = url;
       try { await image.decode(); }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Auditorium MP3 support
+
+- List MP3 in the media picker and handle files supplied with generic or legacy MIME types.
+
 ## Watch-party controls and avatars
 
 - Put party settings on the welcome screen and in Home Hub. Show brief top-left join and leave notifications in place of the gameplay banner.

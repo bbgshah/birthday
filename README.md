@@ -11,7 +11,7 @@ First-person glass mansion with four bedrooms, a fenced estate and an undergroun
 - **Explore** the kitchen and billiards on the west side, bathroom and table tennis on the east, and four bedrooms and the front balcony upstairs.
 - **Bedroom devices** share playback and preferences across rooms. Each room has a wall-mounted TV, phone, bedside Home Hub and three-monitor PC. Sit at the PC and use PIN **0201**. Window arrows move apps to the left landscape or right portrait display.
 - **Garden** has layered planting along the veranda and arrival paths, a rippling reflecting basin, and path lights that come on at dusk. Plant detail reduces with distance.
-- **Cinema** is underground. Take the glass lift in the east-side nook off the rear salon. Tap the curved screen or either studio monitor and choose **Open media** for local images, video, and audio including FLAC. File decoding depends on the browser.
+- **Cinema** is underground. Take the glass lift in the east-side nook off the rear salon. Tap the curved screen or either studio monitor and choose **Open media** for local images, video, and audio including MP3 and FLAC. File decoding depends on the browser.
 - **Studio** is in the right control room. The left monitor shows audio equipment and meters. Use the right monitor’s **Preview** to cue media at the desk, then **Transmit** to send it through the rack to the curved screen and 7.1 speakers. A powered screen displays **NO SIGNAL** while waiting for a feed. Use the equipment menus to change routing and settings. Local audio goes through the rack, so allow the power sequence to finish and check the selected inputs and patch cables. **Back** or Escape closes either monitor.
 
 ## Play with friends
