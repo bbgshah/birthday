@@ -54,7 +54,6 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
   const { x1, x2, z1 } = LIFT_WALK;
   floor([[x1, z1], [x2, z1], ...rim(x2, x1, () => back)]);
   floor([...rim(x1, x2, rearEdge), ...rim(x2, x1, frontEdge)]);
-  for (const x of [x1, x2]) rail([[x, rearEdge(x)], [x, frontEdge(x)]]);
   const west = stairLanding(-1), east = stairLanding(1);
   for (const { left: a, right: b } of [west, east]) {
     floor([...rim(a.x, b.x, rearEdge, 12), [b.x, b.z], [a.x, a.z]]);
