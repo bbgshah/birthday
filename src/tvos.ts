@@ -73,6 +73,20 @@ function mountTV(frame: HTMLIFrameElement) {
   let visible = false;
   let interactive = false;
   let videoFrame: HTMLIFrameElement | null = null;
+  let watchVideo: ((id: string) => void) | undefined;
+  const videoId = () => (videoFrame?.isConnected && videoFrame.src.match(/embed\/([\w-]{11})/)?.[1]) || '';
+  (window as any).SyncTV = {
+    get: videoId,
+    frame: () => videoId() ? videoFrame : null,
+    // Returns false while the YouTube app is still being brought up.
+    set: (id: string) => {
+      if (videoId() === id) return;
+      if (!id) { videoFrame?.parentElement?.remove(); videoFrame = null; return; }
+      const i = A.findIndex(a => a.n === 'YouTube');
+      if (cur !== i) { if (cur == null) open(i); else close(); return false; }
+      watchVideo?.(id);
+    },
+  };
   /* ---------- wallpaper ---------- */
   const PAL = [
     ["Aurora", "#05121f", "#25f4a8", "#7b5cff", "#00b4ff"],
@@ -584,7 +598,7 @@ function mountTV(frame: HTMLIFrameElement) {
           rad.pause();
           const d = doc.createElement("div");
           d.className = "pl";
-          d.innerHTML = `<button class="bt" data-back>‹ Back</button><iframe allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1"></iframe>`;
+          d.innerHTML = `<button class="bt" data-back>‹ Back</button><iframe allowfullscreen allow="autoplay;encrypted-media;picture-in-picture;fullscreen" src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1&enablejsapi=1"></iframe>`;
           videoFrame = d.querySelector("iframe");
           on(d, "[data-back]", () => {
             videoFrame = null;
@@ -592,6 +606,7 @@ function mountTV(frame: HTMLIFrameElement) {
           });
           b.appendChild(d);
         };
+        watchVideo = watch;
         let videoQuery = 0;
         const go = async (v: string) => {
           const query = ++videoQuery;

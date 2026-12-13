@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt-sync';
 
 // PeerJS is loaded from a pinned CDN build only when someone hosts or joins.
 type DataConnection = any;
@@ -12,7 +13,7 @@ const loadPeer = () => new Promise<void>((ok, fail) => {
 });
 type Cine = { demo: boolean; paused: boolean; t: number; at: number };
 type Pose = { id: string; n: string; x: number; y: number; z: number; ry: number };
-type Msg = { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
+type Msg = YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 // SHA-256 of the PIN. This only keeps casual visitors out: the site and its source are public.
 const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc0c';
@@ -184,6 +185,7 @@ function wire(c: DataConnection) {
   c.on('open', () => {
     if (hosting && conns.size >= MAX - 1) { c.close(); return; }
     conns.add(c);
+    if (hosting) for (const m of ytState()) void c.send(m);
     if (hosting) for (const key in shared) { const v = shared[key].get(); if (v) void c.send({ k: 'state', key, v }); }
     status(hosting ? `Friends ${conns.size + 1}/${MAX}` : 'Joined');
     if (hosting && cinema()?.video.src) void c.send({ k: 'cine', s: snapshot() });
@@ -193,6 +195,7 @@ function wire(c: DataConnection) {
     if (m.k === 'pose') pose(m.p);
     else if (m.k === 'bye') drop(m.id);
     else if (m.k === 'state') pending[m.key] = m.v;
+    else if (m.k === 'yid' || m.k === 'yt') receive(m);
     else { m.s.at = Date.now(); last = m.s; apply(); }
     if (hosting) send(m, c);
   });
@@ -242,6 +245,7 @@ setInterval(() => {
 }, 100);
 
 hookCinema();
+startYouTubeSync(m => send(m));
 const button = box.querySelector('button')!, pin = box.querySelector('input')!;
 const nameInput = box.querySelectorAll('input')[1], join = box.querySelector<HTMLButtonElement>('[data-join]')!;
 button.onclick = () => { button.hidden = true; pin.hidden = false; pin.focus(); };

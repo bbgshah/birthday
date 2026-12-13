@@ -77,6 +77,7 @@ export function createStudioPlayback(e: Engine, screen: HTMLElement, program: HT
   };
   function stream(id: string, item?: MediaItem) {
     if (!/^[\w-]{11}$/.test(id)) return;
+    shown = id;
     request++;
     session?.dispose();
     pauseMovie();
@@ -119,6 +120,21 @@ export function createStudioPlayback(e: Engine, screen: HTMLElement, program: HT
       button.onclick = () => stream(item.id, item);
       list.append(button);
     }
+  };
+  let shown = '';
+  (window as any).SyncStudio = {
+    get: () => session ? shown : '',
+    frame: () => session ? embed.querySelector('iframe') : null,
+    set: (id: string) => {
+      if (!id) { if (session) stopMusic(); return; }
+      if (session && shown === id) return;
+      power();
+      e.set(server, 'pwr', 1);
+      player.hidden = false;
+      program.hidden = true;
+      get('[data-music]').textContent = 'Cinema';
+      stream(id);
+    },
   };
   return {
     get active() { return !!session; },
