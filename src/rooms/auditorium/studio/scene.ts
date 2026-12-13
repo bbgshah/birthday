@@ -250,6 +250,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   dirty = false;
   let last = 0;
   return {
+    stopMusic: consoleUI.stopMusic,
     // Called every frame by the house; redraws panels about 6 times a second while the player is near.
     update(cam: THREE.Camera, zone: string) {
       const t = performance.now(), near = zone === "auditorium" && Math.hypot(cam.position.x - cx0, cam.position.z - cz0) < 7;

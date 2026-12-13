@@ -565,7 +565,7 @@ var zone=houseZone(camera.position.x,camera.position.z);
 if(!tw&&!sitting&&!echoOpen&&!PHN.held&&!cupBusy)deviceRooms.anchor(zone);
 var day=daySample(now);
 
-spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds",dt);echoOpen&&AU.keep();camera.updateMatrixWorld();nbStep();window.PHN&&PHN.step();window.DRW&&DRW.step();window.LAPF&&window.LAPF();hubStep();
+spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds",dt,zone==="auditorium");echoOpen&&AU.keep();camera.updateMatrixWorld();nbStep();window.PHN&&PHN.step();window.DRW&&DRW.step();window.LAPF&&window.LAPF();hubStep();
 if(videoBudget)resetResolutionSamples();
 if(output.lost)recoverRenderer();
 var gpuAge=output.backlog.oldestAge(now);

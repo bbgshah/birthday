@@ -108,6 +108,7 @@ const MS: DevDef = {
     inp.click();
   },
   video: (d, e) => {
+    if (d.n.nowPlaying) return d.n.nowPlaying;
     const movie = !d.st.play && d.n.movie?.();
     if (movie) return { el: movie, w: movie.videoWidth, h: movie.videoHeight, name: "Audi Screen 1", res: "movie", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
     if (d.st.src === 3 && d.n.isVideo && d.n.el) return { el: d.n.el, w: 1920, h: 1080, name: d.n.fileName, res: "file", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };

@@ -1,5 +1,10 @@
 # Changelog
 
+## Studio playback and noise control
+
+- Clear saved calibration signals on startup and silence them when playback begins. Mute garden ambience underground.
+- Route YouTube Now Playing through the cinema display processor onto the curved panel. Keep the player visible when leaving the desk and stop playback when leaving the auditorium.
+
 ## Studio desk and bedroom layout
 
 - Zoom into the left monitor for levels and equipment or the right for cinema, media and YouTube. Remove the cable count from monitoring.

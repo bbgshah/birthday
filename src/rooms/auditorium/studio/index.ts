@@ -38,7 +38,9 @@ export function buildStudio(contents: THREE.Group, api: StudioApi) {
   e.subs.add(routeMovie);
   video.addEventListener("play", () => {
     if (e.ctx) e.ensure();
-    if (e.dev("ms").st.play) e.set(e.dev("ms"), "play", 0);
+    scene.stopMusic();
+    e.stopTests();
+    e.set(e.dev("ms"), "play", 0);
   });
   e.subs.add(() => { if (e.dev("ms").st.play) api.os.pause(); });
 
@@ -49,7 +51,9 @@ export function buildStudio(contents: THREE.Group, api: StudioApi) {
       if (e.ctx) {
         // Suspend the studio audio graph outside the auditorium.
         const heard = zone === "auditorium";
-        if (heard !== audible) { audible = heard; void (heard ? e.ctx.resume() : e.ctx.suspend()); }
+        if (heard !== audible) {
+          if (!heard) { scene.stopMusic(); e.stopTests(); e.refresh(); }
+          audible = heard; void (heard ? e.ctx.resume() : e.ctx.suspend()); }
         if (heard) e.sp.update(camera, inRoom(p));
       }
       scene.update(camera, zone);

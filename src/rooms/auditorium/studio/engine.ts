@@ -47,7 +47,19 @@ export class Engine {
   private saveT = 0;
   private nid = 1;
 
-  constructor() { this.load(); this.seq(this.dev("pow").st.main === 1); }
+  constructor() {
+    this.load();
+    this.stopTests();
+    this.seq(this.dev("pow").st.main === 1);
+  }
+
+  // Calibration is session-only, even for saves made before the rack was wired.
+  stopTests() {
+    this.dev("sg").st.pwr = 0;
+    this.dev("avp").st.tt = 0;
+    const server = this.dev("ms");
+    if (server.st.src === 2) server.st.play = 0;
+  }
 
   dev(id: string) { return this.by.get(id)!; }
   port(d: Dev, id: string) { return d.by.get(id)!; }
@@ -57,7 +69,7 @@ export class Engine {
   // Power sequencer: sources first, amplifiers last; off in one go.
   seq(on: boolean) {
     this.seqT.forEach(clearTimeout); this.seqT = [];
-    if (!on) { this.mains = [true, false, false, false]; this.refresh(); return; }
+    if (!on) { this.stopTests(); this.mains = [true, false, false, false]; this.refresh(); return; }
     [200, 1600, 3000].forEach((ms, i) => this.seqT.push(window.setTimeout(() => { this.mains[i + 1] = true; this.refresh(); }, ms)));
   }
 
@@ -138,6 +150,7 @@ export class Engine {
 
   set(d: Dev, id: string, v: number) {
     d.st[id] = v;
+    if (d.def.id === "ms" && d.st.play && d.st.src !== 2 && (id === "play" || id === "src")) this.stopTests();
     if (d.def.id === "pow" && id === "main") this.seq(v === 1);
     else this.refresh(d, id);
     this.save();
@@ -168,7 +181,6 @@ export class Engine {
       let j;
       try { j = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { j = null; }
       if (!j?.wired) {
-        this.dev("sg").st.pwr = 0;
         Object.assign(this.dev("mx").st, { pn1: -1, pn2: 1, f1: 0, f2: 0 });
       }
       const saved = j ?? {};
