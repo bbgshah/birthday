@@ -1,3 +1,4 @@
+import { LIFT } from "./basement";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { BALCONY, BALCONY_DOOR, CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
@@ -82,7 +83,19 @@ export function mansionShell(kit: Kit) {
   const tall = (center: number, width: number): Opening => ({ center, width, bottom: .38, height: 6.8, glass: true });
   const windowAt = (center: number): Opening => ({ center, width: 3.15, bottom: .26, height: 3.45, glass: true });
   const aperture = (center: number, width: number): Opening => ({ center, width, bottom: 0, height: 2.8 });
-  box(28, .22, 30, [18, -.11, 5], m.marble);
+  const floor = (x1: number, x2: number, z1: number, z2: number) => {
+    const x = (x1 + x2) / 2, z = (z1 + z2) / 2;
+    const slab = new THREE.BoxGeometry(x2 - x1, .22, z2 - z1);
+    const position = slab.getAttribute("position"), normal = slab.getAttribute("normal"), uv = slab.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) {
+      if (normal.getY(i) !== 0) uv.setXY(i, (x + position.getX(i) - CORE.x1) / 28, (CORE.z2 - z - position.getZ(i)) / 30);
+    }
+    kit.batch.add(slab, m.marble, [x, -.11, z]);
+  };
+  floor(CORE.x1, LIFT.x1, CORE.z1, CORE.z2);
+  floor(LIFT.x2, CORE.x2, CORE.z1, CORE.z2);
+  floor(LIFT.x1, LIFT.x2, CORE.z1, LIFT.z1);
+  floor(LIFT.x1, LIFT.x2, LIFT.z2, CORE.z2);
   wall("x", CORE.z2, 4, BALCONY.x1, 0, 8.7, [tall(9, 3.5)], true);
   wall("x", CORE.z2, BALCONY.x2, 32, 0, 8.7, [tall(27, 3.5)], true);
   wall("x", CORE.z2, BALCONY.x1, BALCONY.x2, 0, UPPER, [aperture(FRONT.x, FRONT.width)], true);

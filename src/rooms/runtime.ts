@@ -5,9 +5,10 @@ import * as THREE from "three";
 import { AU } from "../audio";
 import { mountRoomHaptics } from "../haptics";
 import { ROOM_IDS } from "./index";
-import { createHouse, floorHeight, houseZone } from "../house";
+import { createHouse, cinemaSurface, floorHeight, houseZone } from "../house";
 import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
+import { convertOldCinemaSave } from "./mansion/basement";
 import { installBakedFixtures } from "./mansion/baked-lighting";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import { createDaylight } from "./mansion/daylight";
@@ -626,7 +627,7 @@ function tvStep(now) {
 window.TVC = tv;
 var black=$("#black"),hint=$("#hint");resize();
 optScene();
-installFixtureLighting(home.estate,home.cinema);
+installFixtureLighting(...home.groups);
 var updateBakedFixtures=installBakedFixtures(scene,home.groups);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);
 var roomReflections,effects,recovery;
@@ -656,14 +657,21 @@ function recoverRenderer(){
 attachEffects();
 applyAniso();applyDetail();fpsEl.style.display=G.meter?"block":"none";
 requestAnimationFrame(tick);
-var RES=null,svT=0,warmup;function saveRoom(){if(awake&&!sitting&&!echoOpen&&houseZone(camera.position.x,camera.position.z)!=="elevator")try{var o=JSON.parse(localStorage.getItem("birthday-save1"));if(!o||1!==o.v)return;o.room={version:2,L:JSON.parse(JSON.stringify(L)),x:camera.position.x,z:camera.position.z,floor:floorHeight(camera.position.x,camera.position.z),yaw:yaw};localStorage.setItem("birthday-save1",JSON.stringify(o))}catch(e){}}function startSaver(){if(!svT){svT=setInterval(function(){document.hidden||saveRoom()},2500);addEventListener("pagehide",saveRoom);document.addEventListener("visibilitychange",function(){document.hidden&&saveRoom()})}}function resumeRoom(r){
+var RES=null,svT=0,warmup;function saveRoom(){if(awake&&!sitting&&!echoOpen&&houseZone(camera.position.x,camera.position.z)!=="elevator")try{var o=JSON.parse(localStorage.getItem("birthday-save1"));if(!o||1!==o.v)return;o.room={version:3,L:JSON.parse(JSON.stringify(L)),x:camera.position.x,z:camera.position.z,floor:floorHeight(camera.position.x,camera.position.z),yaw:yaw};localStorage.setItem("birthday-save1",JSON.stringify(o))}catch(e){}}function startSaver(){if(!svT){svT=setInterval(function(){document.hidden||saveRoom()},2500);addEventListener("pagehide",saveRoom);document.addEventListener("visibilitychange",function(){document.hidden&&saveRoom()})}}function resumeRoom(r){
   if(r.L){
     for(var k in L)if(r.L[k]!=null)L[k]=r.L[k];
   }
   yaw=Number(r.yaw)||0;pitch=0;roll=0;pvx=pvz=0;fz=1;setFov()
 ;
   var rx=Number(r.x),rz=Number(r.z), savedFloor=Number(r.floor)||0;
-  if(!r.version||!Number.isFinite(rx)||!Number.isFinite(rz)||savedFloor<-.05&&rz>-33){rx=18;rz=18.25;savedFloor=0;yaw=0}
+  if(r.version===2&&savedFloor<-.05&&rz<=-33){
+    var relocated=convertOldCinemaSave(rx,savedFloor,rz);
+    rx=relocated.x;rz=relocated.z;yaw+=Math.PI;
+  }
+  if(!r.version||!Number.isFinite(rx)||!Number.isFinite(rz)||savedFloor<-.05&&
+      (r.version<3&&Number(r.z)>-33||!cinemaSurface(rx,rz,savedFloor))){
+    rx=18;rz=18.25;savedFloor=0;yaw=0;
+  }
   camera.position.set(rx,EYE+floorHeight(rx,rz,savedFloor),rz);
   stage.style.filter="none";stage.style.transition="none";black.style.opacity=0;sitting=null;tw=null;awake=!0;lastPh=Math.floor(headBob/Math.PI);try{refresh()}catch(e){}hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Welcome back.";hint.style.opacity=1;setTimeout(function(){if(!output.lost)hint.style.opacity=0},3500)}return{start:async function(state){if(state?.st?.a)AU.setFmt(state.st.a.k);RES=state&&state.resume?state.resume:null;startSaver();awake=!1;AU.init();AU.amb(1);black.style.transition="none";black.style.opacity=1;black.offsetWidth;black.style.transition="";warmup ||= warmRoomPipelines(renderer,scene,camera,[...home.groups,...deviceRooms.roots],updateFixtures,G.reflections==="high"?effects.bloomTarget:undefined)
   .catch(error=>console.warn("Room pipeline warm-up incomplete",error));

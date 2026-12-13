@@ -1,6 +1,7 @@
 import * as THREE from "three";
+import { paint } from "../auditorium/tex";
 import { Batch, rboxG } from "../auditorium/prop";
-import { BASEMENT_Y, LIFT } from "./basement";
+import { BASEMENT_Y, LIFT, LIFT_LOWER, LIFT_UPPER } from "./basement";
 import type { Finish, Interact } from "./kit";
 import { EYE, within, type Point } from "./layout";
 
@@ -25,14 +26,30 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     shaft.add(new THREE.PlaneGeometry(DEPTH, 3.05), m.glass, [x, 1.53, CENTRE_Z], [0, Math.PI / 2, 0]);
     for (const z of [z1, z2]) piece(shaft, .11, 3.1, .11, x, 1.55, z, steel);
   }
-  piece(shaft, WIDTH, 14.2, .19, center, -7.1, z2 + .09, m.limestone);
-  piece(shaft, WIDTH, 13.4 - CABIN_HEIGHT, .21, center, (BASEMENT_Y + CABIN_HEIGHT) / 2, z1 - .08, m.limestone);
+  piece(shaft, WIDTH, 14.2, .19, center, -7.1, LIFT_UPPER.z - .09, m.limestone);
+  piece(shaft, WIDTH, 13.4 - CABIN_HEIGHT, .21, center, (BASEMENT_Y + CABIN_HEIGHT) / 2, LIFT_LOWER.z + .08, m.limestone);
   piece(shaft, WIDTH + .2, .17, DEPTH + .18, center, 3.08, CENTRE_Z, steel);
-  shaft.add(new THREE.PlaneGeometry(WIDTH, 2.94), m.glass, [center, 1.5, z1]);
-  piece(shaft, WIDTH, .15, .50, center, -.075, z2 + .23, m.marble);
-  piece(shaft, WIDTH, .15, .35, center, BASEMENT_Y - .075, z1 - .13, m.marble);
+  shaft.add(new THREE.PlaneGeometry(WIDTH, 2.94), m.glass, [center, 1.5, LIFT_LOWER.z]);
+  piece(shaft, WIDTH, .15, .50, center, -.075, LIFT_UPPER.z - .23, m.marble);
+  piece(shaft, WIDTH, .15, .35, center, BASEMENT_Y - .075, LIFT_LOWER.z + .13, m.marble);
 
-  const landings = [{ y: 0 as Stop, z: z2, normal: 1 }, { y: BASEMENT_Y as Stop, z: z1, normal: -1 }];
+  const landings = [{ y: 0 as Stop, ...LIFT_UPPER }, { y: BASEMENT_Y as Stop, ...LIFT_LOWER }];
+  const wayfinding = ["CINEMA", "REAR SALON"].map(label => {
+    const map = paint(256, 48, (c, w, h) => {
+      c.fillStyle = "#25272c";
+      c.fillRect(0, 0, w, h);
+      c.font = "600 22px system-ui";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = "#ffe8bd";
+      c.fillText(label, w / 2, h / 2);
+    });
+    return new THREE.MeshBasicMaterial({ map });
+  });
+  landings.forEach(({ y, z, normal }, i) => {
+    shaft.add(new THREE.PlaneGeometry(1.1, .206), wayfinding[i],
+      [center, y + 2.94, z + normal * .09], [0, normal < 0 ? Math.PI : 0, 0]);
+  });
   const travelLight = new THREE.PointLight(0xffe6c2, 7, 4.5, 2);
   travelLight.position.set(center, 2.62, CENTRE_Z);
   cab.add(travelLight);
@@ -81,10 +98,10 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     piece(body, .15, .42, .085, center + 1.29, 1.3, z - normal * .14, steel);
     piece(body, .058, .058, .021, center + 1.29, 1.35, z - normal * .196, m.glow);
     interact([.34, .47, .24], { x: center + 1.33, y: y + 1.21, z: z + normal * .13 },
-      y === 0 ? "Call elevator at veranda" : "Call elevator at cinema", 2.5,
+      y === 0 ? "Call lift in rear salon" : "Call elevator at cinema", 2.5,
       p => phase === "docked" && target !== y && atStop(p, y) && !inCabin(p), () => request(y));
     interact([.5, .46, .34], { x: center + 1.29, y: y + 1.29, z: z - normal * .33 },
-      y === 0 ? "Ride to the auditorium" : "Ride to the veranda", 2.9,
+      y === 0 ? "Ride to the auditorium" : "Ride to the rear salon", 2.9,
       p => phase === "docked" && target === y && atStop(p, y) && inCabin(p),
       () => request(y === 0 ? BASEMENT_Y : 0));
   }

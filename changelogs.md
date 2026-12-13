@@ -1,5 +1,10 @@
 # Changelog
 
+## Indoor cinema access
+
+- Move the lift into the rear salon and reverse its auditorium exit. Preserve older auditorium saves in their original room coordinates.
+- Restore the silver staircase railings with a static reflection map.
+
 ## Baked interior lighting
 
 - Bake fixed mansion, auditorium, and studio fixtures into directional lighting probes on load. Keep independent brightness controls for bedroom fixtures and both studio lighting circuits.

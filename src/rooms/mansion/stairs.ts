@@ -5,6 +5,12 @@ import { STAIR, UPPER, stairPoint } from "./layout";
 import type { Kit } from "./kit";
 
 export function buildStairs({ batch, materials: m }: Kit) {
+  const railing = m.steel.clone();
+  // A static reflection keeps the silver readable under baked diffuse lighting.
+  railing.roughness = .23;
+  railing.metalness = .78;
+  railing.envMapIntensity = 1.1;
+  delete railing.userData.estateReflection;
   const cladding = m.iron.clone();
   const laminated = m.glass.clone();
   laminated.opacity = .55;
@@ -35,9 +41,9 @@ export function buildStairs({ batch, materials: m }: Kit) {
         const t = i / 36, p = stairPoint(side, t, radius);
         return new THREE.Vector3(p.x, UPPER * t + lift, p.z);
       }));
-      batch.add(new THREE.TubeGeometry(path(1), 72, .074, 12, false), m.steel, [0, 0, 0]);
+      batch.add(new THREE.TubeGeometry(path(1), 72, .074, 12, false), railing, [0, 0, 0]);
       const curve = path(-.14);
-      batch.add(new THREE.TubeGeometry(curve, 72, .11, 12, false), m.steel, [0, 0, 0]);
+      batch.add(new THREE.TubeGeometry(curve, 72, .11, 12, false), railing, [0, 0, 0]);
       const stringer = new THREE.BufferGeometry();
       const positions: number[] = [], uv: number[] = [], indices: number[] = [];
       for (let i = 0; i <= 72; i++) {
@@ -57,7 +63,7 @@ export function buildStairs({ batch, materials: m }: Kit) {
       batch.add(stringer, cladding, [0, 0, 0]);
       for (let i = 0; i <= STAIR.steps; i += 3) {
         const t = i / STAIR.steps, p = stairPoint(side, t, radius);
-        batch.add(cylG(.035, .042, .94, 10), m.steel, [p.x, t * UPPER + .51, p.z]);
+        batch.add(cylG(.035, .042, .94, 10), railing, [p.x, t * UPPER + .51, p.z]);
         if (i === STAIR.steps) continue;
         const end = (i + 3) / STAIR.steps, next = stairPoint(side, end, radius);
         const panel = new THREE.BufferGeometry();

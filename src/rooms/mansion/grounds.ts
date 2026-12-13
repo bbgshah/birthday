@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
-import { LIFT } from "./basement";
 import { GROUNDS } from "./layout";
 import type { Kit } from "./kit";
 
@@ -23,19 +22,13 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   const bark = new THREE.MeshStandardMaterial({ color: 0x574333, roughness: .96 });
   const petals = [0xc98177, 0xb77e91, 0xe5c3a3].map(color => new THREE.MeshStandardMaterial({ color, roughness: .8 }));
   const { x1, x2, z1, z2 } = GROUNDS;
-  const cut = LIFT;
-  const lawn = (a: number, b: number, c: number, d: number) => {
-    const g = new THREE.PlaneGeometry(b - a, d - c);
-    const uv = g.getAttribute("uv");
-    for (let i = 0; i < uv.count; i++) uv.setXY(i,
-      (a + (b - a) * uv.getX(i) - x1) / (x2 - x1),
-      (d - (d - c) * uv.getY(i) - z1) / (z2 - z1));
-    batch.add(g, grass, [(a + b) / 2, -.045, (c + d) / 2], [-Math.PI / 2, 0, 0]);
-  };
-  lawn(x1 - 2, cut.x1, z1 - 2, z2 + 2);
-  lawn(cut.x2, x2 + 2, z1 - 2, z2 + 2);
-  lawn(cut.x1, cut.x2, z1 - 2, cut.z1);
-  lawn(cut.x1, cut.x2, cut.z2, z2 + 2);
+  // Keep the garden continuous where the old outdoor lift stood.
+  const lawn = new THREE.PlaneGeometry(x2 - x1 + 4, z2 - z1 + 4);
+  const uv = lawn.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i,
+    (uv.getX(i) * (x2 - x1 + 4) - 2) / (x2 - x1),
+    (uv.getY(i) * (z2 - z1 + 4) - 2) / (z2 - z1));
+  batch.add(lawn, grass, [(x1 + x2) / 2, -.045, (z1 + z2) / 2], [-Math.PI / 2, 0, 0]);
 
   // Curved arrival drive, rear walk, and stone paving outside the entrance.
   const drive = new THREE.RingGeometry(8.8, 13.1, 72);
