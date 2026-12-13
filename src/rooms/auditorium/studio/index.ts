@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AUDITORIUM, CONTROL_ROOMS } from "../layout";
+import { CONTROL_ROOMS } from "../layout";
 import type { Point } from "../layout";
 import { buildAcoustics } from "./acoustics";
 import { Engine } from "./engine";
@@ -8,17 +8,40 @@ import { buildScene } from "./scene";
 import { paintVideo } from "./video";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
-export interface StudioApi { interact: Interact; os: { feed(cv: HTMLCanvasElement | null): void } }
+export interface StudioApi { interact: Interact; os: { pause(): void; open(): void; video: HTMLVideoElement; movie(): HTMLVideoElement | null; feed(cv: HTMLCanvasElement | null): void } }
 
 // AUD-N: a working audio/video control room. Nothing plays until the equipment is powered and cabled correctly.
 export function buildStudio(contents: THREE.Group, api: StudioApi) {
   const r = CONTROL_ROOMS[0], e = new Engine();
   const inRoom = (p: Point) => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2 && p.y < 3.2;
   buildAcoustics(contents, r.x2 - r.x1, r.z2 - r.z1, { doorX: r.doorX - (r.x1 + r.x2) / 2, power: () => { e.ensure(); const p = e.dev("pow"); e.set(p, "main", p.st.main ? 0 : 1); return p.st.main === 1; }, interact: api.interact, inRoom });
-  const scene = buildScene(contents, e, { interact: api.interact, inRoom });
+
   const feed = document.createElement("canvas"); feed.width = 1152; feed.height = 512;
   const fx = feed.getContext("2d")!; let fed = false, lastF = 0, audible = true;
-  const dir = new THREE.Vector3();
+  const scene = buildScene(contents, e, { interact: api.interact, inRoom, feed, open: api.os.open, pause: api.os.pause });
+  const video = api.os.video;
+  e.dev("ms").n.movie = api.os.movie;
+  let direct: GainNode | undefined, studio: GainNode | undefined;
+  function routeMovie() {
+    if (!e.ctx) return;
+    if (!direct || !studio) {
+      const source = e.ctx.createMediaElementSource(video);
+      direct = e.ctx.createGain();
+      studio = e.ctx.createGain();
+      source.connect(direct).connect(e.ctx.destination);
+      source.connect(studio).connect(e.dev("ms").n.mix);
+    }
+    const active = e.dev("pow").st.main === 1;
+    direct.gain.value = active ? 0 : 1;
+    studio.gain.value = active ? 1 : 0;
+  }
+  e.subs.add(routeMovie);
+  video.addEventListener("play", () => {
+    if (e.ctx) e.ensure();
+    if (e.dev("ms").st.play) e.set(e.dev("ms"), "play", 0);
+  });
+  e.subs.add(() => { if (e.dev("ms").st.play) api.os.pause(); });
+
   (window as any).Studio = { engine: e };
   return {
     update(camera: THREE.Camera, zone: string) {
@@ -31,12 +54,27 @@ export function buildStudio(contents: THREE.Group, api: StudioApi) {
       }
       scene.update(camera, zone);
       if (zone !== "auditorium") return;
-      // Skip the cinema feed before the screen or when facing away.
-      if (p.x < AUDITORIUM.x1 || camera.getWorldDirection(dir).x > .7) return;
+      if (!fed && !e.ctx && !api.os.movie()) return;
       const now = performance.now();
-      if (now - lastF < 40) return; lastF = now;
-      const v = e.screen();
-      if (v) { paintVideo(fx, feed.width, feed.height, v); api.os.feed(feed); fed = true; } else if (fed) { api.os.feed(null); fed = false; }
+      if (now - lastF < 40) return;
+      lastF = now;
+      const movie = api.os.movie();
+      const signal = e.ctx ? e.screen() : null;
+      if (signal) {
+        paintVideo(fx, feed.width, feed.height, signal);
+        api.os.feed(feed);
+        fed = true;
+      } else {
+        if (fed) api.os.feed(null);
+        fed = false;
+        fx.fillStyle = "#050506";
+        fx.fillRect(0, 0, feed.width, feed.height);
+        if (movie && movie.readyState >= 2) {
+          const scale = Math.min(feed.width / movie.videoWidth, feed.height / movie.videoHeight);
+          const w = movie.videoWidth * scale, h = movie.videoHeight * scale;
+          fx.drawImage(movie, (feed.width - w) / 2, (feed.height - h) / 2, w, h);
+        }
+      }
     },
   };
 }

@@ -102,7 +102,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
     update(camera: THREE.Camera, zone: string) { studio?.update(camera, zone); },
     populate() {
       populateAuditorium(contents);
-      studio = buildStudio(studioGroup, { interact, os: { feed: cinema.feed } });
+      studio = buildStudio(studioGroup, { interact, os: cinema });
     },
     door: {
       open: entrance.open,

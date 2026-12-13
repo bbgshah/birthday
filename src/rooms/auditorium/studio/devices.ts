@@ -108,6 +108,8 @@ const MS: DevDef = {
     inp.click();
   },
   video: (d, e) => {
+    const movie = !d.st.play && d.n.movie?.();
+    if (movie) return { el: movie, w: movie.videoWidth, h: movie.videoHeight, name: "Audi Screen 1", res: "movie", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
     if (d.st.src === 3 && d.n.isVideo && d.n.el) return { el: d.n.el, w: 1920, h: 1080, name: d.n.fileName, res: "file", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
     return { el: d.n.cv, w: 640, h: 360, render: () => msFrame(d, e), name: "MS-8000", res: "1080p60", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
   },
@@ -306,9 +308,9 @@ const VU: DevDef = {
   info: (d, e) => [power(e, d), "Insert in-line: patch a source into IN and take THRU onward. Reads average level (300 ms)."],
   art(d, e, c, w, h) {
     face(c, w, h); const now = performance.now(); d.n.vu ??= [-20, -20]; const dt = Math.min(.2, (now - (d.n.t ?? now)) / 1000); d.n.t = now;
-    ["l", "r"].forEach((s, i) => { const v = e.pwr(d) ? e.lvl(e.port(d, "i" + s)) - d.st.cal : -30, k = 1 - Math.exp(-dt / .3); d.n.vu[i] += (Math.max(-21, v) - d.n.vu[i]) * k;
+    ["l", "r"].forEach((s, i) => { const v = e.pwr(d) ? e.lvl(e.port(d, (d.def.id === "fosi" ? "t" : "i") + s)) - d.st.cal : -30, k = 1 - Math.exp(-dt / .3); d.n.vu[i] += (Math.max(-21, v) - d.n.vu[i]) * k;
       vuMeter(c, 60 + i * 280, 16, 250, h - 32, d.n.vu[i], d.st.lamp === 1 && e.pwr(d), "CH " + "LR"[i]); });
-    txt(c, "VU-2", 600, 24, 12, "#8b919b", "center", "700");
+    txt(c, d.def.model, 320, h - 9, 13, "#8b919b", "center", "700");
   },
 };
 const RTA: DevDef = {
@@ -350,7 +352,7 @@ const AVP: DevDef = {
     range(4, k => add(P("h" + (k + 1)).node)); add(P("coax").node); add(P("opt").node);
     { const m = c.createChannelMerger(8); range(8, i => P("a" + (i + 1)).node.connect(m, 0, i)); add(m); }
     { const m = c.createChannelMerger(2); P("sl").node.connect(m, 0, 0); P("sr").node.connect(m, 0, 1); add(m); }
-    n.prog = G(c, 1, 8); bus.connect(n.prog); const sp = c.createChannelSplitter(8); n.prog.connect(sp);
+    n.prog = G(c, 1, 8); bus.connect(n.prog); bus.connect(P("ho").node); const sp = c.createChannelSplitter(8); n.prog.connect(sp);
     const sub = G(c, 1, 1), ns = c.createBufferSource(), ng = G(c, .6); ns.buffer = pinkBuf(c, 4); ns.loop = true; ns.start(); ns.connect(ng);
     n.gI = []; n.gL = []; n.gR = []; n.dir = []; n.hpG = []; n.lpG = []; n.hp = []; n.lp = []; n.tr = []; n.dl = []; n.vg = []; n.tg = []; n.an = [];
     for (let i = 0; i < 8; i++) {
@@ -482,7 +484,10 @@ const VSC: DevDef = {
   art: (d, e, c, w, h) => plain(d, e, c, w, h),
 };
 const DPX: DevDef = {
-  id: "dpx", model: "DPX-1", name: "Cinema Display Processor", U: 1, stage: 1, ports: [I("in", "HDMI IN", "hdmi", "hdmi", 8)],
+  id: "dpx", model: "DPX-1", name: "Cinema Display Processor", U: 1, stage: 1,
+  ports: [I("in", "HDMI IN", "hdmi", "hdmi", 8), O("out", "PROGRAM", "hdmi", "hdmi", 8)],
+  init(d, e) { e.port(d, "in").node.connect(e.port(d, "out").node); },
+  video: (_, e) => e.screen(),
   ctls: [knob("br", "Panel", .5, 1.5, 1, "", { step: .05 }), sel("lamp", "Light output", ["Eco", "Normal", "Boost"], 1)],
   info: (d, e) => [power(e, d), e.screen() ? "Picture is on the cinema screen." : "No picture: patch the video chain into HDMI IN (the screen shows its normal home UI until then)."],
   art: (d, e, c, w, h) => plain(d, e, c, w, h, () => { lcd(c, 270, 10, 230, h - 20, [e.screen() ? "SIGNAL " + e.screen()!.res : "NO SIGNAL", "→ CINEMA SCREEN"]); }),
@@ -511,7 +516,7 @@ const DCP: DevDef = {
     const add = (src: AudioNode) => { const g = G(c, 0); src.connect(g); g.connect(bus); n.sel.push(g); };
     add(P("h1").node); add(P("h2").node);
     { const m = c.createChannelMerger(8), s2 = c.createChannelSplitter(2); P("coax").node.connect(s2); s2.connect(m, 0, 0); s2.connect(m, 1, 1); add(m); }
-    n.mg = G(c, 1, 8); bus.connect(n.mg); const sp = c.createChannelSplitter(8); n.mg.connect(sp);
+    n.mg = G(c, 1, 8); bus.connect(n.mg); n.mg.connect(P("ho").node); const sp = c.createChannelSplitter(8); n.mg.connect(sp);
     for (let i = 0; i < 8; i++) { const g = G(c, 1, 1); sp.connect(g, i); g.connect(P("o" + (i + 1)).node); }
     // Atmos heights are folded down from the surrounds in this simple renderer.
     [[4, 6], [5, 7]].forEach((src, j) => { const g = G(c, 1, 1); src.forEach(k => { const t = G(c, .5, 1); sp.connect(t, k); t.connect(g); }); g.connect(P("o" + (9 + j)).node); });
@@ -592,4 +597,21 @@ const DCP: DevDef = {
   },
 };
 
-export const DEFS: DevDef[] = [POW, MS, SG, PH, DAC, MX, GEQ, LIM, VU, RTA, AVP, PA, SPK, DCP, NF("nfl", 0), NF("nfr", 1), TPG, VMX, VSC, DPX, MON];
+const FOSI: DevDef = {
+  ...VU, id: "fosi", model: "Fosi Audio", name: "Stereo monitor amplifier", U: 3,
+  ctls: [...VU.ctls, knob("vol", "Gain", -60, 12, -6, "dB", { step: 1 }), tog("mu", "Mute")],
+  init(d, e) {
+    d.n.amps = ["l", "r"].map(side => {
+      const gain = G(e.ctx!, 0);
+      e.port(d, "i" + side).node.connect(gain);
+      gain.connect(e.port(d, "t" + side).node);
+      return gain;
+    });
+  },
+  apply(d, e) {
+    for (const amp of d.n.amps) S(e, amp.gain, d.st.mu ? 0 : DB(d.st.vol));
+  },
+  info: (d, e) => [power(e, d), d.st.mu ? "Muted" : d.st.vol + " dB"],
+};
+
+export const DEFS: DevDef[] = [FOSI, { ...VU, id: "cue", model: "VU • CUE" }, { ...VU, id: "height", model: "VU • HEIGHT" }, POW, MS, SG, PH, DAC, MX, GEQ, LIM, VU, RTA, AVP, PA, SPK, DCP, NF("nfl", 0), NF("nfr", 1), TPG, VMX, VSC, DPX, MON];

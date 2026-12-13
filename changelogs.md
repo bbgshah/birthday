@@ -1,5 +1,11 @@
 # Changelog
 
+## Auditorium studio
+
+- Add a dual-monitor desk, live channel history, peak meters and controls for every device. Mirror cinema playback and route movie sound through the powered rack.
+- Mount the cabinets on the side wall. Patch the cinema and monitor paths, including a Fosi Audio monitor amp and cue and height VU meters. Retain saved connections and later unplugs.
+- Add YouTube music search and direct links with external player audio.
+
 ## Mobile WebGPU backlog
 
 - Keep up to two mobile frames in flight. While both slots are busy, continue updating input and movement.

@@ -159,17 +159,41 @@ export class Engine {
       try {
         const s: Record<string, Record<string, number>> = {};
         this.devs.forEach(d => { s[d.def.id] = d.st; });
-        localStorage.setItem(KEY, JSON.stringify({ s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
+        localStorage.setItem(KEY, JSON.stringify({ wired: true, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
       } catch { /* storage unavailable */ }
     }, 400);
   }
   private load() {
     try {
-      const j = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (!j) return;
-      for (const d of this.devs) { const s = j.s?.[d.def.id]; if (s) for (const k in s) if (k in d.st && typeof s[k] === "number") d.st[k] = s[k]; }
+      let j;
+      try { j = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { j = null; }
+      if (!j?.wired) {
+        this.dev("sg").st.pwr = 0;
+        Object.assign(this.dev("mx").st, { pn1: -1, pn2: 1, f1: 0, f2: 0 });
+      }
+      const saved = j ?? {};
+      for (const d of this.devs) { const s = saved.s?.[d.def.id]; if (s) for (const k in s) if (k in d.st && typeof s[k] === "number") d.st[k] = s[k]; }
       const find = (k: string) => { const [di, pi] = String(k).split("."); return this.by.get(di)?.by.get(pi); };
-      for (const [ak, bk] of j.c || []) {
+      const patch: string[][] = [
+        ["ms.hdmi", "vmx.i1"], ["tpg.o", "vmx.i2"], ["vmx.oa", "dcp.h1"],
+        ["dcp.ho", "avp.h1"], ["avp.ho", "vsc.i"], ["vsc.o", "dpx.in"],
+        ["dpx.out", "mon.in"], ["ms.coax", "dac.coax"], ["ms.opt", "dac.opt"],
+        ["dac.xl", "mx.c1"], ["dac.xr", "mx.c2"], ["ph.ol", "mx.tl"], ["ph.or", "mx.tr"],
+        ["dcp.o9", "height.il"], ["dcp.o10", "height.ir"],
+      ];
+      for (let i = 1; i <= 8; i++) {
+        patch.push(["avp.p" + i, "pa.i" + i], ["pa.o" + i, "spk.s" + i]);
+        if (i > 2) patch.push(["sg.o" + i, "mx.c" + i]);
+      }
+      for (const side of ["l", "r"]) {
+        patch.push(["mx.m" + side, "geq.i" + side], ["geq.o" + side, "lim.i" + side],
+          ["lim.o" + side, "vu.i" + side], ["vu.t" + side, "rta.i" + side],
+          ["rta.t" + side, "fosi.i" + side], ["fosi.t" + side, "nf" + side + ".in"],
+          ["mx.c" + side, "cue.i" + side]);
+      }
+      // Fill unused inputs once. Subsequent intentional unplugs survive reloads.
+      const cables = Array.isArray(saved.c) ? saved.c : [];
+      for (const [ak, bk] of saved.wired ? cables : [...cables, ...patch]) {
         const a = find(ak), b = find(bk);
         if (!a || !b) continue;
         const r = this.check(a, b);
