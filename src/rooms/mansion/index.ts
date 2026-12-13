@@ -47,6 +47,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
     slidingGlassDoor(root, kit, interact, FRONT.x, FRONT.z, FRONT.width, "Grand entrance"),
     slidingGlassDoor(root, kit, interact, 14, CORE.z1, 2.6, "Veranda doors"),
     hingedDoor(root, kit, interact, "z", CORE.x2, 5.5, 2.62, 0, "East garden door"),
+    hingedDoor(root, kit, interact, "z", 10.8, 1.2, 2.2, 0, "Billiards door"),
     hingedDoor(root, kit, interact, "x", -3, 28.525, 1.65, 0, "Bathroom door", -1, true),
     ...SUITES.map(s => hingedDoor(root, kit, interact, s.doorAxis, s.doorAt, s.door, 1.48, UPPER, s.name,
       s.z1 < 0 ? 1 : -1)),
