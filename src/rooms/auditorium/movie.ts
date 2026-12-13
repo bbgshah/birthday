@@ -2,7 +2,11 @@ import * as THREE from "three";
 
 import { SCREEN } from "./layout";
 
-const demoURL = new URL("../../assets/cinema-test.mp4", import.meta.url).href;
+type AudioTransport = {
+  load(file: File, report: (message: string) => void): Promise<HTMLAudioElement | undefined>;
+  cancel(): void;
+  toggle(): void;
+};
 
 export function createCinemaPlayer(panel: THREE.Mesh) {
   const video = document.createElement("video");
@@ -19,34 +23,63 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   const dialog = document.createElement("dialog");
   dialog.setAttribute("aria-label", "Audi Screen 1 playback controls");
   dialog.style.cssText = "color-scheme:dark;color:#fff;background:#151922;border:1px solid #626b80;border-radius:16px;padding:20px;max-width:min(430px,85vw);z-index:2147483647;font:inherit";
-  dialog.innerHTML = `
-    <strong>Audi Screen 1</strong>
-    <p role="status">Choose a test clip or a movie file.</p>
-    <p><button type="button" data-demo>Play test clip</button> <label>Open movie <input type="file" accept="video/*"></label></p>
-    <p><button type="button" data-play disabled>Play</button> <input type="range" aria-label="Seek" min="0" max="0" step="0.1" disabled></p>
-    <form method="dialog"><button>Close controls</button></form>`;
+  const controls = document.createElement("div");
+  controls.innerHTML = `
+    <p><button type="button" data-open-media>Open media</button>
+      <input type="file" aria-label="Open local audio or video" accept="audio/*,video/*,.flac,.mp3,.wav,.m4a,.aac,.ogg,.opus,.mp4,.mov,.webm,.m4v" hidden></p>
+    <p role="status">Choose a local audio or video file.</p>
+    <p><button type="button" data-play="video" disabled>Play</button>
+      <input type="range" data-seek aria-label="Seek media" min="0" max="0" step="0.1" disabled>
+      <label data-loop hidden><input type="checkbox"> Loop audio</label></p>`;
+  const form = document.createElement("form");
+  form.method = "dialog";
+  form.innerHTML = "<button>Close controls</button>";
+  dialog.append(controls, form);
   document.body.append(dialog);
   dialog.addEventListener("keydown", event => event.stopPropagation());
-  const status = dialog.querySelector("p")!;
-  const play = dialog.querySelector<HTMLButtonElement>("[data-play]")!;
-  const seek = dialog.querySelector<HTMLInputElement>('[type="range"]')!;
-  const file = dialog.querySelector<HTMLInputElement>('[type="file"]')!;
+  const status = controls.querySelector<HTMLElement>("[role=status]")!;
+  const play = controls.querySelector<HTMLButtonElement>("[data-play]")!;
+  const seek = controls.querySelector<HTMLInputElement>("[data-seek]")!;
+  const file = controls.querySelector<HTMLInputElement>('[type="file"]')!;
+  const loop = controls.querySelector<HTMLInputElement>('[type="checkbox"]')!;
+  let current: HTMLMediaElement = video;
+  let transport: (AudioTransport & { setPlaying(on: boolean): void; setLoop(on: boolean): void }) | undefined;
+  let selection = 0;
+  const pick = () => file.click();
+  controls.querySelector<HTMLButtonElement>("[data-open-media]")!.onclick = pick;
 
+  function syncTransport() {
+    const videoActive = current === video;
+    play.dataset.play = videoActive ? "video" : "audio";
+    play.disabled = current.readyState < 1 || !!current.error;
+    play.textContent = current.paused ? "Play" : "Pause";
+    const finite = !play.disabled && Number.isFinite(current.duration) && current.duration > 0;
+    seek.disabled = !finite;
+    seek.max = finite ? String(current.duration) : "0";
+    seek.value = finite ? String(current.currentTime) : "0";
+    loop.closest("label")!.hidden = videoActive;
+    loop.checked = !videoActive && current.loop;
+  }
+  function bindEvents(el: HTMLMediaElement) {
+    for (const event of ["loadedmetadata", "durationchange", "timeupdate", "play", "pause", "ended", "error"])
+      el.addEventListener(event, () => { if (el === current) syncTransport(); });
+  }
+  bindEvents(video);
   function start() {
     void video.play().catch(error => {
-      if (error.name !== "AbortError" && !video.error) status.textContent = "Press Play to start the movie.";
+      if (error.name !== "AbortError" && !video.error && current === video) status.textContent = "Press Play to start the movie.";
     });
   }
 
-  function load(url: string, label: string, objectURL?: string) {
+  function load(file: File) {
     video.pause();
     if (image) image.visible = false;
     if (fileURL) URL.revokeObjectURL(fileURL);
-    fileURL = objectURL;
-    seek.value = "0";
-    seek.disabled = play.disabled = true;
-    status.textContent = label;
-    video.src = url;
+    fileURL = URL.createObjectURL(file);
+    current = video;
+    status.textContent = file.name;
+    video.src = fileURL;
+    syncTransport();
     start();
   }
 
@@ -67,31 +100,44 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       image.geometry = geometry;
     }
     image.visible = true;
-    play.disabled = false;
+    if (current === video) syncTransport();
   });
-  video.addEventListener("durationchange", () => {
-    const finite = Number.isFinite(video.duration) && video.duration > 0;
-    seek.disabled = !finite;
-    seek.max = finite ? String(video.duration) : "0";
-  });
-  video.addEventListener("timeupdate", () => { seek.value = String(video.currentTime); });
   video.addEventListener("error", () => {
     if (image) image.visible = false;
-    play.disabled = seek.disabled = true;
-    status.textContent = "This video could not play. Try an H.264 MP4.";
+    if (current === video) status.textContent = "This video could not play. Try an H.264 MP4.";
   });
-  for (const event of ["play", "pause", "ended"]) {
-    video.addEventListener(event, () => { play.textContent = video.paused ? "Play" : "Pause"; });
-  }
-  play.onclick = () => { if (video.paused) start(); else video.pause(); };
-  seek.oninput = () => { if (!seek.disabled) video.currentTime = seek.valueAsNumber; };
-  dialog.querySelector<HTMLButtonElement>("[data-demo]")!.onclick = () => load(demoURL, "Cinema test clip");
-  file.onchange = () => {
+  play.onclick = () => {
+    if (current !== video) transport?.toggle();
+    else if (video.paused) start();
+    else video.pause();
+  };
+  seek.oninput = () => { if (!seek.disabled) current.currentTime = seek.valueAsNumber; };
+  loop.onchange = () => transport?.setLoop(loop.checked);
+  file.onchange = async () => {
     const selected = file.files?.[0];
-    if (!selected) return;
-    const url = URL.createObjectURL(selected);
-    load(url, selected.name, url);
     file.value = "";
+    if (!selected) return;
+    const attempt = ++selection;
+    const audioExtension = /\.(flac|mp3|wav|m4a|aac|ogg|opus)$/i.test(selected.name);
+    if (!audioExtension && (selected.type.startsWith("video/") || /\.(mp4|m4v|mov|webm|mkv)$/i.test(selected.name))) {
+      transport?.cancel();
+      transport?.setPlaying(false);
+      load(selected);
+      return;
+    }
+    if (!transport) { status.textContent = "Audio playback is unavailable."; return; }
+    status.textContent = "Opening " + selected.name + "…";
+    const audio = await transport.load(selected, message => {
+      if (attempt === selection) status.textContent = message;
+    });
+    if (attempt !== selection || !audio) return;
+    video.pause();
+    if (image) image.visible = false;
+    current = audio;
+    bindEvents(audio);
+    syncTransport();
+    status.textContent = selected.name;
+    transport.setPlaying(true);
   };
 
   const pause = () => { if (!video.paused) video.pause(); };
@@ -117,16 +163,25 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     feedTex!.needsUpdate = true;
   }
 
-  (window as any).Cinema = { video, controls: dialog, demo: () => load(demoURL, "Cinema test clip"), isDemo: () => !!video.src && !fileURL };
+  (window as any).Cinema = { video, controls, active: () => current === video && Boolean(video.src) };
 
   return {
-    controls: dialog,
+    controls,
+    pick,
+    isAudio: () => current !== video,
+    attachAudio(audio: NonNullable<typeof transport>) { transport = audio; },
+    syncTransport,
+    mount(target?: HTMLElement) {
+      if (target) target.append(controls);
+      else dialog.insertBefore(controls, form);
+    },
     video,
     movie: () => image?.visible ? video : null,
     pause,
     feed,
     open() {
       if (document.pointerLockElement) document.exitPointerLock();
+      dialog.insertBefore(controls, form);
       if (!dialog.open) dialog.showModal();
     },
   };

@@ -12,7 +12,7 @@ const loadPeer = () => new Promise<void>((ok, fail) => {
   el.onerror = () => fail(new Error('load'));
   document.head.append(el);
 });
-type Cine = { demo: boolean; paused: boolean; t: number; at: number };
+type Cine = { demo?: boolean; paused: boolean; t: number; at: number };
 type Pose = { id: string; n: string; x: number; y: number; z: number; ry: number };
 type Msg = UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
@@ -102,14 +102,14 @@ function pose(p: Pose) {
   a.rotation.y = p.ry;
 }
 
-const cinema = () => (window as any).Cinema as { video: HTMLVideoElement; demo(): void; isDemo(): boolean; controls: HTMLElement } | undefined;
-const snapshot = (): Cine => { const c = cinema()!; return { demo: c.isDemo(), paused: c.video.paused, t: c.video.currentTime, at: Date.now() }; };
+const cinema = () => (window as any).Cinema as { video: HTMLVideoElement; controls: HTMLElement; active(): boolean } | undefined;
+const snapshot = (): Cine => { const c = cinema()!; return { paused: c.video.paused, t: c.video.currentTime, at: Date.now() }; };
 const target = (s: Cine) => s.t + (s.paused ? 0 : (Date.now() - s.at) / 1000);
 
 function apply() {
   const c = cinema(), s = last;
   if (!c || !s) return;
-  if (s.demo && !c.isDemo()) c.demo();
+  if (s.demo || !c.active()) return;
   const v = c.video;
   if (!v.src) return;
   const go = () => {
@@ -137,7 +137,7 @@ const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
   studio: {
     get: () => {
       const e = (window as any).StudioEngine;
-      return e && { s: Object.fromEntries(e.devs.map((d: any) => [d.def.id, d.st])), c: e.cables.map((c: any) => c.a.key + '>' + c.b.key).sort() };
+      return e && { s: Object.fromEntries(e.devs.map((d: any) => [d.def.id, d.def.id === 'ms' ? { pwr: d.st.pwr, loop: d.st.loop } : d.st])), c: e.cables.map((c: any) => c.a.key + '>' + c.b.key).sort() };
     },
     set: v => {
       const e = (window as any).StudioEngine;
@@ -145,7 +145,7 @@ const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
       const port = (key: string) => { const [d, p] = key.split('.'); return e.port(e.dev(d), p); };
       const have = new Set(e.cables.map((c: any) => c.a.key + '>' + c.b.key));
       for (const k of v.c as string[]) if (!have.has(k)) { const [a, b] = k.split('>'); e.plug(port(a), port(b)); }
-      for (const d of e.devs) for (const [id, n] of Object.entries(v.s[d.def.id] ?? {})) if (d.st[id] !== n) e.set(d, id, n);
+      for (const d of e.devs) for (const [id, n] of Object.entries(v.s[d.def.id] ?? {})) if (!(d.def.id === 'ms' && id === 'play') && d.st[id] !== n) e.set(d, id, n);
     },
   },
 };
@@ -177,10 +177,10 @@ function hookCinema() {
     const el = e.target as HTMLElement;
     if (!peer) return;
     // A blocked or lagging guest catches up instead of rewinding everyone.
-    if (el.matches('[data-play]') && wasPaused && last && !last.paused) apply();
-    else if (el.matches('[data-play],[data-demo]')) publish();
+    if (el.matches('[data-play=video]') && wasPaused && last && !last.paused) apply();
+    else if (el.matches('[data-play=video]')) publish();
   });
-  c.controls.addEventListener('input', e => { if (peer && (e.target as HTMLInputElement).type === 'range') publish(); });
+  c.controls.addEventListener('input', e => { if (peer && (e.target as HTMLElement).matches('[data-seek]') && c.controls.querySelector('[data-play=video]')) publish(); });
   c.video.addEventListener('loadeddata', () => { if (!hosting) apply(); });
 }
 
@@ -193,7 +193,7 @@ function wire(c: DataConnection) {
     if (hosting) for (const m of ytState()) void c.send(m);
     if (hosting) for (const key in shared) { const v = shared[key].get(); if (v) void c.send({ k: 'state', key, v }); }
     status(hosting ? `Friends ${conns.size + 1}/${MAX}` : 'Joined');
-    if (hosting && cinema()?.video.src) void c.send({ k: 'cine', s: snapshot() });
+    if (hosting && cinema()?.active()) void c.send({ k: 'cine', s: snapshot() });
   });
   c.on('data', (d: any) => {
     const m = d as Msg;

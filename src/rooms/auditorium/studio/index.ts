@@ -5,10 +5,12 @@ import type { Point } from "../layout";
 import { buildAcoustics } from "./acoustics";
 import { Engine } from "./engine";
 import { buildScene } from "./scene";
+import { createLocalAudio } from "./local-audio";
+import type { createCinemaPlayer } from "../movie";
 import { paintVideo } from "./video";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
-export interface StudioApi { interact: Interact; os: { pause(): void; controls: HTMLDialogElement; video: HTMLVideoElement; movie(): HTMLVideoElement | null; feed(cv: HTMLCanvasElement | null): void } }
+export interface StudioApi { interact: Interact; os: ReturnType<typeof createCinemaPlayer> }
 
 // AUD-N: a working audio/video control room. Nothing plays until the equipment is powered and cabled correctly.
 export function buildStudio(contents: THREE.Group, api: StudioApi) {
@@ -18,9 +20,17 @@ export function buildStudio(contents: THREE.Group, api: StudioApi) {
 
   const feed = document.createElement("canvas"); feed.width = 1152; feed.height = 512;
   const fx = feed.getContext("2d")!; let fed = false, lastF = 0, audible = true;
-  const scene = buildScene(contents, e, { interact: api.interact, inRoom, feed, movie: api.os.controls, pause: api.os.pause });
+  const scene = buildScene(contents, e, { interact: api.interact, inRoom, feed, movie: api.os });
   const video = api.os.video;
-  e.dev("ms").n.movie = api.os.movie;
+  const server = e.dev("ms");
+  server.n.movie = api.os.movie;
+  server.n.pick = api.os.pick;
+  api.os.attachAudio({
+    ...createLocalAudio(e),
+    setPlaying: on => e.set(server, "play", Number(on)),
+    setLoop: on => e.set(server, "loop", Number(on)),
+  });
+  e.subs.add(api.os.syncTransport);
   let direct: GainNode | undefined, studio: GainNode | undefined;
   function routeMovie() {
     if (!e.ctx) return;
@@ -38,7 +48,6 @@ export function buildStudio(contents: THREE.Group, api: StudioApi) {
   e.subs.add(routeMovie);
   video.addEventListener("play", () => {
     if (e.ctx) e.ensure();
-    scene.stopMusic();
     e.stopTests();
     e.set(e.dev("ms"), "play", 0);
   });
@@ -52,7 +61,10 @@ export function buildStudio(contents: THREE.Group, api: StudioApi) {
         // Suspend the studio audio graph outside the auditorium.
         const heard = zone === "auditorium";
         if (heard !== audible) {
-          if (!heard) { scene.stopMusic(); e.stopTests(); e.refresh(); }
+          if (!heard) {
+            e.stopTests();
+            e.set(server, "play", 0);
+          }
           audible = heard; void (heard ? e.ctx.resume() : e.ctx.suspend()); }
         if (heard) e.sp.update(camera, inRoom(p));
       }

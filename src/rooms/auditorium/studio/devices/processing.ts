@@ -135,11 +135,19 @@ export const AVP: DevDef = {
     { const m = c.createChannelMerger(2); P("sl").node.connect(m, 0, 0); P("sr").node.connect(m, 0, 1); add(m); }
     n.prog = G(c, 1, 8); bus.connect(n.prog); bus.connect(P("ho").node); const sp = c.createChannelSplitter(8); n.prog.connect(sp);
     const sub = G(c, 1, 1), ns = c.createBufferSource(), ng = G(c, .6); ns.buffer = pinkBuf(c, 4); ns.loop = true; ns.start(); ns.connect(ng);
-    n.gI = []; n.gL = []; n.gR = []; n.dir = []; n.hpG = []; n.lpG = []; n.hp = []; n.lp = []; n.tr = []; n.dl = []; n.vg = []; n.tg = []; n.an = [];
+    n.gI = []; n.gL = []; n.gR = []; n.downmix = []; n.dir = []; n.hpG = []; n.lpG = []; n.hp = []; n.lp = []; n.tr = []; n.dl = []; n.vg = []; n.tg = []; n.an = [];
     for (let i = 0; i < 8; i++) {
       const mi = G(c, 1, 1), gI = G(c, 0), gL = G(c, 0), gR = G(c, 0), pre = G(c, 1, 1);
       sp.connect(gI, i); gI.connect(mi); sp.connect(gL, 0); gL.connect(mi); sp.connect(gR, 1); gR.connect(mi);
       n.gI.push(gI); n.gL.push(gL); n.gR.push(gR);
+      if (i < 2) {
+        for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
+          const tap = G(c, 0, 1);
+          sp.connect(tap, channel);
+          tap.connect(mi);
+          n.downmix.push({ tap, weight });
+        }
+      }
       if (i === 3) { mi.connect(pre); sub.connect(pre); }
       else {
         const dir = G(c, 0), hp1 = F(c, "highpass", 80), hp2 = F(c, "highpass", 80), hpG = G(c, 1), lp1 = F(c, "lowpass", 80), lp2 = F(c, "lowpass", 80), lpG = G(c, 1);
@@ -159,6 +167,7 @@ export const AVP: DevDef = {
     const act = tt === 9 ? (n.cs ?? 0) : tt - 1, I8 = new Array(8).fill(0), L8 = new Array(8).fill(0), R8 = new Array(8).fill(0), mode = s.mode;
     if (mode === 0) I8.fill(1); else { I8[0] = 1; I8[1] = 1; }
     if (mode === 2) { L8[2] = R8[2] = .707; L8[4] = .5; R8[4] = -.5; L8[5] = -.5; R8[5] = .5; L8[6] = .35; R8[6] = -.35; L8[7] = -.35; R8[7] = .35; }
+    for (const { tap, weight } of n.downmix) S(e, tap.gain, mode === 1 ? weight : 0);
     if (mode === 3) { L8[2] = R8[2] = .707; L8[4] = 1; L8[6] = 1; R8[5] = 1; R8[7] = 1; }
     const maxD = Math.max(...range(8, i => s["ds" + i])), large = s.sp === 1, v = s.mu ? 0 : DB(s.vol) * .03 / .03;
     for (let i = 0; i < 8; i++) {

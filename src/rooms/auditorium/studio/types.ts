@@ -13,7 +13,7 @@ export type Ctl =
 // A video signal travelling over HDMI. `render` refreshes `el` just before it is painted.
 export interface VDesc {
   el: CanvasImageSource; w: number; h: number; render?: () => void;
-  name: string; res: string; fit: number; br: number; ct: number; sat: number; osd: string[];
+  name: string; res: string; rasterHeight?: number; fit: number; br: number; ct: number; sat: number; osd: string[];
 }
 interface Meter { n: string; v: number; gr?: boolean }
 

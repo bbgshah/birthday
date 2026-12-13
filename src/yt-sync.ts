@@ -1,10 +1,10 @@
-// Keeps the TV and studio YouTube players on the same video, position and play state.
+// Keeps the TV YouTube players on the same video, position and play state.
 type Source = { get(): string; set(id: string): boolean | void; frame(): HTMLIFrameElement | null };
 type Play = { id: string; paused: boolean; t: number; at: number };
 export type YtMsg = { k: 'yid'; key: string; id: string } | { k: 'yt'; key: string; s: Play };
 
-const KEYS = ['tv', 'studio'];
-const source = (key: string): Source | undefined => (window as any)[key === 'tv' ? 'SyncTV' : 'SyncStudio'];
+const KEYS = ['tv'];
+const source = (key: string): Source | undefined => key === 'tv' ? (window as any).SyncTV : undefined;
 const ids: Record<string, string> = {}, wanted: Record<string, string> = {}, remote: Record<string, Play> = {};
 const local: Record<string, { frame: HTMLIFrameElement; last?: Play }> = {};
 let emit: (m: YtMsg) => void = () => {};
@@ -39,6 +39,7 @@ window.addEventListener('message', e => {
 });
 
 export function receive(m: YtMsg) {
+  if (!KEYS.includes(m.key)) return;
   if (m.k === 'yid') { wanted[m.key] = m.id; delete remote[m.key]; return; }
   m.s.at = Date.now();
   remote[m.key] = m.s;

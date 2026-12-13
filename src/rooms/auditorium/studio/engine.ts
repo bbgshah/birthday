@@ -46,10 +46,12 @@ export class Engine {
   private seqT: number[] = [];
   private saveT = 0;
   private nid = 1;
+  private videoPath = new Set<Port>();
 
   constructor() {
     (window as any).StudioEngine = this; // read by multiplayer sync
     this.load();
+    this.dev("ms").st.play = 0;
     this.stopTests();
     this.seq(this.dev("pow").st.main === 1);
   }
@@ -58,8 +60,6 @@ export class Engine {
   stopTests() {
     this.dev("sg").st.pwr = 0;
     this.dev("avp").st.tt = 0;
-    const server = this.dev("ms");
-    if (server.st.src === 2) server.st.play = 0;
   }
 
   dev(id: string) { return this.by.get(id)!; }
@@ -123,8 +123,10 @@ export class Engine {
 
   video(p: Port): VDesc | null {
     const cb = p.cables[0];
-    if (!cb || cb.mode === "none" || cb.b !== p || !this.pwr(cb.a.dev)) return null;
-    return cb.a.dev.def.video?.(cb.a.dev, this, cb.a.def.id) ?? null;
+    if (!cb || cb.mode === "none" || cb.b !== p || !this.pwr(cb.a.dev) || this.videoPath.has(p)) return null;
+    this.videoPath.add(p);
+    try { return cb.a.dev.def.video?.(cb.a.dev, this, cb.a.def.id) ?? null; }
+    finally { this.videoPath.delete(p); }
   }
   // The picture that reaches the cinema screen (display processor input), or null.
   screen(): VDesc | null {
@@ -150,8 +152,12 @@ export class Engine {
   pk(p: Port, ch = 0) { this.lvl(p, ch); return p.lv[ch]?.pk ?? -90; }
 
   set(d: Dev, id: string, v: number) {
+    if (!Object.hasOwn(d.st, id) || !Number.isFinite(v)) return;
+    if (d.def.id === "ms" && id === "play" && v && !d.n.el) return;
+    const control = d.def.ctls.find(item => item.id === id);
+    if (control?.k === "select" && (!Number.isInteger(v) || v < 0 || v >= control.opts.length)) return;
     d.st[id] = v;
-    if (d.def.id === "ms" && d.st.play && d.st.src !== 2 && (id === "play" || id === "src")) this.stopTests();
+    if (d.def.id === "ms" && d.st.play && id === "play") this.stopTests();
     if (d.def.id === "pow" && id === "main") this.seq(v === 1);
     else this.refresh(d, id);
     this.save();

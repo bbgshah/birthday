@@ -1,5 +1,11 @@
 # Changelog
 
+## Auditorium media and equipment controls
+
+- Use one local audio and video picker from the curved screen, either console monitor or the media server. Play FLAC through the audio rack.
+- Remove the auditorium YouTube player, tab meter and playback demos. Keep the rack’s calibration tools and bedroom TV YouTube.
+- Give each device its own controls and status. Preview both HDMI matrix outputs, the scaler, the pattern generator and the patched monitor input.
+
 ## Garden and interior finish
 
 - Add instanced ornamental grass, ferns, and flowers with lower-detail distant beds. Add dusk bollards and a reflecting basin with animated ripple normals.

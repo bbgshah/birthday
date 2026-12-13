@@ -1,40 +1,131 @@
 import type { Dev, Engine } from "../engine";
+import type { Ctl } from "../types";
 
-export function drawEquipmentControls(e: Engine, d: Dev, grid: HTMLElement) {
-  grid.replaceChildren();
-  const switches = d.def.stage ? [{ k: "toggle" as const, id: "pwr", name: "Power", grp: "" }] : [];
-  for (const control of [...switches, ...d.def.ctls]) {
+const routing = new Set(["vmx", "dac", "dcp", "avp"]);
+const displays = new Set(["mon", "dpx", "vsc", "tpg"]);
+const meterDevices = new Set(["rta", "vu", "cue", "height"]);
+const playbackControls = new Set(["load", "play", "loop"]);
+const pages = new Set(["pg0", "pg1", "pg2", "pg3"]);
+
+export function mountEquipmentControls(e: Engine, d: Dev, panel: HTMLElement) {
+  const id = d.def.id;
+  const routes = routing.has(id);
+  const display = displays.has(id);
+  const isMeter = meterDevices.has(id);
+  const header = document.createElement("h2");
+  header.textContent = d.def.name;
+  const info = document.createElement("p");
+  const settings = document.createElement("div");
+  const readings = document.createElement("div");
+  readings.dataset.readings = "";
+  panel.replaceChildren(header, info, settings, readings);
+  panel.style.setProperty("--equipment-accent", routes ? "#9ec4ff" : display ? "#ffc584" : isMeter ? "#baf1cf" : "#7ee4c3");
+
+  const inputs: Ctl[] = d.def.stage ? [{ k: "toggle", id: "pwr", name: "Power" }] : [];
+  inputs.push(...d.def.ctls.filter(control => !(id === "ms" && playbackControls.has(control.id)) && !pages.has(control.id)));
+  const groups = new Map<string, HTMLFieldSetElement>();
+  const updates: (() => void)[] = [];
+  for (const control of inputs) {
+    const group = control.grp || (routes ? "Routing and processing" : display ? "Picture" : isMeter ? "Meter settings" : "Controls");
+    let fieldset = groups.get(group);
+    if (!fieldset) {
+      fieldset = document.createElement("fieldset");
+      const legend = document.createElement("legend");
+      legend.textContent = group;
+      fieldset.append(legend);
+      groups.set(group, fieldset);
+      settings.append(fieldset);
+    }
+
     const label = document.createElement("label");
-    const name = [control.grp, control.name].filter(Boolean).join(" · ");
-    label.textContent = name;
+    label.textContent = control.name;
+    fieldset.append(label);
     if (control.k === "knob") {
-      const slider = document.createElement("input");
+      const slider = document.createElement("input"), value = document.createElement("output");
       slider.type = "range";
-      slider.min = String(control.min);
-      slider.max = String(control.max);
-      slider.step = String(control.step ?? .01);
-      slider.value = String(d.st[control.id]);
-      const value = document.createElement("output");
-      const update = () => value.textContent = slider.value + " " + (control.unit ?? "");
-      update();
-      slider.oninput = () => { e.set(d, control.id, slider.valueAsNumber); update(); };
+      slider.setAttribute("aria-label", control.name);
+      slider.min = String(control.log ? 0 : control.min);
+      slider.max = String(control.log ? 1000 : control.max);
+      slider.step = String(control.log ? 1 : control.step ?? .01);
+      const span = Math.log(control.max / control.min);
+      const update = () => {
+        const current = d.st[control.id];
+        if (document.activeElement !== slider) slider.value = String(control.log ? 1000 * Math.log(current / control.min) / span : current);
+        value.textContent = `${Number(current.toFixed(2))}${control.unit ? " " + control.unit : ""}`;
+      };
+      slider.oninput = () => {
+        const value = slider.valueAsNumber;
+        const scaled = control.log ? control.min * Math.exp(span * value / 1000) : value;
+        e.set(d, control.id, control.step ? Math.min(control.max, Math.max(control.min, Math.round(scaled / control.step) * control.step)) : scaled);
+        update();
+      };
+      slider.onblur = update;
+      updates.push(update);
       label.append(slider, value);
     } else if (control.k === "select") {
-      const choices = document.createElement("select");
-      control.opts.forEach(opt => choices.add(new Option(opt)));
-      choices.selectedIndex = d.st[control.id];
-      choices.onchange = () => e.set(d, control.id, choices.selectedIndex);
-      label.append(choices);
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", control.name);
+      control.opts.forEach(option => select.add(new Option(option)));
+      select.onchange = () => e.set(d, control.id, select.selectedIndex);
+      updates.push(() => { if (select.selectedIndex !== d.st[control.id]) select.selectedIndex = d.st[control.id]; });
+      label.append(select);
     } else {
       const button = document.createElement("button");
-      button.textContent = control.k === "button" ? name : d.st[control.id] ? "On" : "Off";
-      button.onclick = () => {
-        if (control.k === "button") e.act(d, control.id);
-        else e.set(d, control.id, d.st[control.id] ? 0 : 1);
-        drawEquipmentControls(e, d, grid);
-      };
+      button.type = "button";
+      button.setAttribute("aria-label", control.name);
+      if (control.k === "button") {
+        button.textContent = control.name;
+        button.onclick = () => e.act(d, control.id);
+      } else {
+        updates.push(() => {
+          const on = d.st[control.id] === 1;
+          button.textContent = on ? "On" : "Off";
+          button.setAttribute("aria-pressed", String(on));
+        });
+        button.onclick = () => e.set(d, control.id, Number(!d.st[control.id]));
+      }
       label.append(button);
     }
-    grid.append(label);
   }
+
+  const portInfo = document.createElement("div");
+  const meters = new Map<string, { row: HTMLElement; level: HTMLMeterElement }>();
+  readings.append(portInfo);
+  function update() {
+    updates.forEach(refresh => refresh());
+    info.textContent = (d.def.info?.(d, e) ?? [e.pwr(d) ? "Powered" : "Off"]).filter(Boolean).join(" · ");
+    const connected = d.ports.filter(port => port.cables.length && port.def.dir === "in");
+    portInfo.hidden = !(routes || display) || (id === "dcp" && d.st.page === 2);
+    portInfo.textContent = connected.length
+      ? connected.map(port => `${port.def.name} ← ${e.dest(port)?.label ?? "Unpatched"}`).join(" · ")
+      : "No inputs patched";
+    refreshMeters();
+  }
+  function refreshMeters() {
+    if (!isMeter && id !== "dcp") return;
+    const show = e.pwr(d) && (id !== "dcp" || d.st.page === 2);
+    const values = !show ? [] : d.def.meters?.(d, e) ?? d.ports
+      .filter(port => port.def.dir === "in").map(port => ({ n: port.def.name, v: e.lvl(port) }));
+    for (const item of meters.values()) item.row.hidden = true;
+    for (const { n, v } of values) {
+      let item = meters.get(n);
+      if (!item) {
+        const row = document.createElement("label"), level = document.createElement("meter");
+        row.dataset.channel = "";
+        row.textContent = n;
+        level.min = -90;
+        level.max = 0;
+        level.low = -45;
+        level.high = -3;
+        row.append(level);
+        readings.append(row);
+        item = { row, level };
+        meters.set(n, item);
+      }
+      item.row.hidden = false;
+      item.level.value = Math.min(0, Math.max(-90, v));
+    }
+  }
+  update();
+  return { update, readings: refreshMeters };
 }

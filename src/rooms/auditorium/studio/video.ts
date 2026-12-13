@@ -2,6 +2,7 @@ import type { VDesc } from "./types";
 import { rr, txt } from "./gfx";
 
 type C = CanvasRenderingContext2D;
+const rasters = new WeakMap<C, HTMLCanvasElement>();
 
 // Test patterns for the pattern generator (kind: 0 bars, 1 grid, 2 ramp, 3 white, 4 focus, 5 moving ball).
 export function drawPattern(c: C, w: number, h: number, kind: number, t: number) {
@@ -46,7 +47,17 @@ export function paintVideo(c: C, W: number, H: number, v: VDesc | null) {
     else if (v.fit === 1) { if (sa > da) { sW = sh * da; sx = (sw - sW) / 2; } else { sH = sw / da; sy = (sh - sH) / 2; } }
     else if (v.fit === 3) { const k = H / 1080; dw = Math.min(W, sw * k); dh = Math.min(H, sh * k); dx = (W - dw) / 2; dy = (H - dh) / 2; }
     if ("filter" in c) c.filter = `brightness(${v.br.toFixed(2)}) contrast(${v.ct.toFixed(2)}) saturate(${v.sat.toFixed(2)})`;
-    try { c.drawImage(v.el, sx, sy, sW, sH, dx, dy, dw, dh); } catch { /* frame not ready */ }
+    try {
+      if (v.rasterHeight && v.rasterHeight < dh) {
+        let raster = rasters.get(c);
+        if (!raster) { raster = document.createElement("canvas"); rasters.set(c, raster); }
+        const height = v.rasterHeight, width = Math.max(1, Math.round(height * dw / dh));
+        if (raster.width !== width || raster.height !== height) { raster.width = width; raster.height = height; }
+        const pixels = raster.getContext("2d")!;
+        pixels.drawImage(v.el, sx, sy, sW, sH, 0, 0, width, height);
+        c.drawImage(raster, dx, dy, dw, dh);
+      } else c.drawImage(v.el, sx, sy, sW, sH, dx, dy, dw, dh);
+    } catch { /* frame not ready */ }
     c.filter = "none";
   }
   if (v.osd.length) {

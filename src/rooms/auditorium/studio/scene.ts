@@ -1,3 +1,4 @@
+import type { createCinemaPlayer } from "../movie";
 import { createConsole } from "./console";
 import * as THREE from "three";
 
@@ -5,6 +6,7 @@ import { DECK_Y, solid } from "../layout";
 import type { Dev, Engine, Port } from "./engine";
 import { cableColor, cableRadius, drawRear, frontSize, layoutRear, rearSize } from "./panel";
 import { drawPanel, press } from "./controls";
+import { paintVideo } from "./video";
 import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
@@ -43,7 +45,7 @@ function tex(w: number, h: number) {
 const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xe6e6e6 });
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
-export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; movie: HTMLDialogElement; pause: () => void; interact: Interact; inRoom: (p: Point) => boolean }) {
+export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; movie: ReturnType<typeof createCinemaPlayer>; interact: Interact; inRoom: (p: Point) => boolean }) {
   const cx0 = contents.position.x, cz0 = contents.position.z;
   const dark = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: .7, metalness: .3 });
   const wood = new THREE.MeshStandardMaterial({ color: 0x3a2b22, roughness: .6 });
@@ -88,7 +90,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const m = new THREE.Mesh(g, plateMat(t)); m.position.set(p.x, p.y, p.z); if (flat) m.rotation.z = -slope; else m.rotation.y = p.ry; contents.add(m); return m;
   };
   const dashboard = tex(960, 540);
-  const consoleUI = createConsole(e, dashboard.cv, api.pause, api.movie, api.feed);
+  const consoleUI = createConsole(e, dashboard.cv, api.movie, api.feed);
   const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false);
   api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, () => consoleUI.open(left, false));
   const rackPl = (d: Dev, rear: boolean): Pl | undefined => {
@@ -225,15 +227,23 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         const { cx, t } = p.f;
         cx.fillStyle = "#040509";
         cx.fillRect(0, 0, 640, 360);
-        if (p.d.st.pwr && e.dest(p.d.ports[0])?.key === "dpx.out") {
-          cx.filter = "brightness(" + p.d.st.br + ")";
-          cx.drawImage(api.feed, 0, 38, 640, 284);
-          cx.filter = "none";
+        const signal = e.pwr(p.d) ? e.video(p.d.ports[0]) : null;
+        if (signal) {
+          cx.save();
+          cx.translate(0, 38);
+          // Paint the patched source, including its scaler and the monitor brightness.
+          const preview = p.d.n.facePreview ??= document.createElement("canvas");
+          if (preview.width !== 640) { preview.width = 640; preview.height = 284; }
+          paintVideo(preview.getContext("2d")!, 640, 284, { ...signal, br: signal.br * p.d.st.br });
+          cx.drawImage(preview, 0, 0);
+          cx.restore();
+        }
+        if (e.pwr(p.d)) {
           cx.font = "bold 16px system-ui";
           cx.fillStyle = "#bdeee9";
           cx.fillText("AUDI SCREEN 1    /    PLAYBACK", 16, 25);
           cx.font = "15px system-ui";
-          cx.fillText("Cinema     •     Media server     •     YouTube", 16, 346);
+          cx.fillText(signal?.name ?? "No HDMI signal", 16, 346);
         }
         t.needsUpdate = true;
         if (all) {
@@ -250,7 +260,6 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   dirty = false;
   let last = 0;
   return {
-    stopMusic: consoleUI.stopMusic,
     // Called every frame by the house; redraws panels about 6 times a second while the player is near.
     update(cam: THREE.Camera, zone: string) {
       const t = performance.now(), near = zone === "auditorium" && Math.hypot(cam.position.x - cx0, cam.position.z - cz0) < 7;

@@ -2,7 +2,7 @@ import type { DevDef } from "../types";
 import type { Dev, Engine } from "../engine";
 import { DB, F, G, sat } from "../util";
 import { knobArt, lcd, led, rr, txt } from "../gfx";
-import { music, noise8, pinkBuf, tour, loopSrc } from "../audio";
+import { pinkBuf, loopSrc } from "../audio";
 import { I, O, tog, sel, btn, knob, range, CH8, S, power, cabled, plain } from "./shared";
 
 // ---- power sequencer ----
@@ -16,12 +16,11 @@ export const POW: DevDef = {
 };
 
 // ---- Media server ----
-const MS_SRC = ["7.1 channel tour", "Stereo demo: Night Drive", "Pink noise 8ch -20 dBFS", "File"];
 function msFrame(d: Dev, e: Engine) {
   const cv = d.n.cv as HTMLCanvasElement, c = cv.getContext("2d")!, w = cv.width, h = cv.height, hd = e.port(d, "hdmi");
   const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#10131c"); g.addColorStop(1, "#04050a"); c.fillStyle = g; c.fillRect(0, 0, w, h);
   txt(c, "MS-8000", 24, 30, 22, "#8dffb8", "left", "800");
-  txt(c, (d.st.play ? "PLAYING  " : "STOPPED  ") + (d.st.src === 3 ? (d.n.fileName || "no file loaded") : MS_SRC[d.st.src]), 24, 62, 17, "#cfd3da", "left", "500");
+  txt(c, (d.st.play ? "PLAYING  " : "STOPPED  ") + (d.n.fileName || "No audio loaded"), 24, 62, 17, "#cfd3da", "left", "500");
   const pos: [number, number][] = [[.25, .3], [.75, .3], [.5, .26], [.5, .6], [.1, .55], [.9, .55], [.25, .86], [.75, .86]];
   pos.forEach(([x, y], i) => {
     const l = d.st.play ? e.lvl(hd, i) : -90, a = Math.max(0, Math.min(1, (l + 55) / 45));
@@ -33,7 +32,7 @@ export const MS: DevDef = {
   id: "ms", model: "MS-8000", name: "Media Server / Disc Transport", U: 2, stage: 1, anim: true,
   ports: [O("hdmi", "HDMI OUT", "hdmi", "hdmi", 8), O("coax", "COAX OUT", "rca", "digital", 2), O("opt", "OPTICAL OUT", "toslink", "digital", 2),
     ...range(8, i => O("a" + (i + 1), "ANALOG " + CH8[i], "rca", "line"))],
-  ctls: [sel("src", "Source", MS_SRC, 0), tog("play", "PLAY", 0), tog("loop", "Loop", 1), btn("load", "Load file…")],
+  ctls: [tog("play", "Play local audio", 0), tog("loop", "Loop audio", 0), btn("load", "Open media")],
   init(d, e) {
     const c = e.ctx!, P = (i: string) => e.port(d, i), mix = G(c, 1, 8);
     d.n.mix = mix; mix.connect(P("hdmi").node);
@@ -44,61 +43,29 @@ export const MS: DevDef = {
     const mg = c.createChannelMerger(2); lo.connect(mg, 0, 0); ro.connect(mg, 0, 1); mg.connect(P("coax").node); mg.connect(P("opt").node);
     const cv = document.createElement("canvas"); cv.width = 640; cv.height = 360; d.n.cv = cv;
   },
-  apply(d, e, id) {
-    if (!e.ctx) return;
-    const n = d.n, run = e.pwr(d) && d.st.play === 1;
-    if (n.stop && (!run || id === "src" || n.key !== d.st.src)) { n.stop(); n.stop = null; }
-    if (run && !n.stop) {
-      const c = e.ctx; n.key = d.st.src;
-      if (d.st.src === 0) n.stop = tour(c, n.mix);
-      else if (d.st.src === 1) n.stop = music(c, n.mix, { bpm: 104 });
-      else if (d.st.src === 2) { n.pink ||= pinkBuf(c, 4); n.stop = noise8(c, n.mix, n.pink); }
-      else if (n.el) { n.el.play().catch(() => 0); n.stop = () => n.el.pause(); }
-    }
-    if (n.el) n.el.loop = d.st.loop === 1;
+  apply(d, e) {
+    const el = d.n.el as HTMLAudioElement | undefined;
+    if (!el) return;
+    el.loop = d.st.loop === 1;
+    if (!e.pwr(d) || !d.st.play) { if (!el.paused) el.pause(); return; }
+    if (!el.paused || d.n.starting === el) return;
+    d.n.starting = el;
+    void el.play().catch(error => {
+      if (d.n.el !== el || error.name === "AbortError") return;
+      e.set(d, "play", 0);
+      d.n.onPlaybackError?.("Press Play to start audio.");
+    }).finally(() => { if (d.n.starting === el) d.n.starting = undefined; });
   },
-  action(d, e, id) {
-    if (id !== "load" && id !== "loadAudio") return;
-    const audioOnly = id === "loadAudio";
-    const inp = document.createElement("input");
-    inp.type = "file";
-    inp.accept = audioOnly ? "audio/*" : "audio/*,video/*";
-    inp.onchange = () => {
-      const f = inp.files?.[0]; if (!f) return;
-      const n = d.n, c = e.ctx!;
-      if (n.stop) { n.stop(); n.stop = null; }
-      if (n.el) {
-        n.el.pause();
-        URL.revokeObjectURL(n.el.src);
-        n.fileSource.disconnect();
-      }
-      n.isVideo = f.type.startsWith("video") || /\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name);
-      const el = n.el = document.createElement(n.isVideo ? "video" : "audio") as HTMLMediaElement;
-      el.src = URL.createObjectURL(f); el.preload = "auto"; (el as HTMLVideoElement).playsInline = true;
-      const source = n.fileSource = c.createMediaElementSource(el);
-      source.connect(n.mix);
-      n.fileName = f.name;
-      if (audioOnly) {
-        e.ensure();
-        e.set(d, "pwr", 1);
-        if (!e.dev("pow").st.main) e.set(e.dev("pow"), "main", 1);
-      }
-      e.set(d, "src", 3);
-      if (audioOnly) e.set(d, "play", 1);
-    };
-    inp.click();
-  },
+  action(d, _e, id) { if (id === "load") d.n.pick?.(); },
   video: (d, e) => {
-    if (d.n.nowPlaying) return d.n.nowPlaying;
     const movie = !d.st.play && d.n.movie?.();
     if (movie) return { el: movie, w: movie.videoWidth, h: movie.videoHeight, name: "Audi Screen 1", res: "movie", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
-    if (d.st.src === 3 && d.n.isVideo && d.n.el) return { el: d.n.el, w: 1920, h: 1080, name: d.n.fileName, res: "file", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
     return { el: d.n.cv, w: 640, h: 360, render: () => msFrame(d, e), name: "MS-8000", res: "1080p60", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
   },
-  info: (d, e) => [power(e, d), d.st.play ? "Playing: " + (d.st.src === 3 ? d.n.fileName || "no file loaded" : MS_SRC[d.st.src]) : "Stopped. Press PLAY.",
+  info: (d, e) => [power(e, d), d.n.fileName || "Open local audio or video.",
     "HDMI carries 7.1 audio + picture. COAX/OPTICAL carry a stereo downmix. Analog 7.1 RCA outputs are line level."],
   art: (d, e, c, w, h) => plain(d, e, c, w, h, () => {
-    lcd(c, 270, 12, 250, h - 24, [d.st.play && e.pwr(d) ? "▶ PLAY" : "■ STOP", (d.st.src === 3 ? d.n.fileName || "no file" : MS_SRC[d.st.src]).slice(0, 24)]);
+    lcd(c, 270, 12, 250, h - 24, [d.st.play && e.pwr(d) ? "▶ PLAY" : "■ STOP", (d.n.fileName || "No audio loaded").slice(0, 24)]);
     led(c, 560, h * .35, 6, d.st.play === 1 && e.pwr(d), "#38e07b"); txt(c, "PLAY", 560, h * .68, 10, "#9aa0aa", "center");
   }),
 };
