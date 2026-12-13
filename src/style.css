@@ -130,44 +130,13 @@ canvas{dynamic-range-limit:no-limit}
 @keyframes bowOut{0%{transform:scale(1) rotate(0);opacity:1;filter:none}30%{transform:scale(1.08) rotate(-2deg);opacity:1}100%{transform:scale(1.7) rotate(-7deg);opacity:0;filter:blur(7px) brightness(1.5)}}
 
 /* onboarding: device info + graphics / audio & video */
-.obw{width:min(560px,100%);display:flex;flex-direction:column;gap:12px;margin-top:2dvh;flex:1;min-height:0}
-.obt{display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--card);border:1px solid #3a3a3d;align-self:center}
-.obt button{border:0;background:none;color:#a1a1a6;font:600 14px inherit;font-family:inherit;padding:9px 18px;border-radius:99px;cursor:pointer;transition:background .25s,color .25s}
-.obt button.on{background:var(--fg);color:#000}
-.obb{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
-.obh{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#86868b;margin:10px 4px 0}
-.obr{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:max(1.6dvh,12px) 18px;background:var(--card);border:1px solid #3a3a3d;border-radius:18px;color:inherit;font-family:inherit;text-align:left;cursor:pointer}
-.obr.v{flex-direction:column;align-items:stretch;cursor:default}
-.obr b{display:block;font-size:clamp(15px,2.6dvh,18px);font-weight:600;letter-spacing:-.025em}
-.obr small{display:block;color:#86868b;font-size:12px;margin-top:2px}
-.obs{display:flex;gap:4px;margin-top:8px}
-.obs button{flex:1;border:0;border-radius:10px;padding:8px 4px;background:#2a2a2d;color:#e5e5e7;font:600 13px inherit;font-family:inherit;cursor:pointer}
-.obs button.on{background:var(--fg);color:#000}
-.obsw{position:relative;flex:none;width:46px;height:28px;border-radius:99px;background:#3a3a3d;transition:background .25s}
-.obsw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s}
-.obsw.on{background:#34c759}
-.obsw.on::after{transform:translateX(18px)}
-#s7{justify-content:flex-start;padding:calc(env(safe-area-inset-top,0px) + 9dvh) 6vw 0}
-.obb{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 112px);contain:layout paint}
 /* edge-to-edge: layers extend under Safari's bars; text and taps stay inside the safe area */
 html,body{height:100lvh}
 #app,#wake,#fx{inset:auto;top:0;left:0;right:0;height:100lvh}
 #stage{inset:auto;top:0;left:0;right:0;height:100lvh}
 #stage canvas{height:100lvh}
 .dev{font-size:12.5px;color:#6e6e73;margin:6px 0 2px;letter-spacing:.01em}
-#s7 .sub{margin-top:.4dvh}
 
-#s7 h1,#s7 .dev,#s7 .sub{width:88vw;max-width:480px;align-self:center;text-align:left}
-#s7 h1{background:none;-webkit-text-fill-color:#fff;color:#fff;font-family:var(--dfont);font-weight:600;letter-spacing:-.02em;font-size:clamp(20px,5.6vw,26px)}
-#s7 .sub{color:#fff;font-family:var(--dfont);font-size:clamp(11.5px,3.2vw,13.5px);line-height:1.4;margin-top:.5dvh}
-#s7 .dev{font-size:11px;margin:5px 0 0}
-#s7 .obw{width:88vw;max-width:480px;gap:10px}
-#s7 .obt button{font-size:12.5px;padding:7px 15px}
-#s7 .obh{font-size:10.5px;margin:8px 4px 0}
-#s7 .obr{padding:max(1.2dvh,10px) 16px}
-#s7 .obr b{font-size:clamp(13px,2.2dvh,15px)}
-#s7 .obr small{font-size:11px}
-#s7.on{animation:fluIn 1.2s cubic-bezier(.16,1,.3,1) .25s backwards}
 @keyframes fluIn{from{opacity:0;transform:scale(1.08) translate3d(0,3dvh,0);filter:blur(16px)}to{opacity:1;transform:none;filter:blur(0)}}
 
 #ebig{position:relative;z-index:3;width:max-content}

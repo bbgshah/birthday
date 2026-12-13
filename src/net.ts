@@ -11,19 +11,20 @@ const loadPeer = () => new Promise<void>((ok, fail) => {
   document.head.append(el);
 });
 type Cine = { demo: boolean; paused: boolean; t: number; at: number };
-type Pose = { id: string; x: number; y: number; z: number; ry: number };
+type Pose = { id: string; n: string; x: number; y: number; z: number; ry: number };
 type Msg = { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 // SHA-256 of the PIN. This only keeps casual visitors out: the site and its source are public.
 const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc0c';
 const room = (window as any).Room;
 const conns = new Set<DataConnection>();
-const avatars = new Map<string, THREE.Mesh>();
+const avatars = new Map<string, THREE.Group>();
+let myName = '';
 let peer: any, hosting = false, last: Cine | null = null;
 
 const box = document.createElement('div');
 box.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;gap:6px;align-items:center;font:13px system-ui;color:#fff;background:#151922cc;padding:6px 10px;border-radius:12px';
-box.innerHTML = '<button type="button">Play with friends</button><input inputmode="numeric" maxlength="6" placeholder="6-digit PIN" aria-label="PIN" hidden style="width:9em;font-size:16px"><span></span>';
+box.innerHTML = '<button type="button">Play with friends</button><input inputmode="numeric" maxlength="6" placeholder="6-digit PIN" aria-label="PIN" hidden style="width:9em;font-size:16px"><input maxlength="12" placeholder="Your name" aria-label="Your name" hidden style="width:9em;font-size:16px"><button type="button" data-join hidden>Join</button><span></span>';
 document.body.append(box);
 const status = (s: string) => { box.querySelector('span')!.textContent = s; };
 
@@ -36,17 +37,66 @@ function drop(id: string) {
   if (a) { room.scene.remove(a); avatars.delete(id); }
 }
 
+const SHIRTS = [0xe84a6a, 0x3d8bfd, 0x2fbf71, 0xf5a524, 0x9b5de5, 0x14b8c4];
+const paint = (color: number) => new THREE.MeshBasicMaterial({ color });
+
+function part(parent: THREE.Object3D, geo: THREE.BufferGeometry, color: number, x: number, y: number, z = 0) {
+  const m = new THREE.Mesh(geo, paint(color));
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+
+function nameTag(name: string) {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 128;
+  const c = cv.getContext('2d')!;
+  c.font = '600 60px system-ui';
+  const w = Math.min(500, c.measureText(name).width + 56);
+  c.fillStyle = 'rgba(0,0,0,.65)';
+  c.fillRect((512 - w) / 2, 16, w, 96);
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(name, 256, 66, 470);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv) }));
+  tag.scale.set(.9, .225, 1);
+  tag.position.y = 2.02;
+  return tag;
+}
+
+function character(id: string, name: string) {
+  const g = new THREE.Group();
+  const shirt = SHIRTS[[...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % SHIRTS.length];
+  const skin = 0xe0ac7e;
+  part(g, new THREE.CapsuleGeometry(.2, .34, 4, 10), shirt, 0, 1.12);
+  part(g, new THREE.SphereGeometry(.17, 16, 12), skin, 0, 1.63);
+  part(g, new THREE.SphereGeometry(.18, 16, 8, 0, Math.PI * 2, 0, Math.PI * .42), 0x2b1b12, 0, 1.65);
+  for (const x of [-.06, .06]) part(g, new THREE.SphereGeometry(.022, 8, 6), 0x111111, x, 1.65, -.16);
+  // Limbs pivot at the shoulder and hip so they can swing.
+  const limbs = [[-.27, 1.36, .5, shirt], [.27, 1.36, .5, shirt], [-.11, .82, .7, 0x283044], [.11, .82, .7, 0x283044]].map(([x, y, len, color]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, 0);
+    part(pivot, new THREE.CapsuleGeometry(.07, len, 4, 8), color, 0, -len / 2 - .03);
+    g.add(pivot);
+    return pivot;
+  });
+  g.add(nameTag(name));
+  g.userData = { limbs, step: 0 };
+  return g;
+}
+
 function pose(p: Pose) {
   let a = avatars.get(p.id);
+  const fresh = !a;
   if (!a) {
-    a = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .8, 4, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(Math.random(), .6, .6) }));
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(.24, .09, .1), new THREE.MeshBasicMaterial({ color: 0x111111 }));
-    nose.position.set(0, .4, -.22);
-    a.add(nose);
+    a = character(p.id, p.n);
     avatars.set(p.id, a);
     room.scene.add(a);
   }
-  a.position.set(p.x, p.y - .85, p.z);
+  const moved = fresh ? 0 : Math.hypot(p.x - a.position.x, p.z - a.position.z);
+  a.userData.step += moved * 5;
+  const swing = moved > .01 ? Math.sin(a.userData.step) * .6 : 0;
+  (a.userData.limbs as THREE.Group[]).forEach((l, i) => { l.rotation.x = i === 0 || i === 3 ? swing : -swing; });
+  a.position.set(p.x, p.y - 1.6, p.z);
   a.rotation.y = p.ry;
 }
 
@@ -146,11 +196,12 @@ function retry() {
 setInterval(() => {
   if (!peer?.id || !conns.size) return;
   const cam = room.camera, d = cam.getWorldDirection(new THREE.Vector3());
-  send({ k: 'pose', p: { id: peer.id, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-d.x, -d.z) } });
+  send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-d.x, -d.z) } });
 }, 100);
 
 hookCinema();
 const button = box.querySelector('button')!, pin = box.querySelector('input')!;
+const nameInput = box.querySelectorAll('input')[1], join = box.querySelector<HTMLButtonElement>('[data-join]')!;
 button.onclick = () => { button.hidden = true; pin.hidden = false; pin.focus(); };
 pin.addEventListener('keydown', e => e.stopPropagation());
 pin.oninput = async () => {
@@ -158,8 +209,19 @@ pin.oninput = async () => {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin.value));
   if ([...new Uint8Array(hash)].map(x => x.toString(16).padStart(2, '0')).join('') !== PIN_HASH) { pin.value = ''; status('Wrong PIN'); return; }
   pin.remove();
-  void start();
+  status('');
+  nameInput.hidden = join.hidden = false;
+  nameInput.focus();
 };
+function enter() {
+  if (myName || !nameInput.value.trim()) return;
+  myName = nameInput.value.trim();
+  nameInput.remove();
+  join.remove();
+  void start();
+}
+join.onclick = enter;
+nameInput.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') enter(); });
 
 // Offered on the first selection screen; stays visible once joined.
 const screens = [...document.querySelectorAll('#sv, #s3')];
