@@ -65,6 +65,8 @@ function bakeLayer(fixtures: Fixture[], layer: Layer) {
           sample.set(ORIGIN.x + (x + .5) * STEP, ORIGIN.y + (y + .5) * STEP, ORIGIN.z + (z + .5) * STEP);
           if (bedroom && (sample.y < UPPER - STEP / 2 || !within(bedroom, sample.x, sample.z, -STEP / 2))) continue;
           if (pos.y < BASEMENT_Y + 12) {
+            // The solid basement ceiling blocks the cinema coves from the salon above.
+            if (sample.y > BASEMENT_Y + 12 + STEP / 2) continue;
             const local = cinemaLocal(sample);
             const inStudio = local.y < 3.25 && within(CONTROL_ROOMS[0], local.x, local.z, -.12);
             if (studio !== inStudio) continue;

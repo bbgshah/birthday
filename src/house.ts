@@ -62,7 +62,7 @@ export function createHouse({ root, interact, sit }: Controls) {
         out: { x: out.x, z: out.z, yaw: spot.out.yaw + Math.PI / 2 } });
     }),
     inRoom: p => p.y > 0 && p.y < AUDITORIUM.height && within(AUDITORIUM, p.x, p.z, -.12),
-  });
+  }, mansion.materials.stone);
   aud.populate();
   const localCamera = new THREE.PerspectiveCamera();
   const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);

@@ -20,7 +20,7 @@ const grillTexture = () => paint(256, 256, c => {
 const slatTexture = () => {
   const t = paint(128, 64, c => {
     c.fillStyle = "#120d0a"; c.fillRect(0, 0, 128, 64);
-    ([[4, "#5a4030", "#4a3226"], [68, "#3b2a21", "#2f221b"]] as const).forEach(([x, a, b]) => {
+    ([[4, "#ac7755", "#815239"], [68, "#8b6245", "#70442e"]] as const).forEach(([x, a, b]) => {
       const g = c.createLinearGradient(x, 0, x + 56, 0); g.addColorStop(0, a); g.addColorStop(1, b);
       c.fillStyle = g; c.fillRect(x, 0, 56, 64);
       c.fillStyle = "rgba(255,255,255,.05)";
@@ -68,21 +68,23 @@ export function roundedBoxGeometry(w: number, h: number, d: number, radius = .04
   return geometry;
 }
 
-export function createKit(parent: THREE.Group) {
+export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial) {
   const std = (color: number, roughness = .9, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const mats = {
-    wall: std(0x35323a, .95),
-    wood: std(0x5a4030, .7),
-    fabric: std(0x3d3a46, 1),
-    base: std(0x232127, .8),
-    ceiling: new THREE.MeshPhysicalMaterial({ color: 0x71452d, roughness: .32, clearcoat: .32, clearcoatRoughness: .31 }),
-    carpet: std(0x2c2224, .92),
-    aisle: std(0x4a2f35, .92),
+    stone: stone.clone(),
+    brass: std(0xe7b878, .32, .42),
+    wall: std(0xeadfce, .95),
+    wood: std(0xac7755, .7),
+    fabric: std(0xd8c4ae, 1),
+    base: std(0x80543a, .8),
+    ceiling: new THREE.MeshPhysicalMaterial({ color: 0xf3e6d4, roughness: .32, clearcoat: .32, clearcoatRoughness: .31 }),
+    carpet: std(0xa48473, .92),
+    aisle: std(0xab7662, .92),
     controlFloor: std(0x1d1b20, .85),
-    deck: std(0x2a2125, .65),
+    deck: std(0xac8874, .65),
     silver: silverSteel(),
-    leather: new THREE.MeshPhysicalMaterial({ color: 0x6b1e2a, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
+    leather: new THREE.MeshPhysicalMaterial({ color: 0xae5134, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
     dark: std(0x1a1a1d, .6, .3),
     panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .35, side: THREE.BackSide }),
     frame: new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .6, side: THREE.BackSide }),
@@ -90,22 +92,28 @@ export function createKit(parent: THREE.Group) {
     glass: new THREE.MeshStandardMaterial({
       color: 0xc6dce5, transparent: true, opacity: .24, roughness: .13, depthWrite: false, side: THREE.DoubleSide,
     }),
-    polishedSteel: std(0xcbd2d9, .16, .83),
     slats: new THREE.MeshStandardMaterial({ map: slatTexture(), roughness: .85, side: THREE.BackSide }),
     grill: new THREE.MeshStandardMaterial({ map: grillTexture(), roughness: .5, metalness: .55 }),
     // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).
-    solid: new THREE.MeshStandardMaterial({ color: 0x2a2125, roughness: .65, side: THREE.DoubleSide }),
-    underWall: new THREE.MeshStandardMaterial({ color: 0x232127, roughness: .8, side: THREE.DoubleSide }),
+    solid: new THREE.MeshStandardMaterial({ color: 0xac8874, roughness: .65, side: THREE.DoubleSide }),
+    underWall: new THREE.MeshStandardMaterial({ color: 0x80543a, roughness: .8, side: THREE.DoubleSide }),
     silverBoth: new THREE.MeshStandardMaterial({ color: 0xd0d1d4, roughness: .32, metalness: .9, side: THREE.DoubleSide }),
     // Unlit emissive-looking materials: free to render, no real lights.
-    lamp: new THREE.MeshBasicMaterial({ color: 0xe8cfa0 }),
+    lamp: new THREE.MeshBasicMaterial({ color: 0xffedc6 }),
     exit: new THREE.MeshBasicMaterial({ color: 0x2bd96a }),
-    glow: new THREE.MeshBasicMaterial({ color: 0xbfe3ff, side: THREE.BackSide }),
+    glow: new THREE.MeshBasicMaterial({ color: 0xffe2ad, side: THREE.BackSide }),
   };
 
-  // Surface detail on the existing materials: cinema carpet and wood grain. (No bump maps on bevelled or tall props: their UVs
-  // are in metres, which streaked the seats, and the weave shimmered on the long panels.)
-  mats.ceiling.map = woodTexture();
+  // Soft indirect bounce for faces turned away from the directional fixture probes.
+  // Keep the screen and studio electronics outside the architectural palette.
+  for (const surface of [mats.wall, mats.wood, mats.fabric, mats.base, mats.ceiling, mats.deck,
+    mats.carpet, mats.aisle, mats.solid, mats.underWall, mats.leather, mats.stone, mats.brass,
+    mats.silver, mats.silverBoth]) {
+    surface.emissive.copy(surface.color).multiplyScalar(surface.metalness > .4 ? .22 : .105);
+  }
+  mats.slats.emissive.setHex(0x392316);
+  mats.slats.emissiveMap = mats.slats.map;
+  mats.deck.map = carpetTexture(5, 13);
   mats.carpet.map = mats.carpet.bumpMap = carpetTexture(22 / 1.4, 19 / 1.4);
   mats.aisle.map = mats.aisle.bumpMap = carpetTexture(4.1 / 1.4, 19 / 1.4);
   mats.carpet.bumpScale = mats.aisle.bumpScale = .6;

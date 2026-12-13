@@ -9,6 +9,7 @@ import { buildUnder } from "./under";
 import { createKit } from "./kit";
 import { buildLevels } from "./levels";
 import { buildScreen } from "./screen";
+import { Batch } from "./prop";
 import { buildSeats } from "./seats";
 import {
   AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, CONTROL_ROOMS, ROOF_DOOR, TIER_Y, SCREEN, WALL, controlDoorZ, type Point, type SeatSpot,
@@ -28,8 +29,8 @@ type Controls = {
   inRoom: (player: Point) => boolean;
 };
 
-export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: Controls) {
-  const kit = createKit(parent);
+export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial) {
+  const kit = createKit(parent, stone);
   const { box, rbox, slab, mats: m } = kit;
   const a = AUDITORIUM, door = AUDITORIUM_DOOR, roof = ROOF_DOOR, H = a.height;
 
@@ -84,6 +85,17 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
   for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
+
+  // The global optimiser skips the cinema root. Merge opaque architectural pieces
+  // locally, leaving the player, sliding leaves, glass and studio independently addressable.
+  const architecture = new Batch();
+  for (const mesh of [...parent.children]) {
+    if (!(mesh instanceof THREE.Mesh) || !mesh.userData.st || mesh.material.transparent || Array.isArray(mesh.material)) continue;
+    mesh.updateMatrix();
+    architecture.place(mesh.geometry, mesh.material, mesh.matrix);
+    parent.remove(mesh);
+  }
+  architecture.flush(parent, "Cinema architecture", 8);
 
   const contents = new THREE.Group();
   contents.name = "AUD contents";

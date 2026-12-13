@@ -67,7 +67,7 @@ export class Batch {
     _q.setFromUnitVectors(UP, _d.normalize());
     this.place(cylG(r, r, 1, seg), mat, new THREE.Matrix4().compose(_p.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), _q, _s.set(1, len, 1)));
   }
-  private place(g: THREE.BufferGeometry, mat: THREE.Material, m: THREE.Matrix4) {
+  place(g: THREE.BufferGeometry, mat: THREE.Material, m: THREE.Matrix4) {
     const c = g.clone();
     c.applyMatrix4(this.base.clone().multiply(m));
     let list = this.by.get(mat);

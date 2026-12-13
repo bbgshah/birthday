@@ -1,5 +1,10 @@
 # Changelog
 
+## Mansion cinema
+
+- Redress the auditorium with veined stone, walnut, brass, upholstered acoustic panels and cognac recliners. Keep the curved display, seating positions and studio routing intact.
+- Bake the chandelier, sconces, foyer and balcony lighting into the fixed probe layer. Block basement lighting above the ceiling and batch static architecture by material.
+
 ## Auditorium level and LFE
 
 - Raise the transmitted hall mix by 3 dB.
