@@ -15,7 +15,7 @@ function walls(kit: Kit) {
     function panels(start: number, width: number, bottom: number, height: number, material: THREE.Material) {
       const count = Math.ceil(width / 2.35);
       const panelWidth = width / count;
-      for (const y of bottom > 0 ? [bottom + .017, bottom + height - .017] : [bottom + height - .017]) {
+      for (const y of bottom > 0 ? [bottom + .017, bottom + height - .021] : [bottom + height - .021]) {
         frame.add(new THREE.BoxGeometry(width, .034, .079), m.iron, [start + width / 2, y, 0]);
       }
       for (let i = 0; i < count; i++) {
@@ -29,7 +29,8 @@ function walls(kit: Kit) {
       if (end <= start || h <= 0) return;
       const w = end - start;
       if (!glazed || w < .34 || h < 2.45) {
-        frame.add(new THREE.BoxGeometry(w, h, .24), side, [(start + end) / 2, bottom + h / 2, 0]);
+        const trimTop = bottom + h >= height - 1e-6 ? .004 : 0;
+        frame.add(new THREE.BoxGeometry(w, h - trimTop, .24), side, [(start + end) / 2, bottom + (h - trimTop) / 2, 0]);
         return;
       }
       panels(start, w, bottom, h, glazed === "frosted" ? m.privacyGlass : m.visionGlass);
