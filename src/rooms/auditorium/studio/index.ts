@@ -8,7 +8,7 @@ import { buildScene } from "./scene";
 import { paintVideo } from "./video";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
-export interface StudioApi { interact: Interact; os: { pause(): void; open(): void; video: HTMLVideoElement; movie(): HTMLVideoElement | null; feed(cv: HTMLCanvasElement | null): void } }
+export interface StudioApi { interact: Interact; os: { pause(): void; controls: HTMLDialogElement; video: HTMLVideoElement; movie(): HTMLVideoElement | null; feed(cv: HTMLCanvasElement | null): void } }
 
 // AUD-N: a working audio/video control room. Nothing plays until the equipment is powered and cabled correctly.
 export function buildStudio(contents: THREE.Group, api: StudioApi) {
@@ -18,7 +18,7 @@ export function buildStudio(contents: THREE.Group, api: StudioApi) {
 
   const feed = document.createElement("canvas"); feed.width = 1152; feed.height = 512;
   const fx = feed.getContext("2d")!; let fed = false, lastF = 0, audible = true;
-  const scene = buildScene(contents, e, { interact: api.interact, inRoom, feed, open: api.os.open, pause: api.os.pause });
+  const scene = buildScene(contents, e, { interact: api.interact, inRoom, feed, movie: api.os.controls, pause: api.os.pause });
   const video = api.os.video;
   e.dev("ms").n.movie = api.os.movie;
   let direct: GainNode | undefined, studio: GainNode | undefined;

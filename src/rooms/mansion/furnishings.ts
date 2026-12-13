@@ -138,11 +138,12 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     for (let i = 0; i < 9; i++) f.add(rboxG(.254, 1.07, .115, .048), color, [(i - 4) * .258, .9, .955]);
     for (const side of [-1, 1]) {
       f.add(rboxG(.91, .16, .54, .07), m.linen, [side * .52, .72, .64], [.12, 0, side * .06]);
-      if (side === (suite.x1 < 18 ? 1 : -1) * (rear ? -1 : 1)) continue;
       f.add(rboxG(.61, .55, .56, .045), m.walnut, [side * 1.67, .33, .55]);
+      block(x + side * 1.67, z + (rear ? -.55 : .55), .61, .56, UPPER, UPPER + .7);
+      // The other table carries the interactive lamp and Home Hub.
+      if (side === (suite.x1 < 18 ? 1 : -1) * (rear ? -1 : 1)) continue;
       f.rod([side * 1.67, .6, .55], [side * 1.67, .95, .55], .026, m.brass);
       f.add(cylG(.13, .21, .27, 24), m.linen, [side * 1.67, 1.04, .55]);
-      block(x + side * 1.67, z + (rear ? -.55 : .55), .61, .56, UPPER, UPPER + .7);
     }
     f.add(rboxG(2.19, .09, 1.3, .034), color, [0, .67, -.47]);
     block(x, z, 2.43, 2.35, UPPER, UPPER + 1.5);

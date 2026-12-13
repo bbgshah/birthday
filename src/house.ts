@@ -51,7 +51,7 @@ export function createHouse({ root, interact, sit }: Controls) {
   liftFloor = lift.height;
   const aud = buildAuditorium(cinema, {
     interact: (size, p, label, range, allowed, action) => {
-      interact([size[2], size[1], size[0]], cinemaWorld(p), label, range,
+      return interact([size[2], size[1], size[0]], cinemaWorld(p), label, range,
         player => cinemaSurface(player.x, player.z, player.y - EYE) && allowed(cinemaLocal(player)), action);
     },
     sit: sit && (spot => {

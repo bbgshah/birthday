@@ -6,22 +6,22 @@ const guestDevices = SUITES.map(s => {
   const west = s.x1 < 18, rear = s.z1 < 0, inner = west ? s.x2 : s.x1;
   const deskX = inner + (west ? -.53 : .53), deskZ = s.deskZ;
   const tvX = inner + (west ? -.13 : .13), tvZ = s.tvZ;
-  const hubX = (s.x1 + s.x2) / 2 + (west ? 1.67 : -1.67), hubZ = rear ? -8.35 : 16.15;
+  const hubX = (s.x1 + s.x2) / 2 + (west ? 1.67 : -1.67), hubZ = s.bedZ + (rear ? -.55 : .55);
   return {
     id: s.id, desk: [deskX, UPPER, deskZ], deskYaw: west ? -Math.PI / 2 : Math.PI / 2,
     tv: [tvX, UPPER, tvZ], tvYaw: west ? -Math.PI / 2 : Math.PI / 2,
-    hub: [hubX, UPPER, hubZ], phone: [hubX, UPPER + .53, hubZ + .14],
+    hub: [hubX, UPPER + .605, hubZ], hubYaw: rear ? 0 : Math.PI,
+    phone: [hubX + (west ? -.88 : .88), UPPER + .726, s.bedZ + (rear ? .37 : -.37)],
   } as const;
 });
 
 export function guestDeviceBounds(): Bounds[] {
   return guestDevices.flatMap(room => {
-    const [x, , z] = room.desk, [tx, , tz] = room.tv, [hx, , hz] = room.hub;
+    const [x, , z] = room.desk, [tx, , tz] = room.tv;
     const inward = room.deskYaw < 0 ? -1 : 1;
     return [
       { x1: Math.min(x - .42, x + inward * 1.22), x2: Math.max(x + .42, x + inward * 1.22), z1: z - 1.2, z2: z + 1.2 },
       { x1: tx - .08, x2: tx + .08, z1: tz - 1.19, z2: tz + 1.19 },
-      { x1: hx - .2, x2: hx + .2, z1: hz - .2, z2: hz + .2 },
     ];
   });
 }
@@ -42,9 +42,10 @@ export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
     deskFrame.add(rboxG(.46, .1, .47, .037), dark, [0, .44, .85]);
     const tvFrame = build(room.tv, room.tvYaw);
     tvFrame.add(rboxG(2.32, 1.31, .045, .02), dark, [0, 1.48, 0]);
-    const hubFrame = build(room.hub);
-    hubFrame.add(rboxG(.49, .5, .4, .05), wood, [0, .25, 0]);
-    hubFrame.add(rboxG(.33, .22, .046, .017), dark, [-.03, .69, -.09], [-.16, 0, 0]);
+    const hubFrame = build(room.hub, room.hubYaw);
+    hubFrame.add(rboxG(.21, .19, .21, .035), wood, [-.16, .095, -.12]);
+    hubFrame.add(rboxG(.26, .19, .26, .06), dark, [-.16, .35, -.12]);
+    hubFrame.add(rboxG(.33, .22, .046, .017), dark, [.096, .18, .11], [-.16, 0, 0]);
     build(room.phone).add(rboxG(.084, .015, .167, .007), dark, [0, 0, 0]);
     const group = new Group();
     group.name = `${room.id} device furniture`;
@@ -76,7 +77,7 @@ export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
       if (!room) return true;
       reset(desk, room.desk, room.deskYaw);
       reset(tv, room.tv, room.tvYaw);
-      reset(hub, room.hub);
+      reset(hub, room.hub, room.hubYaw);
       reset(phone, room.phone);
       phoneRest.copy(phone.position);
       return true;

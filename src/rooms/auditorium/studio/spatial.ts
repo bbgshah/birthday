@@ -13,7 +13,7 @@ const HALL = [   // FL FR C LFE SL SR BL BR, matching the line arrays and wall s
   { x: A.x + .3, y: 8, z: A.z + 9.3 }, { x: A.x + .3, y: 8, z: A.z - 9.3 },
   { x: A.x + 5.8, y: 8, z: A.z + 9.3 }, { x: A.x + 5.8, y: 8, z: A.z - 9.3 },
 ];
-const NEAR = [{ x: ROOM_C.x - 2.3, y: 1.12, z: ROOM_C.z + .9 }, { x: ROOM_C.x - 2.3, y: 1.12, z: ROOM_C.z - .9 }];
+const NEAR = [{ x: ROOM_C.x - 2.3, y: 1.12, z: ROOM_C.z + 1.65 }, { x: ROOM_C.x - 2.3, y: 1.12, z: ROOM_C.z - 1.65 }];
 
 function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: number) {
   const n = c.createPanner();

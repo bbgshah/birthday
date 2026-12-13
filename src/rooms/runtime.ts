@@ -84,6 +84,7 @@ function shadeKit(p,x,yb,z,Rb,Rt,h,col,key,own){var n=48,tk=.0035,pl=function(r0
   interact:function(size,pos,label,range,available,action){
     var target=hit(size[0],size[1],size[2],pos.x,pos.y,pos.z,null,label,range,action);
     target.userData.available=available;
+    return target;
   }
 });
 var hubWeather = null;
@@ -234,10 +235,10 @@ var r=tg[0]/255,g=tg[1]/255,b=tg[2]/255,mx2=Math.max(r,g,b),mn=Math.min(r,g,b),d
 c.setHSL(hh,s,.8);var h1=c.getHex();c.setHSL(hh,Math.min(.85,s+.1),.42);var h2=c.getHex();
 function lp(a,hx){var q=[hx>>16&255,hx>>8&255,255&hx];for(var i=0;i<3;i++)a[i]+=.35*(q[i]-a[i])}
 lp(PHN.a1,h1);lp(PHN.a2,h2);standBtn.style.setProperty("--ac",PHN.a1.map(Math.round).join());standBtn.style.setProperty("--ab",PHN.a2.map(Math.round).join())}})();
-var bd=new THREE.Group;bd.position.set(1.95,0,3.4);scene.add(bd);var tbM=M(9066048,{roughness:.55});C(.31,.31,.03,0,.015,0,woodM,bd);C(.27,.27,.44,0,.25,0,tbM,bd);C(.278,.278,.012,0,.4,0,darkM,bd);C(.34,.34,.05,0,.5,0,tbM,bd)
-;var tk=new THREE.Mesh(new THREE.SphereGeometry(.02,10,8),M(14201706,{metalness:.6,roughness:.3}));tk.position.set(-.285,.33,0);bd.add(tk);var ed = new THREE.Group();
-ed.position.set(-.03, .525, -.09);
-ed.rotation.y = 2.99;
+var bd = new THREE.Group();
+scene.add(bd);
+var ed = new THREE.Group();
+ed.position.set(.096, 0, .11);
 bd.add(ed);
 
 var weave = document.createElement("canvas");
@@ -293,7 +294,16 @@ var eh = halo(0, .195, .10, .5, ed, 0xadcfe5);
 eh.material.opacity = .17;
 
 hit(.36, .32, .23, 0, .163, 0, ed, "Home Hub", 2.8, openEcho);
-var ns={material:lampKit(bd,-.12,.525,.22,.27,.15,.1,.2,15257816,16769712,"bed")};var nl=new THREE.PointLight(16760688,.9,3.6);nl.position.set(-.12,.8,.22);bd.add(nl);var nh=halo(-.12,.85,.22,.55,bd,16764816);var nbulb=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),glow(16773840));nbulb.position.set(-.12,.82,.22);bd.add(nbulb);hit(.36,.4,.36,-.12,.8,.22,bd,"Bedside lamp",2.8,function(){tog("bed")});lamp(function(){return L.bed},function(c){var k=hdrK()?1.55:1.05;nl.intensity=2.4*c*(.5+.5*L.bri);ns.material.color.setRGB(1*(.2+.8*c)*(c>.02?k:1),.89*(.2+.8*c)*(c>.02?k:1),.69*(.2+.8*c)*(c>.02?k:1));warm(nbulb.material,(.12+.88*c)*(hdrK()?2.2:1.1));nh.material.opacity=.42*c});
+var ns={material:lampKit(bd,-.16,0,-.12,.27,.14,.1,.2,15257816,16769712,"bed")};
+var nl=new THREE.PointLight(16760688,.9,3.6);
+nl.position.set(-.16,.275,-.12);
+bd.add(nl);
+var nh=halo(-.16,.325,-.12,.55,bd,16764816);
+var nbulb=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),glow(16773840));
+nbulb.position.set(-.16,.295,-.12);
+bd.add(nbulb);
+hit(.27,.43,.26,-.16,.23,-.12,bd,"Bedside lamp",2.8,function(){tog("bed")});
+lamp(function(){return L.bed},function(c){var k=hdrK()?1.55:1.05;nl.intensity=2.4*c*(.5+.5*L.bri);ns.material.color.setRGB(1*(.2+.8*c)*(c>.02?k:1),.89*(.2+.8*c)*(c>.02?k:1),.69*(.2+.8*c)*(c>.02?k:1));warm(nbulb.material,(.12+.88*c)*(hdrK()?2.2:1.1));nh.material.opacity=.42*c});
 ;var pvx=0,pvz=0;
 function collide(p,oldX,oldZ){home.move(p,oldX,oldZ)}
 var POS={room:{x:0,y:2.4,z:0},desk:{x:-.02,y:1.15,z:3.4},bed:{x:2.1,y:.95,z:3.7},tv:{x:-3.7,y:1.1,z:.5},spk:{x:-1.85,y:.92,z:3.7}};function toggleCeiling(get,set,pos){
@@ -477,6 +487,47 @@ stage.addEventListener("pointerdown",function(e){acceptedHapticTap=false;if("mou
   if(zone==="grounds")return "gravel";
   return zone==="auditorium"?"rug":zone==="foyer"?"tile":"wood";
 }
+var studioFocus = null;
+function fitStudioMonitor(){
+  var view=studioFocus, portrait=camera.aspect<1;
+  var aspect=portrait ? 1/camera.aspect : camera.aspect;
+  var height=Math.max(.66,1.18/aspect)/.94;
+  var vertical=portrait ? height/camera.aspect : height;
+  var fov=2*Math.atan(vertical/(2*1.26))*180/Math.PI;
+  var pixels=(portrait ? innerWidth : LVH())/height;
+  view.screen.style.transform="translate(-50%,-50%) rotate("+(portrait?90:0)+"deg) scale("+(1.18*pixels/960)+")";
+  var normal=view.mesh.getWorldDirection(new THREE.Vector3());
+  var eye=view.mesh.getWorldPosition(new THREE.Vector3()).addScaledVector(normal,1.26);
+  return {x:eye.x,y:eye.y,z:eye.z,yaw:Math.atan2(normal.x,normal.z),pitch:0,rz:portrait?Math.PI/2:0,fz:fov/fovBase};
+}
+function leaveStudioMonitor(){
+  if(!studioFocus)return;
+  var view=studioFocus;
+  studioFocus=null;
+  view.screen.hidden=true;
+  view.close();
+  goTo(view.previous,420,function(){awake=true});
+}
+addEventListener("studio:focus",function(event){
+  if(studioFocus||tw||!awake)return;
+  if(document.pointerLockElement)document.exitPointerLock();
+  studioFocus=event.detail;
+  studioFocus.previous={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:yaw,pitch:pitch,rz:roll,fz:fz};
+  awake=false;
+  pvx=pvz=mdx=mdy=0;
+  drag=null;
+  goTo(fitStudioMonitor(),460,function(){
+    studioFocus.screen.hidden=false;
+    studioFocus.screen.focus();
+  });
+});
+addEventListener("studio:leave",leaveStudioMonitor);
+addEventListener("resize",function(){
+  if(!studioFocus)return;
+  var pose=fitStudioMonitor();
+  if(tw)tw.t=pose;
+  else {roll=pose.rz;fz=pose.fz;setFov()}
+});
 var roomDrawDue=createRoomDrawGate(), frameMeter=createFrameMeter();
 var previousFrameStats=frameMeter.stats;
 document.addEventListener("visibilitychange",function(){
@@ -487,7 +538,7 @@ document.addEventListener("visibilitychange",function(){
 function tick(now){
 var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo());
 var limit=videoBudget?30:(+G.fps||0);
-var canDraw=!document.hidden&&(awake||sitting||echoOpen||tw)&&!window.WINFULL&&!(window.PHVID&&PHN.held&&PHN.mx);
+var canDraw=!document.hidden&&(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL&&!(window.PHVID&&PHN.held&&PHN.mx);
 if(!canDraw){
   frameMeter.reset();
   resetResolutionSamples();

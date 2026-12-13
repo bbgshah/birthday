@@ -1,5 +1,11 @@
 # Changelog
 
+## Studio desk and bedroom layout
+
+- Zoom into the left monitor for levels and equipment or the right for cinema, media and YouTube. Remove the cable count from monitoring.
+- Route cables into covered channels, tilt the mixer and aim both near-fields toward the center.
+- Pair the walnut nightstands, face each Home Hub toward the room and move each phone onto the duvet.
+
 ## Auditorium studio
 
 - Add a dual-monitor desk, live channel history, peak meters and controls for every device. Mirror cinema playback and route movie sound through the powered rack.

@@ -118,6 +118,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   }
 
   return {
+    controls: dialog,
     video,
     movie: () => image?.visible ? video : null,
     pause,
