@@ -10,7 +10,9 @@ export function rr(c: C, x: number, y: number, w: number, h: number, r: number) 
 }
 export function led(c: C, x: number, y: number, r: number, on: boolean, col = "#38e07b") {
   c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = on ? col : "#23262c";
-  if (on) { c.shadowColor = col; c.shadowBlur = r * 2.4; }
+  if (on) {
+    c.save(); c.globalAlpha = .18; c.fillRect(x-r*1.3,y-r*1.3,2.6*r,2.6*r); c.restore();
+  }
   c.fill(); c.shadowBlur = 0; c.lineWidth = 1; c.strokeStyle = "#0a0b0d"; c.stroke();
 }
 export function lcd(c: C, x: number, y: number, w: number, h: number, lines: string[], col = "#8dffb8") {

@@ -21,7 +21,7 @@ export const cabled = (d: Dev, ids: string[]) => ids.filter(i => d.by.get(i)!.ca
 // Generic front panel for devices without custom art.
 export function plain(d: Dev, e: Engine, c: CanvasRenderingContext2D, w: number, h: number, extra?: () => void) {
   face(c, w, h);
-  txt(c, d.def.model, 38, h * .38, Math.max(14, Math.min(30, h * .34)), "#f2f4f8", "left", "800");
+  txt(c, d.def.model, 38, h * .38, Math.min(24, 265 / d.def.model.length, h * .34), "#f2f4f8", "left", "800");
   txt(c, d.def.name, 38, h * .72, Math.max(9, Math.min(12, h * .2)), "#8b919b", "left", "500");
   if (d.def.stage) led(c, 232, h * .38, 5, e.pwr(d), "#38e07b");
   if (extra) { extra(); return; }

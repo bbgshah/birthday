@@ -147,7 +147,7 @@ export class Engine {
     const a = p.an[ch];
     if (!a) return -90;
     const t = performance.now(), l = p.lv[ch] ||= { rms: -90, pk: -90, t: 0 };
-    if (t - l.t > 30) { l.t = t; [l.rms, l.pk] = rmsPk(a); }
+    if (t - l.t >= 12) { l.t = t; [l.rms, l.pk] = rmsPk(a); }
     return l.rms;
   }
   pk(p: Port, ch = 0) { this.lvl(p, ch); return p.lv[ch]?.pk ?? -90; }

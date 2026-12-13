@@ -6,7 +6,7 @@ import { face, hbar, knobArt, led, rr, txt } from "./gfx";
 interface Rect { c: Ctl; x: number; y: number; w: number; h: number }
 type C = CanvasRenderingContext2D;
 // Devices whose own art is a display: it keeps the left of the plate, controls sit in a column on the right.
-const DISPLAY = ["vu", "cue", "height", "fosi", "rta", "nfl", "nfr"], SIDE = .78;
+const DISPLAY = ["pa", "avp", "vu", "cue", "height", "fosi", "rta", "nfl", "nfr"], SIDE = .78;
 
 const ctls = (d: Dev): Ctl[] => (d.def.stage ? [{ k: "toggle", id: "pwr", name: "POWER" } as Ctl, ...d.def.ctls] : d.def.ctls);
 const head = (w: number, h: number) => (h > 400 ? { w: 0, h: 60 } : { w: Math.min(150, w * .24), h: 0 });
@@ -21,6 +21,14 @@ function layout(d: Dev, w: number, h: number): Rect[] {
     return DCP_SPOTS.map(([id, x, y, rw, rh]) => ({ c: id === "pwr" ? ({ k: "toggle", id: "pwr", name: "POWER" } as Ctl) : d.def.ctls.find(q => q.id === id)!, x: x * sx, y: y * sy, w: rw * sx, h: rh * sy }));
   }
   const list = ctls(d), out: Rect[] = [];
+  if (d.def.id === "geq") return list.map((c, i) => {
+    if (i < 5) return { c, x: 148 + i * 92, y: 0, w: 92, h: 36 };
+    return { c, x: 36 + ((i - 5) % 31) * (w - 72) / 31, y: i < 36 ? 36 : 106, w: (w - 72) / 31, h: 70 };
+  });
+  if (d.def.id === "pa" || d.def.id === "avp") {
+    const rows = Math.ceil(list.length / 4);
+    return list.map((c,i) => ({ c, x: w * SIDE + i % 4 * w * (1-SIDE) / 4, y: Math.floor(i/4)*h/rows, w: w*(1-SIDE)/4, h:h/rows }));
+  }
   if (DISPLAY.includes(d.def.id)) return list.map((c, i) => ({ c, x: w * SIDE, y: i * h / list.length, w: w * (1 - SIDE), h: h / list.length }));
   const o = head(w, h), W = w - o.w - 24, H = h - o.h;
   if (d.def.layout === "strips") { // one column per channel strip
@@ -50,16 +58,41 @@ function control(c: C, d: Dev, r: Rect) {
 }
 
 export function drawPanel(d: Dev, e: Engine, c: C, w: number, h: number) {
+  if (d.def.id === "geq") {
+    d.def.art!(d, e, c, w, h);
+    c.fillStyle = "#292d33"; c.fillRect(148, 2, w-172, 33);
+    for (const r of layout(d,w,h).slice(0,5)) control(c,d,r);
+    return;
+  }
+  if (d.def.id === "spk") { d.def.art!(d,e,c,w,h); return; }
   if (d.def.id === "dcp") { d.def.art!(d, e, c, w, h); return; }
   if (DISPLAY.includes(d.def.id) && d.def.art) {
     face(c, w, h); c.save(); c.scale(SIDE, 1); d.def.art(d, e, c, w, h); c.restore();
   } else {
     face(c, w, h);
     const o = head(w, h), tall = h > 400;
-    txt(c, d.def.model, 30, tall ? 30 : h * .2, Math.min(22, Math.max(12, h * .2)), "#f2f4f8", "left", "800");
-    if (d.def.stage) led(c, tall ? 130 : o.w - 14, tall ? 30 : h * .2, 5, e.pwr(d));
+    const accent: Record<string,string> = {
+      mx: "#42d9fb", lim: "#f05767", ms: "#8de8c8", dac: "#41adff", sg: "#fbc14d",
+      pow: "#e29442", ph: "#f2d59b", tpg: "#f4a654", vmx: "#8568f8", vsc: "#60abea", dpx: "#63d9be",
+    };
+    const color = accent[d.def.id] ?? "#a9cbe5";
+    c.fillStyle = color;
+    c.fillRect(25, 3, tall ? w - 50 : 3, tall ? 3 : h - 6);
+    c.save();
+    c.textAlign = "left"; c.textBaseline = "alphabetic";
+    c.fillStyle = "#f2f4f8"; c.font = "800 " + (tall ? 21 : 14) + "px system-ui";
+    c.fillText(d.def.model, 33, tall ? 33 : h*.23+4, tall ? 145 : 99);
+    c.restore();
+    if (d.def.id === "mx") {
+      for (const r of layout(d,w,h)) {
+        if (r.y !== 60) continue;
+        c.fillStyle = "#11171e"; c.fillRect(r.x+2,r.y,r.w-4,h-62);
+        c.fillStyle = color; c.fillRect(r.x+3,r.y,r.w-6,3);
+      }
+    }
+    if (d.def.stage) led(c, tall ? 188 : o.w - 14, tall ? 30 : h * .2, 5, e.pwr(d));
     const note = d.def.info?.(d, e)[0] ?? "";
-    txt(c, note.slice(0, tall ? 150 : 24), tall ? 160 : 30, tall ? 30 : h * .5, tall ? 16 : 9, "#8dffb8", "left", "500");
+    txt(c, note.slice(0, tall ? 84 : 19), tall ? 209 : 30, tall ? 30 : h * .5, tall ? 16 : 9, "#8dffb8", "left", "500");
     if (e.ctx && d.def.meters) d.def.meters(d, e).slice(0, 8).forEach((m, i) => hbar(c, tall ? w - 420 + i * 48 : 30 + i * 13, tall ? 50 : h * .7, tall ? 42 : 11, tall ? 6 : h * .18, m.gr ? -60 - m.v : m.v));
   }
   for (const r of layout(d, w, h)) control(c, d, r);
@@ -75,7 +108,7 @@ export function press(d: Dev, e: Engine, x: number, y: number, w: number, h: num
   else if (k.k === "button") e.act(d, k.id);
   else if (k.k === "select") e.set(d, k.id, (v + 1) % k.opts.length);
   else {
-    let f = k.v ? 1 - (y - r.y - 3) / (r.h * .68) : frac(k, v) + (x > r.x + r.w / 2 ? .05 : -.05);
+    let f = d.def.id === "geq" && k.v ? .5 - (y - r.y - 28) / 52.8 : k.v ? 1 - (y - r.y - 3) / (r.h * .68) : frac(k, v) + (x > r.x + r.w / 2 ? .05 : -.05);
     f = Math.max(0, Math.min(1, f));
     let n = k.log ? k.min * Math.pow(k.max / k.min, f) : k.min + f * (k.max - k.min);
     if (k.step) { n = Math.round(n / k.step) * k.step; if (!k.v && n === v) n = v + (x > r.x + r.w / 2 ? k.step : -k.step); }

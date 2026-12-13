@@ -8,14 +8,14 @@ import { I, O, sel, knob, range, S, power, plain } from "./shared";
 const PAT = ["Colour bars", "Grid", "Grey ramp", "White", "Focus", "Moving ball"];
 const vdesc = (el: CanvasImageSource, name: string, res: string, render?: () => void): VDesc => ({ el, w: 1920, h: 1080, render, name, res, fit: 0, br: 1, ct: 1, sat: 1, osd: [] });
 export const TPG: DevDef = {
-  id: "tpg", model: "TPG-1", name: "Video Pattern Generator", U: 1, stage: 1, ports: [O("o", "HDMI OUT", "hdmi", "hdmi", 8)], ctls: [sel("pat", "Pattern", PAT, 0), sel("res", "Format", ["540p", "1080p"], 0)],
+  id: "tpg", model: "Murideo SIX-G", name: "Video Pattern Generator", U: 1, stage: 1, ports: [O("o", "HDMI OUT", "hdmi", "hdmi", 8)], ctls: [sel("pat", "Pattern", PAT, 0), sel("res", "Format", ["540p", "1080p"], 0)],
   init(d) { d.n.cv = document.createElement("canvas"); },
   video: d => {
     const cv = d.n.cv as HTMLCanvasElement;
     const height = d.st.res === 1 ? 1080 : 540;
     if (cv.height !== height) { cv.width = height * 16 / 9; cv.height = height; }
     const key = `${d.st.res}:${d.st.pat}`;
-    return vdesc(cv, "TPG-1 " + PAT[d.st.pat], height + "p", () => {
+    return vdesc(cv, "Murideo SIX-G " + PAT[d.st.pat], height + "p", () => {
       if (d.n.patternKey === key && d.st.pat !== 5) return;
       d.n.patternKey = key;
       drawPattern(cv.getContext("2d")!, cv.width, cv.height, d.st.pat, performance.now() / 1000);
@@ -25,7 +25,7 @@ export const TPG: DevDef = {
   art: (d, e, c, w, h) => plain(d, e, c, w, h),
 };
 export const VMX: DevDef = {
-  id: "vmx", model: "VMX-42", name: "HDMI Matrix 4×2", U: 1, stage: 1,
+  id: "vmx", model: "AVPro AC-MX-42", name: "HDMI Matrix 4×2", U: 1, stage: 1,
   ports: [...range(4, i => I("i" + (i + 1), "HDMI IN " + (i + 1), "hdmi", "hdmi", 8)), O("oa", "HDMI OUT A", "hdmi", "hdmi", 8), O("ob", "HDMI OUT B", "hdmi", "hdmi", 8)],
   ctls: [sel("a", "Output A", ["IN 1", "IN 2", "IN 3", "IN 4"], 0), sel("b", "Output B", ["IN 1", "IN 2", "IN 3", "IN 4"], 0)],
   init(d, e) { const c = e.ctx!; d.n.g = ["oa", "ob"].map(o => range(4, i => { const g = G(c, 0); e.port(d, "i" + (i + 1)).node.connect(g); g.connect(e.port(d, o).node); return g; })); },
@@ -35,7 +35,7 @@ export const VMX: DevDef = {
   art: (d, e, c, w, h) => plain(d, e, c, w, h),
 };
 export const VSC: DevDef = {
-  id: "vsc", model: "VSC-1", name: "Video Scaler / Processor", U: 1, stage: 1, ports: [I("i", "HDMI IN", "hdmi", "hdmi", 8), O("o", "HDMI OUT", "hdmi", "hdmi", 8)],
+  id: "vsc", model: "AJA FS4", name: "Video Scaler / Processor", U: 1, stage: 1, ports: [I("i", "HDMI IN", "hdmi", "hdmi", 8), O("o", "HDMI OUT", "hdmi", "hdmi", 8)],
   ctls: [sel("fit", "Aspect", ["Fit", "Fill", "Stretch", "Native"], 0), sel("rs", "Output resolution", ["240p", "360p", "Native"], 2), knob("br", "Bright", .5, 1.5, 1, "", { step: .05 }), knob("ct", "Contrast", .5, 1.5, 1, "", { step: .05 }), knob("sat", "Colour", 0, 2, 1, "", { step: .05 })],
   init(d, e) { e.port(d, "i").node.connect(e.port(d, "o").node); },
   video: (d, e) => { const v = e.video(e.port(d, "i")); return v && { ...v, fit: d.st.fit, br: v.br * d.st.br, ct: v.ct * d.st.ct, sat: v.sat * d.st.sat, rasterHeight: [240, 360, undefined][d.st.rs], res: ["240p", "360p", v.res][d.st.rs] }; },
@@ -43,7 +43,7 @@ export const VSC: DevDef = {
   art: (d, e, c, w, h) => plain(d, e, c, w, h),
 };
 export const DPX: DevDef = {
-  id: "dpx", model: "DPX-1", name: "Cinema Display Processor", U: 1, stage: 1,
+  id: "dpx", model: "Lumagen Radiance Pro", name: "Cinema Display Processor", U: 1, stage: 1,
   ports: [I("in", "HDMI IN", "hdmi", "hdmi", 8), O("out", "PROGRAM", "hdmi", "hdmi", 8)],
   init(d, e) { e.port(d, "in").node.connect(e.port(d, "out").node); },
   video: (_, e) => e.screen(),
@@ -52,7 +52,7 @@ export const DPX: DevDef = {
   art: (d, e, c, w, h) => plain(d, e, c, w, h, () => { lcd(c, 270, 10, 230, h - 20, [e.screen() ? "SIGNAL " + e.screen()!.res : "NO SIGNAL", "→ CINEMA SCREEN"]); }),
 };
 export const MON: DevDef = {
-  id: "mon", model: "MON-1", name: "Preview Monitor 24″", stage: 2, ports: [I("in", "HDMI IN", "hdmi", "hdmi", 8)], ctls: [knob("br", "Brightness", .5, 1.5, 1, "", { step: .05 })], anim: true,
+  id: "mon", model: "Blackmagic SmartView 4K", name: "Preview Monitor", stage: 2, ports: [I("in", "HDMI IN", "hdmi", "hdmi", 8)], ctls: [knob("br", "Brightness", .5, 1.5, 1, "", { step: .05 })], anim: true,
   info: (d, e) => [power(e, d), e.video(e.port(d, "in")) ? "Showing the video patched into HDMI IN." : "No signal."],
   art(d, e, c, w, h) {
     c.fillStyle = "#050506"; c.fillRect(0, 0, w, h); const v = e.pwr(d) ? e.video(e.port(d, "in")) : null;

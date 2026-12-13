@@ -2,6 +2,9 @@ import type { createCinemaPlayer } from "../movie";
 import { createConsole } from "./console";
 import * as THREE from "three";
 
+import { Batch, boxG, cylG, rboxG } from "../prop";
+import { createScopes } from "./scopes";
+import { fieldDisplay } from "./field";
 import { DECK_Y, solid } from "../layout";
 import type { Dev, Engine, Port } from "./engine";
 import { cableColor, cableRadius, drawRear, frontSize, layoutRear, rearSize } from "./panel";
@@ -11,10 +14,10 @@ import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
 interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number }
-interface Plate { d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
+interface Plate { last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
-const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96]; // three joined cabinets along the right-hand wall
+const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
 // Each rack, bottom to top.
 const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms"], ["avp", "lim", "geq", "vu", "rta", "cue"], ["pa", "spk", "dcp", "fosi", "height"]];
 const PI2 = Math.PI / 2;
@@ -42,14 +45,14 @@ function tex(w: number, h: number) {
   return { cv, cx: cv.getContext("2d")!, t };
 }
 // Unlit, so the faceplates and meters stay visible whatever the room lighting or tracing does.
-const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xe6e6e6 });
+const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xffffff, toneMapped: false });
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
 export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; movie: ReturnType<typeof createCinemaPlayer>; interact: Interact; inRoom: (p: Point) => boolean }) {
   const cx0 = contents.position.x, cz0 = contents.position.z;
-  const dark = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: .7, metalness: .3 });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x3a2b22, roughness: .6 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x2c2f35, roughness: .5, metalness: .6 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x22272e, emissive: 0x070b12, roughness: .7, metalness: .3 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x77452b, emissive: 0x241508, roughness: .6 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x505761, emissive: 0x15191f, roughness: .5, metalness: .6 });
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); contents.add(mesh); return mesh;
   };
@@ -57,6 +60,29 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   let dirty = true;
   e.subs.add(() => { dirty = true; });
 
+  // Machined rack ears, mounting hardware and shared walnut side cheeks.
+  const trim = new Batch();
+  const nickel = new THREE.MeshStandardMaterial({ color: 0xb8c0c9, metalness: .55, roughness: .29, emissive: 0x292e33 });
+  const walnut = new THREE.MeshStandardMaterial({ color: 0x956046, roughness: .53, emissive: 0x29150e });
+  const signalWire = new THREE.MeshStandardMaterial({ color: 0x257f8d, emissive: 0x0b292c });
+  for (const x of [RX[0] - .452, RX[3] + .452])
+    trim.add(rboxG(.048, 1.9, .82, .02), walnut, [x, 1.34, -2.4]);
+  for (const x of RX) {
+    for (const s of [-1,1]) {
+      trim.add(boxG(.026, 1.76, .038), nickel, [x + s * .409, 1.34, FZ]);
+      for (let i = 0; i < 24; i++)
+        trim.add(cylG(.008, .008, .007, 8), dark, [x + s * .409, .5 + i * U, FZ + .022], [PI2,0,0]);
+    }
+    for (const y of [.48, 2.2]) for (let i = 0; i < 31; i++)
+      trim.add(boxG(.011,.025,.008), metal, [x - .36 + i * .024,y,FZ + .004]);
+  }
+  // Monitor loom terminates at the amplifier bay. Audio taps are passive.
+  for (let i = 0; i < 8; i++) {
+    const x = 1.55 + .07 * i, y = .125 + i * .017;
+    trim.rod([x, 1.52, BZ - .08], [x, y, BZ - .08], .007, signalWire);
+    trim.rod([x, y, BZ - .08], [.76 + .05*i, y, BZ - .08], .007, signalWire);
+    trim.rod([.76 + .05*i, y, BZ - .08], [.76 + .05*i, .91, BZ - .08], .007, signalWire);
+  }
   // racks
   for (const x of RX) {
     const z = (FZ + BZ) / 2;
@@ -66,7 +92,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       add(W + .04, .055, .37, x, y, BZ - .185, metal);
     }
   }
-  solid({ x1: cx0 + RX[0] - W / 2 - .04, x2: cx0 + RX[2] + W / 2 + .04, z1: cz0 + BZ, z2: cz0 + FZ }, 0, DECK_Y - .1);
+  solid({ x1: cx0 + RX[0] - W / 2 - .04, x2: cx0 + RX[3] + W / 2 + .04, z1: cz0 + BZ, z2: cz0 + FZ }, 0, DECK_Y - .1);
 
   // desk, monitor arm and near-field stands
   add(1.15, .84, 2.7, -1.9, .42, 0, wood);
@@ -89,6 +115,33 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     if (flat) { g.rotateX(-PI2); g.rotateY(PI2); }
     const m = new THREE.Mesh(g, plateMat(t)); m.position.set(p.x, p.y, p.z); if (flat) m.rotation.z = -slope; else m.rotation.y = p.ry; contents.add(m); return m;
   };
+  const scopes = RX.slice(0,3).map(x => {
+    const screen = tex(420,160);
+    const mesh = mkPlane(screen.t,{x,y:2.018,z:FZ+.035,w:.746,h:.284,ry:0},false);
+    trim.add(rboxG(.777,.31,.062,.015),metal,[x,2.018,FZ]);
+    for (const side of [-1,1]) {
+      const px = x + side * .378;
+      trim.rod([px,1.925,FZ+.065],[px,2.111,FZ+.065],.008,nickel);
+      for (const y of [1.925,2.111]) trim.rod([px,y,FZ],[px,y,FZ+.065],.009,nickel);
+    }
+    return {screen,mesh};
+  });
+  const drawScopes = createScopes(e,scopes.map(s=>s.screen.cx));
+  // Recessed louver panels and cable strain reliefs under the bridge displays.
+  for (const i of [0,2]) {
+    const y = i === 0 ? 1.73 : 1.78;
+    for (let j=0;j<6;j++) trim.add(boxG(.67,.006,.027),metal,[RX[i],y+j*.016-.044,FZ+.015]);
+  }
+  const field = tex(512, 1024);
+  const instruments = fieldDisplay(field.cx, e, api.movie);
+  const surface = mkPlane(field.t, { x: RX[3], y: 1.34, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
+  surface.name = "Spatial monitor and transport";
+  api.interact([W, 1.56, .014], { x: cx0 + RX[3], y: 1.34, z: cz0 + FZ + .014 },
+    "Field monitor • track controls", 3, api.inRoom, (hit?: THREE.Intersection) => {
+      if (!hit) return;
+      const q = surface.worldToLocal(hit.point.clone());
+      instruments.touch((.5 + q.x / W) * 512, (.5 - q.y / 1.56) * 1024);
+    });
   const dashboard = tex(960, 540);
   const consoleUI = createConsole(e, dashboard.cv, api.movie, api.feed);
   const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false);
@@ -142,6 +195,22 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     }
   }
 
+  // The two physical banks of 31 EQ caps follow both local and synced controls.
+  const eq = e.dev("geq"), eqFace = rackPl(eq, false)!;
+  const faders = new THREE.InstancedMesh(rboxG(.012,.008,.017,.002), nickel, 62);
+  const matrix = new THREE.Matrix4();
+  function syncFaders() {
+    for (let i=0;i<62;i++) {
+      const band = i%31, row = i<31 ? 0 : 1;
+      const db = eq.st[(row ? "r" : "l") + band];
+      const x = eqFace.x + ((36 + (band+.5)*568/31)/640-.5)*W;
+      const y = eqFace.y + (.5-(64+70*row-2.2*db)/177)*eqFace.h;
+      faders.setMatrixAt(i, matrix.makeTranslation(x,y,FZ+.012));
+    }
+    faders.instanceMatrix.needsUpdate = true;
+    faders.computeBoundingSphere();
+  }
+  contents.add(faders);
   for (const d of e.devs) {
     const desk = DESK[d.def.id];
     let fp: Pl | undefined, rp: Pl, flat = false;
@@ -149,6 +218,31 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const pl: Plate = { d, rp, r: tex(rearSize(d).w, rearSize(d).h) };
     if (fp) { const s = frontSize(d); pl.f = tex(s.w, s.h); }
     const front = fp && mkPlane(pl.f!.t, fp, flat), back = mkPlane(pl.r.t, rp, false);
+    pl.mesh = front;
+    if (fp && !desk) {
+      for (const side of [-1,1]) {
+        const x = fp.x + side * .379;
+        trim.add(rboxG(.02, fp.h, .025, .006), metal, [x, fp.y, FZ+.012]);
+        for (const end of [-1,1]) trim.add(cylG(.005, .005, .006, 8), nickel,
+          [x, fp.y + end * (fp.h / 2 - .012), FZ+.027], [PI2,0,0]);
+      }
+      if (["vu","cue","height","fosi"].includes(d.def.id)) {
+        for (const center of [185,465]) {
+          const x = fp.x + (center*.78/640-.5)*W;
+          for (const s of [-1,1]) {
+            trim.add(boxG(.245,.008,.018),nickel,[x,fp.y+s*.091,FZ+.012]);
+            trim.add(boxG(.008,.184,.018),nickel,[x+s*.12,fp.y,FZ+.012]);
+          }
+        }
+      }
+      if (d.def.id === "dcp") {
+        for (const [px,py,r] of [[190,138,49],[704,132,28]]) {
+          const ring = new THREE.TorusGeometry(r*W/1280,.003,6,32);
+          trim.add(ring,nickel,[fp.x+(px/1280-.5)*W,fp.y+(.5-py/265)*fp.h,FZ+.012]);
+        }
+      }
+      trim.add(boxG(W-.045, .004, .016), nickel, [fp.x,fp.y + fp.h/2,FZ+.005]);
+    }
     plates.push(pl);
     if (d.def.id === "mon") {
       api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 - .62 }, "Audi Screen 1", 3, api.inRoom, () => consoleUI.open(front!, true));
@@ -156,6 +250,14 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     touch(d, rp, false, back, true);
   }
 
+  // Fluted walnut diffuser runs above the machines and along the return wall.
+  for (let i=0;i<48;i++) {
+    const depth = .045 + .018 * ((i*i) % 7);
+    trim.add(boxG(.06,.48,depth),walnut,[i*.093-1.68,2.58,-3.03+depth/2]);
+    trim.add(boxG(depth,1.78,.048),walnut,[2.88-depth/2,1.6,i*.081-1.9]);
+  }
+  for (const y of [.395,2.29]) trim.add(boxG(3.48,.016,.055),nickel,[.53,y,FZ]);
+  trim.flush(contents, "Rack trim and monitor loom");
   // Covered trunks along the skirting, below the patch bays.
   add(4.28, .21, .13, -.69, .17, -2.968, dark);
   add(.13, .21, 4.98, -2.77, .17, -.49, dark);
@@ -219,11 +321,28 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     cableMesh.visible = parts.length > 0;
   };
 
-  const paint = (all: boolean) => {
-    consoleUI.draw();
-    dashboard.t.needsUpdate = true;
+  const frustum = new THREE.Frustum(), projection = new THREE.Matrix4(), inverse = new THREE.Matrix4();
+  const paint = (all: boolean, now: number) => {
+    if (all) syncFaders();
+    if (all || scopes.some(s=>frustum.intersectsObject(s.mesh))) {
+      drawScopes();
+      for (const s of scopes) s.screen.t.needsUpdate = true;
+    }
+    if (all || frustum.intersectsObject(surface)) {
+      instruments.draw(now);
+      field.t.needsUpdate = true;
+    }
+    if (all || consoleUI.active() || frustum.intersectsObject(left)) {
+      consoleUI.draw();
+      dashboard.t.needsUpdate = true;
+    }
     for (const p of plates) {
-      if (p.d.def.id === "mon" && p.f) {
+      if (!all && (!p.mesh || !frustum.intersectsObject(p.mesh))) continue;
+      // Full mixer and status screens are large. Prioritize analogue needles and scopes.
+      const id = p.d.def.id;
+      if (!all && (id === "mx" || id === "ms" || id === "pow") && now - (p.last ?? 0) < 95) continue;
+      p.last = now;
+      if (id === "mon" && p.f) {
         const { cx, t } = p.f;
         cx.fillStyle = "#040509";
         cx.fillRect(0, 0, 640, 360);
@@ -242,9 +361,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         if (signal || (p.d.st.pwr && e.dev("pow").st.main)) {
           cx.font = "bold 16px system-ui";
           cx.fillStyle = "#bdeee9";
-          cx.fillText("AUDI SCREEN 1    /    PLAYBACK", 16, 25);
+          cx.fillText("Blackmagic SmartView 4K    /    PLAYBACK", 16, 25);
           cx.font = "15px system-ui";
-          cx.fillText(signal?.name ?? "No HDMI signal", 16, 346);
+          cx.fillText(signal ? api.movie.title || signal.name : "No HDMI signal", 16, 346, 605);
         }
         t.needsUpdate = true;
         if (all) {
@@ -257,17 +376,26 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       if (all) { const s = rearSize(p.d); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
     }
   };
-  paint(true);
-  dirty = false;
-  let last = 0;
+  paint(true, performance.now());
+  let next = 0;
   return {
-    // Called every frame by the house; redraws panels about 6 times a second while the player is near.
     update(cam: THREE.Camera, zone: string) {
-      const t = performance.now(), near = zone === "auditorium" && Math.hypot(cam.position.x - cx0, cam.position.z - cz0) < 7;
-      if (!near || t - last < 160) return; last = t;
-      const s = e.cables.map(c => c.id).join(","); if (s !== sig) { sig = s; rebuild(); dirty = true; }
-      // Live meters animate only for someone inside the room.
-      if (dirty || api.inRoom(cam.position)) paint(dirty); dirty = false;
+      if (zone !== "auditorium") return;
+      const now = performance.now();
+      if (!dirty && (now < next || !api.inRoom(cam.position))) return;
+      if (Math.hypot(cam.position.x - cx0, cam.position.z - cz0) > 7) return;
+      if (dirty) {
+        const signature = e.cables.map(c => c.id).join(",");
+        if (signature !== sig) { sig = signature; rebuild(); }
+      }
+      // House supplies a cinema-local camera. Mesh matrices include the basement transform.
+      projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      if (contents.parent) projection.multiply(inverse.copy(contents.parent.matrixWorld).invert());
+      frustum.setFromProjectionMatrix(projection);
+      paint(dirty, now);
+      dirty = false;
+      const interval = e.dev("pow").st.main || consoleUI.active() ? 1000 / 30 : 125;
+      next = Math.max(now + interval * .75, Math.min(next + interval, now + interval));
     },
   };
 }

@@ -129,5 +129,5 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       detail: { mesh, screen, close: () => movie.mount() },
     }));
   }
-  return { draw, open };
+  return { draw, open, active: () => !screen.hidden };
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Spatial mix and control room
+
+- Add side and rear timing differences to stereo Upmix, refine bass and treble balance and preserve the separate preview bus. Direct mode keeps discrete channel routing.
+- Fit a fourth rack with live speaker positions, estimated deck coverage, peak/RMS bars and transport controls. Add waveform, stereo phase and subwoofer displays above the processing racks.
+- Restyle equipment with model-inspired faces, physical EQ faders, cabinet hardware, cable looms and walnut diffusers. Preserve saved device IDs and patch order.
+- Target 30 Hz for visible meters and playback displays, with slower updates for the heatmap and large control panels. Skip off-camera panel uploads during normal monitoring.
+
 ## Mobile edge quality and rendering cleanup
 
 - Enable 4× MSAA on phones, including the scene rendered for bloom. Filter additional mipmapped surface textures at oblique angles.

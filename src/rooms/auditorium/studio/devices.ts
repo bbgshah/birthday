@@ -7,7 +7,7 @@ import { TPG, VMX, VSC, DPX, MON } from "./devices/video";
 
 // Device IDs and order are shared by the rack, monitor menus, and saved patches.
 export const DEFS: DevDef[] = [
-  FOSI, { ...VU, id: "cue", model: "VU • CUE" }, { ...VU, id: "height", model: "VU • HEIGHT" },
+  FOSI, { ...VU, id: "cue", model: "Coleman MBP2  /  CUE" }, { ...VU, id: "height", model: "Coleman MBP2  /  HEIGHT" },
   POW, MS, SG, PH, DAC,
   MX, GEQ, LIM, VU, RTA, AVP, PA, SPK, DCP, NF("nfl", 0), NF("nfr", 1),
   TPG, VMX, VSC, DPX, MON,

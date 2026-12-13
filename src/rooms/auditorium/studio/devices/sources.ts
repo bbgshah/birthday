@@ -7,7 +7,7 @@ import { I, O, tog, sel, btn, knob, range, CH8, S, power, cabled, plain } from "
 
 // ---- power sequencer ----
 export const POW: DevDef = {
-  id: "pow", model: "PS-8", name: "Power Sequencer", U: 1, stage: 0, ports: [], ctls: [tog("main", "MAIN BREAKER", 0)], anim: true,
+  id: "pow", model: "Furman CN-1800S", name: "Power Sequencer", U: 1, stage: 0, ports: [], ctls: [tog("main", "MAIN BREAKER", 0)], anim: true,
   info: (d, e) => [d.st.main ? "Breaker ON. " + [1, 2, 3].map(i => `stage ${i} ${e.mains[i] ? "up" : "..."}`).join(", ") : "Breaker OFF: nothing in the room has power.", "Stage 1 sources · 2 processing · 3 amplifiers (last on, first off)."],
   art: (d, e, c, w, h) => plain(d, e, c, w, h, () => {
     led(c, 320, h * .5, 8, d.st.main === 1, "#eeaf31"); txt(c, "MAIN", 320, h * .85, 10, "#9aa0aa", "center");
@@ -19,7 +19,7 @@ export const POW: DevDef = {
 function msFrame(d: Dev, e: Engine) {
   const cv = d.n.cv as HTMLCanvasElement, c = cv.getContext("2d")!, w = cv.width, h = cv.height, hd = e.port(d, "hdmi");
   const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#10131c"); g.addColorStop(1, "#04050a"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  txt(c, "MS-8000", 24, 30, 22, "#8dffb8", "left", "800");
+  txt(c, "Denon DN-500BD MKII", 24, 30, 22, "#8dffb8", "left", "800");
   txt(c, (d.st.play ? "PLAYING  " : "STOPPED  ") + (d.n.fileName || "No audio loaded"), 24, 62, 17, "#cfd3da", "left", "500");
   const pos: [number, number][] = [[.25, .3], [.75, .3], [.5, .26], [.5, .6], [.1, .55], [.9, .55], [.25, .86], [.75, .86]];
   pos.forEach(([x, y], i) => {
@@ -29,7 +29,7 @@ function msFrame(d: Dev, e: Engine) {
   });
 }
 export const MS: DevDef = {
-  id: "ms", model: "MS-8000", name: "Media Server / Disc Transport", U: 2, stage: 1, anim: true,
+  id: "ms", model: "Denon DN-500BD MKII", name: "Media Server / Disc Transport", U: 2, stage: 1, anim: true,
   ports: [O("hdmi", "HDMI OUT", "hdmi", "hdmi", 8), O("coax", "COAX OUT", "rca", "digital", 2), O("opt", "OPTICAL OUT", "toslink", "digital", 2),
     ...range(8, i => O("a" + (i + 1), "ANALOG " + CH8[i], "rca", "line"))],
   ctls: [tog("play", "Play local audio", 0), tog("loop", "Loop audio", 0), btn("load", "Open media")],
@@ -61,7 +61,7 @@ export const MS: DevDef = {
     const picture = d.n.picture?.();
     if (picture) return picture;
     if (!d.n.isAudio?.() || !d.n.el || !d.n.cv) return null;
-    return { el: d.n.cv, w: 640, h: 360, render: () => msFrame(d, e), name: "MS-8000", res: "1080p60", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
+    return { el: d.n.cv, w: 640, h: 360, render: () => msFrame(d, e), name: "Denon DN-500BD MKII", res: "1080p60", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
   },
   info: (d, e) => [power(e, d), d.n.fileName || "Open local audio or video.",
     "HDMI carries 7.1 audio + picture. COAX/OPTICAL carry a stereo downmix. Analog 7.1 RCA outputs are line level."],
@@ -73,7 +73,7 @@ export const MS: DevDef = {
 
 // ---- Signal generator ----
 export const SG: DevDef = {
-  id: "sg", model: "SG-4", name: "Audio Signal Generator", U: 1, stage: 1,
+  id: "sg", model: "NTi MR-PRO", name: "Audio Signal Generator", U: 1, stage: 1,
   ports: range(8, i => O("o" + (i + 1), "OUT " + (i + 1), "xlr", "line")),
   ctls: [sel("mode", "Signal", ["Pink noise", "White noise", "Sine", "Sweep 20-20k", "Channel ID 1→8"], 0), knob("f", "Freq", 20, 20000, 1000, "Hz", { log: true }),
     knob("lv", "Level", -60, 0, -20, "dBFS", { step: 1 }), sel("outs", "Outputs", ["1-2", "All 8"], 1)],
@@ -105,7 +105,7 @@ export const SG: DevDef = {
 
 // ---- Turntable + phono preamp + microphone ----
 export const PH: DevDef = {
-  id: "ph", model: "PH-1", name: "Phono Preamplifier (RIAA)", U: 1, stage: 1,
+  id: "ph", model: "Phasemation EA-200", name: "Phono Preamplifier (RIAA)", U: 1, stage: 1,
   ports: [I("l", "PHONO IN L", "rca", "phono"), I("r", "PHONO IN R", "rca", "phono"), O("ol", "LINE OUT L", "rca", "line"), O("or", "LINE OUT R", "rca", "line")],
   ctls: [sel("cart", "Cartridge", ["MM", "MC"], 0), tog("sub", "Subsonic", 1), knob("tr", "Trim", -6, 6, 0, "dB", { step: .5 })],
   init(d, e) {
@@ -120,7 +120,7 @@ export const PH: DevDef = {
   art: (d, e, c, w, h) => plain(d, e, c, w, h),
 };
 export const DAC: DevDef = {
-  id: "dac", model: "DAC-1", name: "Reference D/A Converter", U: 1, stage: 1,
+  id: "dac", model: "RME ADI-2 DAC FS", name: "Reference D/A Converter", U: 1, stage: 1,
   ports: [I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2), O("xl", "XLR OUT L", "xlr", "line"), O("xr", "XLR OUT R", "xlr", "line"), O("rl", "RCA OUT L", "rca", "line"), O("rr", "RCA OUT R", "rca", "line")],
   ctls: [sel("in", "Input", ["COAX", "OPTICAL"], 0), sel("filt", "Filter", ["Sharp", "Slow", "Minimum"], 0), tog("ph", "Invert phase", 0), knob("vol", "Volume", -60, 0, 0, "dB", { step: .5 }), tog("mu", "Mute", 0)],
   init(d, e) {
@@ -135,5 +135,5 @@ export const DAC: DevDef = {
     d.n.ch.forEach((x: any) => { S(e, x.lp.frequency, [21000, 17000, 19000][d.st.filt]); S(e, x.g.gain, lk && !d.st.mu ? DB(d.st.vol) * (d.st.ph ? -1 : 1) : 0); });
   },
   info(d, e) { const lk = (this as any).lock(d, e); return [power(e, d), lk ? `LOCK ${(e.ctx?.sampleRate ?? 48000) / 1000} kHz` : "NO LOCK: patch a digital cable from the media server into the selected input.", d.st.mu ? "Muted" : ""].filter(Boolean); },
-  art(d, e, c, w, h) { const lk = (this as any).lock(d, e) && e.pwr(d); plain(d, e, c, w, h, () => { lcd(c, 270, 10, 200, h - 20, [["COAX", "OPT"][d.st.in] + (lk ? " LOCK" : " --"), lk ? "48.0 kHz" : "no signal"]); knobArt(c, 520, h / 2, 15, (d.st.vol + 60) / 60); txt(c, "VOL", 520, h - 8, 9, "#9aa0aa", "center"); }); },
+  art(d, e, c, w, h) { const lk = (this as any).lock(d, e) && e.pwr(d); plain(d, e, c, w, h, () => { lcd(c, 270, 10, 200, h - 20, [["COAX", "OPT"][d.st.in] + (lk ? " LOCK" : " --"), lk ? (e.ctx!.sampleRate/1000)+" kHz" : "no signal"]); knobArt(c, 520, h / 2, 15, (d.st.vol + 60) / 60); txt(c, "VOL", 520, h - 8, 9, "#9aa0aa", "center"); }); },
 } as DevDef;

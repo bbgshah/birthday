@@ -107,10 +107,11 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     }
   }
 
-  play.onclick = () => {
+  function togglePlayback() {
     if (isAudio()) transport?.toggle();
     else if (current === video) { if (video.paused) start(); else video.pause(); }
-  };
+  }
+  play.onclick = togglePlayback;
   seek.oninput = () => { const el = media(); if (el && !seek.disabled) el.currentTime = seek.valueAsNumber; };
   seek.onblur = syncTransport;
   loop.onchange = () => transport?.setLoop(loop.checked);
@@ -209,6 +210,9 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   };
   return {
     pick,
+    media,
+    get title() { return label; },
+    togglePlayback,
     isAudio,
     signal,
     get transmitting() { return transmitting; },

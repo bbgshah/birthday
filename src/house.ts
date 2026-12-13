@@ -76,6 +76,7 @@ export function createHouse({ root, interact, sit }: Controls) {
     if (estate.visible) mansion.updateGarden(camera, day?.strength ?? 1);
     if (!inCinema) aud.cinema.pause();
     const local = cinemaLocal(camera.position);
+    localCamera.projectionMatrix.copy(camera.projectionMatrix);
     localCamera.position.set(local.x, local.y, local.z);
     localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
     localCamera.updateMatrixWorld(true);

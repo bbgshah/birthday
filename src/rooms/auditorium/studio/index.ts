@@ -90,8 +90,8 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       if (!heard) return;
 
       const now = performance.now();
-      if (now - lastFrame >= 1000 / 24) {
-        lastFrame = now;
+      if (now >= lastFrame) {
+        lastFrame = Math.max(now, lastFrame) + 1000 / 30 - 1;
         const next = os.transmitting ? e.screen() : os.signal() ?? (os.isAudio() ? server.def.video?.(server, e, "hdmi") ?? null : null);
         const changed = paint(next);
         const target = power.st.main ? (os.transmitting && next ? feed : standby) : null;

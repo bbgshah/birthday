@@ -10,7 +10,7 @@ const strip = (i: number): Ctl[] => { const g = "CH " + i; return [
   tog("h" + i, "HPF 80", 0, g), knob("eh" + i, "Hi 8k", -15, 15, 0, "dB", { step: .5, grp: g }), knob("em" + i, "Mid 1k", -15, 15, 0, "dB", { step: .5, grp: g }), knob("el" + i, "Lo 100", -15, 15, 0, "dB", { step: .5, grp: g }),
   knob("pn" + i, "Pan", -1, 1, 0, "", { step: .05, grp: g }), tog("so" + i, "SOLO", 0, g), tog("mu" + i, "MUTE", 0, g), knob("f" + i, "Fader", -80, 10, -10, "dB", { step: .5, grp: g, v: true })]; };
 export const MX: DevDef = {
-  id: "mx", model: "MX-8", name: "8-channel Analog Console", stage: 1, layout: "strips", anim: true,
+  id: "mx", model: "Yamaha DM3", name: "8-strip Mixing Console", stage: 1, layout: "strips", anim: true,
   ports: [...range(8, i => I("c" + (i + 1), `CH ${i + 1} IN`, "combo", "line")), I("tl", "2TK RTN L", "rca", "line"), I("tr", "2TK RTN R", "rca", "line"),
     O("ml", "MAIN L", "xlr", "line"), O("mr", "MAIN R", "xlr", "line"), O("cl", "CTRL RM L", "xlr", "line"), O("cr", "CTRL RM R", "xlr", "line")],
   ctls: [...range(8, i => strip(i + 1)).flat(), knob("mf", "Main fader", -80, 10, -6, "dB", { step: .5, grp: "MASTER", v: true }), knob("crl", "Ctrl room", -60, 0, -20, "dB", { step: 1, grp: "MASTER" }), tog("dim", "DIM", 0, "MASTER"),
@@ -49,7 +49,7 @@ export const MX: DevDef = {
     d.st.tkcr ? "2TK return is routed to the control room monitors." : "2TK return is not monitored."],
   art(d, e, c, w, h) {
     c.fillStyle = "#23262c"; c.fillRect(0, 0, w, h); c.fillStyle = "#15171b"; c.fillRect(0, 0, w, 36);
-    txt(c, "MX-8  8-channel analog console", 24, 18, 22, "#f2f4f8", "left", "800"); led(c, w - 40, 18, 8, e.pwr(d), "#38e07b");
+    txt(c, "Yamaha DM3  mixing console", 24, 18, 22, "#f2f4f8", "left", "800"); led(c, w - 40, 18, 8, e.pwr(d), "#38e07b");
     const m = d.n.ch ? (this as any).meters(d, e) : [], sw = (w - 330) / 8;
     for (let j = 0; j < 8; j++) {
       const i = j + 1, x = 20 + j * sw, cx = x + sw / 2, st = d.st; c.fillStyle = j & 1 ? "#272a31" : "#2b2e36"; c.fillRect(x, 44, sw - 6, h - 52);
@@ -73,7 +73,7 @@ export const MX: DevDef = {
 
 // ---- Graphic EQ ----
 export const GEQ: DevDef = {
-  id: "geq", model: "GEQ-231", name: "Dual 31-band Graphic EQ", U: 3, stage: 1, layout: "faders",
+  id: "geq", model: "dbx 231s", name: "Dual 31-band Graphic EQ", U: 3, stage: 1, layout: "faders",
   ports: [I("il", "IN L", "xlr", "line"), I("ir", "IN R", "xlr", "line"), O("ol", "OUT L", "xlr", "line"), O("or", "OUT R", "xlr", "line")],
   ctls: [tog("bp", "Bypass", 0), tog("lk", "Link L=R", 0), knob("gi", "Input", -12, 12, 0, "dB", { step: .5 }), knob("go", "Output", -12, 12, 0, "dB", { step: .5 }),
     ...(["l", "r"] as const).flatMap(s => BANDS.map((f, i) => knob(s + i, bandLabel(f), -12, 12, 0, "dB", { step: .5, v: true, grp: s === "l" ? "LEFT" : "RIGHT" })))],
@@ -91,7 +91,7 @@ export const GEQ: DevDef = {
   },
   info: (d, e) => [power(e, d), d.st.bp ? "BYPASSED" : "Active", `${cabled(d, ["il", "ir"])}/2 inputs patched`],
   art(d, e, c, w, h) {
-    face(c, w, h); txt(c, "GEQ-231", 38, 22, 20, "#f2f4f8", "left", "800"); led(c, 160, 22, 5, e.pwr(d)); txt(c, d.st.bp ? "BYPASS" : "EQ IN", 200, 22, 11, d.st.bp ? "#eeaf31" : "#38e07b");
+    face(c, w, h); txt(c, "dbx 231s", 38, 22, 20, "#f2f4f8", "left", "800"); led(c, 160, 22, 5, e.pwr(d)); txt(c, d.st.bp ? "BYPASS" : "EQ IN", 200, 22, 11, d.st.bp ? "#eeaf31" : "#38e07b");
     (["l", "r"] as const).forEach((s, r) => { const y0 = 36 + r * 70, x0 = 36, bw = (w - 72) / 31;
       BANDS.forEach((f, i) => { const x = x0 + i * bw + bw / 2, v = d.st[s + i]; c.fillStyle = "#07080a"; c.fillRect(x - 1.5, y0, 3, 56);
         c.fillStyle = "#d9dde4"; c.fillRect(x - 5, y0 + 28 - v * 2.2 - 3, 10, 6); if (i % 3 === 1) txt(c, bandLabel(f), x, y0 + 64, 8, "#8b919b", "center"); }); });
@@ -100,7 +100,7 @@ export const GEQ: DevDef = {
 
 // ---- Limiter, VU, RTA ----
 export const LIM: DevDef = {
-  id: "lim", model: "LIM-2", name: "Stereo Compressor / Limiter", U: 1, stage: 1, anim: true,
+  id: "lim", model: "dbx 166xs", name: "Stereo Compressor / Limiter", U: 1, stage: 1, anim: true,
   ports: [I("il", "IN L", "xlr", "line"), I("ir", "IN R", "xlr", "line"), O("ol", "OUT L", "xlr", "line"), O("or", "OUT R", "xlr", "line")],
   ctls: [knob("th", "Thresh", -40, 0, -12, "dB", { step: 1 }), knob("ra", "Ratio", 1, 20, 4, ":1", { step: .5 }), knob("at", "Attack", 1, 100, 10, "ms", { step: 1 }), knob("rl", "Release", 20, 1000, 200, "ms", { step: 10 }), knob("mk", "Makeup", 0, 24, 0, "dB", { step: .5 }), tog("by", "Bypass", 0)],
   init(d, e) {
@@ -118,9 +118,10 @@ export const LIM: DevDef = {
 // ---- AV processor ----
 const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.1 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
+const AMBIENCE_DELAY = [0, 0, 0, 0, .008, .011, .017, .021];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
-  id: "avp", model: "AVP-71", name: "7.1 AV Processor", U: 3, stage: 2, anim: true,
+  id: "avp", model: "AudioControl Maestro X7", name: "7.1 AV Processor", U: 3, stage: 2, anim: true,
   ports: [...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)), I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
     ...range(8, i => I("a" + (i + 1), "7.1 IN " + CH8[i], "rca", "line")), I("sl", "STEREO IN L", "rca", "line"), I("sr", "STEREO IN R", "rca", "line"),
     O("ho", "HDMI OUT", "hdmi", "hdmi", 8), ...range(8, i => O("p" + (i + 1), "PRE OUT " + PRE[i], "xlr", "line"))],
@@ -166,10 +167,16 @@ export const AVP: DevDef = {
     if (tt !== 9 && n.cyc) { clearInterval(n.cyc); n.cyc = 0; }
     const act = tt === 9 ? (n.cs ?? 0) : tt - 1, I8 = new Array(8).fill(0), L8 = new Array(8).fill(0), R8 = new Array(8).fill(0), mode = s.mode;
     if (mode === 0) I8.fill(1); else { I8[0] = 1; I8[1] = 1; }
-    if (mode === 2) { L8[2] = R8[2] = .707; L8[4] = .5; R8[4] = -.5; L8[5] = -.5; R8[5] = .5; L8[6] = .35; R8[6] = -.35; L8[7] = -.35; R8[7] = .35; }
+    if (mode === 2) {
+      // Keep mono dialogue centered. Steer stereo differences outward with a
+      // little same-side ambience, avoiding perfectly inverted surround pairs.
+      L8[2] = R8[2] = .6;
+      L8[4] = R8[5] = .6; R8[4] = L8[5] = -.48;
+      L8[6] = R8[7] = .44; R8[6] = L8[7] = -.35;
+    }
     for (const { tap, weight } of n.downmix) S(e, tap.gain, mode === 1 ? weight : 0);
     if (mode === 3) { L8[2] = R8[2] = .707; L8[4] = 1; L8[6] = 1; R8[5] = 1; R8[7] = 1; }
-    const maxD = Math.max(...range(8, i => s["ds" + i])), large = s.sp === 1, v = s.mu ? 0 : DB(s.vol) * .03 / .03;
+    const maxD = Math.max(...range(8, i => s["ds" + i])), large = s.sp === 1, v = s.mu ? 0 : DB(s.vol);
     for (let i = 0; i < 8; i++) {
       S(e, n.gI[i].gain, I8[i]); S(e, n.gL[i].gain, i > 1 ? L8[i] : 0); S(e, n.gR[i].gain, i > 1 ? R8[i] : 0);
       if (i !== 3) {
@@ -179,7 +186,10 @@ export const AVP: DevDef = {
         const bassSend = i < 2 || (mode === 2 && i === 2) ? 1 : mode === 0 ? .45 : 0;
         S(e, n.lpG[i].gain, large ? 0 : bassSend);
       }
-      S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 ? s.sub : 0))); S(e, n.dl[i].delayTime, (maxD - s["ds" + i]) / 343);
+      S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 ? s.sub : 0)));
+      // Stagger side and rear arrivals only for synthesized ambience.
+      const spread = mode === 2 && tt === 0 ? AMBIENCE_DELAY[i] : 0;
+      S(e, n.dl[i].delayTime, Math.min(.06, (maxD - s["ds" + i]) / 343 + spread));
       S(e, n.vg[i].gain, v); S(e, n.tg[i].gain, tt > 0 && i === act ? 1 : 0);
     }
     n.hp.concat(n.lp).forEach((f: BiquadFilterNode) => S(e, f.frequency, s.xo));
@@ -193,7 +203,7 @@ export const AVP: DevDef = {
   info: (d, e) => { const k = d.st.in, p = e.port(d, AVPORT[k]); return [power(e, d), `Input ${AVIN[k]}: ` + (p.cables.length ? "source patched" : "NOTHING PATCHED"), d.st.mu ? "MUTED" : `Volume ${d.st.vol} dB`,
     `${cabled(d, range(8, i => "p" + (i + 1)))}/8 pre-outs patched to amplifier`, d.st.tt ? "Test tone active: programme is muted." : ""].filter(Boolean); },
   art(d, e, c, w, h) {
-    face(c, w, h); txt(c, "AVP-71", 38, 30, 26, "#f2f4f8", "left", "800"); txt(c, "7.1 AV PROCESSOR", 38, 58, 11, "#8b919b", "left", "500"); led(c, 232, 30, 5, e.pwr(d));
+    face(c, w, h); txt(c, "Maestro X7", 38, 30, 26, "#f2f4f8", "left", "800"); txt(c, "7.1 AV PROCESSOR", 38, 58, 11, "#8b919b", "left", "500"); led(c, 232, 30, 5, e.pwr(d));
     const o = e.pwr(d); lcd(c, 270, 14, 200, h - 28, o ? [AVIN[d.st.in], d.st.mu ? "MUTE" : `${d.st.vol.toFixed(1)} dB`, AVMODE[d.st.mode]] : ["", "", ""]);
     const m = o && d.n.vg ? (d.def.meters!(d, e) as { v: number }[]) : [];
     PRE.forEach((s, i) => { const x = 500 + i * 13; ladder(c, x, 18, 9, h - 56, m[i]?.v ?? -90, -90, 12); txt(c, s, x + 5, h - 18, 7, "#8b919b", "center"); });
@@ -205,7 +215,7 @@ export const AVP: DevDef = {
 const DCP_IN = ["HDMI 1", "HDMI 2", "COAX"], DCP_PORT = ["h1", "h2", "coax"], DCP_CH = ["L", "R", "C", "LFE", "LSS", "RSS", "LRS", "RRS", "LTS", "RTS"];
 const DCP_IP = "192.168.1.151";
 export const DCP: DevDef = {
-  id: "dcp", model: "CP-Atmos", name: "Dolby Atmos Cinema Processor", U: 2.25, stage: 2, anim: true,
+  id: "dcp", model: "Dolby CP950A", name: "Cinema Processor", U: 2.25, stage: 2, anim: true,
   ports: [I("h1", "HDMI IN 1", "hdmi", "hdmi", 8), I("h2", "HDMI IN 2", "hdmi", "hdmi", 8), I("coax", "COAX IN", "rca", "digital", 2), O("ho", "HDMI OUT", "hdmi", "hdmi", 8),
     ...range(10, i => O("o" + (i + 1), "OUT " + DCP_CH[i], "xlr", "line"))],
   ctls: [sel("in", "Input", DCP_IN, 0), knob("fader", "Fader", 0, 10, 7, "", { step: .1 }), tog("mu", "Mute", 0), sel("page", "Page", ["Home", "Inputs", "Meters", "Settings"], 0),
@@ -279,7 +289,7 @@ export const DCP: DevDef = {
         txt(c, "OUTPUT LEVELS", 312, 72, 11, "#f2f4f8", "left", "700"); bars(312, 23.5, 85, 185, 16, true);
       } else {
         txt(c, "SETTINGS", 312, 72, 13, "#f2f4f8", "left", "700");
-        [["FORMAT", "7.1.2 ATMOS"], ["FADER REFERENCE", "7.0"], ["SAMPLE RATE", "48 KHZ"], ["IP ADDRESS", DCP_IP], ["FIRMWARE", "3.4.1"]].forEach(([a, b], i) => { txt(c, a, 312, 100 + i * 20, 8.5, "#8b919b", "left", "600"); txt(c, b, 545, 100 + i * 20, 9, "#f2f4f8", "right", "700"); });
+        [["FORMAT", "7.1 + MATRIX"], ["FADER REFERENCE", "7.0"], ["SAMPLE RATE", e.ctx ? e.ctx.sampleRate / 1000 + " KHZ" : "—"], ["IP ADDRESS", DCP_IP], ["MODEL", "CP950A SIM"]].forEach(([a, b], i) => { txt(c, a, 312, 100 + i * 20, 8.5, "#8b919b", "left", "600"); txt(c, b, 545, 100 + i * 20, 9, "#f2f4f8", "right", "700"); });
       }
     }
     // navigation

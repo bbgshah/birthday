@@ -14,6 +14,14 @@ First-person glass mansion with four bedrooms, a fenced estate and an undergroun
 - **Cinema** is underground. Take the glass lift in the east-side nook off the rear salon. Walk in and tap **CINEMA** on the far side of the cabin. Continue straight through when the doors open. Use **REAR SALON** the same way to return. Tap the curved screen or either studio monitor and choose **Open media** for local images, video, and audio including MP3 and FLAC. File decoding depends on the browser.
 - **Studio** is in the right control room. The left monitor shows audio equipment and meters. Use the right monitor’s **Preview** to cue media at the desk, then **Transmit** to send it through the rack to the curved screen and 7.1 speakers. A powered screen displays **NO SIGNAL** while waiting for a feed. Use the equipment menus to change routing and settings. Local audio goes through the rack, so allow the power sequence to finish and check the selected inputs and patch cables. **Back** or Escape closes either monitor.
 
+## Studio listening and metering
+
+For wider stereo playback choose **AudioControl Maestro X7 → Mode → Upmix**, then **Transmit**. The hall uses eight virtual sources with head-relative binaural panning. Headphones make directional cues easier to hear. Use **Direct** for discrete multichannel files. Preview keeps a separate stereo cue. The equipment is an in-game interpretation of real models, with simplified controls and routing. The sound uses Web Audio processing without a Dolby decoder.
+
+The fourth cabinet on the right shows the 3D positions of the speaker feeds, a relative coverage estimate at seated ear height, and eight peak/RMS meters. The map estimates attenuation from the speaker signals and positions. It does not measure sound pressure or simulate wall reflections. It goes dark in Preview. The player below shows the filename and time. Tap Play/Pause or tap a point on the progress bar to seek. Tap Open with no media selected to choose a file.
+
+The three scopes across the top show the source waveform, stereo phase and correlation, and subwoofer spectrum. The first two follow the server’s HDMI output, while the third follows the subwoofer speaker terminal. The measurement taps leave the existing patch routes intact.
+
 ## Play with friends
 
 - Choose **Play with friends** on the welcome screen, or open **Watch party** in Home Hub. Enter the party PIN and pick a name. Up to six people can join. The first person in hosts. **Leave** disconnects, and **Continue** uses the PIN and name saved on this device.

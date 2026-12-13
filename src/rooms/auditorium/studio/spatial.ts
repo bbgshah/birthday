@@ -8,7 +8,7 @@ const A = AUDITORIUM, Z = A.z;
 const HALL_GAIN = DB(3);
 // Keep the subwoofer just below its original level after raising the overall hall level.
 const LFE_GAIN = 1.45 * DB(-1) / HALL_GAIN;
-const HALL = [   // FL FR C LFE SL SR BL BR, matching the line arrays and wall surrounds in speakers.ts (left = +z facing the screen)
+export const HALL = [   // FL FR C LFE SL SR BL BR, matching the line arrays and wall surrounds in speakers.ts (left = +z facing the screen)
   { x: A.x - 3.8, y: 8.3, z: A.z + 8.9 }, { x: A.x - 3.8, y: 8.3, z: A.z - 8.9 }, { x: SCREEN.apex + 1, y: SCREEN.bottom - .4, z: Z },
   { x: A.x - 4.7, y: .45, z: Z },
   { x: A.x - 1.2, y: 8, z: A.z + 9.3 }, { x: A.x - 1.2, y: 8, z: A.z - 9.3 },
@@ -31,14 +31,18 @@ export class Spatial {
   private readonly v = new THREE.Vector3();
   constructor(private c: AudioContext) {
     const lim = c.createDynamicsCompressor();
-    lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .2;
+    lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .14;
     const master = G(c, 3); master.connect(lim);
     lim.connect(c.destination);
     this.hallGain = G(c, 0);
     this.windowFilter = F(c, "lowpass", 20000);
+    // Shape the programme only. The cue bus and measurement taps remain dry.
     const clarity = this.hallGain
+      .connect(F(c, "highpass", 23))
+      .connect(F(c, "peaking", 76, 1.05, 2.5))
       .connect(F(c, "peaking", 240, .85, -2.5))
-      .connect(F(c, "peaking", 2800, .85, 2));
+      .connect(F(c, "peaking", 2800, .85, 2.2))
+      .connect(F(c, "highshelf", 8200, .707, 1.65));
     clarity.connect(this.windowFilter).connect(G(c, HALL_GAIN)).connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
@@ -50,7 +54,7 @@ export class Spatial {
         n.connect(G(c, LFE_GAIN)).connect(this.hallGain);
         return low;
       }
-      const level = index === 2 ? 1.15 : index >= 4 ? .78 : 1;
+      const level = index === 2 ? 1.15 : index >= 4 ? .9 : 1;
       n.connect(G(c, level)).connect(this.hallGain);
       return n;
     });
@@ -66,14 +70,14 @@ export class Spatial {
     }
     room.buffer = impulse;
     clarity.connect(F(c, "highpass", 320)).connect(room).connect(F(c, "lowpass", 6500))
-      .connect(G(c, .065)).connect(this.windowFilter);
+      .connect(G(c, .078)).connect(this.windowFilter);
   }
 
   private syncOutput() {
     const t = this.c.currentTime;
     this.preview.gain.setTargetAtTime(this.inside && !this.transmitting ? .24 : 0, t, .012);
     this.hallGain.gain.setTargetAtTime(this.transmitting ? (this.inside ? .4 : 1) : 0, t, .045);
-    this.windowFilter.frequency.setTargetAtTime(this.inside ? 6500 : 20000, t, .06);
+    this.windowFilter.frequency.setTargetAtTime(this.inside ? 8600 : 20000, t, .06);
   }
 
   setTransmitting(active: boolean) {
