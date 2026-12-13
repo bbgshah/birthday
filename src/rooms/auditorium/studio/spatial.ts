@@ -25,16 +25,23 @@ function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: nu
 export class Spatial {
   hall: PannerNode[]; near: PannerNode[];
   private hb: GainNode; private nb: GainNode; private hl: BiquadFilterNode; private nl: BiquadFilterNode;
+  private output: GainNode;
   private v = new THREE.Vector3();
   constructor(private c: AudioContext) {
     const lim = c.createDynamicsCompressor();
     lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .2;
-    const master = G(c, 3); master.connect(lim); lim.connect(c.destination);
+    const master = G(c, 3); master.connect(lim);
+    this.output = G(c);
+    lim.connect(this.output).connect(c.destination);
     this.hb = G(c, 0); this.nb = G(c, 0); this.hl = F(c, "lowpass", 20000, .5); this.nl = F(c, "lowpass", 20000, .5);
     this.hb.connect(this.hl); this.hl.connect(master); this.nb.connect(this.nl); this.nl.connect(master);
     this.hall = HALL.map(p => { const n = panner(c, p, 4); n.connect(this.hb); return n; });
     this.near = NEAR.map(p => { const n = panner(c, p, 1.2); n.connect(this.nb); return n; });
   }
+  setMonitoringOnly(active: boolean) {
+    this.output.gain.setValueAtTime(active ? 0 : 1, this.c.currentTime);
+  }
+
   update(cam: THREE.Camera, inside: boolean) {
     const c = this.c, t = c.currentTime, L = c.listener, p = cam.position, f = cam.getWorldDirection(this.v);
     if (L.positionX) {

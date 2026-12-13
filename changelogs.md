@@ -2,6 +2,8 @@
 
 ## Studio audio playback
 
+- Add desktop tab audio metering with browser permission. Feed the shared mix through the rack and mute its duplicate speaker output while sharing.
+
 - Start local music files from the right monitor and route their audio through the rack and meters. Hide the preview while a local audio file is loaded.
 - Request playback when a selected YouTube track is ready.
 

@@ -39,7 +39,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
       .aud-console [data-list] button{display:block;width:100%;text-align:left}
     </style>
     <header><strong></strong><button data-power>Power</button><button data-demo>Studio demo</button>
-      <button data-audio>Open audio</button><button data-music>YouTube</button><button data-close>Back</button></header>
+      <button data-audio>Open audio</button><button data-music>YouTube</button><button data-share hidden>Meter tab audio</button><button data-close>Back</button></header>
     <article data-monitor>
       <div><canvas width="960" height="540"></canvas><p role="status"></p></div>
       <div><select aria-label="Studio device"></select><section style="margin-top:16px"></section></div>
@@ -50,7 +50,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
     </article>
     <aside data-player hidden>
       <form><input required placeholder="Song or YouTube link" aria-label="Song or YouTube link"> <button>Search</button></form>
-      <div data-list></div><div data-embed></div>
+      <div data-list></div><p data-share-status aria-live="polite"></p><div data-embed></div>
     </aside>`;
   document.body.append(screen);
   const leave = () => window.dispatchEvent(new Event("studio:leave"));
@@ -102,10 +102,73 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
     if (!atDesk) dock.style.bottom = "48px";
   }
   dock.hidden = true;
+  const share = get<HTMLButtonElement>("[data-share]");
+  const shareStatus = get("[data-share-status]");
+  let tab: MediaStream | undefined;
+  let tabAudio: MediaStreamAudioSourceNode | undefined;
+  let choosingTab = false;
+  let shareMessage = "";
+
+  function updateShareButton() {
+    share.hidden = !session || !navigator.mediaDevices?.getDisplayMedia;
+    share.disabled = choosingTab;
+    share.textContent = tab ? "Stop tab meter" : "Meter tab audio";
+    shareStatus.textContent = shareMessage;
+  }
+
+  function stopTabMeter() {
+    tabAudio?.disconnect();
+    tab?.getTracks().forEach(track => track.stop());
+    if (tab) e.sp.setMonitoringOnly(false);
+    tab = tabAudio = undefined;
+    shareMessage = "";
+    updateShareButton();
+  }
+
+  share.onclick = async () => {
+    if (tab) return stopTabMeter();
+    const trackSession = session;
+    if (!trackSession || choosingTab) return;
+    choosingTab = true;
+    shareMessage = "Choose the Birthday tab and enable Share tab audio.";
+    updateShareButton();
+    try {
+      const options = {
+        video: { displaySurface: "browser" },
+        audio: { channelCount: { ideal: 2 }, suppressLocalAudioPlayback: false },
+        preferCurrentTab: true,
+        systemAudio: "exclude",
+      };
+      const shared = await navigator.mediaDevices.getDisplayMedia(options);
+      const video = shared.getVideoTracks()[0];
+      const audio = shared.getAudioTracks()[0];
+      if (session !== trackSession || !audio || video?.getSettings().displaySurface !== "browser") {
+        shared.getTracks().forEach(track => track.stop());
+        if (session === trackSession) shareMessage = "Select a browser tab with Share tab audio enabled.";
+        return;
+      }
+      tab = shared;
+      audio.addEventListener("ended", stopTabMeter, { once: true });
+      video.addEventListener("ended", stopTabMeter, { once: true });
+      // Meter the tab mix through the rack. The tab already plays audio locally.
+      e.sp.setMonitoringOnly(true);
+      tabAudio = e.ctx!.createMediaStreamSource(shared);
+      tabAudio.connect(server.n.mix);
+      shareMessage = "Tab audio is feeding the studio meters.";
+    } catch {
+      stopTabMeter();
+      if (session === trackSession) shareMessage = "Tab audio sharing did not start.";
+    } finally {
+      choosingTab = false;
+      updateShareButton();
+    }
+  };
+
   function stopMusic() {
     request++;
     session?.dispose();
     session = undefined;
+    stopTabMeter();
     server.n.nowPlaying = undefined;
     dock.hidden = true;
     embed.replaceChildren();
@@ -154,6 +217,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
     embed.replaceChildren(frame);
     session = nowPlaying(frame, item ?? { id, title: "YouTube Music", by: "" });
     server.n.nowPlaying = session.signal;
+    updateShareButton();
     positionPlayer();
     list.replaceChildren();
     controls();
@@ -276,7 +340,10 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
       const d = e.dev(select.value);
       const ports = d.ports.filter(p => p.cables.length);
       const peak = Math.max(-90, ...ports.flatMap(p => Array.from({ length: p.def.ch ?? 1 }, (_, i) => e.pk(p, i))));
-      get("[role=status]").textContent = session ? "YouTube audio plays through its own player" : (e.pwr(d) ? "Powered" : "Off") + " · " + (ports.length ? "Port peak " + (peak <= -90 ? "—" : peak.toFixed(1)) + " dBFS" : "No signal ports");
+      const level = ports.length ? "Port peak " + (peak <= -90 ? "—" : peak.toFixed(1)) + " dBFS" : "No signal ports";
+      get("[role=status]").textContent = tab ? "Tab mix · " + level
+        : session ? shareMessage || "YouTube player · tab audio not shared"
+        : (e.pwr(d) ? "Powered" : "Off") + " · " + level;
     }
   }
   function close() {
@@ -293,6 +360,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
     get("header strong").textContent = right ? "AUDI SCREEN 1   /   PLAYBACK" : "AUD-N   /   MONITORING";
     get("[data-demo]").hidden = get("[data-music]").hidden = get("[data-audio]").hidden = !right;
     if (right) get("[data-movie]").append(...movie.childNodes);
+    updateShareButton();
     controls();
     monitor.scrollTop = program.scrollTop = player.scrollTop = 0;
     window.dispatchEvent(new CustomEvent("studio:focus", { detail: { mesh, screen, close } }));
