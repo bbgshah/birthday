@@ -62,7 +62,7 @@ function onLanding(x: number, z: number) {
 
 export function estateFloor(x: number, z: number, previous: number) {
   if (previous >= ROOF_Y - .3 && within(ROOF, x, z)) return ROOF_Y;
-  if (previous >= UPPER - .28 && (within(LIFT_WALK, x, z) || within(BALCONY, x, z) || inGallery(x, z) || onLanding(x, z) ||
+  if (previous >= UPPER - .28 && (within({ ...LIFT_WALK, z2: ROTUNDA.back + 4.65 }, x, z) || within(BALCONY, x, z) || inGallery(x, z) || onLanding(x, z) ||
       SUITES.some(room => within(room, x, z)))) return UPPER;
   const stair = stairHeight(x, z);
   return stair !== undefined && Math.abs(stair - previous) <= .48 ? stair : 0;
