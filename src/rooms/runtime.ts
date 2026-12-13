@@ -381,6 +381,15 @@ function drsApply(){
 function resetResolutionSamples(){
   drs.sum=drs.n=drs.slow=0;
 }
+function reduceResolution(now,levels){
+  if(now<drs.hold||drs.lv===resolutionScales.length-1)return;
+  if(drs.raised&&now-drs.raised<5000)drs.lt=Math.min(90000,2*drs.lt);
+  drs.lv=Math.min(drs.lv+levels,resolutionScales.length-1);
+  drs.good=0;
+  drs.lock=now+drs.lt;
+  drs.hold=now+(mobileVideoBudget?350:900);
+  drsApply();
+}
 function drsAdapt(gapMs,now,limit){
   if(!G.drs||gapMs===undefined)return;
   var raw=gapMs/1000;
@@ -395,12 +404,7 @@ function drsAdapt(gapMs,now,limit){
   if(now<drs.hold)return;
 
   if((average>1.14*target||frequentHitches)&&drs.lv<resolutionScales.length-1){
-    if(drs.raised&&now-drs.raised<5000)drs.lt=Math.min(90000,2*drs.lt);
-    drs.lv++;
-    drs.good=0;
-    drs.lock=now+drs.lt;
-    drs.hold=now+(mobileVideoBudget?350:900);
-    drsApply();
+    reduceResolution(now,1);
   }else if(!frequentHitches&&average<1.05*target){
     if(++drs.good>=(mobileVideoBudget?24:8)&&drs.lv>0&&now>drs.lock){
       drs.lv--;
@@ -513,7 +517,12 @@ var day=daySample(now);
 spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds",dt);echoOpen&&AU.keep();camera.updateMatrixWorld();nbStep();window.PHN&&PHN.step();window.DRW&&DRW.step();window.LAPF&&window.LAPF();hubStep();
 if(videoBudget)resetResolutionSamples();
 if(output.lost)recoverRenderer();
-var drawRoom=canDraw&&!output.lost&&roomDrawDue(now,limit);
+var gpuAge=output.backlog.oldestAge(now);
+if(canDraw)frameMeter.observeQueue(gpuAge);
+if(canDraw&&G.drs&&!videoBudget&&gpuAge>2.5*1000/(limit||60)){
+  reduceResolution(now,gpuAge>100?2:1);
+}
+var drawRoom=canDraw&&!output.lost&&output.backlog.ready&&roomDrawDue(now,limit);
 if(drawRoom){
 if(scaleDirty){renderer.setPixelRatio(gfxPR());scaleDirty=false;}
 scene.background.copy(day.sky);
@@ -527,11 +536,12 @@ if(G.reflections!=="off"&&!videoBudget){
 }
 try{
   effects.draw(G.reflections);
+  output.backlog.submitted(now);
   var frameGap=frameMeter.record(now);
   if(!videoBudget)drsAdapt(frameGap,now,limit);
   if(G.meter&&frameMeter.stats!==previousFrameStats){
     previousFrameStats=frameMeter.stats;
-    fpsEl.textContent=previousFrameStats.fps+" FPS · "+previousFrameStats.worstMs+" ms max";
+    fpsEl.textContent=previousFrameStats.fps+" FPS · "+previousFrameStats.worstMs+" ms max"+(previousFrameStats.queueMs?" · "+previousFrameStats.queueMs+" ms queue":"");
   }
   if(!videoBudget)PHN.post();
 }catch(error){
@@ -542,7 +552,7 @@ try{
 }
 }
 if(drawRoom||!canDraw)tvStep(now);
-requestAnimationFrame(tick)}var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={rooms:{ids:ROOM_IDS,current:function(){return houseZone(camera.position.x,camera.position.z)},inspect:home.inspectRoom},frameStats:()=>frameMeter.stats,state:L,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
+requestAnimationFrame(tick)}var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={rooms:{ids:ROOM_IDS,current:function(){return houseZone(camera.position.x,camera.position.z)},inspect:home.inspectRoom},frameStats:()=>({...frameMeter.stats,gpuPending:output.backlog.pending}),state:L,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
 function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"}
 var deviceRooms=mountDeviceRooms({desk:dk,tv:tg,hub:bd,phone:PHN.root,phoneRest:PHN.rp});
 for(var deviceRoot of deviceRooms.roots)deviceRoot.traverse(function(o){if(o.userData.f)o.userData.roomDevice=true});

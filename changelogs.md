@@ -1,5 +1,10 @@
 # Changelog
 
+## Mobile WebGPU backlog
+
+- Keep up to two mobile frames in flight. While both slots are busy, continue updating input and movement.
+- Lower dynamic resolution earlier when GPU work backs up. Expose GPU backlog in the frame diagnostics.
+
 ## Frame hitch reduction
 
 - Keep small geometry batches together and split only heavy geometry for culling.
