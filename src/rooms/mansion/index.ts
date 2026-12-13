@@ -38,7 +38,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   buildBathroom(root, interiors, interact);
   const billiards = buildBilliards(root, interiors, interact);
   const tableTennis = buildTableTennis(root, interiors, interact);
-  furniture.flush(root, "Mansion furniture");
+  furniture.flush(root, "Mansion furniture", 9);
   const doors = [
     buildBalcony(root, kit, interact),
     slidingGlassDoor(root, kit, interact, FRONT.x, FRONT.z, FRONT.width, "Grand entrance"),
@@ -50,8 +50,8 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   ];
   buildRotunda(kit);
   buildEstateDetails(kit, outdoorKit, root);
-  exterior.flush(outside, "Garden");
-  batch.flush(root, "Mansion architecture");
+  exterior.flush(outside, "Garden", 14);
+  batch.flush(root, "Mansion architecture", 9);
 
   return {
     materials: m,

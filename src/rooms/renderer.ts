@@ -15,8 +15,9 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
     canvas,
     forceWebGL,
     alpha: false,
-    antialias: true,
-    samples: display.mobile ? 2 : 4,
+    // High-density mobile screens already oversample CSS pixels. Avoid multisampled color and depth buffers.
+    antialias: !display.mobile,
+    samples: display.mobile ? 0 : 4,
     powerPreference: "high-performance",
     ...(canHDR ? { outputType: HalfFloatType } : {}),
   });

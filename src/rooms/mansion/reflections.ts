@@ -10,6 +10,13 @@ const finishes = {
   finish: [[.27, .72], [.19, 1.17]],
 } as const;
 
+// Renderer recovery reuses the scene materials, even if Off has cleared their maps.
+const baseFinishes = new WeakMap<THREE.MeshStandardMaterial, {
+  map: THREE.Texture | null;
+  intensity: number;
+  roughness: number;
+}>();
+
 export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, renderer: WebGPURenderer, scene: THREE.Scene, mobile: boolean) {
   type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; cinema: boolean;
     map: THREE.Texture | null; intensity: number; roughness: number };
@@ -25,8 +32,12 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
         ? material.transparent ? "glass" : material.roughness < .66 ? "finish" : ""
         : material.userData.estateReflection) as keyof typeof finishes;
       if (!Object.hasOwn(finishes, kind)) continue;
-      materials.set(material, { material, kind, cinema: inCinema, map: material.envMap,
-        intensity: material.envMapIntensity, roughness: material.roughness });
+      let base = baseFinishes.get(material);
+      if (!base) {
+        base = { map: material.envMap, intensity: material.envMapIntensity, roughness: material.roughness };
+        baseFinishes.set(material, base);
+      }
+      materials.set(material, { material, kind, cinema: inCinema, ...base });
     }
   });
 
@@ -39,7 +50,11 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   let face = -1, mode = -1, settle = 0;
   function reset() {
     for (const { material, map, intensity, roughness } of materials.values()) {
-      if (material.envMap !== map) { material.envMap = map; material.needsUpdate = true; }
+      const target = mode < 0 ? null : map;
+      if (material.envMap !== target) {
+        material.envMap = target;
+        material.needsUpdate = true;
+      }
       material.envMapIntensity = intensity;
       material.roughness = roughness;
     }

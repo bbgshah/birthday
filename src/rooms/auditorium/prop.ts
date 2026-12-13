@@ -74,13 +74,28 @@ export class Batch {
     if (!list) this.by.set(mat, (list = []));
     list.push(c);
   }
-  // One mesh per material, flagged static so the house batches them with the rest of the hall.
-  flush(parent: THREE.Object3D, name: string) {
+  // Keep world-spanning geometry in spatial batches so the frustum can reject offscreen sections.
+  flush(parent: THREE.Object3D, name: string, cellSize?: number) {
+    const center = new THREE.Vector3();
     for (const [mat, list] of this.by) {
-      const mesh = new THREE.Mesh(mergeGeometries(list), mat);
-      mesh.name = name; mesh.matrixAutoUpdate = false; mesh.userData.st = 1;
-      parent.add(mesh);
-      for (const g of list) g.dispose();
+      const cells = new Map<string, THREE.BufferGeometry[]>();
+      for (const geometry of list) {
+        let key = "";
+        if (cellSize) {
+          geometry.computeBoundingBox();
+          geometry.boundingBox!.getCenter(center);
+          key = `${Math.floor(center.x / cellSize)},${Math.floor(center.z / cellSize)}`;
+        }
+        let cell = cells.get(key);
+        if (!cell) cells.set(key, (cell = []));
+        cell.push(geometry);
+      }
+      for (const cell of cells.values()) {
+        const mesh = new THREE.Mesh(mergeGeometries(cell), mat);
+        mesh.name = name; mesh.matrixAutoUpdate = false; mesh.userData.st = 1;
+        parent.add(mesh);
+        for (const geometry of cell) geometry.dispose();
+      }
     }
     this.by.clear();
   }

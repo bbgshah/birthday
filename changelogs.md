@@ -1,5 +1,11 @@
 # Changelog
 
+## Mobile frame-rate improvements
+
+- Disable prefiltered environment maps in Reflections Off.
+- Lower mobile render resolution and skip MSAA. Adjust render resolution sooner when frames slow down.
+- Split mansion and garden geometry into local batches so the renderer can skip offscreen sections.
+
 ## Docs and code cleanup
 
 - Rewrote the README around the current mansion, cinema studio and WebGPU graphics settings.
