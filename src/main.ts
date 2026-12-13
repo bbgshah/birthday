@@ -3,7 +3,7 @@ import { ColorManagement } from 'three';
 // Existing scene colors were authored as linear values.
 ColorManagement.enabled = false;
 
-export async function startGame(name: string, save: { mode: number; st: unknown; resume: unknown }) {
+export async function startGame(name: string, save: { mode: number; st: unknown; resume: unknown; extOK?: boolean | null }) {
   // Preferences and the shared bridge must exist before the room module loads.
   await import('./prefs');
   await import('./bridge');

@@ -28,26 +28,24 @@
  </div>
 </main>
 <main id="av-setup" hidden>
- <form aria-labelledby="audio-heading">
-  <h1 id="audio-heading" class="setup-heading" tabindex="-1">Audio Format</h1>
-  <p>Choose how sound is delivered on this device.</p>
-  <div class="format-options" role="group" aria-labelledby="audio-heading">
-   <label class="format-card"><input type="radio" name="audio" value="stereo" checked><span><strong>Stereo</strong><small>Lossless · 2 Channel · 24-bit / 48 kHz</small></span></label>
-   <label class="format-card" hidden><input type="radio" name="audio" value="atmos"><span><strong>Dolby Atmos</strong><small>7.1.4 Channel · 128 Objects</small></span></label>
-   <label class="format-card" hidden><input type="radio" name="audio" value="dd"><span><strong>Dolby Digital</strong><small>5.1 Channel</small></span></label>
-  </div>
-  <button type="submit">Next</button>
- </form>
- <form aria-labelledby="display-heading" hidden>
-  <h1 id="display-heading" class="setup-heading" tabindex="-1">Display Format</h1>
-  <p>Choose how visuals are rendered.</p>
-  <div class="format-options" role="group" aria-labelledby="display-heading">
-   <label class="format-card"><input type="radio" name="display" value="sdr" checked><span><strong>Standard (SDR)</strong><small>Standard Dynamic Range</small></span></label>
-   <label class="format-card"><input type="radio" name="display" value="hdr10"><span><strong>HDR10</strong><small>Static metadata · 10-bit PQ · Wide color</small></span></label>
-   <label class="format-card" hidden><input type="radio" name="display" value="dv"><span><strong>Dolby Vision HDR</strong><small>Dynamic metadata · 12-bit</small></span></label>
-  </div>
-  <button type="submit">Next</button>
- </form>
+ <section class="scr" id="s1"><div class="sub" style="font-size:clamp(17px,5.2vw,24px);color:#f5f5f7;margin:0;font-weight:500">Checking hardware<span class="dots"><span>.</span><span>.</span><span>.</span></span></div><div class="sm" style="max-width:72vw;text-align:center;margin-top:1.4dvh">Checking if this device supports some audio and visual/graphics pipelines used by the website</div></section>
+ <section class="scr" id="s2"><div id="peekw"><img id="peek" alt=""><h1>Please choose your preferences..</h1></div></section>
+ <section class="scr" id="s3"><h1>Audio Format</h1><div class="sub">Choose how sound is delivered on this device.</div>
+  <div class="row">
+   <div class="card" id="cSt" role="button" tabindex="0"><h3>Stereo</h3><p class="ll">Lossless <svg viewBox="0 0 28 16" fill="#86868b"><rect x="0" y="6" width="2" height="4" rx="1"/><rect x="4" y="3" width="2" height="10" rx="1"/><rect x="8" y="0" width="2" height="16" rx="1"/><rect x="12" y="4" width="2" height="8" rx="1"/><rect x="16" y="1" width="2" height="14" rx="1"/><rect x="20" y="4" width="2" height="8" rx="1"/><rect x="24" y="6" width="2" height="4" rx="1"/></svg> 2 Channel • 24bit / 48kHz</p></div>
+   <div class="card hid" id="cDo"><span class="pill">Recommended</span><h3 class="dh"><img id="dlogo" alt="Dolby"></h3><p id="dsub">Click to select format.</p><select id="selA" aria-label="Dolby audio format"></select></div>
+  </div></section>
+ <section class="scr" id="s4"><div class="split"><div class="l"><h1>Display Format</h1><div class="sub" style="margin-left:0;margin-top:.6dvh">Choose how visuals are rendered.</div>
+  <div class="row">
+   <div class="card" id="cSd" role="button" tabindex="0"><h3>Standard (SDR)</h3><p>Standard Dynamic-Range</p></div>
+   <div class="card" id="cHd"><span class="pill">Recommended</span><h3>HDR</h3><p id="hsub">High Dynamic-Range</p><select id="selH" aria-label="HDR display format"></select></div>
+  </div></div>
+  <div id="pv"><canvas id="cv" width="640" height="640"></canvas><canvas id="fb" class="hid" width="600" height="600"></canvas><div id="cap"></div></div></div></section>
+ <section class="scr" id="s5"></section>
+<div id="brand"><img id="blogo" alt=""><p>Manufactured under license from Dolby Laboratories. Dolby, Dolby Atmos, Dolby Vision, and the double-D symbol are trademarks of Dolby Laboratories.</p></div>
+<button id="next">Next</button>
+
+<canvas id="fx" aria-hidden="true"></canvas>
 </main>
 <dialog class="party-dialog" aria-labelledby="party-heading">
  <h2 id="party-heading">Watch party</h2>
