@@ -12,7 +12,7 @@ const loadPeer = () => new Promise<void>((ok, fail) => {
 });
 type Cine = { demo: boolean; paused: boolean; t: number; at: number };
 type Pose = { id: string; n: string; x: number; y: number; z: number; ry: number };
-type Msg = { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
+type Msg = { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 // SHA-256 of the PIN. This only keeps casual visitors out: the site and its source are public.
 const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc0c';
@@ -124,6 +124,46 @@ function publish() {
   send({ k: 'cine', s: last });
 }
 
+// Shared state is compared a few times a second; only changes are sent.
+const shared: Record<string, { get(): any; set(v: any): void }> = {
+  house: {
+    get: () => ({ ...room.state }),
+    set: v => { Object.assign(room.state, v); room.refresh(); },
+  },
+  studio: {
+    get: () => {
+      const e = (window as any).StudioEngine;
+      return e && { s: Object.fromEntries(e.devs.map((d: any) => [d.def.id, d.st])), c: e.cables.map((c: any) => c.a.key + '>' + c.b.key).sort() };
+    },
+    set: v => {
+      const e = (window as any).StudioEngine;
+      for (const c of [...e.cables]) if (!v.c.includes(c.a.key + '>' + c.b.key)) e.unplug(c);
+      const port = (key: string) => { const [d, p] = key.split('.'); return e.port(e.dev(d), p); };
+      const have = new Set(e.cables.map((c: any) => c.a.key + '>' + c.b.key));
+      for (const k of v.c as string[]) if (!have.has(k)) { const [a, b] = k.split('>'); e.plug(port(a), port(b)); }
+      for (const d of e.devs) for (const [id, n] of Object.entries(v.s[d.def.id] ?? {})) if (d.st[id] !== n) e.set(d, id, n);
+    },
+  },
+};
+const known: Record<string, string> = {}, pending: Record<string, any> = {};
+const read = (key: string) => JSON.stringify(shared[key].get());
+
+setInterval(() => {
+  for (const key in shared) {
+    if (!shared[key].get()) continue;
+    if (key in pending) {
+      shared[key].set(pending[key]);
+      delete pending[key];
+      known[key] = read(key);
+      continue;
+    }
+    const now = read(key), before = known[key];
+    known[key] = now;
+    // The first reading is only a baseline, so a newcomer never overwrites the room.
+    if (before !== undefined && before !== now && conns.size) send({ k: 'state', key, v: JSON.parse(now) });
+  }
+}, 300);
+
 function hookCinema() {
   const c = cinema();
   if (!c) return;
@@ -144,6 +184,7 @@ function wire(c: DataConnection) {
   c.on('open', () => {
     if (hosting && conns.size >= MAX - 1) { c.close(); return; }
     conns.add(c);
+    if (hosting) for (const key in shared) { const v = shared[key].get(); if (v) void c.send({ k: 'state', key, v }); }
     status(hosting ? `Friends ${conns.size + 1}/${MAX}` : 'Joined');
     if (hosting && cinema()?.video.src) void c.send({ k: 'cine', s: snapshot() });
   });
@@ -151,6 +192,7 @@ function wire(c: DataConnection) {
     const m = d as Msg;
     if (m.k === 'pose') pose(m.p);
     else if (m.k === 'bye') drop(m.id);
+    else if (m.k === 'state') pending[m.key] = m.v;
     else { m.s.at = Date.now(); last = m.s; apply(); }
     if (hosting) send(m, c);
   });

@@ -48,6 +48,7 @@ export class Engine {
   private nid = 1;
 
   constructor() {
+    (window as any).StudioEngine = this; // read by multiplayer sync
     this.load();
     this.stopTests();
     this.seq(this.dev("pow").st.main === 1);
