@@ -1,5 +1,10 @@
 # Changelog
 
+## Automatic friends-only startup
+
+- Ask for the party PIN on the first visit and remember that device for automatic entry. Keep existing party names and mansion saves.
+- Animate the bow tie during startup and open directly into the mansion. Connect to the shared room in the background so the first player can start immediately. The party still supports six players total.
+
 ## Control room signal history and golden meters
 
 - Keep the stereo input panel and arrange the eight output lamps in two rows using the same signal thresholds. Replace the bass spectrum with six seconds of scrolling channel history.

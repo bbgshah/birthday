@@ -21,9 +21,10 @@ import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics } from 
 import { createResolution } from "./resolution";
 import { mergeGeometries } from "./auditorium/prop";
 const KittyBridge = window.KittyBridge;
+export let startWakeUp;
 !function(){
 
-;var $=function(s){return document.querySelector(s)},core=null;window.AU=AU;window.prepAudio=function(){AU.init()};window.startWakeUp=async function(state){
+;var $=function(s){return document.querySelector(s)},core=null;window.AU=AU;startWakeUp=async function(state){
   KittyBridge.sync(state);
   var glEl=$("#gl"), mobile=isMobileScreen(navigator);
   core ||= createRoomRenderer(glEl,{...KittyBridge.settings,mobile,p3:!!window.AV?.p3})
@@ -666,6 +667,6 @@ function resumeRoom(r){
     rx=18;rz=18.25;savedFloor=0;yaw=0;
   }
   camera.position.set(rx,EYE+floorHeight(rx,rz,savedFloor),rz);
-  stage.style.filter="none";stage.style.transition="none";black.style.opacity=0;sitting=null;tw=null;awake=!0;lastPh=Math.floor(headBob/Math.PI);try{refresh()}catch(e){}hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Welcome back.";hint.style.opacity=1;setTimeout(function(){if(!output.lost)hint.style.opacity=0},3500)}return{start:async function(state){if(state?.st?.a)AU.setFmt(state.st.a.k);RES=state&&state.resume?state.resume:null;startSaver();awake=!1;AU.init();AU.amb(1);black.style.transition="none";black.style.opacity=1;black.offsetWidth;black.style.transition="";warmup ||= warmRoomPipelines(renderer,scene,camera,[...home.groups,...deviceRooms.roots],updateFixtures,G.reflections==="high"?effects.bloomTarget:undefined)
+  stage.style.filter="none";stage.style.transition="none";black.style.opacity=0;sitting=null;tw=null;awake=!0;lastPh=Math.floor(headBob/Math.PI);try{refresh()}catch(e){}hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Drag to turn or walk. Tap to interact.";hint.style.opacity=1;setTimeout(function(){if(!output.lost)hint.style.opacity=0},3500)}return{start:async function(state){if(state?.st?.a)AU.setFmt(state.st.a.k);RES=state&&state.resume?state.resume:null;startSaver();awake=!1;AU.init();AU.amb(1);black.style.transition="none";black.style.opacity=1;black.offsetWidth;black.style.transition="";warmup ||= warmRoomPipelines(renderer,scene,camera,[...home.groups,...deviceRooms.roots],updateFixtures,G.reflections==="high"?effects.bloomTarget:undefined)
   .catch(error=>console.warn("Room pipeline warm-up incomplete",error));
 await Promise.all([warmup,new Promise(function(r){setTimeout(r,1400)})]);resolution.reset(performance.now());black.style.opacity=0;if(state&&state.onWake)try{state.onWake(1100)}catch(e){}resumeRoom(RES||{})}}}}();
