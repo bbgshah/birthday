@@ -15,7 +15,7 @@ function walls(kit: Kit) {
     function panels(start: number, width: number, bottom: number, height: number, material: THREE.Material) {
       const count = Math.ceil(width / 2.35);
       const panelWidth = width / count;
-      for (const y of [bottom + .017, bottom + height - .017]) {
+      for (const y of bottom > 0 ? [bottom + .017, bottom + height - .017] : [bottom + height - .017]) {
         frame.add(new THREE.BoxGeometry(width, .034, .079), m.iron, [start + width / 2, y, 0]);
       }
       for (let i = 0; i < count; i++) {
