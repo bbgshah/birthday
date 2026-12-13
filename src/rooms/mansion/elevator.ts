@@ -105,8 +105,13 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     interact([.34, .47, .24], { x: center + 1.33, y: y + 1.21, z: z + normal * .13 },
       y === 0 ? "Call lift in rear salon" : "Call elevator at cinema", 2.5,
       p => phase === "docked" && target !== y && atStop(p, y) && !inCabin(p), () => request(y));
-    interact([.5, .46, .34], { x: center + 1.29, y: y + 1.29, z: z - normal * .33 },
-      y === 0 ? "Ride to the auditorium" : "Ride to the rear salon", 2.9,
+    // The active cabin control belongs to the door ahead of the entering passenger.
+    const destination = y === 0 ? LIFT_LOWER : LIFT_UPPER;
+    body.add(new THREE.PlaneGeometry(.46, .086), wayfinding[y === 0 ? 0 : 1],
+      [center + 1.29, 1.58, destination.z - destination.normal * .19],
+      [0, destination.normal > 0 ? Math.PI : 0, 0]);
+    interact([.5, .72, .34], { x: center + 1.29, y: y + 1.29, z: destination.z - destination.normal * .23 },
+      y === 0 ? "Ride to the auditorium" : "Ride to the rear salon", 3.9,
       p => phase === "docked" && target === y && atStop(p, y) && inCabin(p),
       () => request(y === 0 ? BASEMENT_Y : 0));
   }

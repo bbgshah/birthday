@@ -1,5 +1,10 @@
 # Changelog
 
+## Garden views and lift controls
+
+- Move the ride controls to the far end of the cabin for each trip. Label the panels and keep the existing through-car doors and multiplayer lift state.
+- Move the front planting out of the hedge and around the fountain. Add flowering shrubs, frame the east garden walk with trees and align the dusk light pools with the existing path lamps.
+
 ## Mansion cinema
 
 - Redress the auditorium with veined stone, walnut, brass, upholstered acoustic panels and cognac recliners. Keep the curved display, seating positions and studio routing intact.

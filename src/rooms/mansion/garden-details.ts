@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { cylG, rboxG } from "../auditorium/prop";
+import { rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
 import type { Kit } from "./kit";
 
-const LOD_DISTANCE = 23;
+const LOD_DISTANCE = 30;
 
 export function buildGardenDetails(root: THREE.Group, { batch, block, materials: m }: Kit) {
   const random = rng(947);
@@ -38,7 +38,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   const fern = leaves(14);
   const fernMaterial = grassMaterial.clone();
   const flower = new THREE.IcosahedronGeometry(.065, 0);
-  const flowerMaterial = new THREE.MeshStandardMaterial({ roughness: .8 });
+  const flowerMaterial = new THREE.MeshStandardMaterial({ roughness: .8, emissive: 0x361523 });
   const shades = [0x567339, 0x405c38, 0x657f48, 0x80974f];
   const blooms = [0xf2ba73, 0xc75374, 0xbda0dc, 0xf0d4e1];
   const place = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number,
@@ -51,6 +51,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     mesh.setColorAt(i, color.setHex(tint));
   };
 
+  const mulch = new THREE.MeshStandardMaterial({ color: 0x564437, roughness: 1, emissive: 0x221b11 });
   function plantBed(x: number, z: number, width: number, depth: number) {
     const near = new THREE.InstancedMesh(closeLeaves, grassMaterial, 40);
     const far = new THREE.InstancedMesh(distantLeaves, grassMaterial, 12);
@@ -62,24 +63,48 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     flowers.name = "Border flowers";
     for (let i = 0; i < 40; i++) {
       const px = x + (random() - .5) * width, pz = z + (random() - .5) * depth;
-      const scale = .28 + .6 * random(), yaw = random() * Math.PI * 2;
+      const scale = .55 + .78 * random(), yaw = random() * Math.PI * 2;
       const shade = shades[Math.floor(random() * shades.length)];
-      place(near, i, px, 0, pz, scale, scale, yaw, shade);
+      place(near, i, px, 0, pz, scale * 1.4, scale, yaw, shade);
       if (i < far.count) place(far, i, px, 0, pz, scale * 1.4, scale, yaw, shade);
-      if (i < ferns.count) place(ferns, i, px, 0, pz, .9, .45, yaw, 0x427f48);
-      if (i < flowers.count) place(flowers, i, px, scale * .6, pz, .7, .85, yaw, blooms[i % blooms.length]);
+      if (i < ferns.count) place(ferns, i, px, 0, pz, 1.45, .95, yaw, 0x427f48);
+      if (i < flowers.count) place(flowers, i, px, scale * .58, pz, 1.45, 1.15, yaw, blooms[i % blooms.length]);
     }
     for (const mesh of [near, far, ferns, flowers]) mesh.computeBoundingSphere();
     near.add(ferns, flowers);
     far.visible = false;
     root.add(near, far);
     beds.push({ x, z, near, far });
-    batch.add(rboxG(width + .36, .07, depth + .36, .03), m.iron, [x, -.009, z]);
+    batch.add(rboxG(width + .36, .07, depth + .36, .03), mulch, [x, -.009, z]);
   }
   for (const side of [-1, 1]) {
     for (const z of [-13.8, -18.3, -22.8, -27.3]) plantBed(18 + side * 2.54, z, 1.35, 3.1);
   }
-  for (const x of [7.7, 11.5, 24.5, 28.3]) plantBed(x, 22.65, 2.8, 1.45);
+  // Frame the fountain inside the circular drive, clear of the existing hedge at z=23.
+  for (const side of [-1, 1]) {
+    plantBed(18 + side * 2.95, 24.95, 2.55, 2.15);
+    plantBed(18 + side * 4.85, 28.5, 2.8, 3.7);
+    plantBed(18 + side * 4.85, 32.65, 2.8, 3.55);
+    plantBed(18 + side * 2.95, 35.7, 2.55, 1.8);
+    plantBed(34.8, 5.5 + side * 3.55, 3.8, 2.25);
+  }
+
+  // Evergreen mounds and flowering clusters stay visible at balcony distances.
+  const shrub = new THREE.IcosahedronGeometry(1, 1);
+  const evergreen = new THREE.MeshStandardMaterial({ roughness: .93, color: 0x458154, emissive: 0x0c2113 });
+  const blossom = new THREE.MeshStandardMaterial({ color: 0xffadbc, emissive: 0x451927 });
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 15 - .5) * 2.3;
+      const x = 18 + side * 5.55 * Math.cos(angle), z = 30 + 5.55 * Math.sin(angle);
+      const h = .52 + random() * .56;
+      batch.add(shrub, evergreen, [x, h * .57, z], [0, i, 0], [.83, h * .7, .85]);
+      for (let j = 0; j < 9; j++) {
+        const t = j * 2.4, r = .6 * Math.sqrt(j / 9);
+        batch.add(flower, blossom, [x + r * Math.cos(t), h * (1.26 - r * r * .53), z + r * Math.sin(t)], [0, t, 0], 1.8);
+      }
+    }
+  }
 
   // Painted light pools replace per-bollard real-time lights.
   const glowMap = paint(64, 64, (c, w, h) => {
@@ -90,12 +115,9 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     c.fillStyle = glow; c.fillRect(0, 0, w, h);
   });
   const pools = new THREE.MeshBasicMaterial({ map: glowMap, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
-  const lens = new THREE.MeshBasicMaterial({ color: 0xa68959 });
+
   const pool = new THREE.PlaneGeometry(2.6, 2.6);
-  for (const x of [16.24, 19.76]) for (const z of [-13.2, -17.7, -22.2, -26.7]) {
-    batch.add(cylG(.071, .102, .44, 8), m.iron, [x, .21, z]);
-    batch.add(cylG(.078, .078, .085, 8), lens, [x, .423, z]);
-    batch.add(cylG(.095, .095, .035, 8), m.iron, [x, .48, z]);
+  for (const x of [16.35, 19.65]) for (const z of [-13.4, -17.6, -21.8, -26, -28.4]) {
     batch.add(pool, pools, [x, .011, z], [-Math.PI / 2, 0, 0]);
   }
 
@@ -129,7 +151,6 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   block(waterX, waterZ, 4.84, 2.8, 0, .7);
 
   let last = -Infinity;
-  const lensColor = new THREE.Color(0xffce88);
   return (camera: THREE.Camera, dayStrength: number) => {
     const now = performance.now();
     if (now - last < 65) return;
@@ -142,7 +163,6 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     const dusk = 1 - THREE.MathUtils.smoothstep(dayStrength, .13, .65);
     pools.opacity = dusk * .64;
     pools.visible = dusk > .015;
-    lens.color.copy(lensColor).multiplyScalar(.32 + 2.2 * dusk);
     waves.offset.set((now * .000026) % 1, (now * .000019) % 1);
   };
 }

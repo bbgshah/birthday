@@ -55,6 +55,10 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   for (let i = 0; i < 24; i++) tree(x1 + 2.8 + i * 3.15, z1 + 2 + random() * 2.3, .8 + random() * .6);
   for (let i = 0; i < 12; i++) tree(x2 - 2.7 - random() * 2.6, z1 + 5 + i * 5.3, .7 + random() * .5);
   for (let i = 0; i < 16; i++) tree(x1 + 4 + i * 2.0, 27 + (i % 3) * 4, .7 + random() * .6);
+  // Frame the east garden view without blocking the walk out of the salon.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) tree(38 + i * 3.7, 5.5 + side * (3.85 + random() * 1.6), .85 + random() * .27);
+  }
   const shrub = new THREE.IcosahedronGeometry(1, 2);
   const bloom = new THREE.IcosahedronGeometry(.1, 1);
   for (const z of [23, -12.7]) for (let x = 5; x < 32; x += 1.15) {
