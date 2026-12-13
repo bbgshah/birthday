@@ -81,8 +81,6 @@ export function mansionShell(kit: Kit) {
       if (normal.getY(i) !== 0) uv.setXY(i, (x + position.getX(i) - CORE.x1) / 28, (CORE.z2 - z - position.getZ(i)) / 30);
     }
     kit.batch.add(slab, m.marble, [x, -.11, z]);
-    // Light underlay so hairline seams between slabs never show the dark void.
-    kit.batch.add(new THREE.BoxGeometry(x2 - x1 + .12, .2, z2 - z1 + .12), m.plaster, [x, -.104, z]);
   };
   floor(CORE.x1, LIFT.x1, CORE.z1, CORE.z2);
   floor(LIFT.x2, CORE.x2, CORE.z1, CORE.z2);
