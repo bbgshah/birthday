@@ -8,6 +8,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 git archive "$revision" | tar -x -C "$work"
+mv "$work/src/room.ts" "$work/src/legacy-room.ts"
+cp "$repo/legacy/legacy-room.ts" "$work/src/legacy-room.ts"
+sed -i "s|import('./room')|import('./legacy-room')|" "$work/src/main.ts"
 cp "$repo/scripts/original-l1-entry.ts.txt" "$work/src/archive-entry.ts"
 sed -i ':a;N;$!ba;s|<script data-goatcounter=[^<]*</script>||;s|/src/main.ts|/src/archive-entry.ts|' "$work/index.html"
 

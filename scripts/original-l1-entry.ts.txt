@@ -20,7 +20,7 @@ legacy.THREE = THREE;
 try {
   await import("./prefs");
   await import("./bridge");
-  await import("./room");
+  await import("./legacy-room");
   await import("./phone");
   await import("./phoneos");
   await import("./hdrui");
