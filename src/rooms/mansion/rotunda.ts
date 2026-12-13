@@ -47,11 +47,9 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
   floor([...rim(left, right, frontEdge), [right, 19], [left, 19]]);
   for (const [a, b] of [[11.5, left], [right, 24.5]]) {
     box(b - a, .2, 20, [(a + b) / 2, UPPER - .1, 9], m.marble);
-    box(b - a + .12, .2, 20.12, [(a + b) / 2, UPPER - .104, 9], m.plaster);
   }
   for (const [a, b] of [[4, 11.5], [24.5, 32]]) {
     box(b - a, .2, 6.35, [(a + b) / 2, UPPER - .1, 2.175], m.marble);
-    box(b - a + .12, .2, 6.47, [(a + b) / 2, UPPER - .104, 2.175], m.plaster);
   }
   const { x1, x2, z1 } = LIFT_WALK;
   floor([[x1, z1], [x2, z1], ...rim(x2, x1, () => back)]);
