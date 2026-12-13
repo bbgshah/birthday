@@ -22,6 +22,15 @@ The fourth cabinet on the right shows the 3D positions of the speaker feeds, a r
 
 The three scopes across the top show the source waveform, stereo phase and correlation, and subwoofer spectrum. The first two follow the server’s HDMI output, while the third follows the subwoofer speaker terminal. The measurement taps leave the existing patch routes intact.
 
+### Troubleshooting studio playback
+
+| What you see | What to check |
+| --- | --- |
+| The waveform moves but the coverage map stays dark | Switch from **Preview** to **Transmit**. The waveform follows the source even when the hall is silent. |
+| A stereo track has silent surround channels | Select **Upmix** on the Maestro X7. **Direct** preserves the channels in the file. |
+| One speaker stays silent | Check that channel’s amplifier mute and the patch to its speaker terminal. |
+| The map refreshes more slowly than the meters | Visible meters target 30 updates per second. The coverage map refreshes less often to reduce rendering work on phones. |
+
 ## Play with friends
 
 - Choose **Play with friends** on the welcome screen, or open **Watch party** in Home Hub. Enter the party PIN and pick a name. Up to six people can join. The first person in hosts. **Leave** disconnects, and **Continue** uses the PIN and name saved on this device.

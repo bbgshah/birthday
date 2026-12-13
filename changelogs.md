@@ -2,7 +2,11 @@
 
 ## Spatial mix and control room
 
-- Add side and rear timing differences to stereo Upmix, refine bass and treble balance and preserve the separate preview bus. Direct mode keeps discrete channel routing.
+[Implementation b9eb607](https://github.com/bbgshah/birthday/commit/b9eb607)
+
+- Tune the hall for more punch around 76 Hz and clearer detail around 2.8 kHz. Stagger the side channels by using 8 and 11 ms delays and the rear channels by using 17 and 21 ms delays in Upmix.
+- Show the filename and elapsed time on the fourth rack. Tap the transport to pause or resume playback and tap the timeline to seek.
+- Mix stereo difference signals into the side and rear channels in Upmix. Keep Preview on its own stereo bus. Direct mode keeps discrete channel routing.
 - Fit a fourth rack with live speaker positions, estimated deck coverage, peak/RMS bars and transport controls. Add waveform, stereo phase and subwoofer displays above the processing racks.
 - Restyle equipment with model-inspired faces, physical EQ faders, cabinet hardware, cable looms and walnut diffusers. Preserve saved device IDs and patch order.
 - Target 30 Hz for visible meters and playback displays, with slower updates for the heatmap and large control panels. Skip off-camera panel uploads during normal monitoring.
