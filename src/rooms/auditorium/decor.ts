@@ -1,3 +1,4 @@
+import { bakeFixture } from "../mansion/baked-lighting";
 import { SpotLight } from "three";
 import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, WALL, WALL_FROM } from "./layout";
 import type { Kit } from "./kit";
@@ -44,7 +45,7 @@ export function buildDecor({ box, rbox, ring, band, disc, parent, mats: m }: Kit
     const downlight = new SpotLight(0xffcf94, 405, 21, .83, .78, 2);
     downlight.position.set(x, H - .075, C.z);
     downlight.target.position.set(x, .2, C.z);
-    parent.add(downlight, downlight.target);
+    parent.add(bakeFixture(downlight, "fixed"), downlight.target);
   }
   for (const r of [6, 10, 14]) {
     const n = Math.round((2 * Math.PI * r) / 4.6), t0 = r * .37;

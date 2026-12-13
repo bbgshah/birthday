@@ -1,3 +1,4 @@
+import { bakeFixture } from "./baked-lighting";
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import { STAIR, UPPER, stairPoint } from "./layout";
@@ -78,7 +79,7 @@ export function chandelier(parent: THREE.Group, { batch, materials: m }: Kit, x:
   const light = new THREE.PointLight(0xffdcad, size > 1 ? 175 : 52, size > 1 ? 15 : 9, 2);
   const power = light.intensity;
   light.position.set(x, y - .46 * size, z);
-  parent.add(light);
+  parent.add(bakeFixture(light, size > 1 ? "fixed" : "bedroom"));
   batch.rod([x, y + size * .9, z], [x, y - size * .78, z], size * .038, m.brass, 12);
   const crystal = new THREE.OctahedronGeometry(size * .09);
   for (let tier = 0; tier < 3; tier++) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## Baked interior lighting
+
+- Bake fixed mansion, auditorium, and studio fixtures into directional lighting probes on load. Keep independent brightness controls for bedroom fixtures and both studio lighting circuits.
+- Keep the device-clock sun and movable fixtures live.
+
 ## Studio audio playback
 
 - Add desktop tab audio metering with browser permission. Feed the shared mix through the rack and mute its duplicate speaker output while sharing.

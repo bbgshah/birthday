@@ -61,7 +61,7 @@ export function keepFixtureLights(scene: Scene, fixed: Group[], moving: Object3D
   const pending: { source: Light; followVisibility: boolean; proxy: Light }[] = [];
   for (const root of fixed) root.traverse(object => {
     const source = object as Light;
-    if (source.isLight) pending.push({ source, followVisibility: false, proxy: source.clone() });
+    if (source.isLight && !source.userData.bakeLayer) pending.push({ source, followVisibility: false, proxy: source.clone() });
   });
   for (const root of moving) root.traverse(object => {
     const source = object as Light;

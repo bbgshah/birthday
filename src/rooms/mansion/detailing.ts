@@ -1,3 +1,4 @@
+import { bakeFixture } from "./baked-lighting";
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import type { Kit } from "./kit";
@@ -27,7 +28,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
       const light = new THREE.SpotLight(0xffead0, 34, 6.4, .94, .79, 2);
       light.position.set(x, 8.47, z);
       light.target.position.set(x, UPPER, z);
-      root.add(light, light.target);
+      root.add(bakeFixture(light, "fixed"), light.target);
     }
     for (const z of [-3, 10.5]) {
       batch.add(trim, m.steel, [x, 4.16, z]);
@@ -35,7 +36,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
       const light = new THREE.SpotLight(0xffead0, 73, 8, .99, .83, 2);
       light.position.set(x, 4.07, z);
       light.target.position.set(x, 0, z);
-      root.add(light, light.target);
+      root.add(bakeFixture(light, "fixed"), light.target);
     }
   }
 

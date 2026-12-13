@@ -1,3 +1,4 @@
+import { bakeFixture } from "../../mansion/baked-lighting";
 import * as THREE from "three";
 
 // Control room finish: floating false ceiling, perimeter light strips and fabric acoustic panels.
@@ -23,7 +24,7 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
   for (const s of [-1, 1]) {
     const strip = new THREE.PointLight(GLOW, 3.4, 3.8, 2);
     strip.position.set(0, Y - .1, s * (cd / 2 - .12));
-    group.add(strip);
+    group.add(bakeFixture(strip, "studioStrip"));
     stripLights.push(strip);
     add(cw, .03, .06, 0, Y - .055, s * (cd / 2 - .03), glow);
     add(.06, .03, cd - .12, s * (cw / 2 - .03), Y - .055, 0, glow);
@@ -34,7 +35,7 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
     const bezel = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .025, 32), ringMat); bezel.position.set(x, Y - .05, z); group.add(bezel);
     const disc = new THREE.Mesh(new THREE.CircleGeometry(.14, 32), lens); disc.rotation.x = Math.PI / 2; disc.position.set(x, Y - .064, z); group.add(disc);
     const light = new THREE.SpotLight(0xffe6c4, 29, 6, .88, .55, 2);
-    light.position.set(x, Y - .08, z); light.target.position.set(x, 0, z); group.add(light, light.target); downlights.push(light);
+    light.position.set(x, Y - .08, z); light.target.position.set(x, 0, z); group.add(bakeFixture(light, "studioCeiling"), light.target); downlights.push(light);
   }
 
   // Wall switches beside the door: ceiling downlights and edge strips.

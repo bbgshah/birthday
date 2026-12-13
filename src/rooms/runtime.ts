@@ -8,6 +8,7 @@ import { ROOM_IDS } from "./index";
 import { createHouse, floorHeight, houseZone } from "../house";
 import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
+import { installBakedFixtures } from "./mansion/baked-lighting";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import { createDaylight } from "./mansion/daylight";
 import { createTVOS } from "../tvos";
@@ -581,6 +582,7 @@ scene.fog.color.copy(day.sky);
 
 home.view(camera,zone,day);
 updateFixtures();
+updateBakedFixtures();
 if(G.reflections!=="off"&&!videoBudget){
   try{roomReflections.update(camera,zone,now,spd>.08||!!tw||!!drag)}
   catch(e){roomReflections.setMode("off");console.warn("Live reflections unavailable",e)}
@@ -625,6 +627,7 @@ window.TVC = tv;
 var black=$("#black"),hint=$("#hint");resize();
 optScene();
 installFixtureLighting(home.estate,home.cinema);
+var updateBakedFixtures=installBakedFixtures(scene,home.groups);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);
 var roomReflections,effects,recovery;
 function attachEffects(){
