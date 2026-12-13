@@ -1,7 +1,6 @@
 import { Color, ColorManagement, Scene, Vector3, type Group } from "three";
 import { createHouse } from "../src/house";
 import { CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
-import { ORIGINAL_ROOM } from "../src/rooms/mansion/archive-layout";
 import { BASEMENT_Y, cinemaLocal } from "../src/rooms/mansion/basement";
 import { CORE, ROOF_Y, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansion/light-fixtures";
@@ -21,11 +20,10 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer) {
     if (spot) axis.copy(base).sub(spot.target.getWorldPosition(target)).normalize();
     const outer = spot ? Math.cos(spot.angle) : 0;
     const inner = spot ? Math.cos(spot.angle * (1 - spot.penumbra)) : 1;
-    const original = base.y >= 0 && base.y < UPPER && within(ORIGINAL_ROOM, base.x, base.z);
-    const upper = layer === "bedroom" && !original ? SUITES.find(room => within(room, base.x, base.z)) : undefined;
+    const upper = layer === "bedroom" ? SUITES.find(room => within(room, base.x, base.z)) : undefined;
     const basement = base.y < BASEMENT_Y + 11;
     const studio = layer === "studioCeiling" || layer === "studioStrip";
-    const estate = !basement && !original && within(CORE, base.x, base.z, -.24);
+    const estate = !basement && within(CORE, base.x, base.z, -.24);
     const span = fixture.userData.panelSpan ?? 0;
     const count = span ? Math.ceil(span / .72) + 1 : 1;
     const power = fixture.intensity / count;
@@ -39,7 +37,6 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer) {
         for (let y = low(pos.y, ORIGIN.y); y < high(pos.y, ORIGIN.y, NY); y++) {
           for (let x = low(pos.x, ORIGIN.x); x < high(pos.x, ORIGIN.x, NX); x++) {
             sample.set(ORIGIN.x + (x + .5) * STEP, ORIGIN.y + (y + .5) * STEP, ORIGIN.z + (z + .5) * STEP);
-            if (original && (sample.y < -.4 || sample.y > 3.6 || !within(ORIGINAL_ROOM, sample.x, sample.z, -.42))) continue;
             if (upper && (sample.y < UPPER - .4 || !within(upper, sample.x, sample.z, -.42))) continue;
             if (basement) {
               if (sample.y > BASEMENT_Y + 11) continue;

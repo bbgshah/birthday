@@ -17,11 +17,11 @@ const baseFinishes = new WeakMap<THREE.MeshStandardMaterial, {
   roughness: number;
 }>();
 
-export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, original: THREE.Group, renderer: WebGPURenderer, scene: THREE.Scene, mobile: boolean) {
-  type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; zone: "estate" | "cinema" | "original";
+export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, renderer: WebGPURenderer, scene: THREE.Scene, mobile: boolean) {
+  type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; zone: "estate" | "cinema";
     map: THREE.Texture | null; intensity: number; roughness: number };
   const materials = new Map<THREE.MeshStandardMaterial, Reflective>();
-  for (const [root, zone] of [[estate, "estate"], [cinema, "cinema"], [original, "original"]] as const) root.traverse(object => {
+  for (const [root, zone] of [[estate, "estate"], [cinema, "cinema"]] as const) root.traverse(object => {
     if (!(object as THREE.Mesh).isMesh) return;
     const source = (object as THREE.Mesh).material;
     for (const candidate of Array.isArray(source) ? source : [source]) {
@@ -41,11 +41,11 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   });
 
   type Capture = { targets: CubeRenderTarget[]; write: number; refresh: number; position: THREE.Vector3 };
-  const captures = new Map<"estate" | "cinema" | "original", Capture>();
+  const captures = new Map<"estate" | "cinema", Capture>();
   const cube = new THREE.CubeCamera(.12, 90, new CubeRenderTarget(1));
   cube.renderTarget.dispose();
   const sample = new THREE.Vector3();
-  let selected: "estate" | "cinema" | "original" | undefined;
+  let selected: "estate" | "cinema" | undefined;
   let face = -1, mode: Reflections = "off", settle = 0;
   let initialized = false;
   function reset() {
@@ -78,9 +78,14 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       }
     },
     update(camera: THREE.Camera, zone: string | null, now: number, moving: boolean) {
-      if ((mode !== "live" && mode !== "high") || mobile || zone === "elevator" || zone === "archive" || !zone) return;
+      if ((mode !== "live" && mode !== "high") || mobile) return;
+      if (zone === "elevator" || zone === "archive" || zone === "L1" || !zone) {
+        selected = undefined;
+        face = -1;
+        return;
+      }
       const inCinema = zone === "auditorium";
-      const key = inCinema ? "cinema" : zone === "L1" ? "original" : "estate";
+      const key = inCinema ? "cinema" : "estate";
       if (key !== selected) {
         selected = key;
         settle = now + 2100;

@@ -1,8 +1,21 @@
 # Changelog
 
+## L1 birthday balcony and on-demand rendering
+
+- Restore L1’s walk-through balcony with a pink birthday cake, blow-out candles and two usable chairs. Replace the bedroom windows with fixed pink curtains and cover the balcony’s sides and ceiling in matching fabric.
+- Load the legacy interior and its rug after crossing the L1 doorway. Detach the room, lights and interactions on exit, cancel unfinished rug fetches and stop local TV and tea-cup activity. Reuse the loaded scene on re-entry.
+- Remove the floating **L1 access** text button. The physical rear keypad handles PIN entry and offers **Go to G** at other stops.
+- Batch the balcony props, remove the old skyline, startup L1 warm-up and live reflection capture, and rebake the mansion probes without L1 fixtures.
+
+## Upper gallery, stairs and glazing
+
+- Join both stairs directly to the upper floor, open the rotunda void and retain the rear lift walkway. Use glass balustrades along the gallery and warm strips on the stairs.
+- Refit door handles in satin silver and add the billiards glass door. Restore glass reflections and improve visibility through glazing.
+- Keep wall tops below the floor slabs to prevent flickering at the seams.
+
 ## L1 lift keypad
 
-- The rear keypad has a touch target over the 3D panel and an **L1 access** button inside the cabin. The popup offers **Go to G** at other stops and shows the PIN field when the lift arrives.
+- Add a touch target over the rear 3D keypad. The popup offers **Go to G** at other stops and shows the PIN field when the lift arrives.
 
 ## Mansion glazing and warm panel lighting
 

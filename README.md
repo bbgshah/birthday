@@ -2,17 +2,17 @@
 
 [Play](https://bbgshah.github.io/birthday/) · [Changelog](changelogs.md)
 
-First-person glass mansion with four upstairs bedrooms, the original L1 bedroom, a roof terrace, a fenced estate and an underground cinema.
+First-person glass mansion with four upstairs bedrooms, the original L1 bedroom and birthday balcony, a roof terrace, a fenced estate and an underground cinema.
 
 ## Play
 
 - **Move** with WASD or arrows. Click to capture the mouse and press Esc to release it. On touch, drag to turn or walk.
 - **Interact** by aiming and clicking or tapping the object. Use **Stand up** to leave a seat.
 - **Explore** the kitchen and billiards on the west side, bathroom and table tennis on the east, and four bedrooms and the front balcony upstairs.
-- **Bedroom devices** share playback and preferences across rooms. Each room has a wall-mounted TV, phone, bedside Home Hub and three-monitor PC. Sit at the PC and use PIN **0201**. Window arrows move apps to the left landscape or right portrait display.
+- **Bedroom devices** share controls and preferences across rooms. Each room has a wall-mounted TV, phone, bedside Home Hub and three-monitor PC. Sit at the PC and use PIN **0201**. Window arrows move apps to the left landscape or right portrait display.
 - **Garden** has layered planting around the front fountain, at the east garden door and along the veranda path, a rippling reflecting basin, and path lights that come on at dusk. Plant detail reduces with distance.
-- **Lift** stops at **R** for the roof terrace, **1** for the upper gallery, **G** for the ground floor and **B** for the auditorium. The upper gallery walkway leads straight to the lift. Use the landing button to call it.
-- **Original L1** is behind the rear doors of the lift at **G**. Tap the rear keypad or **L1 access** inside the lift. If needed, choose **Go to G** in the popup. Enter **0201**, then open the L1 door in the landing. The original room runs inside the mansion and uses the shared phone, Home Hub, TV and PC. Use the landing button to bring the lift back.
+- **Lift** stops at **R** for the roof terrace, **1** for the upper gallery, **G** for the ground floor and **B** for the auditorium. The lift opens onto the rear section of the upper gallery. Use the landing button to call it.
+- **Original L1** is behind the rear doors of the lift at **G**. Aim at or tap the rear **L1 PIN** keypad inside the cabin. If needed, choose **Go to G** in the popup. Enter **0201**, open the door at the rear landing and step inside. The side passage leads to a birthday balcony with two seats, a pink cake and candles you can tap to blow out. Fixed pink curtains replace the bedroom glazing and enclose the balcony on all sides and overhead. Use the landing button to bring the lift back.
 - **Studio** is in the right control room. The left monitor shows audio equipment and meters. Use the right monitor’s **Preview** to cue media at the desk, then **Transmit** to send it through the rack to the curved screen and 7.1 speakers. A powered screen displays **NO SIGNAL** while waiting for a feed. Use the equipment menus to change routing and settings. Local audio goes through the rack, so allow the power sequence to finish and check the selected inputs and patch cables. **Back** or Escape closes either monitor.
 
 ## Studio listening and metering
@@ -42,9 +42,9 @@ The VU modules have warm gold backlighting. The Fosi amplifier has two circular 
 
 ## Graphics
 
-Use **Home Hub → Graphics** to change graphics settings in the mansion. Three.js WebGPU uses WebGL 2 as a fallback. Home Hub offers **Off**, **Baked**, **Live** and **High** reflections. Medium uses Baked reflections. Live and High use room captures while stationary on desktop and prefiltered maps on mobile. High adds bloom when available. The scene uses 4× MSAA on mobile and desktop. On phones, choose **Ultra → Auto** for the highest automatic scale, up to 3× CSS dimensions within a 2.2 megapixel budget. Manual percentages are relative to CSS pixels. Dynamic resolution can drop Ultra to 77% of its starting dimensions and High to 67%. Turn it off for a fixed scale. Lower the preset if the phone runs warm or misses its frame target. The FPS overlay shows the longest frame gap and, on mobile WebGPU, how long pending frames stayed queued. Pipelines warm up at startup. Warm interior panels and fixed fixtures use precomputed, compressed directional lighting probes. Bedroom dimming and studio switches control separate layers of the bake. The outdoor sky and sun follow the device clock, while the elevator and bedroom device lights use live lighting.
+Use **Home Hub → Graphics** to change graphics settings in the mansion. Three.js WebGPU uses WebGL 2 as a fallback. Home Hub offers **Off**, **Baked**, **Live** and **High** reflections. Medium uses Baked reflections. Live and High capture reflections in the mansion and cinema while stationary on desktop and use prefiltered maps on mobile. High adds bloom when available. The scene uses 4× MSAA on mobile and desktop. On phones, choose **Ultra → Auto** for the highest automatic scale, up to 3× CSS dimensions within a 2.2 megapixel budget. Manual percentages are relative to CSS pixels. Dynamic resolution can drop Ultra to 77% of its starting dimensions and High to 67%. Turn it off for a fixed scale. Lower the preset if the phone runs warm or misses its frame target. The FPS overlay shows the longest frame gap and, on mobile WebGPU, how long pending frames stayed queued. The mansion and cinema pipelines warm up at startup. L1 loads on first entry and detaches from rendering and interaction as soon as you leave. Warm interior panels and fixed fixtures use precomputed, compressed directional lighting probes. Bedroom dimming and studio switches control separate layers of the bake. The outdoor sky and sun follow the device clock, while the elevator, bedroom devices and L1 use live lighting.
 
-## Develop
+## Development roadmap
 
 Requires Node 22.6 or newer. GitHub Pages builds and deploys `main`. [Deployment workflow](.github/workflows/deploy.yml)
 
@@ -57,7 +57,8 @@ npm run build -- --base=./
 
 - [House and navigation](src/house.ts) · [Room modules](src/rooms/mansion/rooms/) · [Room bounds](src/rooms/mansion/layout.ts)
 - After moving or retuning fixed fixtures, regenerate the checked-in light probes with `node scripts/bake-lighting.mjs`. Set `BIRTHDAY_CHROME` to a Chromium or Chrome executable if it is outside PATH.
-- [Original L1 room](src/rooms/mansion/original-room.ts) · [L1 access and navigation](src/rooms/mansion/archive.ts) · [Roof terrace](src/rooms/mansion/roof.ts)
+- [Legacy L1 room and balcony](src/rooms/mansion/legacy-room/) · [Lift keypad, rear landing and entry lifecycle](src/rooms/mansion/archive.ts) · [Roof terrace](src/rooms/mansion/roof.ts)
+- Keep L1 collision bounds in its layout module so movement and saved positions work before any room assets load. Keep L1 meshes, textures, local lights and interactions inside the entry-loaded module.
 - [Devices and player controls](src/rooms/runtime.ts) · [Cinema and studio](src/rooms/auditorium/) · [Silver lift](src/rooms/mansion/elevator.ts)
 - [Studio controls](src/rooms/auditorium/studio/console/) · [Rack devices](src/rooms/auditorium/studio/devices/) · [Party sync](src/net.ts)
 - [Renderer](src/rooms/renderer.ts) · [Resolution controller](src/rooms/resolution.ts) · [Fixture lighting](src/rooms/mansion/light-probes.ts) · [Reflections](src/rooms/mansion/reflections.ts)
