@@ -1,6 +1,6 @@
 import { bakeFixture } from "./light-fixtures";
 import * as THREE from "three";
-import { cylG, rboxG } from "../auditorium/prop";
+import { rboxG } from "../auditorium/prop";
 import { STAIR, UPPER, stairPoint } from "./layout";
 import { createContactShadows } from "./contact-shadows";
 import type { Kit } from "./kit";
@@ -17,6 +17,7 @@ export function buildStairs({ batch, materials: m }: Kit) {
   laminated.opacity = .55;
   laminated.roughness = .19;
   cladding.side = THREE.DoubleSide;
+  const warm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb35c).multiplyScalar(2.1) });
   const shadow = createContactShadows(batch);
   for (const side of [-1, 1]) {
     const start = stairPoint(side, 0, (STAIR.inner + STAIR.outer) / 2);
@@ -41,15 +42,18 @@ export function buildStairs({ batch, materials: m }: Kit) {
       batch.add(tread, laminated, [STAIR.x, y - .144, STAIR.z]);
       const end = stairPoint(side, i / STAIR.steps, STAIR.inner + .09), outer = stairPoint(side, i / STAIR.steps, STAIR.outer - .09);
       batch.rod([end.x, y - .09, end.z], [outer.x, y - .09, outer.z], .018, m.brass, 6);
+      // Warm light strip tucked under the leading edge of each tread.
+      const lo = stairPoint(side, (i + .05) / STAIR.steps, STAIR.inner + .14), lp = stairPoint(side, (i + .05) / STAIR.steps, STAIR.outer - .14);
+      batch.rod([lo.x, y - .175, lo.z], [lp.x, y - .175, lp.z], .016, warm, 6);
     }
     for (const radius of [STAIR.inner + .04, STAIR.outer - .04]) {
       const path = (lift: number) => new THREE.CatmullRomCurve3(Array.from({ length: 37 }, (_, i) => {
         const t = i / 36, p = stairPoint(side, t, radius);
         return new THREE.Vector3(p.x, UPPER * t + lift, p.z);
       }));
-      batch.add(new THREE.TubeGeometry(path(1), 72, .074, 12, false), railing, [0, 0, 0]);
+      batch.add(new THREE.TubeGeometry(path(1), 72, .016, 12, false), railing, [0, 0, 0]);
       const curve = path(-.14);
-      batch.add(new THREE.TubeGeometry(curve, 72, .11, 12, false), railing, [0, 0, 0]);
+      batch.add(new THREE.TubeGeometry(curve, 72, .035, 12, false), railing, [0, 0, 0]);
       const stringer = new THREE.BufferGeometry();
       const positions: number[] = [], uv: number[] = [], indices: number[] = [];
       for (let i = 0; i <= 72; i++) {
@@ -69,17 +73,16 @@ export function buildStairs({ batch, materials: m }: Kit) {
       batch.add(stringer, cladding, [0, 0, 0]);
       for (let i = 0; i <= STAIR.steps; i += 3) {
         const t = i / STAIR.steps, p = stairPoint(side, t, radius);
-        batch.add(cylG(.035, .042, .94, 10), railing, [p.x, t * UPPER + .51, p.z]);
         if (i === STAIR.steps) continue;
         const end = (i + 3) / STAIR.steps, next = stairPoint(side, end, radius);
         const panel = new THREE.BufferGeometry();
         panel.setAttribute("position", new THREE.Float32BufferAttribute([
-          p.x, t * UPPER + .21, p.z, next.x, end * UPPER + .21, next.z,
-          next.x, end * UPPER + .91, next.z, p.x, t * UPPER + .91, p.z,
+          p.x, t * UPPER + .02, p.z, next.x, end * UPPER + .02, next.z,
+          next.x, end * UPPER + .99, next.z, p.x, t * UPPER + .99, p.z,
         ], 3));
         panel.setIndex([0, 1, 2, 0, 2, 3]);
         panel.computeVertexNormals();
-        batch.add(panel, m.glass, [0, 0, 0]);
+        batch.add(panel, m.visionGlass, [0, 0, 0]);
       }
     }
   }
