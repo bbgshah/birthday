@@ -43,7 +43,7 @@ export function knobArt(c: C, x: number, y: number, r: number, f: number, col = 
 }
 export function face(c: C, w: number, h: number) {
   const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, "#3a3d45"); g.addColorStop(.12, "#2b2e35"); g.addColorStop(1, "#1b1d22");
+  g.addColorStop(0, "#20232a"); g.addColorStop(.12, "#14171b"); g.addColorStop(1, "#0b0d10");
   c.fillStyle = g; c.fillRect(0, 0, w, h);
   c.fillStyle = "#4a4e57"; c.fillRect(0, 0, w, 2);
   c.fillStyle = "#15171b"; c.fillRect(0, 0, 24, h); c.fillRect(w - 24, 0, 24, h);
@@ -55,7 +55,7 @@ export function face(c: C, w: number, h: number) {
 export function vuMeter(c: C, x: number, y: number, w: number, h: number, vu: number, lamp: boolean, label: string) {
   c.save(); rr(c, x, y, w, h, 6); c.clip();
   const g = c.createLinearGradient(x, y, x, y + h);
-  g.addColorStop(0, lamp ? "#f8e9b8" : "#b9ab80"); g.addColorStop(1, lamp ? "#e1cd8e" : "#8c8160");
+  g.addColorStop(0, lamp ? "#e3f6ff" : "#788995"); g.addColorStop(1, lamp ? "#92bed4" : "#536875");
   c.fillStyle = g; c.fillRect(x, y, w, h);
   const cx = x + w / 2, cy = y + h * 1.05, R = h * .95, ang = (v: number) => (-50 + ((v + 20) / 23) * 100) * Math.PI / 180 - Math.PI / 2;
   for (const t of [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3]) {

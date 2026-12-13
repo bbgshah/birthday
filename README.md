@@ -20,13 +20,13 @@ For wider stereo playback choose **AudioControl Maestro X7 → Mode → Upmix**,
 
 The fourth cabinet on the right shows the 3D positions of the speaker feeds, a relative coverage estimate at seated ear height, and eight peak/RMS meters. The map estimates attenuation from the speaker signals and positions. It does not measure sound pressure or simulate wall reflections. It goes dark in Preview. The player below shows the filename and time. Tap Play/Pause or tap a point on the progress bar to seek. Tap Open with no media selected to choose a file.
 
-The three scopes across the top show the source waveform, stereo phase and correlation, and subwoofer spectrum. The first two follow the server’s HDMI output, while the third follows the subwoofer speaker terminal. The measurement taps leave the existing patch routes intact.
+The top-left lamps follow the stereo HDMI input from the media server. The next eight lamps show signal at the individual speaker terminals. Teal indicates a signal, blue indicates a stronger level and red warns of a peak above −1 dBFS. The third panel shows the subwoofer spectrum. These indicators leave the audio routing unchanged.
 
 ### Troubleshooting studio playback
 
 | What you see | What to check |
 | --- | --- |
-| The waveform moves but the coverage map stays dark | Switch from **Preview** to **Transmit**. The waveform follows the source even when the hall is silent. |
+| The input lamps light up but the coverage map stays dark | Switch from **Preview** to **Transmit**. The input panel follows the source even when the hall is silent. |
 | A stereo track has silent surround channels | Select **Upmix** on the Maestro X7. **Direct** preserves the channels in the file. |
 | One speaker stays silent | Check that channel’s amplifier mute and the patch to its speaker terminal. |
 | The map refreshes more slowly than the meters | Visible meters target 30 updates per second. The coverage map refreshes less often to reduce rendering work on phones. |

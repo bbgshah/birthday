@@ -1,5 +1,11 @@
 # Changelog
 
+## Control room rack performance
+
+- Batch the matte black cabinets, slim down the EQ caps and cable geometry, and fit slotted mounting screws to every unit.
+- Replace the waveform and amber phase displays with stereo input and eight-channel output lamps. Keep the subwoofer spectrum and use cool backlighting for the analogue meters.
+- Refresh the lamp textures only when their state changes. Reduce animated device texture sizes at a distance and restore full detail up close. Preserve the 30 Hz meter target and original tap coordinates.
+
 ## Spatial mix and control room
 
 [Implementation b9eb607](https://github.com/bbgshah/birthday/commit/b9eb607)

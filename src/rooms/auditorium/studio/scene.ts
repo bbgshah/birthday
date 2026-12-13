@@ -14,7 +14,7 @@ import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
 interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number }
-interface Plate { last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
+interface Plate { small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
@@ -60,21 +60,30 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   let dirty = true;
   e.subs.add(() => { dirty = true; });
 
-  // Machined rack ears, mounting hardware and shared walnut side cheeks.
+  // Powder-coated rails and rack ears share a single static batch.
   const trim = new Batch();
   const nickel = new THREE.MeshStandardMaterial({ color: 0xb8c0c9, metalness: .55, roughness: .29, emissive: 0x292e33 });
   const walnut = new THREE.MeshStandardMaterial({ color: 0x956046, roughness: .53, emissive: 0x29150e });
   const signalWire = new THREE.MeshStandardMaterial({ color: 0x257f8d, emissive: 0x0b292c });
-  for (const x of [RX[0] - .452, RX[3] + .452])
-    trim.add(rboxG(.048, 1.9, .82, .02), walnut, [x, 1.34, -2.4]);
-  for (const x of RX) {
-    for (const s of [-1,1]) {
-      trim.add(boxG(.026, 1.76, .038), nickel, [x + s * .409, 1.34, FZ]);
-      for (let i = 0; i < 24; i++)
-        trim.add(cylG(.008, .008, .007, 8), dark, [x + s * .409, .5 + i * U, FZ + .022], [PI2,0,0]);
+  const black = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: .94, emissive: 0x040405 });
+  function mount(x: number, y: number, h: number) {
+    for (const sign of [-1, 1]) {
+      const rail = x + sign * .402;
+      trim.add(boxG(.042,h,.018), black, [rail,y,FZ+.013]);
+      for (const end of [-1, 1]) {
+        const py = y + end * (h/2 - .017);
+        trim.add(cylG(.012,.014,.006,10), nickel, [rail,py,FZ+.025], [PI2,0,0]);
+        trim.add(boxG(.016,.004,.002), black, [rail,py,FZ+.028], [0,0,.65]);
+      }
     }
+  }
+  for (const x of [RX[0] - .452, RX[3] + .452])
+    trim.add(rboxG(.048, 1.9, .82, .02), black, [x, 1.34, -2.4]);
+  for (const x of RX) {
+    for (const sign of [-1,1])
+      trim.add(boxG(.039, 1.76, .017), black, [x + sign * .403, 1.34, FZ]);
     for (const y of [.48, 2.2]) for (let i = 0; i < 31; i++)
-      trim.add(boxG(.011,.025,.008), metal, [x - .36 + i * .024,y,FZ + .004]);
+      trim.add(boxG(.011,.025,.008), dark, [x - .36 + i * .024,y,FZ + .004]);
   }
   // Monitor loom terminates at the amplifier bay. Audio taps are passive.
   for (let i = 0; i < 8; i++) {
@@ -86,10 +95,10 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   // racks
   for (const x of RX) {
     const z = (FZ + BZ) / 2;
-    add(W + .08, 1.76, FZ - BZ, x, 1.34, z, dark);
+    trim.add(boxG(W + .08, 1.76, FZ - BZ), black, [x, 1.34, z]);
     for (const y of [.44, 2.24]) {
-      add(W + .08, .04, FZ - BZ + .04, x, y, z, metal);
-      add(W + .04, .055, .37, x, y, BZ - .185, metal);
+      trim.add(boxG(W + .08, .04, FZ - BZ + .04), black, [x,y,z]);
+      trim.add(boxG(W + .04, .055, .37), black, [x,y,BZ - .185]);
     }
   }
   solid({ x1: cx0 + RX[0] - W / 2 - .04, x2: cx0 + RX[3] + W / 2 + .04, z1: cz0 + BZ, z2: cz0 + FZ }, 0, DECK_Y - .1);
@@ -118,7 +127,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const scopes = RX.slice(0,3).map(x => {
     const screen = tex(420,160);
     const mesh = mkPlane(screen.t,{x,y:2.018,z:FZ+.035,w:.746,h:.284,ry:0},false);
-    trim.add(rboxG(.777,.31,.062,.015),metal,[x,2.018,FZ]);
+    mount(x,2.018,.31);
+    trim.add(boxG(.777,.31,.062),black,[x,2.018,FZ]);
     for (const side of [-1,1]) {
       const px = x + side * .378;
       trim.rod([px,1.925,FZ+.065],[px,2.111,FZ+.065],.008,nickel);
@@ -132,7 +142,10 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const y = i === 0 ? 1.73 : 1.78;
     for (let j=0;j<6;j++) trim.add(boxG(.67,.006,.027),metal,[RX[i],y+j*.016-.044,FZ+.015]);
   }
-  const field = tex(512, 1024);
+  for (const [top,h] of [[8,315],[335,356],[704,152],[870,145]])
+    mount(RX[3], 2.12 - (top+h/2)*1.56/1024, h*1.56/1024);
+  const field = tex(384, 768);
+  field.cx.scale(.75,.75);
   const instruments = fieldDisplay(field.cx, e, api.movie);
   const surface = mkPlane(field.t, { x: RX[3], y: 1.34, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
   surface.name = "Spatial monitor and transport";
@@ -197,7 +210,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
 
   // The two physical banks of 31 EQ caps follow both local and synced controls.
   const eq = e.dev("geq"), eqFace = rackPl(eq, false)!;
-  const faders = new THREE.InstancedMesh(rboxG(.012,.008,.017,.002), nickel, 62);
+  const faders = new THREE.InstancedMesh(boxG(.012,.008,.017), nickel, 62);
   const matrix = new THREE.Matrix4();
   function syncFaders() {
     for (let i=0;i<62;i++) {
@@ -220,11 +233,12 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const front = fp && mkPlane(pl.f!.t, fp, flat), back = mkPlane(pl.r.t, rp, false);
     pl.mesh = front;
     if (fp && !desk) {
-      for (const side of [-1,1]) {
-        const x = fp.x + side * .379;
-        trim.add(rboxG(.02, fp.h, .025, .006), metal, [x, fp.y, FZ+.012]);
-        for (const end of [-1,1]) trim.add(cylG(.005, .005, .006, 8), nickel,
-          [x, fp.y + end * (fp.h / 2 - .012), FZ+.027], [PI2,0,0]);
+      mount(fp.x,fp.y,fp.h);
+      // Retain full artwork for close inspection and original hit coordinates at both sizes.
+      if (d.def.anim) {
+        const {w,h} = frontSize(d);
+        pl.small = tex(w/2, Math.ceil(h/2));
+        pl.small.cx.scale(.5,pl.small.cv.height/h);
       }
       if (["vu","cue","height","fosi"].includes(d.def.id)) {
         for (const center of [185,465]) {
@@ -302,7 +316,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         from = after;
       }
       path.add(new THREE.LineCurve3(from, points[points.length - 1]));
-      const g = new THREE.TubeGeometry(path, 48, cableRadius(cb.a), 5, false), col = new THREE.Color(cableColor(cb.a));
+      const g = new THREE.TubeGeometry(path, 32, cableRadius(cb.a), 5, false), col = new THREE.Color(cableColor(cb.a));
       const n = g.getAttribute("position").count, arr = new Float32Array(n * 3); for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
       g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts.push(g);
     }
@@ -322,12 +336,12 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   };
 
   const frustum = new THREE.Frustum(), projection = new THREE.Matrix4(), inverse = new THREE.Matrix4();
+  let distant = false;
   const paint = (all: boolean, now: number) => {
     if (all) syncFaders();
-    if (all || scopes.some(s=>frustum.intersectsObject(s.mesh))) {
-      drawScopes();
-      for (const s of scopes) s.screen.t.needsUpdate = true;
-    }
+    scopes.forEach(({screen,mesh}, i) => {
+      if ((all || frustum.intersectsObject(mesh)) && drawScopes(i)) screen.t.needsUpdate = true;
+    });
     if (all || frustum.intersectsObject(surface)) {
       instruments.draw(now);
       field.t.needsUpdate = true;
@@ -372,7 +386,13 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         }
         continue;
       }
-      if (p.f && (all || p.d.def.anim)) { const s = frontSize(p.d); drawPanel(p.d, e, p.f.cx, s.w, s.h); p.f.t.needsUpdate = true; }
+      if (p.f && (all || p.d.def.anim)) {
+        const face = distant && p.small ? p.small : p.f;
+        const size = frontSize(p.d);
+        drawPanel(p.d, e, face.cx, size.w, size.h);
+        face.t.needsUpdate = true;
+        (p.mesh!.material as THREE.MeshBasicMaterial).map = face.t;
+      }
       if (all) { const s = rearSize(p.d); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
     }
   };
@@ -382,6 +402,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     update(cam: THREE.Camera, zone: string) {
       if (zone !== "auditorium") return;
       const now = performance.now();
+      if (!dirty && (!e.dev("pow").st.main && !consoleUI.active())) return;
       if (!dirty && (now < next || !api.inRoom(cam.position))) return;
       if (Math.hypot(cam.position.x - cx0, cam.position.z - cz0) > 7) return;
       if (dirty) {
@@ -392,6 +413,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       if (contents.parent) projection.multiply(inverse.copy(contents.parent.matrixWorld).invert());
       frustum.setFromProjectionMatrix(projection);
+      // Hysteresis prevents rapid texture swaps while standing near the threshold.
+      distant = cam.position.z - cz0 - FZ > (distant ? 1.35 : 1.55);
       paint(dirty, now);
       dirty = false;
       const interval = e.dev("pow").st.main || consoleUI.active() ? 1000 / 30 : 125;
