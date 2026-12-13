@@ -15,13 +15,17 @@
  <img class="bw" src="%BASE_URL%img/ui/bow.png" alt="">
 </div>
 <main id="party-gate" hidden>
- <form>
-  <h1>Play with friends</h1>
-  <label for="party-pin">Party PIN</label>
-  <input id="party-pin" name="pin" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required>
-  <button type="submit">Enter mansion</button>
-  <p role="status"></p>
- </form>
+ <div class="pin-panel">
+  <h1 id="pin-heading">Enter PIN</h1>
+  <div class="pin-entry">
+   <input id="party-pin" type="text" inputmode="numeric" autocomplete="off" aria-labelledby="pin-heading" aria-describedby="pin-status">
+   <div class="pin-slots" aria-hidden="true">
+    <span class="pin-slot next"></span><span class="pin-slot"></span><span class="pin-slot"></span>
+    <span class="pin-slot"></span><span class="pin-slot"></span><span class="pin-slot"></span>
+   </div>
+  </div>
+  <p id="pin-status" role="status"></p>
+ </div>
 </main>
 <dialog class="party-dialog" aria-labelledby="party-heading">
  <h2 id="party-heading">Watch party</h2>

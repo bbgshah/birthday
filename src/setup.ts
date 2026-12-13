@@ -5,10 +5,16 @@ const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc
 
 const splash = document.querySelector<HTMLElement>('#cur')!;
 const gate = document.querySelector<HTMLElement>('#party-gate')!;
-const form = gate.querySelector('form')!;
-const pin = form.querySelector('input')!;
-const submit = form.querySelector('button')!;
-const pinStatus = form.querySelector<HTMLElement>('[role="status"]')!;
+const pin = gate.querySelector<HTMLInputElement>('#party-pin')!;
+const slots = gate.querySelectorAll<HTMLElement>('.pin-slot');
+const pinStatus = gate.querySelector<HTMLElement>('#pin-status')!;
+
+function displayPin(digits: string) {
+  slots.forEach((slot, index) => {
+    slot.textContent = digits[index] ?? '';
+    slot.classList.toggle('next', index === digits.length);
+  });
+}
 
 const matchesPin = async (value: string) => {
   if (!/^\d{6}$/.test(value)) return false;
@@ -75,24 +81,33 @@ async function enter() {
 
   splash.hidden = true;
   gate.hidden = false;
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    submit.disabled = true;
+  let attempt = 0;
+  pin.addEventListener('input', async () => {
+    const current = ++attempt;
+    const digits = pin.value.replace(/[^0-9]/g, '').slice(0, slots.length);
+    pin.value = digits;
+    displayPin(digits);
+    pin.removeAttribute('aria-invalid');
     pinStatus.textContent = '';
+    if (digits.length < slots.length) return;
+
     try {
-      if (await matchesPin(pin.value.trim())) {
-        pin.value = '';
+      const valid = await matchesPin(digits);
+      if (current !== attempt) return;
+      pin.value = '';
+      displayPin('');
+      if (valid) {
         const number = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
         void launch(`Guest ${String(number).padStart(6, '0')}`);
         return;
       }
-      pinStatus.textContent = 'Wrong PIN. Try again.';
-      pin.focus();
+      pin.setAttribute('aria-invalid', 'true');
+      pinStatus.textContent = 'Wrong PIN';
     } catch (error) {
+      if (current !== attempt) return;
       console.error('PIN verification failed', error);
       pinStatus.textContent = 'The PIN could not be checked. Reload to try again.';
     }
-    submit.disabled = false;
   });
 }
 
