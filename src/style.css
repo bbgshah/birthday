@@ -1,4 +1,4 @@
-:root{--bg:#000;--fg:#f5f5f7;--mut:#86868b;--card:#101012;--acc:#d2d5da;--pink:#ff7eb6;box-sizing:border-box}
+:root{--fg:#f5f5f7;--mut:#86868b;--card:#101012;--acc:#d2d5da;box-sizing:border-box}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{position:fixed;inset:0;width:100%;height:100%;margin:0;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#000;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 canvas{dynamic-range-limit:no-limit}
@@ -98,7 +98,6 @@ canvas{dynamic-range-limit:no-limit}
 /* peek */
 #peekw{position:relative;text-align:center;padding-top:9dvh}
 #peek{position:absolute;top:0;left:50%;width:clamp(60px,18dvh,110px);transform:translate(-50%,-62%);filter:drop-shadow(0 4px 10px #ff3d9455)}
-@keyframes peek{0%,100%{transform:translateY(20%) rotate(-6deg)}50%{transform:translateY(-2%) rotate(7deg)}}
 #peekw h1{position:relative;z-index:2;background-color:#000}
 /* cards */
 #av-setup .row{display:flex;flex-direction:column;gap:2.4dvh;margin-top:4dvh;width:88vw;max-width:480px}
@@ -149,9 +148,7 @@ html,body{height:100lvh}
 #wake{inset:auto;top:0;left:0;right:0;height:100lvh}
 #stage{inset:auto;top:0;left:0;right:0;height:100lvh}
 #stage canvas{height:100lvh}
-.dev{font-size:12.5px;color:#6e6e73;margin:6px 0 2px;letter-spacing:.01em}
 
-@keyframes fluIn{from{opacity:0;transform:scale(1.08) translate3d(0,3dvh,0);filter:blur(16px)}to{opacity:1;transform:none;filter:blur(0)}}
 
 #ebig{position:relative;z-index:3;width:max-content}
 #escr::before{content:"";position:absolute;inset:0;z-index:1;background:#000;opacity:0;pointer-events:none;transition:opacity .9s ease .1s}

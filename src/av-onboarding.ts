@@ -23,7 +23,7 @@ function dl(n) {
 const st = { a: null, d: null };
 let recA = null,
   recD = null;
-let cur = "s0";
+let cur = null;
 function show(id) {
   cur = id;
   $$(".scr").forEach((s) => s.classList.toggle("on", s.id === id));
@@ -60,7 +60,6 @@ function detect() {
       ok(v, 'video/mp4; codecs="dvhe.05.06"') ||
       ms('video/mp4; codecs="dvh1.05.06"'),
     hdr: matchMedia("(dynamic-range: high)").matches,
-    gpu: !!navigator.gpu,
   };
 }
 let caps;
@@ -242,10 +241,8 @@ async function done() {
     ox0: (r.left + r.width / 2 - innerWidth / 2) / m,
     oy0: (r.top + r.height / 2 - LVH() / 2) / m,
     z1: 1.08,
-    go: !1,
     ms: 1700,
     hold: 5600,
-    ta: 0,
   };
   bowC = bowColor();
   f.style.display = "block";
@@ -253,7 +250,7 @@ async function done() {
   requestAnimationFrame(() => {
     f.style.opacity = 1;
   });
-  cur = "s5";
+  cur = "transition";
 }
 let tr = null;
 for (const id of ["#cSt", "#cSd"]) {
@@ -285,20 +282,14 @@ function trStep() {
     ox = tr.ox0 * (1 - e),
     oy = tr.oy0 * (1 - e);
   let ta = 0;
-  if (tr.go) {
-    const g = Math.min(1, (performance.now() - tr.goT) / 5400);
-    z = tr.z1 + 0.22 * g * g;
-    ta = Math.max(0, 1 - (performance.now() - tr.goT) / 500);
-  } else if (u >= 1) {
+  if (u >= 1) {
     ta = Math.min(1, (T - tr.ms) / 600);
     z = tr.z1 + 0.015 * Math.sin(T / 160);
     if (T > tr.ms + tr.hold && !tr.fin) {
       tr.fin = !0;
-      tr.goT = performance.now();
       gfxStage();
     }
   }
-  tr.ta = ta;
   gpu ? gpu.fx(mode, 0, z, ox, oy, ta) : gpuFail && fxFallback(z, ox, oy);
 }
 let gpu = null,
@@ -518,7 +509,7 @@ function fxFallback(z, ox, oy) {
 }
 function loop() {
   try {
-    "s4" === cur && gpu ? gpu.frame() : "s5" === cur && tr && trStep();
+    "s4" === cur && gpu ? gpu.frame() : "transition" === cur && tr && trStep();
   } catch (e) {}
   "wake" !== cur && requestAnimationFrame(loop);
 }

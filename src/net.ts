@@ -16,8 +16,6 @@ const loadPeer = () => new Promise<void>((ok, fail) => {
 type Cine = { demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
 type Msg = UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
-// SHA-256 of the PIN. This only keeps casual visitors out: the site and its source are public.
-const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc0c';
 const room = () => (window as any).Room;
 const conns = new Set<DataConnection>();
 const avatars = new Map<string, ReturnType<typeof createAvatar>>();
