@@ -103,7 +103,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
   chandelier(parent, kit, 18, 1.8, 6.7, 1.24);
   sofa(12.1, -.4, 0, 3.35, -Math.PI / 2, m.linen);
   sofa(23.9, -.4, 0, 3.35, Math.PI / 2, darkLinen);
-  table(18, 1.8, 0, 2.1, 1.05, .49);
+  table(14.4, 1.8, 0, 2.1, 1.05, .49);
   sofa(6.1, 15.4, 0, 2.65, -Math.PI / 2, darkLinen);
   table(8.25, 15.6, 0, 1.42, .76, .48);
   // The west sitting room doubles as a quiet games lounge.

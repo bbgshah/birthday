@@ -4,7 +4,7 @@ import {
   AUDITORIUM, TIER_Y,
   buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
-import { ARCHIVE, createArchive } from "./rooms/mansion/archive";
+import { archiveSurface, archiveWalkable, createArchive } from "./rooms/mansion/archive";
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
 import { EstateSun } from "./rooms/mansion/lighting";
 import { buildMansion } from "./rooms/mansion";
@@ -25,14 +25,14 @@ export function cinemaSurface(x: number, z: number, floor: number) {
 
 export function houseZone(x: number, z: number): HouseZone {
   if (within(LIFT, x, z)) return "elevator";
-  if (activeFloor < BASEMENT_Y + .45 && within(ARCHIVE, x, z)) return "archive";
+  if (activeFloor < BASEMENT_Y + .45 && archiveSurface(x, z)) return "archive";
   if (cinemaSurface(x, z, activeFloor)) return "auditorium";
   return estateZone(x, z, activeFloor);
 }
 
 export function floorHeight(x: number, z: number, previous = activeFloor) {
   if (within(LIFT, x, z)) return (activeFloor = liftFloor);
-  if (previous < BASEMENT_Y + .45 && within(ARCHIVE, x, z)) return (activeFloor = BASEMENT_Y);
+  if (previous < BASEMENT_Y + .45 && archiveSurface(x, z)) return (activeFloor = BASEMENT_Y);
   if (cinemaSurface(x, z, previous)) {
     const q = cinemaLocal({ x, y: previous, z });
     return (activeFloor = BASEMENT_Y + floorAt(q.x, q.z, q.y));
@@ -99,7 +99,7 @@ export function createHouse({ root, interact, sit }: Controls) {
     const oldCinema = cinemaSurface(previous.x, previous.z, feet);
     const fromCabin = within(LIFT, previous.x, previous.z);
     const toCabin = within(LIFT, x, z);
-    const fromArchive = feet < BASEMENT_Y + .45 && within(ARCHIVE, previous.x, previous.z);
+    const fromArchive = feet < BASEMENT_Y + .45 && archiveSurface(previous.x, previous.z);
     const land = liftLanding(feet);
     const frontOpen = () => land !== undefined && lift.clearPortal(land, x, MARGIN) &&
       (land !== BASEMENT_Y || aud.door.open() > .85);
@@ -114,9 +114,8 @@ export function createHouse({ root, interact, sit }: Controls) {
       return otherZ > LIFT_PORTAL && frontOpen();
     }
     if (fromArchive) {
-      if (z >= ARCHIVE.z2 - MARGIN && rearOpen()) return z < LIFT.z1 + .08;
-      return within(ARCHIVE, x, z, MARGIN) &&
-        !(x > LIFT.center + 2.32 && z > ARCHIVE.z1 + 1.95 && z < ARCHIVE.z2 + .18);
+      if (z >= LIFT.z1 - MARGIN && rearOpen()) return z < LIFT.z1 + .08;
+      return archiveWalkable(x, z, MARGIN);
     }
     if (!oldCinema && land !== undefined && within(LIFT, x, z, -MARGIN) &&
       !(z > LIFT_PORTAL && frontOpen())) return false;
