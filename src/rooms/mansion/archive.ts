@@ -4,6 +4,7 @@ import { paint } from "../auditorium/tex";
 import { ORIGINAL_DOOR, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./archive-layout";
 import { bakeFixture } from "./light-fixtures";
 import { LIFT } from "./basement";
+import { REAR_KEYPAD } from "./elevator";
 import type { Interact, Finish, Seating } from "./kit";
 import { EYE, within, type Point } from "./layout";
 import { buildOriginalRoom } from "./original-room";
@@ -69,9 +70,10 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   landing.add(light);
 
   const dialog = document.createElement("dialog");
-  dialog.className = "party-dialog";
-  dialog.innerHTML = `<form><h2>Enter code</h2>
-    <input aria-label="Four-digit code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required>
+  dialog.className = "party-dialog lift-pin-dialog";
+  dialog.setAttribute("aria-labelledby", "lift-pin-heading");
+  dialog.innerHTML = `<form><h2 id="lift-pin-heading">Enter L1 PIN</h2>
+    <input aria-label="Four-digit PIN" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" autofocus required>
     <p role="status"></p><button type="submit">Unlock</button>
     <button type="button">Back</button></form>`;
   document.body.append(dialog);
@@ -87,7 +89,11 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
       pin.select();
       return;
     }
-    if (lift.atGround) lift.openRear(true);
+    if (!lift.atGround) {
+      status.textContent = "The lift must be stopped at G.";
+      return;
+    }
+    lift.openRear(true);
     dialog.close();
   };
 
@@ -101,9 +107,17 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   const inRoom = (p: Point) => onGround(p) && within(ORIGINAL_ROOM, p.x, p.z);
   interact([width, 2.42, .36], { x, y: 1.23, z }, "Original L1 door", 2.8,
     p => inLanding(p) || inRoom(p), () => { requested = !requested; });
-  interact([.34, .40, .27], { x: x + 1.30, y: 1.22, z: front + .14 },
-    "Enter code", 2.8, p => lift.atGround && lift.rearFraction === 0 && within(LIFT, p.x, p.z),
-    () => { pin.value = ""; status.textContent = ""; dialog.showModal(); pin.focus(); });
+  // The keypad must be reachable from the front corners of the 3.65 m deep cabin.
+  interact([.43, .49, .30], REAR_KEYPAD, "Enter L1 PIN", 4.75,
+    p => lift.atGround && lift.rearFraction === 0 && onGround(p) && within(LIFT, p.x, p.z),
+    () => {
+      if (dialog.open) return;
+      if (document.pointerLockElement) document.exitPointerLock();
+      pin.value = "";
+      status.textContent = "";
+      dialog.showModal();
+      pin.focus();
+    });
   interact([.34, .45, .27], { x: x + 1.28, y: 1.22, z: front - .22 },
     "Return to lift", 2.8, inLanding, () => { returning = true; });
 

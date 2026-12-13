@@ -1,5 +1,9 @@
 # Changelog
 
+## L1 lift keypad
+
+- The rear keypad opens the PIN prompt from anywhere inside the lift at G. The prompt focuses the numeric input and releases the mouse on desktop.
+
 ## Mansion glazing and warm panel lighting
 
 - Tint full-height windows and glazed doors, add an angle-dependent finish and distinguish bedroom privacy glass from the clearer facade. Keep slim dark seals and channels.

@@ -9,6 +9,7 @@ const WIDTH = LIFT.x2 - LIFT.x1;
 const DEPTH = LIFT.z2 - LIFT.z1;
 const CENTRE_Z = (LIFT.z1 + LIFT.z2) / 2;
 const HEIGHT = 2.85;
+export const REAR_KEYPAD = { x: LIFT.center + 1.30, y: 1.23, z: LIFT.z1 + .185 };
 const STOPS = [
   { floor: ROOF_Y, name: "Roof terrace", label: "R" },
   { floor: UPPER, name: "Upper gallery", label: "1" },
@@ -122,10 +123,11 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
       p => phase === "docked" && target !== floor && liftLanding(p.y - EYE) === floor && !inCabin(p), () => request(floor));
   }
 
-  piece(body, .23, .30, .09, center + 1.30, 1.23, z1 + .13, m.steel);
-  body.add(new THREE.PlaneGeometry(.17, .085), sign("CODE"), [center + 1.30, 1.28, z1 + .18]);
+  const { x: keypadX, y: keypadY, z: keypadZ } = REAR_KEYPAD;
+  piece(body, .23, .30, .09, keypadX, keypadY, keypadZ - .055, m.steel);
+  body.add(new THREE.PlaneGeometry(.17, .085), sign("L1 PIN"), [keypadX, keypadY + .05, keypadZ]);
   for (const dx of [-.046, 0, .046]) for (const dy of [-.06, -.02]) {
-    piece(body, .025, .025, .016, center + 1.30 + dx, 1.23 + dy, z1 + .185, m.glow);
+    piece(body, .025, .025, .016, keypadX + dx, keypadY + dy, keypadZ, m.glow);
   }
   piece(shaft, .22, .30, .09, center + 1.28, 1.22, z1 - .17, m.steel);
   piece(shaft, .075, .075, .02, center + 1.28, 1.22, z1 - .223, m.glow);
