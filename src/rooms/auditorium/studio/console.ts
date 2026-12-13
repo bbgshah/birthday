@@ -39,7 +39,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
       .aud-console [data-list] button{display:block;width:100%;text-align:left}
     </style>
     <header><strong></strong><button data-power>Power</button><button data-demo>Studio demo</button>
-      <button data-music>YouTube</button><button data-close>Back</button></header>
+      <button data-audio>Open audio</button><button data-music>YouTube</button><button data-close>Back</button></header>
     <article data-monitor>
       <div><canvas width="960" height="540"></canvas><p role="status"></p></div>
       <div><select aria-label="Studio device"></select><section style="margin-top:16px"></section></div>
@@ -128,6 +128,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
     media.value = "ms";
     controls();
   };
+  get("[data-audio]").onclick = () => e.act(server, "loadAudio");
   get("[data-music]").onclick = () => {
     if (!player.hidden) return stopMusic();
     power();
@@ -266,14 +267,16 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
     if (!screen.hidden) {
       get("[data-power]").textContent = main.st.main ? "Power off" : "Power on";
       if (right) {
-        if (!program.hidden) preview.drawImage(feed, 0, 0);
+        const audioFile = server.st.src === 3 && server.n.el && !server.n.isVideo;
+        preview.canvas.hidden = !!audioFile;
+        if (!program.hidden && !audioFile) preview.drawImage(feed, 0, 0);
         return;
       }
       mirror.drawImage(canvas, 0, 0);
       const d = e.dev(select.value);
       const ports = d.ports.filter(p => p.cables.length);
       const peak = Math.max(-90, ...ports.flatMap(p => Array.from({ length: p.def.ch ?? 1 }, (_, i) => e.pk(p, i))));
-      get("[role=status]").textContent = (e.pwr(d) ? "Powered" : "Off") + " · " + (ports.length ? "Port peak " + (peak <= -90 ? "—" : peak.toFixed(1)) + " dBFS" : "No signal ports");
+      get("[role=status]").textContent = session ? "YouTube audio plays through its own player" : (e.pwr(d) ? "Powered" : "Off") + " · " + (ports.length ? "Port peak " + (peak <= -90 ? "—" : peak.toFixed(1)) + " dBFS" : "No signal ports");
     }
   }
   function close() {
@@ -288,7 +291,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement, pauseMovie: 
     program.hidden = !right || !!session;
     player.hidden = !right || !session;
     get("header strong").textContent = right ? "AUDI SCREEN 1   /   PLAYBACK" : "AUD-N   /   MONITORING";
-    get("[data-demo]").hidden = get("[data-music]").hidden = !right;
+    get("[data-demo]").hidden = get("[data-music]").hidden = get("[data-audio]").hidden = !right;
     if (right) get("[data-movie]").append(...movie.childNodes);
     controls();
     monitor.scrollTop = program.scrollTop = player.scrollTop = 0;

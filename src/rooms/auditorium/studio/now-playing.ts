@@ -2,6 +2,7 @@ import type { MediaItem } from "../../../tvos/types";
 import type { VDesc } from "./types";
 
 interface Player {
+  playVideo(): void;
   getCurrentTime(): number;
   getDuration(): number;
   getPlayerState(): number;
@@ -47,7 +48,12 @@ export function nowPlaying(frame: HTMLIFrameElement, track: MediaItem) {
   youtube().then(api => {
     if (disposed) return;
     player = new api.Player(frame, { events: {
-      onReady() { ready = true; status = "Ready"; },
+      onReady() {
+        ready = true;
+        status = "Ready";
+        const state = player?.getPlayerState();
+        if (state === -1 || state === 5) player?.playVideo();
+      },
       onError() { ready = false; status = "Playback unavailable"; },
       onAutoplayBlocked() { status = "Press play on the player"; },
     } });

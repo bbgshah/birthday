@@ -1,5 +1,10 @@
 # Changelog
 
+## Studio audio playback
+
+- Start local music files from the right monitor and route their audio through the rack and meters. Hide the preview while a local audio file is loaded.
+- Request playback when a selected YouTube track is ready.
+
 ## Studio playback and noise control
 
 - Clear saved calibration signals on startup and silence them when playback begins. Mute garden ambience underground.

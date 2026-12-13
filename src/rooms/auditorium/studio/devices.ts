@@ -92,18 +92,33 @@ const MS: DevDef = {
     if (n.el) n.el.loop = d.st.loop === 1;
   },
   action(d, e, id) {
-    if (id !== "load") return;
-    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "audio/*,video/*";
+    if (id !== "load" && id !== "loadAudio") return;
+    const audioOnly = id === "loadAudio";
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = audioOnly ? "audio/*" : "audio/*,video/*";
     inp.onchange = () => {
       const f = inp.files?.[0]; if (!f) return;
       const n = d.n, c = e.ctx!;
       if (n.stop) { n.stop(); n.stop = null; }
-      if (n.el) { n.el.pause(); URL.revokeObjectURL(n.el.src); }
+      if (n.el) {
+        n.el.pause();
+        URL.revokeObjectURL(n.el.src);
+        n.fileSource.disconnect();
+      }
       n.isVideo = f.type.startsWith("video") || /\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name);
       const el = n.el = document.createElement(n.isVideo ? "video" : "audio") as HTMLMediaElement;
       el.src = URL.createObjectURL(f); el.preload = "auto"; (el as HTMLVideoElement).playsInline = true;
-      const fg = G(c, 1, 8); c.createMediaElementSource(el).connect(fg); fg.connect(n.mix);
-      n.fileName = f.name; e.set(d, "src", 3);
+      const source = n.fileSource = c.createMediaElementSource(el);
+      source.connect(n.mix);
+      n.fileName = f.name;
+      if (audioOnly) {
+        e.ensure();
+        e.set(d, "pwr", 1);
+        if (!e.dev("pow").st.main) e.set(e.dev("pow"), "main", 1);
+      }
+      e.set(d, "src", 3);
+      if (audioOnly) e.set(d, "play", 1);
     };
     inp.click();
   },
