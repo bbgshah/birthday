@@ -1,3 +1,4 @@
+import type { Dev, Engine } from "../engine";
 import type { DevDef, PortDef } from "../types";
 import { DB, G } from "../util";
 import { face, txt, vuMeter } from "../gfx";
@@ -5,15 +6,27 @@ import { I, O, tog, sel, knob, S, power, BANDS, bandLabel } from "./shared";
 
 // ---- VU and spectrum analyzer ----
 const thru = (): PortDef[] => [I("il", "IN L", "xlr", "line"), I("ir", "IN R", "xlr", "line"), O("tl", "THRU L", "xlr", "line"), O("tr", "THRU R", "xlr", "line")];
+// The rack uses physical needles. The desk preview draws the same reading on canvas.
+export function vuReading(d: Dev, e: Engine, i: number, now: number) {
+  const state = d.n.needles ??= [{value:-21,time:0},{value:-21,time:0}];
+  const needle = state[i], dt = Math.min(.3,(now-needle.time)/1000);
+  needle.time = now;
+  const port = (d.def.id === "fosi" ? "t" : "i") + "lr"[i];
+  const target = e.pwr(d) ? e.lvl(e.port(d,port)) - d.st.cal : -21;
+  needle.value += (Math.max(-21,target)-needle.value)*(1-Math.exp(-dt/.3));
+  return needle.value;
+}
+
 export const VU: DevDef = {
-  id: "vu", model: "Coleman MBP2", name: "Stereo Analog VU Meter", U: 3, stage: 1, anim: true, ports: thru(),
+  id: "vu", model: "Coleman MBP2", name: "Stereo Analog VU Meter", U: 3, stage: 1, ports: thru(),
   ctls: [knob("cal", "0 VU =", -24, -6, -14, "dBFS", { step: 1 }), tog("lamp", "Lamp", 1)],
-  init(d, e) { ["l", "r"].forEach(s => e.port(d, "i" + s).node.connect(e.port(d, "t" + s).node)); d.n.vu = [-20, -20]; d.n.t = performance.now(); },
+  init(d, e) { ["l", "r"].forEach(s => e.port(d, "i" + s).node.connect(e.port(d, "t" + s).node)); },
   info: (d, e) => [power(e, d), "Insert in-line: patch a source into IN and take THRU onward. Reads average level (300 ms)."],
-  art(d, e, c, w, h) {
-    face(c, w, h); const now = performance.now(); d.n.vu ??= [-20, -20]; const dt = Math.min(.2, (now - (d.n.t ?? now)) / 1000); d.n.t = now;
-    ["l", "r"].forEach((s, i) => { const v = e.pwr(d) ? e.lvl(e.port(d, (d.def.id === "fosi" ? "t" : "i") + s)) - d.st.cal : -30, k = 1 - Math.exp(-dt / .3); d.n.vu[i] += (Math.max(-21, v) - d.n.vu[i]) * k;
-      vuMeter(c, 60 + i * 280, 16, 250, h - 32, d.n.vu[i], d.st.lamp === 1 && e.pwr(d), "CH " + "LR"[i]); });
+  art(d, e, c, w, h, rack) {
+    face(c, w, h);
+    for (let i=0;i<2;i++)
+      vuMeter(c, 60+i*280, 16, 250, h-32, rack ? null : vuReading(d,e,i,performance.now()),
+        d.st.lamp === 1 && e.pwr(d), "CH " + "LR"[i], d.def.id === "fosi");
     txt(c, d.def.model, 320, h - 9, 13, "#8b919b", "center", "700");
   },
 };

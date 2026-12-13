@@ -67,7 +67,7 @@ export function drawPanel(d: Dev, e: Engine, c: C, w: number, h: number) {
   if (d.def.id === "spk") { d.def.art!(d,e,c,w,h); return; }
   if (d.def.id === "dcp") { d.def.art!(d, e, c, w, h); return; }
   if (DISPLAY.includes(d.def.id) && d.def.art) {
-    face(c, w, h); c.save(); c.scale(SIDE, 1); d.def.art(d, e, c, w, h); c.restore();
+    face(c, w, h); c.save(); c.scale(SIDE, 1); d.def.art(d, e, c, w, h, true); c.restore();
   } else {
     face(c, w, h);
     const o = head(w, h), tall = h > 400;

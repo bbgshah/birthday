@@ -1,51 +1,62 @@
 import type { Engine } from "./engine";
 import { CH8 } from "./devices/shared";
 
-// Passive signal lamps share the engine's cached peak samples with the field monitor.
+const lamps = ["#233037","#38bba9","#73eaff","#ff5454"];
+const history = ["#102330","#194663","#197890","#2fbcb3","#81f0bf","#ffcd72","#ff7463"];
+const stereo = ["L","R"];
+const titles = ["01   HDMI   /   INPUT","02   7.1   /   OUTPUT","03   CHANNEL HISTORY   /   6 s"];
+
 export function createScopes(e: Engine, panels: CanvasRenderingContext2D[]) {
   const source = e.port(e.dev("ms"), "hdmi"), outputs = e.dev("spk").ports;
-  const spectrum = new Float32Array(512);
-  const cache = ["", ""];
-  return (k: number) => {
+  const cache = [-1,-1];
+  let last = -Infinity, running = false;
+  return (k: number, now: number) => {
     const c = panels[k], on = !!e.dev("pow").st.main && !!e.ctx;
-    const labels = k === 0 ? ["L", "R"] : CH8;
-    const levels = k === 2 ? [] : labels.map((_, i) => {
-      const peak = !on ? -120 : k === 0 ? e.pk(source, i) : e.pk(outputs[i]);
-      return peak > -1 ? 3 : peak > -24 ? 2 : peak > -72 ? 1 : 0;
-    });
+    const header = () => {
+      c.fillStyle = "#111419"; c.fillRect(0,0,420,160);
+      c.fillStyle = "#96b1c4"; c.font = "bold 15px monospace";
+      c.fillText(titles[k],19,28);
+    };
     if (k < 2) {
-      const key = Number(on) + levels.join("");
+      const labels = k === 0 ? stereo : CH8;
+      let key = 0;
+      for (let i = 0; i < labels.length; i++) {
+        const peak = !on ? -120 : k === 0 ? e.pk(source,i) : e.pk(outputs[i]);
+        key |= (peak > -1 ? 3 : peak > -24 ? 2 : peak > -72 ? 1 : 0) << (2*i);
+      }
       if (cache[k] === key) return false;
       cache[k] = key;
-    }
-    c.fillStyle = "#111419"; c.fillRect(0,0,420,160);
-    c.fillStyle = "#96b1c4"; c.font = "bold 15px monospace";
-    c.fillText(["01   HDMI   /   INPUT", "02   OUTPUT   /   SIGNAL", "03   LFE   /   0–400 Hz"][k],19,28);
-    if (k < 2) {
-      const step = 384 / labels.length;
+      header();
+      const cols = k ? 4 : 2, step = 384 / cols;
       labels.forEach((label,i) => {
-        const x = 18 + (i + .5) * step;
-        c.fillStyle = "#030509"; c.fillRect(x-step*.42,47,step*.84,56);
-        c.fillStyle = ["#233037","#38bba9","#73eaff","#ff5454"][levels[i]];
-        c.fillRect(x-step*.29,70,step*.58,10);
-        c.fillStyle = "#b9ccda"; c.fillText(label,x-label.length*4.5,132);
+        const x = 18 + (i % cols + .5) * step, y = k ? 39 + 58*Math.floor(i/4) : 47;
+        c.fillStyle = "#030509"; c.fillRect(x-step*.42,y,step*.84,k ? 30 : 56);
+        c.fillStyle = lamps[(key >> (2*i)) & 3];
+        c.fillRect(x-step*.29,y+(k ? 10 : 23),step*.58,10);
+        c.fillStyle = "#b9ccda"; c.fillText(label,x-label.length*4.5,y+(k ? 46 : 85));
       });
       return true;
     }
-    c.fillStyle = "#03121c"; c.fillRect(16,39,388,104);
-    if (on) {
-      const peak = e.pk(outputs[3]);
-      outputs[3].an![0].getFloatFrequencyData(spectrum);
-      const bins = Math.max(1, Math.round(400*1024/e.ctx!.sampleRate));
-      for (let i=0;i<bins;i++) {
-        const height = Math.min(24, Math.round((90+spectrum[i])/3.75));
-        for (let j=0;j<24;j++) {
-          c.fillStyle = j >= height ? "#102631" : j < 18 ? "#6ccaff" : "#ff8176";
-          c.fillRect(18+i*384/bins,137-j*4,384/bins-3,3);
-        }
-      }
-      c.fillStyle = "#6ccaff"; c.fillText(peak < -90 ? "—" : peak.toFixed(1)+" dB", 312, 28);
+    // Scroll a bounded six-second strip. Each column is 1/15 s of speaker RMS.
+    const reset = running !== on || now - last >= 6000;
+    if (reset) {
+      header();
+      c.font = "bold 12px monospace";
+      CH8.forEach((label,i) => c.fillText(label,12,50+i*14));
+      last = now - 67;
+      running = on;
     }
+    if (!on) return reset;
+    const steps = Math.floor((now - last)*.015);
+    if (!steps) return reset;
+    last += steps / .015;
+    const dx = steps*4;
+    if (dx < 360) c.drawImage(c.canvas,48+dx,39,360-dx,112,48,39,360-dx,112);
+    c.fillStyle = "#111419"; c.fillRect(408-dx,39,dx,112);
+    outputs.forEach((port,i) => {
+      const level = Math.max(0, Math.min(6, Math.ceil((e.lvl(port)+72)/12)));
+      c.fillStyle = history[level]; c.fillRect(404,39+i*14,4,12);
+    });
     return true;
   };
 }

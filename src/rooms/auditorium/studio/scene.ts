@@ -3,6 +3,8 @@ import { createConsole } from "./console";
 import * as THREE from "three";
 
 import { Batch, boxG, cylG, rboxG } from "../prop";
+import { vuReading } from "./devices/meters";
+import { vuAngle, vuDial } from "./gfx";
 import { createScopes } from "./scopes";
 import { fieldDisplay } from "./field";
 import { DECK_Y, solid } from "../layout";
@@ -146,7 +148,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     mount(RX[3], 2.12 - (top+h/2)*1.56/1024, h*1.56/1024);
   const field = tex(384, 768);
   field.cx.scale(.75,.75);
-  const instruments = fieldDisplay(field.cx, e, api.movie);
+  const compactField = tex(256,512);
+  compactField.cx.scale(.5,.5);
+  const instruments = fieldDisplay(e, api.movie);
   const surface = mkPlane(field.t, { x: RX[3], y: 1.34, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
   surface.name = "Spatial monitor and transport";
   api.interact([W, 1.56, .014], { x: cx0 + RX[3], y: 1.34, z: cz0 + FZ + .014 },
@@ -224,6 +228,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     faders.computeBoundingSphere();
   }
   contents.add(faders);
+  // One draw for the moving parts. The printed scales only upload on state changes.
+  const gauges: {d:Dev; face:Pl; mesh:THREE.Mesh}[] = [];
   for (const d of e.devs) {
     const desk = DESK[d.def.id];
     let fp: Pl | undefined, rp: Pl, flat = false;
@@ -240,7 +246,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         pl.small = tex(w/2, Math.ceil(h/2));
         pl.small.cx.scale(.5,pl.small.cv.height/h);
       }
-      if (["vu","cue","height","fosi"].includes(d.def.id)) {
+      if (front && ["vu","cue","height","fosi"].includes(d.def.id)) gauges.push({d, face:fp, mesh:front});
+      if (["vu","cue","height"].includes(d.def.id)) {
         for (const center of [185,465]) {
           const x = fp.x + (center*.78/640-.5)*W;
           for (const s of [-1,1]) {
@@ -335,17 +342,38 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     cableMesh.visible = parts.length > 0;
   };
 
+  const needles = new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),
+    new THREE.MeshBasicMaterial({color:0x26170d}), gauges.length*2);
+  contents.add(needles);
+  const scale = new THREE.Vector3();
+  function moveNeedles(now:number, all:boolean) {
+    let count = 0;
+    for (const {d,face,mesh} of gauges) {
+      if (!all && !frustum.intersectsObject(mesh)) continue;
+      const dial = vuDial(145,d.def.id === "fosi");
+      for (let i=0;i<2;i++) {
+        const a = vuAngle(vuReading(d,e,i,now));
+        const dx = Math.cos(a)*dial.radius*.92*dial.stretch*.78*W/640;
+        const dy = -Math.sin(a)*dial.radius*.92*face.h/177;
+        matrix.makeRotationZ(-Math.atan2(dx,dy)).scale(scale.set(.0036,Math.hypot(dx,dy),1));
+        matrix.setPosition(face.x+((185+280*i)*.78/640-.5)*W,face.y+(.5-(16+dial.pivot)/177)*face.h,FZ+.005);
+        needles.setMatrixAt(count++,matrix);
+      }
+    }
+    needles.count = count;
+    needles.instanceMatrix.needsUpdate = true;
+    needles.computeBoundingSphere();
+  }
+
   const frustum = new THREE.Frustum(), projection = new THREE.Matrix4(), inverse = new THREE.Matrix4();
-  let distant = false;
+  let distant = false, nextField = 0;
   const paint = (all: boolean, now: number) => {
     if (all) syncFaders();
+    moveNeedles(now,all);
     scopes.forEach(({screen,mesh}, i) => {
-      if ((all || frustum.intersectsObject(mesh)) && drawScopes(i)) screen.t.needsUpdate = true;
+      if ((all || frustum.intersectsObject(mesh)) && drawScopes(i,now)) screen.t.needsUpdate = true;
     });
-    if (all || frustum.intersectsObject(surface)) {
-      instruments.draw(now);
-      field.t.needsUpdate = true;
-    }
+
     if (all || consoleUI.active() || frustum.intersectsObject(left)) {
       consoleUI.draw();
       dashboard.t.needsUpdate = true;
@@ -396,6 +424,13 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       if (all) { const s = rearSize(p.d); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
     }
   };
+  function paintField(now: number) {
+    const target = distant ? compactField : field;
+    instruments.draw(now,target.cx);
+    target.t.needsUpdate = true;
+    surface.material.map = target.t;
+  }
+  paintField(performance.now());
   paint(true, performance.now());
   let next = 0;
   return {
@@ -403,7 +438,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       if (zone !== "auditorium") return;
       const now = performance.now();
       if (!dirty && (!e.dev("pow").st.main && !consoleUI.active())) return;
-      if (!dirty && (now < next || !api.inRoom(cam.position))) return;
+      if (!dirty && ((now < next && now < nextField) || !api.inRoom(cam.position))) return;
       if (Math.hypot(cam.position.x - cx0, cam.position.z - cz0) > 7) return;
       if (dirty) {
         const signature = e.cables.map(c => c.id).join(",");
@@ -415,10 +450,17 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       frustum.setFromProjectionMatrix(projection);
       // Hysteresis prevents rapid texture swaps while standing near the threshold.
       distant = cam.position.z - cz0 - FZ > (distant ? 1.35 : 1.55);
-      paint(dirty, now);
+      // Offset the large field upload from the animated faces at 60 fps.
+      const period = 1000/30;
+      if (dirty || now >= nextField) {
+        if (dirty || frustum.intersectsObject(surface)) paintField(now);
+        nextField = dirty ? now+period*.48 : Math.max(now+period*.75,nextField+period);
+      }
+      if (dirty || now >= next) {
+        paint(dirty,now);
+        next = dirty ? now+period-1 : Math.max(now+period*.75,next+period);
+      }
       dirty = false;
-      const interval = e.dev("pow").st.main || consoleUI.active() ? 1000 / 30 : 125;
-      next = Math.max(now + interval * .75, Math.min(next + interval, now + interval));
     },
   };
 }

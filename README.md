@@ -20,7 +20,9 @@ For wider stereo playback choose **AudioControl Maestro X7 → Mode → Upmix**,
 
 The fourth cabinet on the right shows the 3D positions of the speaker feeds, a relative coverage estimate at seated ear height, and eight peak/RMS meters. The map estimates attenuation from the speaker signals and positions. It does not measure sound pressure or simulate wall reflections. It goes dark in Preview. The player below shows the filename and time. Tap Play/Pause or tap a point on the progress bar to seek. Tap Open with no media selected to choose a file.
 
-The top-left lamps follow the stereo HDMI input from the media server. The next eight lamps show signal at the individual speaker terminals. Teal indicates a signal, blue indicates a stronger level and red warns of a peak above −1 dBFS. The third panel shows the subwoofer spectrum. These indicators leave the audio routing unchanged.
+The top-left lamps follow the stereo HDMI input from the media server. The second panel uses the same peak thresholds for all eight speaker terminals. The upper row shows FL, FR, C and LFE. The lower row shows SL, SR, BL and BR. Teal indicates a signal, blue indicates a stronger level and red warns of a peak above −1 dBFS. The third panel scrolls six seconds of RMS levels for each channel. New samples appear at the right, with warmer colours for louder signals. These indicators leave the audio routing unchanged.
+
+The VU modules have warm gold backlighting. The Fosi amplifier has two circular dials. Use the Lamp switch to dim the scales independently of audio playback.
 
 ### Troubleshooting studio playback
 

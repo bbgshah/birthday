@@ -1,5 +1,5 @@
 import type { DevDef } from "../types";
-import { DB, G, rmsPk, sat } from "../util";
+import { DB, G, sat } from "../util";
 import { face, hbar, ladder, led, rr, txt } from "../gfx";
 import { I, O, tog, knob, range, PRE, S, power, cabled } from "./shared";
 
@@ -42,13 +42,13 @@ export const SPK: DevDef = {
 };
 // near-field monitors
 export const NF = (id: string, lr: number): DevDef => ({
-  id, model: "Genelec 8341A " + "LR"[lr], name: "Active near-field monitor " + "LR"[lr], stage: 2, anim: true, ports: [I("in", "XLR IN", "xlr", "line")], ctls: [knob("lv", "Level", -40, 6, 0, "dB", { step: .5 })],
-  init(d, e) { const c = e.ctx!, g = G(c, 1); d.n.g = g; e.port(d, "in").node.connect(g); d.n.an = c.createAnalyser(); d.n.an.fftSize = 1024; g.connect(d.n.an); d.n.an.connect(e.sink); },
+  id, model: "Genelec 8341A " + "LR"[lr], name: "Active near-field monitor " + "LR"[lr], stage: 2, ports: [I("in", "XLR IN", "xlr", "line")], ctls: [knob("lv", "Level", -40, 6, 0, "dB", { step: .5 })],
+  init(d, e) { const c = e.ctx!, g = G(c, 1); d.n.g = g; e.port(d, "in").node.connect(g); g.connect(e.sink); },
   apply(d, e) { if (e.ctx) S(e, d.n.g.gain, e.pwr(d) ? 1.6 * DB(d.st.lv) : 0); },
-  info: (d, e) => [power(e, d), d.by.get("in")!.cables.length ? "Console signal on the meter" : "Patch a console output to meter this channel."],
+  info: (d, e) => [power(e, d), d.by.get("in")!.cables.length ? "Console input connected" : "Patch a console output to this speaker."],
   art(d, e, c, w, h) {
-    c.fillStyle = "#101114"; rr(c, 0, 0, w, h, 14); c.fill(); const lv = d.n.an && e.pwr(d) ? rmsPk(d.n.an)[0] : -90, k = Math.max(0, (lv + 60) / 60);
-    // Coaxial waveguide with recessed woofer slots and a signal ring.
+    c.fillStyle = "#101114"; rr(c, 0, 0, w, h, 14); c.fill();
+    // Coaxial waveguide and recessed woofer slots.
     const x = w/2, y = h*.49;
     const cone = c.createRadialGradient(x,y,16,x,y,112);
     cone.addColorStop(0,"#11151a"); cone.addColorStop(.72,"#424750"); cone.addColorStop(1,"#202328");
@@ -59,7 +59,6 @@ export const NF = (id: string, lr: number): DevDef => ({
     for (const [r,color] of [[51,"#0a0e13"],[46,"#535762"],[34,"#20252b"],[16,"#989da4"]] as const) {
       c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle=color; c.fill();
     }
-    c.beginPath(); c.arc(x,y,55,-Math.PI*.5,Math.PI*(2*k-.5)); c.strokeStyle="#60e8be"; c.lineWidth=3; c.stroke();
     led(c, w - 22, h - 20, 6, e.pwr(d), "#38e07b"); txt(c, "Genelec 8341A " + "LR"[lr], 12, h - 20, 12, "#8b919b");
   },
 });

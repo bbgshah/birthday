@@ -1,5 +1,11 @@
 # Changelog
 
+## Control room signal history and golden meters
+
+- Keep the stereo input panel and arrange the eight output lamps in two rows using the same signal thresholds. Replace the bass spectrum with six seconds of scrolling channel history.
+- Fit warm golden scales, including round dials on the Fosi amplifier. Remove the near-field speaker signal rings and their dedicated analysers.
+- Animate eight needles in one draw call, reuse the field panel artwork and stagger its updates with the rack faces. Use a smaller field texture across the room and restore detail nearby.
+
 ## Control room rack performance
 
 - Batch the matte black cabinets, slim down the EQ caps and cable geometry, and fit slotted mounting screws to every unit.

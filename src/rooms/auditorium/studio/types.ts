@@ -30,6 +30,6 @@ export interface DevDef {
   video?(d: Dev, e: Engine, port: string): VDesc | null;
   meters?(d: Dev, e: Engine): Meter[];
   info?(d: Dev, e: Engine): string[];
-  art?(d: Dev, e: Engine, c: CanvasRenderingContext2D, w: number, h: number): void;
+  art?(d: Dev, e: Engine, c: CanvasRenderingContext2D, w: number, h: number, rack?: boolean): void;
   ready?(d: Dev, e: Engine): boolean;
 }

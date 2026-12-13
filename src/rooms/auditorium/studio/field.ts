@@ -12,7 +12,8 @@ const width = room.x2 - room.x1, depth = room.z2 - room.z1;
 
 // Passive taps after the patch panel. Approximate energy at ear height on the
 // seating deck using the same distance attenuation as the eight HRTF panners.
-export function fieldDisplay(c: CanvasRenderingContext2D, e: Engine, player: Player) {
+export function fieldDisplay(e: Engine, player: Player) {
+  let c: CanvasRenderingContext2D;
   const channels = e.dev("spk").ports;
   const levels = new Float32Array(8), peaks = new Float32Array(8);
   const power = new Float32Array(8);
@@ -69,17 +70,23 @@ export function fieldDisplay(c: CanvasRenderingContext2D, e: Engine, player: Pla
     for (const seat of SEATS) box(64 + (seat.x - room.x1) / width * 376, 379 + (room.z2 - seat.z) / depth * 272, 9, 11, "#13202e");
   }
   let last = 0, lastMap = -Infinity;
-  function draw(now: number) {
-    const dt = Math.min(1, (now - last) / 1000); last = now;
-    const on = !!e.dev("pow").st.main;
-    const media = player.media(), duration = media && Number.isFinite(media.duration) ? media.duration : 0;
-    const time = media?.currentTime || 0;
-    channels.forEach((port, i) => {
-      const db = on ? e.lvl(port) : -90;
-      const v = clamp((db + 72) / 66);
-      levels[i] += (v - levels[i]) * (1 - Math.exp(-dt / (v > levels[i] ? .025 : .19)));
-      peaks[i] = Math.max(on ? clamp((e.pk(port) + 72) / 72) : 0, peaks[i] - dt * .6);
-    });
+  // The labels, chassis and screw heads are fixed for each display size and power state.
+  const bases = new WeakMap<HTMLCanvasElement, { layer: HTMLCanvasElement; on: boolean }>();
+  function backdrop(target: CanvasRenderingContext2D, on: boolean) {
+    const cached = bases.get(target.canvas);
+    if (!cached || cached.on !== on) {
+      const layer = cached?.layer ?? document.createElement("canvas");
+      layer.width = target.canvas.width;
+      layer.height = target.canvas.height;
+      c = layer.getContext("2d")!;
+      c.setTransform(target.getTransform());
+      printFace(on);
+      bases.set(target.canvas,{layer,on});
+    }
+    c = target;
+    c.drawImage(bases.get(target.canvas)!.layer,0,0,512,1024);
+  }
+  function printFace(on: boolean) {
     box(0, 0, 512, 1024, "#121820");
     for (const [y, h] of [[8, 315], [335, 356], [704, 152], [870, 145]]) {
       box(7, y, 498, h, "#36404c"); box(9, y+2, 494, h-4, "#070f19");
@@ -91,6 +98,19 @@ export function fieldDisplay(c: CanvasRenderingContext2D, e: Engine, player: Pla
     label("RELATIVE", 368, 369);
     label("DORROUGH    /    PEAK + RMS", 31, 735, 16, white);
     label("TASCAM  CD-400U", 31, 901, 16, white);
+  }
+  function draw(now: number, target: CanvasRenderingContext2D) {
+    const dt = Math.min(1, (now - last) / 1000); last = now;
+    const on = !!e.dev("pow").st.main;
+    const media = player.media(), duration = media && Number.isFinite(media.duration) ? media.duration : 0;
+    const time = media?.currentTime || 0;
+    channels.forEach((port, i) => {
+      const db = on ? e.lvl(port) : -90;
+      const v = clamp((db + 72) / 66);
+      levels[i] += (v - levels[i]) * (1 - Math.exp(-dt / (v > levels[i] ? .025 : .19)));
+      peaks[i] = Math.max(on ? clamp((e.pk(port) + 72) / 72) : 0, peaks[i] - dt * .6);
+    });
+    backdrop(target,on);
     if (on) {
       const project = (x: number, y: number, z: number) =>
         [255 + (room.z - z) * 13 + (x - room.x) * 6, 214 + (x - room.x) * 4 + (z - room.z) * 2 - y * 12];

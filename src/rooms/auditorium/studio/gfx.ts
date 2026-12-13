@@ -51,22 +51,39 @@ export function face(c: C, w: number, h: number) {
     c.beginPath(); c.arc(x, y, 5, 0, 7); c.fillStyle = "#8d939d"; c.fill(); c.fillStyle = "#1c1e22"; c.fillRect(x - 4, y - 1, 8, 2);
   }
 }
-// Analogue VU meter face with a needle at `vu` (-20 .. +3 VU).
-export function vuMeter(c: C, x: number, y: number, w: number, h: number, vu: number, lamp: boolean, label: string) {
-  c.save(); rr(c, x, y, w, h, 6); c.clip();
-  const g = c.createLinearGradient(x, y, x, y + h);
-  g.addColorStop(0, lamp ? "#e3f6ff" : "#788995"); g.addColorStop(1, lamp ? "#92bed4" : "#536875");
+export const vuAngle = (v: number) => (-50 + ((Math.max(-21,Math.min(v,4))+20)/23)*100) * Math.PI/180 - Math.PI/2;
+export function vuDial(h: number, round: boolean) {
+  // Compensate for the controls column compressing the printed dial horizontally.
+  return { pivot: h*(round ? .72 : .97), radius: h*(round ? .66 : .90), stretch: round ? 1/.78 : 1 };
+}
+export function vuMeter(c: C, x: number, y: number, w: number, h: number, vu: number | null, lamp: boolean, label: string, round: boolean) {
+  const dial = vuDial(h,round), cx = x+w/2, cy = y+dial.pivot, R = dial.radius, ang = vuAngle;
+  c.save();
+  c.translate(cx,0); c.scale(dial.stretch,1); c.translate(-cx,0);
+  const outline = () => {
+    if (round) { c.beginPath(); c.arc(cx,y+h/2,h*.47,0,2*Math.PI); }
+    else rr(c,x,y,w,h,6);
+  };
+  outline(); c.clip();
+  const g = c.createRadialGradient(cx,y+h*.36,0,cx,y+h*.48,h*(round ? .51 : .92));
+  g.addColorStop(0,lamp ? "#fff3ba" : "#85765d");
+  g.addColorStop(.65,lamp ? "#ffcb64" : "#6b5b44");
+  g.addColorStop(1,lamp ? "#bc631c" : "#40372c");
   c.fillStyle = g; c.fillRect(x, y, w, h);
-  const cx = x + w / 2, cy = y + h * 1.05, R = h * .95, ang = (v: number) => (-50 + ((v + 20) / 23) * 100) * Math.PI / 180 - Math.PI / 2;
   for (const t of [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3]) {
     const a = ang(t), red = t >= 0; c.strokeStyle = red ? "#b3261e" : "#2a2418"; c.lineWidth = t === 0 || t === -20 ? 3 : 2;
     c.beginPath(); c.moveTo(cx + Math.cos(a) * R * .8, cy + Math.sin(a) * R * .8); c.lineTo(cx + Math.cos(a) * R * .9, cy + Math.sin(a) * R * .9); c.stroke();
-    if ([-20, -10, -5, 0, 3].includes(t)) txt(c, String(t > 0 ? "+" + t : t), cx + Math.cos(a) * R * .7, cy + Math.sin(a) * R * .7, h * .11, red ? "#b3261e" : "#2a2418", "center", "700");
+    if ((round ? [-20,-5,0,3] : [-20,-10,-5,0,3]).includes(t)) txt(c, String(t > 0 ? "+" + t : t), cx + Math.cos(a) * R * .7, cy + Math.sin(a) * R * .7, h * .11, red ? "#b3261e" : "#2a2418", "center", "700");
   }
   c.strokeStyle = "#b3261e"; c.lineWidth = 5; c.beginPath(); c.arc(cx, cy, R * .93, ang(0), ang(3)); c.stroke();
-  txt(c, "VU", cx, y + h * .62, h * .2, "#2a2418", "center", "800");
-  txt(c, label, x + 10, y + h - 9, h * .1, "#4a4128", "left", "700");
-  const a = ang(Math.max(-21, Math.min(4, vu)));
-  c.strokeStyle = "#101010"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * R * .92, cy + Math.sin(a) * R * .92); c.stroke();
-  c.restore(); c.strokeStyle = "#0a0a0c"; c.lineWidth = 3; rr(c, x, y, w, h, 6); c.stroke();
+  txt(c, "VU", cx, y+h*(round ? .52 : .62), h*(round ? .14 : .2), "#382310", "center", "800");
+  txt(c, label, round ? cx : x+10, y+h-(round ? 23 : 9), h*.1, "#4a321a", round ? "center" : "left", "700");
+  if (vu !== null) {
+    const a = ang(vu);
+    c.strokeStyle = "#101010"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx,cy);
+    c.lineTo(cx+Math.cos(a)*R*.92,cy+Math.sin(a)*R*.92); c.stroke();
+  }
+  c.beginPath(); c.arc(cx,cy,5,0,2*Math.PI); c.fillStyle="#342719"; c.fill();
+  outline(); c.strokeStyle = round ? "#946732" : "#0a0a0c"; c.lineWidth = round ? 8 : 4; c.stroke();
+  c.restore();
 }
