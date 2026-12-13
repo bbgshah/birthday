@@ -5,7 +5,7 @@ import { BALCONY, BALCONY_DOOR, CORE, EYE, FRONT, SUITES, UPPER, type Point } fr
 import type { Interact, Kit } from "./kit";
 
 type Axis = "x" | "z";
-type Opening = { center: number; width: number; bottom: number; height: number; glass?: boolean | "frosted" };
+type Opening = { center: number; width: number; bottom: number; height: number; glass?: boolean | "frosted"; curtain?: number };
 
 function walls(kit: Kit) {
   const { batch, block, materials: m } = kit;
@@ -34,10 +34,10 @@ function walls(kit: Kit) {
         }
       }
       for (let col = 0; col <= columns; col++) {
-        frame.add(new THREE.BoxGeometry(.065, h, .14), m.iron, [start + col * w / columns, bottom + h / 2, 0]);
+        frame.add(new THREE.BoxGeometry(.065, h, .14), m.steel, [start + col * w / columns, bottom + h / 2, 0]);
       }
       for (let row = 0; row <= rows * 2; row++) {
-        frame.add(new THREE.BoxGeometry(w, .10, .15), m.iron, [center, bottom + row * h / (rows * 2), 0]);
+        frame.add(new THREE.BoxGeometry(w, .10, .15), m.steel, [center, bottom + row * h / (rows * 2), 0]);
       }
     }
     function collision(start: number, end: number) {
@@ -59,13 +59,33 @@ function walls(kit: Kit) {
       if (o.glass) {
         collision(left, right);
         frame.add(new THREE.PlaneGeometry(o.width, o.height), o.glass === "frosted" ? privacyGlass : m.glass, [o.center, o.bottom + o.height / 2, 0]);
-        for (let ix = 0; ix <= 4; ix++) {
-          frame.add(rboxG(.047, o.height, .09, .012), m.iron, [left + ix * o.width / 4, o.bottom + o.height / 2, 0]);
+        for (let ix = 0; ix <= 4; ix += o.curtain ? 4 : 1) {
+          frame.add(rboxG(.047, o.height, .09, .012), m.steel, [left + ix * o.width / 4, o.bottom + o.height / 2, 0]);
         }
-        for (const y of [o.bottom, o.bottom + o.height / 2, o.bottom + o.height]) {
-          frame.add(rboxG(o.width + .08, .065, .09, .012), m.iron, [o.center, y, 0]);
+        for (const y of o.curtain ? [o.bottom, o.bottom + o.height] : [o.bottom, o.bottom + o.height / 2, o.bottom + o.height]) {
+          frame.add(rboxG(o.width + .08, .065, .09, .012), m.steel, [o.center, y, 0]);
         }
-        frame.add(rboxG(o.width + .34, .12, .57, .028), m.stone, [o.center, o.bottom - .07, 0]);
+        if (o.curtain) {
+          const cloth = new THREE.MeshPhysicalMaterial({ color: 0xc4c0b8, roughness: .66, sheen: .7, sheenColor: new THREE.Color(0xcdd1d6), side: THREE.DoubleSide });
+          const drapeWidth = o.width * .23, drapeHeight = o.height + .15;
+          frame.rod([left - .10, o.bottom + drapeHeight, o.curtain * .27], [right + .10, o.bottom + drapeHeight, o.curtain * .27], .025, m.steel);
+          for (const sign of [-1, 1]) {
+            const panel = new THREE.PlaneGeometry(drapeWidth, drapeHeight, 34, 10);
+            const vertices = panel.getAttribute("position");
+            for (let i = 0; i < vertices.count; i++) {
+              const u = vertices.getX(i) / drapeWidth + .5;
+              const y = vertices.getY(i);
+              vertices.setZ(i, .075 * Math.sin(u * Math.PI * 12) * (1 + .2 * (1 - y / drapeHeight)));
+            }
+            panel.computeVertexNormals();
+            const edge = o.center + sign * (o.width - drapeWidth) / 2;
+            frame.add(panel, cloth, [edge, o.bottom + drapeHeight / 2, o.curtain * .27]);
+            frame.rod([edge - drapeWidth * .45, o.bottom + drapeHeight, o.curtain * .33],
+              [edge + drapeWidth * .45, o.bottom + drapeHeight, o.curtain * .33], .016, m.steel);
+          }
+        } else {
+          frame.add(rboxG(o.width + .34, .12, .57, .028), m.stone, [o.center, o.bottom - .07, 0]);
+        }
       }
       const jambHeight = o.height - .076;
       for (const x of [left, right]) frame.add(rboxG(.14, jambHeight, .35, .035), m.trim, [x, o.bottom + jambHeight / 2, 0]);
@@ -107,8 +127,11 @@ export function mansionShell(kit: Kit) {
     const rear = x === CORE.x2 ? "frosted" : "clear";
     wall("z", x, -10, -3, 0, UPPER, [{ ...windowAt(-6), glass: rear === "frosted" ? "frosted" : true }], true, rear);
     wall("z", x, -3, 20, 0, UPPER, [windowAt(.62), aperture(5.5, 2.62), windowAt(14.5)], true);
-    wall("z", x, -10, 20, UPPER, 4.5, [], true);
+    wall("z", x, -10, 20, UPPER, 4.5, [-5.7, 13.0].map(center => ({
+      center, width: center < 0 ? 6.8 : 10.6, bottom: .055, height: 4.05, glass: true, curtain: x === CORE.x1 ? -1 : 1,
+    })), true);
   }
+  box(LIFT.opening + .8, .22, -1 - LIFT.z2, [LIFT.center, UPPER - .11, (LIFT.z2 - 1) / 2], m.marble);
   box(28, .2, 30, [18, 8.7, 5], m.plaster);
   // Ground floor rooms open from the foyer and connect to the rear salon.
   for (const x of [10.8, 25.2]) {
@@ -134,9 +157,9 @@ export function mansionShell(kit: Kit) {
     column(x, 21.4, 0, 3.85, .33);
     column(x, -10.9, 0, 4.1, .28);
   }
-  box(29, .31, 31.2, [18, 8.94, 5], m.iron);
+  box(29, .31, 31.2, [18, 8.94, 5], m.steel);
   box(28.4, .14, 30.6, [18, 9.16, 5], m.stone);
-  box(12.8, .44, 29.8, [18, 9.43, 5], m.iron);
+  box(12.8, .44, 29.8, [18, 9.43, 5], m.steel);
 }
 
 export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, axis: Axis, at: number,
@@ -156,8 +179,8 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
     pane.opacity = .57;
   }
   door.add(new THREE.PlaneGeometry(width - .105, 2.62), pane, [width / 2, 1.37, 0]);
-  for (const x of [.04, width - .04]) door.add(rboxG(.065, 2.72, .105, .012), m.iron, [x, 1.39, 0]);
-  for (const y of [.06, 2.72]) door.add(rboxG(width - .03, .07, .105, .012), m.iron, [width / 2, y, 0]);
+  for (const x of [.04, width - .04]) door.add(rboxG(.065, 2.72, .105, .012), m.steel, [x, 1.39, 0]);
+  for (const y of [.06, 2.72]) door.add(rboxG(width - .03, .07, .105, .012), m.steel, [width / 2, y, 0]);
   for (const face of [-1, 1]) {
     door.rod([width - .19, 1.02, face * .09], [width - .19, 1.40, face * .09], .023, m.brass, 10);
   }

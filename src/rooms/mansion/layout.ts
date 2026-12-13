@@ -1,3 +1,4 @@
+import { LIFT } from "./basement";
 import { gardenSuite } from "./rooms/garden-suite";
 import { silkSuite } from "./rooms/silk-suite";
 import { westGuest } from "./rooms/west-guest";
@@ -55,7 +56,7 @@ function onLanding(x: number, z: number) {
 }
 
 export function estateFloor(x: number, z: number, previous: number) {
-  if (previous >= UPPER - .28 && (within(BALCONY, x, z) || inGallery(x, z) || onLanding(x, z) ||
+  if (previous >= UPPER - .28 && ((z >= LIFT.z2 && z < -1 && Math.abs(x - LIFT.center) <= (LIFT.opening + .8) / 2) || within(BALCONY, x, z) || inGallery(x, z) || onLanding(x, z) ||
       SUITES.some(room => within(room, x, z)))) return UPPER;
   const stair = stairHeight(x, z);
   return stair !== undefined && Math.abs(stair - previous) <= .48 ? stair : 0;

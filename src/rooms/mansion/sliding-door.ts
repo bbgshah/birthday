@@ -6,7 +6,7 @@ import type { Interact, Kit } from "./kit";
 export function slidingGlassDoor(root: THREE.Group, { batch, box, block, materials }: Kit,
   interact: Interact, x: number, z: number, width: number, label: string) {
   const height = 2.8, half = width / 2;
-  const steel = materials.iron, glass = materials.glass;
+  const steel = materials.steel, glass = materials.glass;
   const leaves = [-1, 1].map(side => {
     const group = new THREE.Group(), leaf = new Batch();
     group.position.set(x + side * half / 2, 0, z + side * .05);

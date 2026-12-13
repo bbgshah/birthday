@@ -1,5 +1,5 @@
 import {
-  AUDITORIUM as a, CTRL_X, DECK_Y, FAN_W, FLIGHT, FOYER, FRONT_X, POCKETS, RAILS, SIDE_STAIRS, STAIR_X, TERRACE, TIER_X, TIER_Y, WALL,
+  AUDITORIUM as a, CTRL_X, DECK_Y, FAN_W, FLIGHT, FOYER, FRONT_X, POCKETS, RAILS, SIDE_STAIRS, STAIR_X, TIER_X, TIER_Y, WALL,
 } from "./layout";
 import { fence } from "./fence";
 import type { Kit } from "./kit";
@@ -47,5 +47,4 @@ export function buildLevels(kit: Kit) {
   }
 
   // Roof terrace behind the glass door.
-  rbox(TERRACE.x2 - TERRACE.x1, .15, TERRACE.z2 - TERRACE.z1, (TERRACE.x1 + TERRACE.x2) / 2, TIER_Y - .075, (TERRACE.z1 + TERRACE.z2) / 2, m.deck, .055);
 }

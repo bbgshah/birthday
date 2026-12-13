@@ -100,12 +100,24 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
   // Double-height rear salon, dining room and two ground-floor sitting rooms.
   const darkLinen = m.linen.clone(); darkLinen.color.setHex(0x9b9d99);
   chandelier(parent, kit, 18, 10, 6.75, 1.55);
-  chandelier(parent, kit, 18, -5.1, 6.7, 1.24);
-  sofa(14.2, -5.8, 0, 3.35, -Math.PI / 2, m.linen);
-  sofa(21.8, -5.8, 0, 3.35, Math.PI / 2, darkLinen);
-  table(18, -5.6, 0, 2.1, 1.05, .49);
+  chandelier(parent, kit, 18, 1.8, 6.7, 1.24);
+  sofa(12.1, -.4, 0, 3.35, -Math.PI / 2, m.linen);
+  sofa(23.9, -.4, 0, 3.35, Math.PI / 2, darkLinen);
+  table(18, 1.8, 0, 2.1, 1.05, .49);
   sofa(6.1, 15.4, 0, 2.65, -Math.PI / 2, darkLinen);
   table(8.25, 15.6, 0, 1.42, .76, .48);
+  // The west sitting room doubles as a quiet games lounge.
+  kit.box(.62, .035, .62, [8.25, .51, 15.6], m.walnut, .013);
+  for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+    const square = (row + col) % 2 ? m.walnut : m.limestone;
+    const file = 8.25 + (col - 3.5) * .068, rank = 15.6 + (row - 3.5) * .068;
+    kit.box(.068, .009, .068, [file, .533, rank], square);
+    if (row < 2 || row > 5) {
+      const piece = row < 2 ? m.limestone : m.walnut;
+      batch.add(cylG(.013, .024, .045, 10), piece, [file, .56, rank]);
+      batch.add(cylG(.012, .016, row === 1 || row === 6 ? .023 : .04, 10), piece, [file, .595, rank]);
+    }
+  }
 
   table(28.6, 15.7, 0, 2, 3.25, .76);
   for (const x of [27.25, 29.95]) for (const z of [14.7, 15.7, 16.7]) {
@@ -154,8 +166,6 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     block(x, z, 2.43, 2.35, UPPER, UPPER + 1.5);
     sitAt("Sit on bed", x, UPPER, z + (rear ? .68 : -.68), .69, rear ? Math.PI : 0, 1);
     const onWest = suite.x1 === 4;
-    const winZ = rear ? -6 : 16;
-    curtains(onWest ? 4.26 : 31.74, winZ, UPPER, 2.65, 3.4, color, onWest ? Math.PI / 2 : -Math.PI / 2);
     const sofaZ = rear ? -3.55 : 7.4;
     sofa(x + (onWest ? -.85 : .85), sofaZ, UPPER, 1.8, rear ? 0 : Math.PI, color);
     const cabinetX = onWest ? suite.x1 + .45 : suite.x2 - .45;

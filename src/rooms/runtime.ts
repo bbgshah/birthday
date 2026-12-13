@@ -631,7 +631,7 @@ function saveRoom(){
     var key="birthday-save1",stored=localStorage.getItem(key);
     if(!stored)return;
     var x=camera.position.x,z=camera.position.z;
-    var room={version:3,L,x,z,floor:floorHeight(x,z),yaw};
+    var room={version:4,L,x,z,floor:floorHeight(x,z),yaw};
     var state=JSON.stringify(room);
     if(stored===lastStoredSave&&state===lastRoomSave)return;
     var save=JSON.parse(stored);
@@ -662,6 +662,7 @@ function resumeRoom(r){
     var relocated=convertOldCinemaSave(rx,savedFloor,rz);
     rx=relocated.x;rz=relocated.z;yaw+=Math.PI;
   }
+  if(r.version===3&&savedFloor<-.05){rx-=4.8;rz-=3.5;}
   if(!r.version||!Number.isFinite(rx)||!Number.isFinite(rz)||savedFloor<-.05&&
       (r.version<3&&Number(r.z)>-33||!cinemaSurface(rx,rz,savedFloor))){
     rx=18;rz=18.25;savedFloor=0;yaw=0;

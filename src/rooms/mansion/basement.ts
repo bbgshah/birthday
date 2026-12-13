@@ -3,10 +3,9 @@ import { AUDITORIUM_DOOR } from "../auditorium/layout";
 import type { Point } from "./layout";
 
 export const BASEMENT_Y = -14;
-export const LIFT = { x1: 21.15, x2: 24.45, z1: -2.65, z2: 1, center: 22.8, opening: 2.1 };
-export const LIFT_UPPER = { z: LIFT.z1, normal: -1 };
-export const LIFT_LOWER = { z: LIFT.z2, normal: 1 };
-const offset = { x: LIFT.center - AUDITORIUM_DOOR.z, z: LIFT_LOWER.z + AUDITORIUM_DOOR.x };
+export const LIFT = { x1: 16.35, x2: 19.65, z1: -6.15, z2: -2.5, center: 18, opening: 2.1 };
+export const LIFT_PORTAL = LIFT.z2;
+const offset = { x: LIFT.center - AUDITORIUM_DOOR.z, z: LIFT_PORTAL + AUDITORIUM_DOOR.x };
 
 export function cinemaLocal(p: Point): Point {
   return { x: offset.z - p.z, y: p.y - BASEMENT_Y, z: p.x - offset.x };

@@ -7,7 +7,7 @@ type Spec = {
   x: number; z: number; y?: number; width: number; height: number;
   axis: "x" | "z";            // direction the leaves slide along
   leaves: 1 | 2; slide?: 1 | -1; // one leaf slides toward `slide`, two leaves part outward
-  glass: boolean; near: (player: Point) => boolean; name: string;
+  near: (player: Point) => boolean; name: string;
 };
 
 // Auto-opening sliding door: a few meshes per leaf, moved by `update` only while it is changing.
@@ -22,14 +22,14 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
     const leaf = new THREE.Group();
     leaf.name = `${s.name} ${i + 1}`;
     parent.add(leaf);
-    if (s.glass) {
-      part(leaf, w - .12, s.height - .4, .02, s.height / 2, 0, m.glass);
-      part(leaf, w, .14, .05, s.height - .15, 0, m.silver);
-      part(leaf, w, .16, .05, .08, 0, m.silver);
-    } else {
-      part(leaf, w, s.height - .1, .05, s.height / 2, 0, m.silver);
+    part(leaf, w - .035, s.height - .055, .10, s.height / 2, 0, m.silver);
+    part(leaf, w - .17, s.height - .22, .022, s.height / 2, .057, m.silver);
+    part(leaf, w - .17, s.height - .22, .022, s.height / 2, -.057, m.silver);
+    for (const face of [-1, 1]) {
+      part(leaf, w - .14, .12, .024, .14, face * .062, m.silver);
+      part(leaf, w - .14, .042, .032, s.height - .16, face * .067, m.silver);
     }
-    for (const face of [-1, 1]) part(leaf, w - .3, .04, .04, 1, face * .06, m.silver);
+    for (const face of [-1, 1]) part(leaf, w - .3, .04, .04, 1, face * .089, m.silver);
     return leaf;
   });
   let progress = 0;

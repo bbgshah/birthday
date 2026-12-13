@@ -1,154 +1,169 @@
 import * as THREE from "three";
 import { paint } from "../auditorium/tex";
 import { Batch, rboxG } from "../auditorium/prop";
-import { BASEMENT_Y, LIFT, LIFT_LOWER, LIFT_UPPER } from "./basement";
+import { BASEMENT_Y, LIFT, LIFT_PORTAL } from "./basement";
 import type { Finish, Interact } from "./kit";
-import { EYE, within, type Point } from "./layout";
+import { EYE, UPPER, within, type Point } from "./layout";
 
 const WIDTH = LIFT.x2 - LIFT.x1;
 const DEPTH = LIFT.z2 - LIFT.z1;
 const CENTRE_Z = (LIFT.z1 + LIFT.z2) / 2;
-const CABIN_HEIGHT = 2.85;
-const TRIP_SECONDS = 6.2;
-type Stop = 0 | typeof BASEMENT_Y;
+const HEIGHT = 2.85;
+const STOPS = [
+  { floor: UPPER, name: "Upper gallery", label: "1" },
+  { floor: 0, name: "Ground floor", label: "G" },
+  { floor: BASEMENT_Y, name: "Auditorium", label: "B" },
+] as const;
+type Floor = typeof STOPS[number]["floor"];
+
+export function liftLanding(feet: number) {
+  return STOPS.find(({ floor }) => Math.abs(floor - feet) < .45)?.floor;
+}
 
 export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) {
-  const steel = m.steel, shaft = new Batch(), cab = new THREE.Group(), body = new Batch();
-  cab.name = "Panoramic elevator cabin";
+  const shaft = new Batch(), cab = new THREE.Group(), body = new Batch();
+  cab.name = "Brushed silver elevator cabin";
   root.add(cab);
   const piece = (batch: Batch, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) =>
-    batch.add(rboxG(w, h, d, .018), mat, [x, y, z]);
-
-  const { x1, x2, z1, z2, center } = LIFT;
+    batch.add(rboxG(w, h, d, .016), mat, [x, y, z]);
+  const { x1, x2, z1, z2, center, opening } = LIFT;
+  const top = UPPER + HEIGHT;
   for (const x of [x1, x2]) {
-    piece(shaft, .25, 14.2, DEPTH, x + Math.sign(x - center) * .11, -7.1, CENTRE_Z, m.limestone);
-    piece(shaft, .09, 17, .09, x, -5.4, CENTRE_Z, steel);
-    shaft.add(new THREE.PlaneGeometry(DEPTH, 3.05), m.glass, [x, 1.53, CENTRE_Z], [0, Math.PI / 2, 0]);
-    for (const z of [z1, z2]) piece(shaft, .11, 3.1, .11, x, 1.55, z, steel);
+    piece(shaft, .22, top - BASEMENT_Y, DEPTH, x + Math.sign(x - center) * .11, (top + BASEMENT_Y) / 2, CENTRE_Z, m.limestone);
+    piece(body, .09, HEIGHT, DEPTH - .12, x - Math.sign(x - center) * .07, HEIGHT / 2, CENTRE_Z, m.steel);
+    body.rod([x - Math.sign(x - center) * .14, 1.02, z1 + .28], [x - Math.sign(x - center) * .14, 1.02, z2 - .28], .025, m.steel);
+    piece(body, .048, .025, DEPTH - .44, x - Math.sign(x - center) * .19, HEIGHT - .1, CENTRE_Z, m.glow);
   }
-  piece(shaft, WIDTH, 14.2, .19, center, -7.1, LIFT_UPPER.z - .09, m.limestone);
-  piece(shaft, WIDTH, 13.4 - CABIN_HEIGHT, .21, center, (BASEMENT_Y + CABIN_HEIGHT) / 2, LIFT_LOWER.z + .08, m.limestone);
-  piece(shaft, WIDTH + .2, .17, DEPTH + .18, center, 3.08, CENTRE_Z, steel);
-  shaft.add(new THREE.PlaneGeometry(WIDTH, 2.94), m.glass, [center, 1.5, LIFT_LOWER.z]);
-  piece(shaft, WIDTH, .15, .50, center, -.075, LIFT_UPPER.z - .23, m.marble);
-  piece(shaft, WIDTH, .15, .35, center, BASEMENT_Y - .075, LIFT_LOWER.z + .13, m.marble);
-
-  const landings = [{ y: 0 as Stop, ...LIFT_UPPER }, { y: BASEMENT_Y as Stop, ...LIFT_LOWER }];
-  const wayfinding = ["CINEMA", "REAR SALON"].map(label => {
-    const map = paint(256, 48, (c, w, h) => {
-      c.fillStyle = "#25272c";
-      c.fillRect(0, 0, w, h);
-      c.font = "600 22px system-ui";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillStyle = "#ffe8bd";
-      c.fillText(label, w / 2, h / 2);
-    });
-    return new THREE.MeshBasicMaterial({ map });
-  });
-  landings.forEach(({ y, z, normal }, i) => {
-    shaft.add(new THREE.PlaneGeometry(1.1, .206), wayfinding[i],
-      [center, y + 2.94, z + normal * .09], [0, normal < 0 ? Math.PI : 0, 0]);
-  });
-  const travelLight = new THREE.PointLight(0xffe6c2, 7, 4.5, 2);
-  travelLight.position.set(center, 2.62, CENTRE_Z);
-  cab.add(travelLight);
-  piece(body, WIDTH - .06, .17, DEPTH - .04, center, -.085, CENTRE_Z, m.marble);
-  piece(body, WIDTH - .06, .13, DEPTH - .04, center, CABIN_HEIGHT, CENTRE_Z, steel);
-  for (const x of [x1 + .055, x2 - .055]) {
-    body.add(new THREE.PlaneGeometry(DEPTH - .09, CABIN_HEIGHT - .14), m.glass,
-      [x, CABIN_HEIGHT / 2, CENTRE_Z], [0, Math.PI / 2, 0]);
-    body.rod([x, 1.04, z1 + .13], [x, 1.04, z2 - .13], .026, steel);
-    for (const z of [z1 + .055, z2 - .055]) piece(body, .086, CABIN_HEIGHT, .082, x, CABIN_HEIGHT / 2, z, steel);
-    piece(body, .04, .026, DEPTH - .35, x + Math.sign(center - x) * .15, 2.76, CENTRE_Z, m.glow);
+  const rearBottom = BASEMENT_Y + HEIGHT;
+  piece(shaft, WIDTH, top - rearBottom, .20, center, (top + rearBottom) / 2, z1 - .10, m.limestone);
+  for (const [bottom, end] of [[rearBottom, 0], [HEIGHT, UPPER]]) {
+    piece(shaft, WIDTH, end - bottom, .20, center, (end + bottom) / 2, z2 + .1, m.limestone);
   }
+  piece(shaft, WIDTH + .2, .17, DEPTH + .18, center, top + .07, CENTRE_Z, m.steel);
+  piece(body, WIDTH - .06, .16, DEPTH - .04, center, -.08, CENTRE_Z, m.steel);
+  piece(body, WIDTH - .06, .13, DEPTH - .04, center, HEIGHT, CENTRE_Z, m.steel);
+  const warmLight = new THREE.PointLight(0xffedda, 7, 4.6, 2);
+  warmLight.position.set(center, 2.61, CENTRE_Z);
+  cab.add(warmLight);
 
-  let height = 0, target: Stop = 0, origin: Stop = 0, time = 0, gate = 1;
+  const sign = (text: string) => new THREE.MeshBasicMaterial({ map: paint(384, 64, (c, w, h) => {
+    c.fillStyle = "#323941";
+    c.fillRect(0, 0, w, h);
+    c.font = "600 27px system-ui";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillStyle = "#f3e6d3";
+    c.fillText(text, w / 2, h / 2);
+  }) });
+
+  let height = 0, target: Floor = 0, origin: Floor = 0, time = 0, gate = 1, rear = 0, rearTarget = 0;
   let phase: "docked" | "closing" | "moving" | "opening" = "docked";
-  const movers: { mesh: THREE.Group; y: Stop; sign: number }[] = [];
-  function doors(z: number, y: Stop, cabinet: boolean) {
-    for (const sign of [-1, 1]) {
-      const panel = new THREE.Group(), frame = new Batch();
-      const w = LIFT.opening / 2;
-      frame.add(new THREE.PlaneGeometry(w - .025, 2.66), m.glass, [0, 1.37, 0]);
-      for (const side of [-1, 1]) piece(frame, .043, 2.7, .054, side * (w - .039) / 2, 1.36, 0, steel);
-      for (const h of [.04, 2.688]) piece(frame, w, .055, .065, 0, h, 0, steel);
-      frame.flush(panel, "Lift sliding leaf");
-      panel.position.set(center + sign * w / 2, cabinet ? 0 : y, z);
-      movers.push({ mesh: panel, y, sign });
-      (cabinet ? cab : root).add(panel);
+  const movers: { mesh: THREE.Group; floor: Floor | "cabin" | "archive"; side: number }[] = [];
+  function doors(z: number, floor: Floor | "cabin" | "archive", parent: THREE.Group, y: number) {
+    for (const side of [-1, 1]) {
+      const leaf = new THREE.Group(), frame = new Batch();
+      const width = opening / 2;
+      piece(frame, width - .018, 2.7, .085, 0, 1.35, 0, m.steel);
+      piece(frame, width - .11, 2.52, .020, 0, 1.37, -.051, m.steel);
+      piece(frame, width - .11, 2.52, .020, 0, 1.37, .051, m.steel);
+      frame.flush(leaf, "Silver lift leaf");
+      leaf.position.set(center + side * width / 2, y, z);
+      parent.add(leaf);
+      movers.push({ mesh: leaf, floor, side });
     }
   }
-  const atStop = (p: Point, y: Stop) => Math.abs(p.y - EYE - y) < .45;
-  const inCabin = (p: Point) => within(LIFT, p.x, p.z, .08);
-  function request(stop: Stop) {
-    if (phase !== "docked" || target === stop) return;
+
+  const inCabin = (p: Point) => within(LIFT, p.x, p.z);
+  function request(floor: Floor) {
+    if (phase !== "docked" || target === floor) return;
+    rearTarget = 0;
     origin = target;
-    target = stop;
+    target = floor;
     phase = "closing";
   }
   ((window as any).SyncShared ??= {}).lift = {
     get: () => ({ stop: target }),
-    // Returns false while the lift is busy, so the request is retried.
-    set: (v: { stop: Stop }) => { if (v.stop !== target && phase !== 'docked') return false; request(v.stop); },
+    set: ({ stop }: { stop: Floor }) => {
+      if (!STOPS.some(({ floor }) => floor === stop)) return;
+      if (stop !== target && phase !== "docked") return false;
+      request(stop);
+    },
   };
-  for (const { y, z, normal } of landings) {
-    doors(z + .045 * normal, y, false);
-    doors(z - .045 * normal, y, true);
-    for (const sign of [-1, 1]) {
-      piece(shaft, .52, 2.87, .08, center + sign * 1.34, y + 1.435, z, steel);
-    }
-    piece(shaft, WIDTH, .13, .14, center, y + 2.78, z, steel);
-    piece(shaft, .12, .20, .07, center + 1.33, y + 1.21, z + normal * .1, m.glow);
-    piece(body, .15, .42, .085, center + 1.29, 1.3, z - normal * .14, steel);
-    piece(body, .058, .058, .021, center + 1.29, 1.35, z - normal * .196, m.glow);
-    interact([.34, .47, .24], { x: center + 1.33, y: y + 1.21, z: z + normal * .13 },
-      y === 0 ? "Call lift in rear salon" : "Call elevator at cinema", 2.5,
-      p => phase === "docked" && target !== y && atStop(p, y) && !inCabin(p), () => request(y));
-    // The active cabin control belongs to the door ahead of the entering passenger.
-    const destination = y === 0 ? LIFT_LOWER : LIFT_UPPER;
-    body.add(new THREE.PlaneGeometry(.46, .086), wayfinding[y === 0 ? 0 : 1],
-      [center + 1.29, 1.58, destination.z - destination.normal * .19],
-      [0, destination.normal > 0 ? Math.PI : 0, 0]);
-    interact([.5, .72, .34], { x: center + 1.29, y: y + 1.29, z: destination.z - destination.normal * .23 },
-      y === 0 ? "Ride to the auditorium" : "Ride to the rear salon", 3.9,
-      p => phase === "docked" && target === y && atStop(p, y) && inCabin(p),
-      () => request(y === 0 ? BASEMENT_Y : 0));
-  }
-  shaft.flush(root, "Glass elevator shaft and landings");
-  body.flush(cab, "Elevator finishes");
 
-  function setDoors() {
-    for (const { mesh, y, sign } of movers) {
-      const served = phase === "closing" ? origin : target;
-      const fraction = served === y && phase !== "moving" ? gate : 0;
-      const travel = .67 * fraction;
+  doors(z2 - .06, "cabin", cab, 0);
+  doors(z1 + .06, "archive", cab, 0);
+  for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 + .06, m.steel);
+  piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z1 + .06, m.steel);
+
+  for (const { floor, name } of STOPS) {
+    doors(LIFT_PORTAL + .055, floor, root, floor);
+    for (const side of [-1, 1]) {
+      piece(shaft, (WIDTH - opening) / 2, HEIGHT, .23, center + side * (WIDTH + opening) / 4, floor + HEIGHT / 2, z2, m.steel);
+    }
+    piece(shaft, WIDTH, .15, .18, center, floor + 2.79, z2, m.steel);
+    piece(shaft, WIDTH, .16, .42, center, floor - .08, z2 + .18, m.marble);
+    shaft.add(new THREE.PlaneGeometry(1.34, .22), sign(name), [center, floor + 2.99, z2 + .13]);
+    piece(shaft, .22, .30, .09, center + 1.34, floor + 1.24, z2 + .16, m.steel);
+    piece(shaft, .085, .085, .025, center + 1.34, floor + 1.24, z2 + .217, m.glow);
+    interact([.32, .42, .28], { x: center + 1.34, y: floor + 1.24, z: z2 + .20 }, `Call lift · ${name}`, 2.5,
+      p => phase === "docked" && target !== floor && liftLanding(p.y - EYE) === floor && !inCabin(p), () => request(floor));
+  }
+
+  piece(body, .23, .30, .09, center + 1.30, 1.23, z1 + .13, m.steel);
+  body.add(new THREE.PlaneGeometry(.17, .085), sign("CODE"), [center + 1.30, 1.28, z1 + .18]);
+  for (const dx of [-.046, 0, .046]) for (const dy of [-.06, -.02]) {
+    piece(body, .025, .025, .016, center + 1.30 + dx, 1.23 + dy, z1 + .185, m.glow);
+  }
+  piece(shaft, .22, .30, .09, center + 1.28, BASEMENT_Y + 1.22, z1 - .17, m.steel);
+  piece(shaft, .075, .075, .02, center + 1.28, BASEMENT_Y + 1.22, z1 - .223, m.glow);
+  const panelX = center + 1.30;
+  piece(body, .43, .75, .14, panelX, 1.31, z2 - .22, m.steel);
+  STOPS.forEach(({ floor, label, name }, index) => {
+    const y = 1.55 - index * .22;
+    body.add(new THREE.PlaneGeometry(.195, .10), sign(label), [panelX, y, z2 - .299], [0, Math.PI, 0]);
+    for (const { floor: departure } of STOPS) {
+      interact([.32, .16, .22], { x: panelX, y: departure + y, z: z2 - .34 }, `Go to ${name}`, 3.3,
+        p => phase === "docked" && target === departure && departure !== floor && liftLanding(p.y - EYE) === departure && inCabin(p),
+        () => request(floor));
+    }
+  });
+  shaft.flush(root, "Enclosed lift shaft and stone landings");
+  body.flush(cab, "Silver cabin and floor selector");
+
+  function updateDoors() {
+    const served = phase === "closing" ? origin : target;
+    for (const { mesh, floor, side } of movers) {
+      const fraction = floor === "archive" ? rear : (floor === "cabin" || served === floor) && phase !== "moving" ? gate : 0;
       mesh.scale.x = 1 - .23 * fraction;
-      mesh.position.x = center + sign * (LIFT.opening / 4 + travel);
+      mesh.position.x = center + side * (opening / 4 + .67 * fraction);
     }
   }
-  setDoors();
+  updateDoors();
   return {
     get height() { return height; },
-    clearPortal(y: Stop, x: number, margin: number) {
-      return phase === "docked" && target === y && Math.abs(x - center) < LIFT.opening / 2 - margin;
+    get atAuditorium() { return phase === "docked" && target === BASEMENT_Y; },
+    callAuditorium() { request(BASEMENT_Y); },
+    get rearClear() { return rear > .96 && phase === "docked" && target === BASEMENT_Y; },
+    get rearFraction() { return rear; },
+    openRear(open: boolean) { rearTarget = open && phase === "docked" && target === BASEMENT_Y ? 1 : 0; },
+    clearPortal(y: number, x: number, margin: number) {
+      return phase === "docked" && target === y && Math.abs(x - center) < opening / 2 - margin;
     },
     step(dt: number) {
-      if (phase === "docked") return;
+      rear += Math.sign(rearTarget - rear) * Math.min(Math.abs(rearTarget - rear), dt * 1.3);
       if (phase === "closing") {
         gate = Math.max(0, gate - dt * 1.25);
-        if (gate === 0) { phase = "moving"; time = 0; }
+        if (gate === 0 && rear === 0) { phase = "moving"; time = 0; }
       } else if (phase === "moving") {
-        time = Math.min(1, time + dt / TRIP_SECONDS);
-        const ease = time * time * (3 - 2 * time);
-        height = THREE.MathUtils.lerp(origin, target, ease);
+        time = Math.min(1, time + dt / (3.4 + Math.abs(target - origin) * .2));
+        height = THREE.MathUtils.lerp(origin, target, time * time * (3 - 2 * time));
         cab.position.y = height;
         if (time === 1) phase = "opening";
-      } else {
+      } else if (phase === "opening") {
         gate = Math.min(1, gate + dt * 1.25);
         if (gate === 1) phase = "docked";
       }
-      setDoors();
+      updateDoors();
     },
   };
 }

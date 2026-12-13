@@ -16,6 +16,7 @@ import { buildBalcony } from "./balcony";
 import { guestDeviceBounds } from "./device-rooms";
 
 import { buildEstateDetails } from "./detailing";
+import { buildRearWings } from "./rooms/rear-wings";
 import { buildRotunda } from "./rotunda";
 
 export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot: Seating) => void) {
@@ -37,6 +38,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const interiors = buildKit(furniture, m, blocks);
   const { animate, bedroomLighting } = dressMansion(root, interiors, interact, sit);
   buildKitchen(interiors);
+  buildRearWings(root, interiors);
   buildBathroom(root, interiors, interact);
   const billiards = buildBilliards(root, interiors, interact);
   const tableTennis = buildTableTennis(root, interiors, interact);

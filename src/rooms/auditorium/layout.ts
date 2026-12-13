@@ -46,7 +46,7 @@ export const FAN_W = UNDER.rTop * Math.sin(UNDER.half); // half-width of the fan
 export const polar = (r: number, phi: number) => ({ x: CENTER.x - r * Math.cos(phi), z: CENTER.z + r * Math.sin(phi) });
 
 // Levels, from the entrance: ground foyer -> flight of stairs -> levitated deck (flush with the control-room roofs, with
-// the seats) -> long side stairs at both ends -> terrace tier against the east wall -> long glass door onto the roof.
+// the seats) -> long side stairs at both ends -> terrace tier against the east wall.
 export const DECK_Y = 3.4;
 export const TIER_Y = 6.4;                         // terrace landing above the foyer
 export const CTRL_X = eastX - 6;                       // west face of the control rooms = start of the deck
@@ -59,8 +59,6 @@ export const SIDE_STAIRS: Bounds[] = [
   { x1: STAIR_X, x2: TIER_X, z1: AUDITORIUM.z1, z2: AUDITORIUM.z1 + SIDE_W },
   { x1: STAIR_X, x2: TIER_X, z1: AUDITORIUM.z2 - SIDE_W, z2: AUDITORIUM.z2 },
 ];
-export const ROOF_DOOR = { x: AUDITORIUM_DOOR.x, z: AUDITORIUM_DOOR.z, width: 8, height: 2.6 };
-export const TERRACE = { x1: eastX + WALL, x2: eastX + WALL + 2.2, z1: ROOF_DOOR.z - ROOF_DOOR.width / 2 - .1, z2: ROOF_DOOR.z + ROOF_DOOR.width / 2 + .1 };
 
 // The deck ends in a straight front edge with a fan of stairs (UNDER) leading down toward the screen. Glass rails close the rest of the edge.
 export const FRONT_X = CENTER.x - UNDER.rTop * Math.cos(UNDER.half);
@@ -73,9 +71,6 @@ export const RAILS: [number, number, number, number, number][] = [
   [STAIR_X, zS, TIER_X, zS, DECK_Y + .25],
   [CTRL_X, FOYER.z1 - WALL / 2, TIER_X, FOYER.z1 - WALL / 2, DECK_Y],
   [CTRL_X, FOYER.z2 + WALL / 2, TIER_X, FOYER.z2 + WALL / 2, DECK_Y],
-  [TERRACE.x2, TERRACE.z1, TERRACE.x2, TERRACE.z2, TIER_Y],
-  [TERRACE.x1, TERRACE.z1, TERRACE.x2, TERRACE.z1, TIER_Y],
-  [TERRACE.x1, TERRACE.z2, TERRACE.x2, TERRACE.z2, TIER_Y],
   [FRONT_X, AUDITORIUM.z1, FRONT_X, AUDITORIUM.z - FAN_W, DECK_Y],
   [FRONT_X, AUDITORIUM.z + FAN_W, FRONT_X, AUDITORIUM.z2, DECK_Y],
 ];
@@ -121,7 +116,6 @@ function surfaces(x: number, z: number): number[] {
     s.push(DECK_Y + ((x - STAIR_X) / (TIER_X - STAIR_X)) * (TIER_Y - DECK_Y));
   }
   if (x >= TIER_X && x <= eastX) s.push(TIER_Y);
-  if (x > eastX && x <= TERRACE.x2 && z >= TERRACE.z1 && z <= TERRACE.z2) s.push(TIER_Y);
   return s.length ? s : [0];
 }
 export function floorAt(x: number, z: number, previous = level) {

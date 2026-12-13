@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
+import { LIFT } from "./basement";
 import { GROUNDS } from "./layout";
 import type { Kit } from "./kit";
 
@@ -22,13 +23,20 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   const bark = new THREE.MeshStandardMaterial({ color: 0x574333, roughness: .96 });
   const petals = [0xc98177, 0xb77e91, 0xe5c3a3].map(color => new THREE.MeshStandardMaterial({ color, roughness: .8 }));
   const { x1, x2, z1, z2 } = GROUNDS;
-  // Keep the garden continuous where the old outdoor lift stood.
-  const lawn = new THREE.PlaneGeometry(x2 - x1 + 4, z2 - z1 + 4);
-  const uv = lawn.getAttribute("uv");
-  for (let i = 0; i < uv.count; i++) uv.setXY(i,
-    (uv.getX(i) * (x2 - x1 + 4) - 2) / (x2 - x1),
-    (uv.getY(i) * (z2 - z1 + 4) - 2) / (z2 - z1));
-  batch.add(lawn, grass, [(x1 + x2) / 2, -.045, (z1 + z2) / 2], [-Math.PI / 2, 0, 0]);
+  const lawnPanels = [
+    [x1 - 2, LIFT.x1, z1 - 2, z2 + 2],
+    [LIFT.x2, x2 + 2, z1 - 2, z2 + 2],
+    [LIFT.x1, LIFT.x2, z1 - 2, LIFT.z1],
+    [LIFT.x1, LIFT.x2, LIFT.z2, z2 + 2],
+  ];
+  for (const [left, right, back, front] of lawnPanels) {
+    const lawn = new THREE.PlaneGeometry(right - left, front - back);
+    const uv = lawn.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) uv.setXY(i,
+      (left - x1 + uv.getX(i) * (right - left)) / (x2 - x1),
+      (z2 - front + uv.getY(i) * (front - back)) / (z2 - z1));
+    batch.add(lawn, grass, [(left + right) / 2, -.045, (back + front) / 2], [-Math.PI / 2, 0, 0]);
+  }
 
   // Curved arrival drive, rear walk, and stone paving outside the entrance.
   const drive = new THREE.RingGeometry(8.8, 13.1, 72);
@@ -72,12 +80,12 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   const fence = (x: number, z: number, length: number, yaw: number) => {
     const f = batch.frame(x, 0, z, yaw);
     f.add(rboxG(length, .44, .35, .07), m.limestone, [0, .22, 0]);
-    for (const y of [.6, 1.44]) f.rod([-length / 2, y, 0], [length / 2, y, 0], .04, m.iron);
+    for (const y of [.6, 1.44]) f.rod([-length / 2, y, 0], [length / 2, y, 0], .04, m.steel);
     const rows = Math.floor(length / .36);
     for (let i = 0; i <= rows; i++) {
       const x = (i / rows - .5) * length;
-      f.add(cylG(.016, .02, 1.18, 6), m.iron, [x, 1.02, 0]);
-      f.add(finial, m.iron, [x, 1.67, 0]);
+      f.add(cylG(.016, .02, 1.18, 6), m.steel, [x, 1.02, 0]);
+      f.add(finial, m.steel, [x, 1.67, 0]);
     }
     for (let i = -length / 2; i <= length / 2; i += 5.45) {
       f.add(rboxG(.39, 1.71, .39, .038), m.limestone, [i, .855, 0]);
