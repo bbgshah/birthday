@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import { bakeFixture, type LightLayer } from "./light-fixtures";
 import type { Kit } from "./kit";
-import { CORE, LIFT_WALK, SUITES, UPPER } from "./layout";
+import { CORE, SUITES, UPPER } from "./layout";
 
 export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Group) {
   const { batch, box, materials: m } = interior;
@@ -28,11 +28,6 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
   // Broad ceiling panels in the atrium, with a separate circuit underneath its bridge.
   for (const z of [.3, 5.65, 11, 16.35]) {
     panel(18, 8.65, z, .46, 2.45, 86, 9.1);
-    panel(18, UPPER - .23, z, .37, 2.25, 64, 6.8);
-  }
-  for (const x of [LIFT_WALK.x1 + .11, LIFT_WALK.x2 - .11]) {
-    box(.13, .10, 20.9, [x, UPPER - .20, 8.08], m.walnut, .012);
-    box(.043, .028, 20.9, [x, UPPER - .259, 8.08], bronze);
   }
 
   // Side galleries and ground-floor lounge, dining, games and service rooms.
