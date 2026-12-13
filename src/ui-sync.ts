@@ -7,9 +7,11 @@ const roots: Record<string, () => Element | null | undefined> = {
   pc: () => document.querySelector('#win'),
 };
 const hooked = new WeakSet<Element>();
+let sendUi: ((m: UiMsg) => void) | undefined;
 
 export function startUiSync(send: (m: UiMsg) => void) {
-  setInterval(() => {
+  sendUi = send;
+  const timer = window.setInterval(() => {
     for (const [root, find] of Object.entries(roots)) {
       const top = find();
       if (!top || hooked.has(top)) continue;
@@ -17,7 +19,7 @@ export function startUiSync(send: (m: UiMsg) => void) {
       for (const type of ['click', 'input'] as const) {
         top.addEventListener(type, e => {
           // Replayed events are untrusted, so they are never echoed back.
-          if (!e.isTrusted) return;
+          if (!sendUi || !e.isTrusted) return;
           let el = e.target as Element;
           const tag = el.tagName, v = (el as HTMLInputElement).value;
           if ((el as HTMLInputElement).type === 'file') return;
@@ -26,11 +28,12 @@ export function startUiSync(send: (m: UiMsg) => void) {
             path.unshift([...el.parentElement.children].indexOf(el));
             el = el.parentElement;
           }
-          send({ k: 'ui', root, path, tag, type, v: type === 'input' ? v : undefined });
+          sendUi({ k: 'ui', root, path, tag, type, v: type === 'input' ? v : undefined });
         }, true);
       }
     }
   }, 500);
+  return () => { clearInterval(timer); sendUi = undefined; };
 }
 
 export function replay(m: UiMsg) {

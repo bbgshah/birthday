@@ -1,80 +1,88 @@
-// Keeps the TV YouTube players on the same video, position and play state.
+// Keeps bedroom TV YouTube playback in sync during a watch party.
 type Source = { get(): string; set(id: string): boolean | void; frame(): HTMLIFrameElement | null };
 type Play = { id: string; paused: boolean; t: number; at: number };
-export type YtMsg = { k: 'yid'; key: string; id: string } | { k: 'yt'; key: string; s: Play };
+export type YtMsg = { k: "yid"; key: string; id: string } | { k: "yt"; key: string; s: Play };
 
-const KEYS = ['tv'];
-const source = (key: string): Source | undefined => key === 'tv' ? (window as any).SyncTV : undefined;
-const ids: Record<string, string> = {}, wanted: Record<string, string> = {}, remote: Record<string, Play> = {};
-const local: Record<string, { frame: HTMLIFrameElement; last?: Play }> = {};
-let emit: (m: YtMsg) => void = () => {};
-
-const post = (f: HTMLIFrameElement, data: object) => f.contentWindow?.postMessage(JSON.stringify(data), 'https://www.youtube.com');
+const key = "tv";
+const source = () => (window as Window & { SyncTV?: Source }).SyncTV;
+let id: string | undefined, wanted: string | undefined, remote: Play | undefined;
+let local: { frame: HTMLIFrameElement; last?: Play } | undefined;
+const post = (f: HTMLIFrameElement, data: object) => f.contentWindow?.postMessage(JSON.stringify(data), "https://www.youtube.com");
 const target = (s: Play) => s.t + (s.paused ? 0 : (Date.now() - s.at) / 1000);
 
-function apply(key: string) {
-  const l = local[key], r = remote[key];
-  if (!l?.last || !r || r.id !== ids[key]) return;
-  const t = target(r);
-  post(l.frame, { event: 'command', func: 'seekTo', args: [t, true] });
-  post(l.frame, { event: 'command', func: r.paused ? 'pauseVideo' : 'playVideo', args: [] });
-  l.last = { id: r.id, paused: r.paused, t, at: Date.now() };
+function apply() {
+  if (!local?.last || !remote || remote.id !== id) return;
+  const t = target(remote);
+  post(local.frame, { event: "command", func: "seekTo", args: [t, true] });
+  post(local.frame, { event: "command", func: remote.paused ? "pauseVideo" : "playVideo", args: [] });
+  local.last = { id, paused: remote.paused, t, at: Date.now() };
 }
 
-window.addEventListener('message', e => {
-  if (e.origin !== 'https://www.youtube.com') return;
-  const key = KEYS.find(k => local[k]?.frame.contentWindow === e.source);
-  if (!key) return;
-  let info: any;
-  try { info = JSON.parse(e.data).info; } catch { return; }
-  const l = local[key], prev = l.last;
-  const state = info?.playerState ?? (prev ? (prev.paused ? 2 : 1) : undefined);
-  if (typeof info?.currentTime !== 'number' || (state !== 1 && state !== 2)) return;
-  const now: Play = { id: ids[key], paused: state === 2, t: info.currentTime, at: Date.now() };
-  l.last = now;
-  // A freshly loaded player catches up with the room instead of rewinding it.
-  if (!prev) { apply(key); return; }
-  const jumped = Math.abs(now.t - prev.t) > 3 && Math.abs(now.t - target({ ...prev, at: prev.at })) > 3;
-  if (now.paused !== prev.paused || jumped) { remote[key] = now; emit({ k: 'yt', key, s: now }); }
-});
-
-export function receive(m: YtMsg) {
-  if (!KEYS.includes(m.key)) return;
-  if (m.k === 'yid') { wanted[m.key] = m.id; delete remote[m.key]; return; }
-  m.s.at = Date.now();
-  remote[m.key] = m.s;
-  apply(m.key);
+export function receive(message: YtMsg) {
+  if (message.key !== key) return;
+  if (message.k === "yid") {
+    wanted = message.id;
+    remote = undefined;
+  } else {
+    remote = { ...message.s, at: Date.now() };
+    apply();
+  }
 }
 
 export function snapshot(): YtMsg[] {
-  return KEYS.flatMap(key => {
-    const id = source(key)?.get();
-    if (!id) return [];
-    const s = local[key]?.last ?? remote[key];
-    const list: YtMsg[] = [{ k: 'yid', key, id }];
-    if (s) list.push({ k: 'yt', key, s: { ...s, t: target(s) } });
-    return list;
-  });
+  const current = source()?.get();
+  if (!current) return [];
+  const s = local?.last ?? remote;
+  const list: YtMsg[] = [{ k: "yid", key, id: current }];
+  if (s?.id === current) list.push({ k: "yt", key, s: { ...s, t: target(s) } });
+  return list;
 }
 
 export function startYouTubeSync(send: (m: YtMsg) => void) {
-  emit = send;
-  setInterval(() => {
-    for (const key of KEYS) {
-      const src = source(key);
-      if (!src) continue;
-      if (key in wanted) {
-        if (src.set(wanted[key]) === false) continue;
-        ids[key] = wanted[key];
-        delete wanted[key];
-      }
-      const id = src.get();
-      if (ids[key] !== undefined && ids[key] !== id) { delete remote[key]; emit({ k: 'yid', key, id }); }
-      ids[key] = id;
-      const frame = src.frame();
-      if (!frame) { delete local[key]; continue; }
-      if (local[key]?.frame !== frame) local[key] = { frame };
-      post(frame, { event: 'listening' });
+  function onMessage(event: MessageEvent) {
+    if (event.origin !== "https://www.youtube.com" || !local || local.frame.contentWindow !== event.source || !id) return;
+    let info: { playerState?: number; currentTime?: number } | undefined;
+    try { info = JSON.parse(event.data).info; } catch { return; }
+    const prev = local.last;
+    const state = info?.playerState ?? (prev ? (prev.paused ? 2 : 1) : undefined);
+    if (typeof info?.currentTime !== "number" || (state !== 1 && state !== 2)) return;
+    const now = { id, paused: state === 2, t: info.currentTime, at: Date.now() };
+    local.last = now;
+    if (!prev) { apply(); return; }
+    const jumped = Math.abs(now.t - prev.t) > 3 && Math.abs(now.t - target(prev)) > 3;
+    if (now.paused !== prev.paused || jumped) {
+      remote = now;
+      send({ k: "yt", key, s: now });
     }
-  }, 500);
+  }
+
+  function sync() {
+    const src = source();
+    if (!src) return;
+    if (wanted !== undefined) {
+      if (src.set(wanted) === false) return;
+      id = wanted;
+      wanted = undefined;
+    }
+    const current = src.get();
+    if (id !== current) {
+      if (id !== undefined) send({ k: "yid", key, id: current });
+      remote = undefined;
+      local = undefined;
+      id = current;
+    }
+    const frame = src.frame();
+    if (!frame) { local = undefined; return; }
+    if (local?.frame !== frame) local = { frame };
+    post(frame, { event: "listening" });
+  }
+
+  window.addEventListener("message", onMessage);
+  sync();
+  const timer = window.setInterval(sync, 500);
+  return () => {
+    clearInterval(timer);
+    window.removeEventListener("message", onMessage);
+    id = wanted = local = remote = undefined;
+  };
 }

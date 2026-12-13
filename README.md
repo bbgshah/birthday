@@ -14,9 +14,15 @@ First-person glass mansion with four bedrooms, a fenced estate and an undergroun
 - **Cinema** is underground. Take the glass lift in the east-side nook off the rear salon. Tap the curved screen or either studio monitor and choose **Open media** for local FLAC, other browser-supported audio, or video such as H.264 MP4.
 - **Studio** is in the right control room. The left monitor shows audio equipment and meters. The right monitor previews the selected video equipment. Use the equipment menus to change routing and settings. Local audio goes through the rack, so allow the power sequence to finish and check the selected inputs and patch cables. **Back** or Escape closes either monitor.
 
+## Play with friends
+
+- Use **Play with friends**, enter the party PIN and pick a name. Up to six people can join. The first person in hosts. **Leave** disconnects, and **Continue** uses the PIN and name saved on this device.
+- See each other’s named avatars. House controls, doors, the lift, studio settings and patch cables, and supported TV, phone and PC controls sync.
+- Bedroom TV YouTube shares playback state. For cinema video, each person opens the same local file to sync play, pause and seeking. Local files and FLAC playback stay on each device.
+
 ## Graphics
 
-Three.js WebGPU with WebGL 2 fallback. Home Hub offers **Off**, **Live** and **High** reflections. High adds bloom on WebGPU. Off disables environment reflections. Desktop probes update at rest, and mobile uses prefiltered reflections in Live and High. Mobile uses a smaller render buffer, and dynamic resolution adjusts it as frame times change. The FPS overlay shows the longest frame gap and, on mobile WebGPU, how long pending frames stayed queued. Pipelines warm up at startup. Fixed interior fixtures use directional lighting probes baked at startup. Bedroom dimming and studio switches control separate baked layers. The outdoor sky and sun follow the device clock, while the elevator and bedroom device lights use live lighting.
+Use **Home Hub → Graphics** to change graphics settings in the mansion. Three.js WebGPU uses WebGL 2 as a fallback. Home Hub offers **Off**, **Live** and **High** reflections. High adds bloom on WebGPU. Off disables environment reflections. Desktop probes update at rest, and mobile uses prefiltered reflections in Live and High. Mobile uses a smaller render buffer, and dynamic resolution adjusts it as frame times change. The FPS overlay shows the longest frame gap and, on mobile WebGPU, how long pending frames stayed queued. Pipelines warm up at startup. Fixed interior fixtures use directional lighting probes baked at startup. Bedroom dimming and studio switches control separate baked layers. The outdoor sky and sun follow the device clock, while the elevator and bedroom device lights use live lighting.
 
 ## Develop
 
@@ -30,6 +36,6 @@ npm run build -- --base=./
 
 - [House and navigation](src/house.ts) · [Room modules](src/rooms/mansion/rooms/) · [Room bounds](src/rooms/mansion/layout.ts)
 - [Devices and player controls](src/rooms/runtime.ts) · [Cinema and studio](src/rooms/auditorium/) · [Glass lift](src/rooms/mansion/elevator.ts)
-- Studio internals · [Monitor controls and playback](src/rooms/auditorium/studio/console/) · [Rack device definitions](src/rooms/auditorium/studio/devices/)
+- [Studio controls](src/rooms/auditorium/studio/console/) · [Rack devices](src/rooms/auditorium/studio/devices/) · [Party sync](src/net.ts)
 - [Renderer](src/rooms/renderer.ts) · [Fixture lighting](src/rooms/mansion/lighting.ts) · [Reflections](src/rooms/mansion/reflections.ts)
 - Debug with `Room.rooms.current()`, `Room.rooms.ids` and `Room.rooms.inspect("L2")`. Old layout saves respawn in the foyer. Device preferences and studio settings persist locally.

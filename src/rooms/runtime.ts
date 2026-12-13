@@ -657,7 +657,35 @@ function recoverRenderer(){
 attachEffects();
 applyAniso();applyDetail();fpsEl.style.display=G.meter?"block":"none";
 requestAnimationFrame(tick);
-var RES=null,svT=0,warmup;function saveRoom(){if(awake&&!sitting&&!echoOpen&&houseZone(camera.position.x,camera.position.z)!=="elevator")try{var o=JSON.parse(localStorage.getItem("birthday-save1"));if(!o||1!==o.v)return;o.room={version:3,L:JSON.parse(JSON.stringify(L)),x:camera.position.x,z:camera.position.z,floor:floorHeight(camera.position.x,camera.position.z),yaw:yaw};localStorage.setItem("birthday-save1",JSON.stringify(o))}catch(e){}}function startSaver(){if(!svT){svT=setInterval(function(){document.hidden||saveRoom()},2500);addEventListener("pagehide",saveRoom);document.addEventListener("visibilitychange",function(){document.hidden&&saveRoom()})}}function resumeRoom(r){
+var RES=null,svT=0,warmup;
+var lastRoomSave="",lastStoredSave="";
+function saveRoom(){
+  if(!awake||sitting||echoOpen||houseZone(camera.position.x,camera.position.z)==="elevator")return;
+  try{
+    var key="birthday-save1",stored=localStorage.getItem(key);
+    if(!stored)return;
+    var x=camera.position.x,z=camera.position.z;
+    var room={version:3,L,x,z,floor:floorHeight(x,z),yaw};
+    var state=JSON.stringify(room);
+    if(stored===lastStoredSave&&state===lastRoomSave)return;
+    var save=JSON.parse(stored);
+    if(save?.v!==1)return;
+    if(JSON.stringify(save.room)!==state){
+      save.room=room;
+      stored=JSON.stringify(save);
+      localStorage.setItem(key,stored);
+    }
+    lastStoredSave=stored;
+    lastRoomSave=state;
+  }catch(e){}
+}
+function startSaver(){
+  if(svT)return;
+  svT=setInterval(function(){if(!document.hidden)saveRoom()},2500);
+  addEventListener("pagehide",saveRoom);
+  document.addEventListener("visibilitychange",function(){if(document.hidden)saveRoom()});
+}
+function resumeRoom(r){
   if(r.L){
     for(var k in L)if(r.L[k]!=null)L[k]=r.L[k];
   }

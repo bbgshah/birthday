@@ -36,7 +36,18 @@ function send(m: Msg, except?: DataConnection) {
 
 function drop(id: string) {
   const a = avatars.get(id);
-  if (a) { room.scene.remove(a); avatars.delete(id); }
+  if (!a) return;
+  room.scene.remove(a);
+  avatars.delete(id);
+  a.traverse(node => {
+    if (node instanceof THREE.Mesh) {
+      node.geometry.dispose();
+      if (node.material instanceof THREE.Material) node.material.dispose();
+    } else if (node instanceof THREE.Sprite) {
+      node.material.map?.dispose();
+      node.material.dispose();
+    }
+  });
 }
 
 const SHIRTS = [0xe84a6a, 0x3d8bfd, 0x2fbf71, 0xf5a524, 0x9b5de5, 0x14b8c4];
@@ -150,23 +161,24 @@ const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
   },
 };
 const known: Record<string, string> = {}, pending: Record<string, any> = {};
-const read = (key: string) => JSON.stringify(shared[key].get());
-
-setInterval(() => {
+function syncShared() {
+  if (!conns.size) return;
   for (const key in shared) {
-    if (!shared[key].get()) continue;
+    const channel = shared[key];
+    const state = channel.get();
+    if (!state) continue;
     if (key in pending) {
-      if (shared[key].set(pending[key]) === false) continue;
+      if (channel.set(pending[key]) === false) continue;
       delete pending[key];
-      known[key] = read(key);
+      known[key] = JSON.stringify(channel.get());
       continue;
     }
-    const now = read(key), before = known[key];
+    const now = JSON.stringify(state), before = known[key];
     known[key] = now;
     // The first reading is only a baseline, so a newcomer never overwrites the room.
-    if (before !== undefined && before !== now && conns.size) send({ k: 'state', key, v: JSON.parse(now) });
+    if (before !== undefined && before !== now) send({ k: 'state', key, v: state });
   }
-}, 300);
+}
 
 function hookCinema() {
   const c = cinema();
@@ -185,17 +197,25 @@ function hookCinema() {
 }
 
 function wire(c: DataConnection) {
-  const timer = hosting ? 0 : window.setTimeout(() => { if (joined && !c.open) retry(); }, 8000);
+  const owner = peer;
+  const timer = hosting ? 0 : window.setTimeout(() => { if (joined && peer === owner && !c.open) retry(); }, 8000);
   c.on('open', () => {
     clearTimeout(timer);
+    if (!joined || peer !== owner) { c.close(); return; }
     if (hosting && conns.size >= MAX - 1) { c.close(); return; }
     conns.add(c);
     if (hosting) for (const m of ytState()) void c.send(m);
-    if (hosting) for (const key in shared) { const v = shared[key].get(); if (v) void c.send({ k: 'state', key, v }); }
+    if (hosting) for (const [key, channel] of Object.entries(shared)) {
+      const v = channel.get();
+      if (!v) continue;
+      if (conns.size === 1) known[key] = JSON.stringify(v);
+      void c.send({ k: 'state', key, v });
+    }
     status(hosting ? `Friends ${conns.size + 1}/${MAX}` : 'Joined');
     if (hosting && cinema()?.active()) void c.send({ k: 'cine', s: snapshot() });
   });
   c.on('data', (d: any) => {
+    if (!conns.has(c)) return;
     const m = d as Msg;
     if (m.k === 'pose') pose(m.p);
     else if (m.k === 'bye') drop(m.id);
@@ -213,14 +233,54 @@ function wire(c: DataConnection) {
   });
 }
 
-let joined = false, again = 0;
+let joined = false, again = 0, joinAttempt = 0;
+let partyTimers: number[] = [];
+let stopYouTube: (() => void) | undefined;
+let stopUi: (() => void) | undefined;
+const direction = new THREE.Vector3();
+
+function resetShared() {
+  for (const key of Object.keys(known)) delete known[key];
+  for (const key of Object.keys(pending)) delete pending[key];
+  last = null;
+}
+
+function tickPose() {
+  if (!peer?.id || !conns.size) return;
+  const cam = room.camera;
+  cam.getWorldDirection(direction);
+  send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z) } });
+}
+
+function startPartySync() {
+  partyTimers = [window.setInterval(syncShared, 300), window.setInterval(tickPose, 100)];
+  stopYouTube = startYouTubeSync(send);
+  stopUi = startUiSync(send);
+}
+
+function stopPartySync() {
+  partyTimers.forEach(clearInterval);
+  partyTimers = [];
+  stopYouTube?.();
+  stopYouTube = undefined;
+  stopUi?.();
+  stopUi = undefined;
+  resetShared();
+}
 async function start() {
   if (joined) return;
   joined = true;
+  const attempt = ++joinAttempt;
   form(false);
   status('Connecting…');
-  try { if (!Peer) await loadPeer(); } catch { leave(); status('Could not load. Try again.'); return; }
-  if (!joined) return;
+  try {
+    if (!Peer) await loadPeer();
+  } catch {
+    if (attempt === joinAttempt) { leave(); status('Could not load. Try again.'); }
+    return;
+  }
+  if (!joined || attempt !== joinAttempt) return;
+  startPartySync();
   // The first player in takes the fixed room id and hosts; everyone after joins.
   open(true);
 }
@@ -229,11 +289,13 @@ function open(asHost: boolean) {
   hosting = asHost;
   const p = peer = asHost ? new Peer(ROOM) : new Peer();
   p.on('open', () => {
+    if (p !== peer || !joined) return;
     if (asHost) status(`Friends 1/${MAX}`);
     else wire(p.connect(ROOM, { reliable: true }));
   });
   if (asHost) p.on('connection', wire);
   p.on('error', (e: any) => {
+    if (p !== peer || !joined) return;
     if (asHost && e.type === 'unavailable-id') { p.destroy(); open(false); }
     else if (e.type === 'peer-unavailable') retry();
     else retry();
@@ -245,21 +307,16 @@ function retry() {
   if (!joined) return;
   clearTimeout(again);
   status('Reconnecting…');
-  peer?.destroy();
+  const previous = peer;
+  peer = undefined;
   conns.clear();
+  previous?.destroy();
+  resetShared();
   [...avatars.keys()].forEach(drop);
   again = window.setTimeout(() => open(true), 500 + Math.random() * 2500);
 }
 
-setInterval(() => {
-  if (!peer?.id || !conns.size) return;
-  const cam = room.camera, d = cam.getWorldDirection(new THREE.Vector3());
-  send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-d.x, -d.z) } });
-}, 100);
-
 hookCinema();
-startYouTubeSync(m => send(m));
-startUiSync(m => send(m));
 const button = box.querySelector('button')!, pin = box.querySelector('input')!;
 const nameInput = box.querySelectorAll('input')[1], join = box.querySelector<HTMLButtonElement>('[data-join]')!;
 const exit = document.createElement('button');
@@ -288,6 +345,8 @@ function form(open: boolean) {
 
 function leave() {
   joined = false;
+  joinAttempt++;
+  stopPartySync();
   clearTimeout(again);
   conns.clear();
   [...avatars.keys()].forEach(drop);

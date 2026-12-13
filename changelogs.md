@@ -1,10 +1,23 @@
 # Changelog
 
+## Cleanup and idle work
+
+- Stop party polling and sync listeners when leaving. Skip shared-state snapshots when alone and release avatar graphics on disconnect.
+- Skip writes for unchanged room saves and reuse colors for auditorium meter history.
+- Remove the unused console peak helper and simplify bedroom TV sync after the studio YouTube player was removed.
+
 ## Auditorium media and equipment controls
 
 - Use one local audio and video picker from the curved screen, either console monitor or the media server. Play FLAC through the audio rack.
 - Remove the auditorium YouTube player, tab meter and playback demos. Keep the rack’s calibration tools and bedroom TV YouTube.
 - Give each device its own controls and status. Preview both HDMI matrix outputs, the scaler, the pattern generator and the patched monitor input.
+
+## Watch parties
+
+- Add a PIN-gated shared room for up to six players, named avatars, join and leave controls, and remembered PIN and name on Continue.
+- Sync house controls, doors, lift, studio settings and patches, and supported TV, phone and desktop interactions.
+- Sync bedroom TV YouTube playback and local cinema video controls. Each viewer opens their own copy of a cinema file.
+- Remove the Graphics & Sound onboarding page. In-game graphics settings remain in Home Hub.
 
 ## Garden and interior finish
 
