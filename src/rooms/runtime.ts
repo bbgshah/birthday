@@ -8,7 +8,7 @@ import { ROOM_IDS } from "./index";
 import { createHouse, cinemaSurface, floorHeight, houseZone } from "../house";
 import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
-import { BASEMENT_Y, LIFT, convertOldCinemaSave } from "./mansion/basement";
+import { convertOldCinemaSave } from "./mansion/basement";
 import { installBakedFixtures } from "./mansion/baked-lighting";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import { createDaylight } from "./mansion/daylight";
@@ -452,6 +452,7 @@ stage.addEventListener("pointerdown",function(e){acceptedHapticTap=false;if("mou
   }})});var last=performance.now();function surface(){
   var p=camera.position,zone=houseZone(p.x,p.z);
   if(zone==="grounds")return "gravel";
+  if(zone==="roof"||zone==="archive"||zone==="gallery")return "tile";
   return zone==="auditorium"?"rug":zone==="foyer"?"tile":"wood";
 }
 var studioFocus = null;
@@ -497,12 +498,6 @@ addEventListener("resize",function(){
 });
 var roomDrawDue=createRoomDrawGate(), frameMeter=createFrameMeter();
 var previousFrameStats=frameMeter.stats;
-window.addEventListener("pagehide", function() {
-  if (!document.body.classList.contains("original-l1-open")) return;
-  roomReflections.setMode("off");
-  effects.dispose();
-  renderer.dispose();
-});
 document.addEventListener("visibilitychange",function(){
   last=performance.now();
   frameMeter.reset();
@@ -511,7 +506,7 @@ document.addEventListener("visibilitychange",function(){
 function tick(now){
 var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo());
 var limit=videoBudget?30:(+G.fps||0);
-var canDraw=!document.hidden&&!document.body.classList.contains("original-l1-open")&&(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL&&!(window.PHVID&&PHN.held&&PHN.mx);
+var canDraw=!document.hidden&&(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL&&!(window.PHVID&&PHN.held&&PHN.mx);
 if(!canDraw){
   frameMeter.reset();
   resolution.clearSamples();
@@ -539,7 +534,7 @@ var zone=houseZone(camera.position.x,camera.position.z);
 if(!tw&&!sitting&&!echoOpen&&!PHN.held&&!cupBusy)deviceRooms.anchor(zone);
 var day=daySample(now);
 
-spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds",dt,zone==="auditorium");echoOpen&&AU.keep();camera.updateMatrixWorld();nbStep();window.PHN&&PHN.step();window.DRW&&DRW.step();window.LAPF&&window.LAPF();hubStep();
+spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds"||zone==="roof",dt,zone==="auditorium");echoOpen&&AU.keep();camera.updateMatrixWorld();nbStep();window.PHN&&PHN.step();window.DRW&&DRW.step();window.LAPF&&window.LAPF();hubStep();
 if(videoBudget)resolution.clearSamples();
 if(output.lost)recoverRenderer();
 var gpuAge=output.backlog.oldestAge(now);
@@ -604,7 +599,7 @@ var updateBakedFixtures=installBakedFixtures(scene,home.groups);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);
 var roomReflections,effects,recovery;
 function attachEffects(){
-  roomReflections=createRoomReflections(home.estate,home.cinema,renderer,scene,mobileVideoBudget);
+  roomReflections=createRoomReflections(home.estate,home.cinema,home.original,renderer,scene,mobileVideoBudget);
   effects=roomEffects(renderer,scene,camera,mobileVideoBudget);
   roomReflections.setMode(G.reflections);
 }
@@ -658,13 +653,6 @@ function startSaver(){
   document.addEventListener("visibilitychange",function(){if(document.hidden)saveRoom()});
 }
 function resumeRoom(r){
-  const url = new URL(location.href);
-  const returningFromL1 = url.searchParams.get("from") === "l1";
-  if (returningFromL1) {
-    r = { ...r, version: 4, x: LIFT.center, z: LIFT.z1 - 1.45, floor: BASEMENT_Y, yaw: Math.PI };
-    url.searchParams.delete("from");
-    history.replaceState(history.state, "", url);
-  }
   if(r.L){
     for(var k in L)if(r.L[k]!=null)L[k]=r.L[k];
   }
@@ -677,7 +665,7 @@ function resumeRoom(r){
   }
   if(r.version===3&&savedFloor<-.05){rx-=4.8;rz-=3.5;}
   if(!r.version||!Number.isFinite(rx)||!Number.isFinite(rz)||savedFloor<-.05&&
-      (r.version<3&&Number(r.z)>-33||(!returningFromL1&&!cinemaSurface(rx,rz,savedFloor)))){
+      (r.version<3&&Number(r.z)>-33||!cinemaSurface(rx,rz,savedFloor))){
     rx=18;rz=18.25;savedFloor=0;yaw=0;
   }
   camera.position.set(rx,EYE+floorHeight(rx,rz,savedFloor),rz);

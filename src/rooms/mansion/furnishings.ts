@@ -60,47 +60,8 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     block(x, z, w, d, y, y + h + .08);
   }
 
-  function curtains(x: number, z: number, floor: number, width: number, h: number, material: THREE.Material, yaw = 0) {
-    const rail = new THREE.Group();
-    rail.position.set(x, floor, z);
-    rail.rotation.y = yaw;
-    parent.add(rail);
-    const hardware = new Batch();
-    hardware.rod([-width / 2 - .12, h + .06, 0], [width / 2 + .12, h + .06, 0], .027, m.brass, 12);
-    hardware.flush(rail, "Curtain rail");
-    const panels = [-1, 1].map(side => {
-      const shape = new THREE.PlaneGeometry(width / 2, h, 32, 12);
-      const p = shape.getAttribute("position") as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) {
-        const xx = p.getX(i), yy = p.getY(i);
-        const folds = Math.cos(xx * 29) * (.052 + .022 * (1 - yy / h));
-        p.setZ(i, folds + .032 * Math.sin(yy * 2.9 + xx));
-      }
-      shape.computeVertexNormals();
-      const curtainMaterial = material.clone();
-      curtainMaterial.side = THREE.DoubleSide;
-      const panel = new THREE.Mesh(shape, curtainMaterial);
-      panel.position.set(side * width / 4, h / 2, 0);
-      rail.add(panel);
-      return { side, panel };
-    });
-    let open = 0, target = .75;
-    interact([width, Math.min(2.2, h), .45], { x, z, y: floor + 1.25 }, "Draw curtains", 3.25,
-      p => Math.abs(p.y - floor - EYE) < .5, () => { target = target > .5 ? 0 : 1; });
-    updates.push(dt => {
-      if (open === target) return;
-      open = Math.abs(target - open) < .002 ? target : THREE.MathUtils.damp(open, target, 6, dt);
-      for (const { side, panel } of panels) {
-        panel.scale.x = 1 - open * .68;
-        panel.position.x = side * (width / 2 - panel.scale.x * width / 4);
-      }
-    });
-  }
-
   // Double-height rear salon, dining room and two ground-floor sitting rooms.
   const darkLinen = m.linen.clone(); darkLinen.color.setHex(0x9b9d99);
-  chandelier(parent, kit, 18, 10, 6.75, 1.55);
-  chandelier(parent, kit, 18, 1.8, 6.7, 1.24);
   sofa(12.1, -.4, 0, 3.35, -Math.PI / 2, m.linen);
   sofa(23.9, -.4, 0, 3.35, Math.PI / 2, darkLinen);
   table(14.4, 1.8, 0, 2.1, 1.05, .49);
@@ -138,7 +99,6 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     ceiling.add(rboxG(.2, .27, 16.6, .035), m.trim, [x, -.075, 0]);
     ceiling.add(rboxG(.042, .018, 16.3, .008), m.glow, [x, -.218, 0]);
   }
-  for (const x of [13.9, 22.1]) curtains(x, -9.72, 0, 3.2, 7.55, darkLinen);
 
   const bedroomFixtures: ((strength: number) => void)[] = [];
   for (const suite of SUITES) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Roof lift and original L1 bedroom
+
+- Clear the central gallery of hanging fixtures and connect the upper landing with a marble walkway. Add a roof stop and an outdoor terrace with concrete parapets, timber benches, steel framing and planters.
+- Replace the room window grids with full-height glass panels and narrow seams. Use low-profile fittings on glass doors and remove room curtains and their tracks.
+- Open the original L1 bedroom from the ground-floor lift keypad and a physical entrance door. Bring its wood floor, window seat, bean bags, rug, bookshelf and night skyline into the mansion renderer, shared device runtime and baked fixture lighting.
+- Remove the standalone historical build, its deployment step and page transition code. Keep the L1 interior hidden outside the room and landing while the door is closed.
+
 ## Automatic friends-only startup
 
 - Ask for the party PIN on the first visit and remember that device for automatic entry. Keep existing party names and mansion saves.

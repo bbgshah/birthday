@@ -5,6 +5,7 @@ import {
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
 import { float, normalWorld, positionWorld, texture3D, vec3 } from "three/tsl";
 import { CONTROL_ROOMS } from "../auditorium/layout";
+import { ORIGINAL_ROOM } from "./archive-layout";
 import { BASEMENT_Y, cinemaLocal } from "./basement";
 import { SUITES, UPPER, within } from "./layout";
 
@@ -54,7 +55,8 @@ function bakeLayer(fixtures: Fixture[], layer: Layer) {
     if (spot) axis.copy(pos).sub(spot.target.getWorldPosition(target)).normalize();
     const outer = spot ? Math.cos(spot.angle) : 0;
     const inner = spot ? Math.cos(spot.angle * (1 - spot.penumbra)) : 1;
-    const bedroom = layer === "bedroom" ? SUITES.find(room => within(room, pos.x, pos.z)) : undefined;
+    const original = pos.y < UPPER && within(ORIGINAL_ROOM, pos.x, pos.z);
+    const bedroom = layer === "bedroom" && !original ? SUITES.find(room => within(room, pos.x, pos.z)) : undefined;
     const studio = layer === "studioCeiling" || layer === "studioStrip";
     const radius = fixture.distance;
     const low = (center: number, origin: number) => Math.max(0, Math.floor((center - radius - origin) / STEP));
@@ -63,6 +65,7 @@ function bakeLayer(fixtures: Fixture[], layer: Layer) {
       for (let y = low(pos.y, ORIGIN.y); y < high(pos.y, ORIGIN.y, NY); y++) {
         for (let x = low(pos.x, ORIGIN.x); x < high(pos.x, ORIGIN.x, NX); x++) {
           sample.set(ORIGIN.x + (x + .5) * STEP, ORIGIN.y + (y + .5) * STEP, ORIGIN.z + (z + .5) * STEP);
+          if (original && (sample.y < -.35 || sample.y > 3.45 || !within(ORIGINAL_ROOM, sample.x, sample.z, -.28))) continue;
           if (bedroom && (sample.y < UPPER - STEP / 2 || !within(bedroom, sample.x, sample.z, -STEP / 2))) continue;
           if (pos.y < BASEMENT_Y + 12) {
             // The solid basement ceiling blocks the cinema coves from the salon above.

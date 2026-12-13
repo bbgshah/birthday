@@ -1,75 +1,72 @@
 import * as THREE from "three";
-import { BASEMENT_Y, LIFT } from "./basement";
+import { Batch, rboxG } from "../auditorium/prop";
+import { paint } from "../auditorium/tex";
+import { ORIGINAL_DOOR, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./archive-layout";
 import { bakeFixture } from "./baked-lighting";
-import type { Finish } from "./kit";
+import { LIFT } from "./basement";
+import type { Interact, Finish, Seating } from "./kit";
 import { EYE, within, type Point } from "./layout";
-import type { Interact } from "./kit";
+import { buildOriginalRoom } from "./original-room";
 
-const front = LIFT.z1;
-const landing = { x1: LIFT.center - 2.6, x2: LIFT.center + 2.6, z1: front - 3.3, z2: front };
+type Lift = { atGround: boolean; rearFraction: number; openRear(open: boolean): void; callGround(): void };
 
-export function archiveSurface(x: number, z: number) {
-  return within(landing, x, z);
-}
+export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift, materials: Finish, sit?: (spot: Seating) => void) {
+  const { x, z, width } = ORIGINAL_DOOR;
+  const landing = new THREE.Group(), room = new THREE.Group(), shell = new THREE.Group();
+  landing.name = "Original L1 lift landing";
+  room.name = "Original L1 interior";
+  shell.name = "Original L1 extension";
+  root.add(landing, room, shell);
+  const furniture = buildOriginalRoom(room, materials, interact, sit);
+  const parts = new Batch(), outside = new Batch(), leaf = new Batch(), pivot = new THREE.Group();
+  landing.add(pivot);
+  pivot.position.set(x - width / 2, 0, z);
+  const stone = materials.limestone;
+  const front = LIFT.z1, middle = (front + z) / 2;
+  const depth = front - z;
+  const landingWidth = ORIGINAL_LANDING.x2 - ORIGINAL_LANDING.x1;
+  const panel = (batch: Batch, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) =>
+    batch.add(new THREE.BoxGeometry(w, h, d), mat, [x, y, z]);
 
-export function archiveWalkable(x: number, z: number, margin: number) {
-  return within(landing, x, z, margin);
-}
-
-export function createArchive(root: THREE.Group, interact: Interact, lift: {
-  atAuditorium: boolean; rearFraction: number; openRear(open: boolean): void; callAuditorium(): void;
-}, materials: Finish) {
-  const room = new THREE.Group();
-  room.name = "L1 archive landing";
-  room.visible = false;
-  root.add(room);
-  const light = bakeFixture(new THREE.PointLight(0xffe0bf, 16, 4.5), "fixed");
-  light.position.set(LIFT.center, BASEMENT_Y + 2.68, front - 1.65);
-  root.add(light);
-  const center = LIFT.center;
-  const depth = front - landing.z1;
-  const middle = (front + landing.z1) / 2;
-  function panel(w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    mesh.position.set(x, BASEMENT_Y + y, z);
-    room.add(mesh);
+  panel(parts, landingWidth, .18, depth, x, -.09, middle, materials.marble);
+  panel(parts, landingWidth, .17, depth, x, 2.94, middle, stone);
+  for (const edge of [ORIGINAL_LANDING.x1, ORIGINAL_LANDING.x2]) {
+    panel(parts, .16, 2.85, depth, edge, 1.425, middle, stone);
   }
-  panel(5.2, .18, depth, center, -.09, middle, materials.marble);
-  panel(5.2, .16, depth, center, 2.90, middle, materials.limestone);
-  for (const x of [landing.x1, landing.x2])
-    panel(.16, 2.85, depth, x, 1.425, middle, materials.limestone);
-  panel(5.2, 2.85, .18, center, 1.425, landing.z1, materials.limestone);
   for (const side of [-1, 1]) {
-    panel(.09, 2.55, .09, center + side * 1.11, 1.27, landing.z1 + .12, materials.steel);
-    panel(1.49, 2.85, .17, center + side * 1.855, 1.425, front, materials.limestone);
+    const span = (landingWidth - width) / 2;
+    panel(parts, span, 2.85, .18, x + side * (width + span) / 2, 1.425, z, stone);
+    panel(parts, .078, 2.46, .135, x + side * width / 2, 1.23, z + .03, materials.walnut);
+    leaf.add(rboxG(.19, .043, .06, .012), materials.brass, [width - .17, 1.12, side * .074]);
   }
-  panel(2.3, .09, .09, center, 2.53, landing.z1 + .12, materials.steel);
-  panel(2.09, 2.44, .08, center, 1.25, landing.z1 + .13, materials.steel);
-  panel(.23, .06, .10, center + .74, 1.12, landing.z1 + .21, materials.steel);
-  const plaque = document.createElement("canvas");
-  plaque.width = 256;
-  plaque.height = 80;
-  const ctx = plaque.getContext("2d")!;
-  ctx.fillStyle = "#302d32";
-  ctx.fillRect(0, 0, 256, 80);
-  ctx.fillStyle = "#fff3df";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = "600 38px system-ui";
-  ctx.fillText("L1", 128, 40);
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(.48, .15), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(plaque) }));
-  label.position.set(center, BASEMENT_Y + 2.66, landing.z1 + .16);
-  room.add(label);
-  let entered = false;
+  panel(parts, width, .405, .18, x, 2.65, z, stone);
+  panel(parts, width + .09, .076, .135, x, 2.47, z + .03, materials.walnut);
+  leaf.add(rboxG(width - .061, 2.4, .081, .017), materials.walnut, [width / 2, 1.225, 0]);
+  const plaque = new THREE.MeshBasicMaterial({ map: paint(176, 54, (c, w, h) => {
+    c.fillStyle = "#302d32";
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = "#fff3df";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = "600 30px system-ui";
+    c.fillText("L1", w / 2, h / 2);
+  }) });
+  parts.add(new THREE.PlaneGeometry(.43, .13), plaque, [x, 2.66, z + .10]);
+  leaf.flush(pivot, "Original L1 entrance door");
+  parts.flush(landing, "Stone rear landing");
 
-  function openOriginal() {
-    if (document.body.classList.contains("original-l1-open")) return;
-    document.exitPointerLock?.();
-    document.body.classList.add("original-l1-open");
-    // A top-level navigation lets the mansion release its GPU context before
-    // the original WebGL renderer allocates its own targets.
-    location.replace(`${import.meta.env.BASE_URL}original-l1/index.html`);
+  const { x1, x2, z1, z2 } = ORIGINAL_ROOM;
+  for (const edge of [x1 - .1, x2 + .1]) panel(outside, .20, 3.42, 8.2, edge, 1.71, (z1 + z2) / 2, stone);
+  panel(outside, 8.4, 3.42, .20, (x1 + x2) / 2, 1.71, z1 - .1, stone);
+  for (const [left, right] of [[x1, x - width / 2], [x + width / 2, x2]]) {
+    panel(outside, right - left, 3.42, .17, (left + right) / 2, 1.71, z2 + .091, stone);
   }
+  panel(outside, 8.42, .16, 8.42, (x1 + x2) / 2, 3.49, (z1 + z2) / 2, materials.iron);
+  outside.flush(shell, "L1 exterior envelope");
+
+  const light = bakeFixture(new THREE.PointLight(0xffe0bf, 18, 3.9), "fixed");
+  light.position.set(x, 2.68, middle);
+  landing.add(light);
 
   const dialog = document.createElement("dialog");
   dialog.className = "party-dialog";
@@ -90,26 +87,59 @@ export function createArchive(root: THREE.Group, interact: Interact, lift: {
       pin.select();
       return;
     }
-    if (lift.atAuditorium) lift.openRear(true);
+    if (lift.atGround) lift.openRear(true);
     dialog.close();
   };
-  interact([2.2, 2.5, .28], { x: center, y: BASEMENT_Y + 1.27, z: landing.z1 + .19 },
-    "Enter original L1", 2.8, p => p.y - EYE < BASEMENT_Y + .45 && archiveSurface(p.x, p.z), openOriginal);
-  interact([.34, .40, .27], { x: LIFT.center + 1.27, y: BASEMENT_Y + 1.22, z: LIFT.z1 + .14 },
-    "Enter code", 2.8, p => lift.atAuditorium && lift.rearFraction === 0 && within(LIFT, p.x, p.z),
+
+  let angle = 0, requested = false, entered = false, returning = false;
+  ((window as any).SyncShared ??= {})["door:original-L1"] = {
+    get: () => ({ open: requested }),
+    set: ({ open }: { open: boolean }) => { requested = open === true; },
+  };
+  const onGround = (p: Point) => Math.abs(p.y - EYE) < .45;
+  const inLanding = (p: Point) => onGround(p) && within(ORIGINAL_LANDING, p.x, p.z);
+  const inRoom = (p: Point) => onGround(p) && within(ORIGINAL_ROOM, p.x, p.z);
+  interact([width, 2.42, .36], { x, y: 1.23, z }, "Original L1 door", 2.8,
+    p => inLanding(p) || inRoom(p), () => { requested = !requested; });
+  interact([.34, .40, .27], { x: x + 1.30, y: 1.22, z: front + .14 },
+    "Enter code", 2.8, p => lift.atGround && lift.rearFraction === 0 && within(LIFT, p.x, p.z),
     () => { pin.value = ""; status.textContent = ""; dialog.showModal(); pin.focus(); });
-  interact([.38, .45, .27], { x: LIFT.center + 1.28, y: BASEMENT_Y + 1.22, z: front - .22 },
-    "Return to lift", 2.8, p => p.y - EYE < BASEMENT_Y + .45 && archiveSurface(p.x, p.z), () => {
-      if (lift.atAuditorium) lift.openRear(true);
-      else lift.callAuditorium();
-    });
+  interact([.34, .45, .27], { x: x + 1.28, y: 1.22, z: front - .22 },
+    "Return to lift", 2.8, inLanding, () => { returning = true; });
 
   return {
-    view(inside: boolean) { room.visible = inside || lift.rearFraction > 0; },
-    step(player: Point) {
-      const inside = player.y - EYE < BASEMENT_Y + .45 && archiveSurface(player.x, player.z);
-      if (inside) entered = true;
-      else if (entered) { entered = false; lift.openRear(false); }
+    room, landing, shell,
+    view(inLanding: boolean, inRoom: boolean, inCabin: boolean) {
+      landing.visible = inLanding || inRoom || (inCabin && lift.rearFraction > 0);
+      room.visible = inRoom || (inLanding && angle > .12) || (inCabin && lift.rearFraction > 0 && angle > .12);
+    },
+    walkable(px: number, pz: number, margin: number) {
+      if (Math.abs(pz - z) < margin) return angle > 1.39 && Math.abs(px - x) < width / 2 - margin;
+      if (within(ORIGINAL_LANDING, px, pz, margin)) return true;
+      return within(ORIGINAL_ROOM, px, pz, margin) && !furniture.some(b => within(b, px, pz, -margin));
+    },
+    step(player: Point, dt: number) {
+      const crossing = Math.abs(player.z - z) < .5 && onGround(player) && Math.abs(player.x - x) < width / 2 + .1;
+      const target = requested || (crossing && angle > 1.39) ? 1.55 : 0;
+      if (angle !== target) {
+        angle = Math.abs(target - angle) < .001 ? target : THREE.MathUtils.damp(angle, target, 10, dt);
+        pivot.rotation.y = angle;
+      }
+      if (inLanding(player) || inRoom(player)) {
+        entered = true;
+        if (!returning) return;
+        if (lift.atGround) {
+          returning = false;
+          lift.openRear(true);
+        } else {
+          lift.callGround();
+        }
+      } else if (entered) {
+        entered = false;
+        returning = false;
+        requested = false;
+        lift.openRear(false);
+      }
     },
   };
 }

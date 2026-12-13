@@ -1,13 +1,18 @@
 import { DirectionalLight, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
 import { DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder } from "three/webgpu";
 import { min, positionWorld, smoothstep, vec3 } from "three/tsl";
+import { ORIGINAL_ROOM } from "./archive-layout";
 import { CORE } from "./layout";
 
 const low = vec3(CORE.x1, -.28, CORE.z1);
 const high = vec3(CORE.x2, 8.85, CORE.z2);
 const edge = min(positionWorld.sub(low), high.sub(positionWorld));
 const indoors = smoothstep(-.16, .18, min(edge.x, min(edge.y, edge.z)));
-const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.oneMinus());
+const archiveLow = vec3(ORIGINAL_ROOM.x1 - .1, -.18, ORIGINAL_ROOM.z1 - .1);
+const archiveHigh = vec3(ORIGINAL_ROOM.x2 + .1, 3.39, ORIGINAL_ROOM.z2 + .1);
+const archiveEdge = min(positionWorld.sub(archiveLow), archiveHigh.sub(positionWorld));
+const inArchive = smoothstep(-.1, .1, min(archiveEdge.x, min(archiveEdge.y, archiveEdge.z)));
+const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(inArchive).oneMinus());
 
 export class EstateSun extends DirectionalLight {}
 class EstateSunNode extends DirectionalLightNode {

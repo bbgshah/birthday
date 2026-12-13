@@ -6,23 +6,20 @@ import type { Interact, Kit } from "./kit";
 export function slidingGlassDoor(root: THREE.Group, { batch, box, block, materials }: Kit,
   interact: Interact, x: number, z: number, width: number, label: string) {
   const height = 2.8, half = width / 2;
-  const steel = materials.steel, glass = materials.glass;
+  const track = materials.iron, glass = materials.glass;
   const leaves = [-1, 1].map(side => {
     const group = new THREE.Group(), leaf = new Batch();
     group.position.set(x + side * half / 2, 0, z + side * .05);
-    leaf.add(new THREE.PlaneGeometry(half - .066, height - .11), glass, [0, height / 2, 0]);
-    for (const dx of [-half / 2 + .024, half / 2 - .024]) {
-      leaf.add(rboxG(.049, height - .025, .064, .011), steel, [dx, height / 2, 0]);
-    }
-    for (const y of [.04, height - .04]) leaf.add(rboxG(half, .072, .07, .012), steel, [0, y, 0]);
+    leaf.add(new THREE.PlaneGeometry(half - .012, height - .064), glass, [0, height / 2, 0]);
+    for (const y of [.029, height - .029]) leaf.add(rboxG(half, .051, .05, .009), track, [0, y, 0]);
     for (const face of [-1, 1]) leaf.rod([-side * (half / 2 - .13), .91, face * .065],
       [-side * (half / 2 - .13), 1.24, face * .065], .02, materials.brass);
     leaf.flush(group, label);
     root.add(group);
     return { group, side };
   });
-  for (const y of [.015, height + .035]) box(width * 2 + .22, .068, .29, [x, y, z], steel, .015);
-  for (const side of [-1, 1]) batch.rod([x + side * half, .02, z], [x + side * half, height, z], .028, steel);
+  for (const y of [.015, height + .035]) box(width * 2 + .22, .068, .29, [x, y, z], track, .015);
+  for (const side of [-1, 1]) batch.rod([x + side * half, .02, z], [x + side * half, height, z], .014, track);
 
   let target = false, progress = 0;
   block(x, z, width, .24, 0, height, () => progress > .97);
