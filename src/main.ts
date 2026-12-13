@@ -11,6 +11,7 @@ await import('./rooms/runtime');
 await import('./phone');
 await import('./phoneos');
 await import('./hdrui');
+await import('./net');
 
 // Heavy startup work is done: setup.ts can now play the bow intro without it being cut off.
 window.dispatchEvent(new Event('app:ready'));

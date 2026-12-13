@@ -117,6 +117,8 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     feedTex!.needsUpdate = true;
   }
 
+  (window as any).Cinema = { video, controls: dialog, demo: () => load(demoURL, "Cinema test clip"), isDemo: () => !!video.src && !fileURL };
+
   return {
     controls: dialog,
     video,
