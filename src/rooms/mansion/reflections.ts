@@ -6,7 +6,7 @@ const finishes = {
   // Roughness and reflection strength for Live and High.
   floor: [[.21, .82], [.13, 1.28]],
   wall: [[.56, .23], [.39, .44]],
-  glass: [[.15, 1.1], [.105, 1.48]],
+  glass: [[.4, .2], [.4, .25]],
   finish: [[.27, .72], [.19, 1.17]],
 } as const;
 
@@ -72,8 +72,8 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       if (mode !== "off" && (mobile || mode === "baked")) {
         for (const { material, kind, roughness, intensity } of materials.values()) {
           const [sharpness, gain] = finishes[kind][mode === "high" ? 1 : 0];
-          material.roughness = kind === "glass" && roughness >= .4 ? roughness : Math.min(roughness, sharpness);
-          material.envMapIntensity = Math.min(gain, intensity * (mode === "high" ? 1.18 : 1));
+          material.roughness = kind === "glass" ? roughness : Math.min(roughness, sharpness);
+          material.envMapIntensity = kind === "glass" ? Math.min(gain, intensity) : Math.min(gain, intensity * (mode === "high" ? 1.18 : 1));
         }
       }
     },
@@ -124,7 +124,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       for (const { material, kind, zone: materialZone, roughness } of materials.values()) {
         if (materialZone !== key) continue;
         const [sharpness, intensity] = finishes[kind][mode === "high" ? 1 : 0];
-        material.roughness = kind === "glass" && roughness >= .4 ? roughness : Math.min(roughness, sharpness);
+        material.roughness = kind === "glass" ? roughness : Math.min(roughness, sharpness);
         if (material.envMap !== target.texture) {
           const needsVariant = !material.envMap;
           material.envMap = target.texture;
