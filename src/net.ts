@@ -185,7 +185,9 @@ function hookCinema() {
 }
 
 function wire(c: DataConnection) {
+  const timer = hosting ? 0 : window.setTimeout(() => { if (joined && !c.open) retry(); }, 8000);
   c.on('open', () => {
+    clearTimeout(timer);
     if (hosting && conns.size >= MAX - 1) { c.close(); return; }
     conns.add(c);
     if (hosting) for (const m of ytState()) void c.send(m);
@@ -211,9 +213,14 @@ function wire(c: DataConnection) {
   });
 }
 
+let joined = false, again = 0;
 async function start() {
+  if (joined) return;
+  joined = true;
+  form(false);
   status('Connecting…');
-  try { if (!Peer) await loadPeer(); } catch { status('Could not load. Reload to retry.'); return; }
+  try { if (!Peer) await loadPeer(); } catch { leave(); status('Could not load. Try again.'); return; }
+  if (!joined) return;
   // The first player in takes the fixed room id and hosts; everyone after joins.
   open(true);
 }
@@ -229,17 +236,19 @@ function open(asHost: boolean) {
   p.on('error', (e: any) => {
     if (asHost && e.type === 'unavailable-id') { p.destroy(); open(false); }
     else if (e.type === 'peer-unavailable') retry();
-    else status(`Error: ${e.type}. Reload to retry.`);
+    else retry();
   });
 }
 
 // If the host leaves, one of the remaining players takes over.
 function retry() {
+  if (!joined) return;
+  clearTimeout(again);
   status('Reconnecting…');
   peer?.destroy();
   conns.clear();
   [...avatars.keys()].forEach(drop);
-  setTimeout(() => open(true), 500 + Math.random() * 2500);
+  again = window.setTimeout(() => open(true), 500 + Math.random() * 2500);
 }
 
 setInterval(() => {
@@ -253,29 +262,85 @@ startYouTubeSync(m => send(m));
 startUiSync(m => send(m));
 const button = box.querySelector('button')!, pin = box.querySelector('input')!;
 const nameInput = box.querySelectorAll('input')[1], join = box.querySelector<HTMLButtonElement>('[data-join]')!;
-button.onclick = () => { button.hidden = true; pin.hidden = false; pin.focus(); };
+const exit = document.createElement('button');
+exit.type = 'button'; exit.textContent = 'Leave';
+box.append(exit);
+
+// The PIN and name are remembered on this device for the next visit.
+const KEY = 'birthday-party';
+const matches = async (value: string) => {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return [...new Uint8Array(hash)].map(x => x.toString(16).padStart(2, '0')).join('') === PIN_HASH;
+};
+let saved: { pin: string; name: string } | null = null;
+try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* storage unavailable */ }
+const remember = (v: typeof saved) => {
+  saved = v;
+  try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
+};
+
+function form(open: boolean) {
+  button.hidden = open || joined;
+  exit.hidden = !joined;
+  pin.hidden = true;
+  nameInput.hidden = join.hidden = !open;
+}
+
+function leave() {
+  joined = false;
+  clearTimeout(again);
+  conns.clear();
+  [...avatars.keys()].forEach(drop);
+  peer?.destroy();
+  peer = undefined;
+  form(false);
+  status('');
+}
+
+async function rejoin() {
+  if (!saved || !(await matches(saved.pin))) return false;
+  myName = saved.name;
+  void start();
+  return true;
+}
+
+button.onclick = async () => {
+  if (await rejoin()) return;
+  button.hidden = true; pin.hidden = false; pin.value = ''; pin.focus();
+};
+exit.onclick = leave;
 pin.addEventListener('keydown', e => e.stopPropagation());
+let entered = '';
 pin.oninput = async () => {
   if (pin.value.length < 6) { status(''); return; }
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin.value));
-  if ([...new Uint8Array(hash)].map(x => x.toString(16).padStart(2, '0')).join('') !== PIN_HASH) { pin.value = ''; status('Wrong PIN'); return; }
-  pin.remove();
+  entered = pin.value;
+  if (!(await matches(entered))) { pin.value = ''; status('Wrong PIN'); return; }
   status('');
-  nameInput.hidden = join.hidden = false;
+  form(true);
   nameInput.focus();
 };
 function enter() {
-  if (myName || !nameInput.value.trim()) return;
-  myName = nameInput.value.trim();
-  nameInput.remove();
-  join.remove();
+  const name = nameInput.value.trim();
+  if (!name) return;
+  remember({ pin: entered, name });
+  myName = name;
   void start();
 }
 join.onclick = enter;
 nameInput.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') enter(); });
+form(false);
 
-// Offered on the first selection screen; stays visible once joined.
+// "Continue" brings you back in automatically; "Start new" forgets the saved PIN and name.
+document.querySelector('#cCont')?.addEventListener('click', () => void rejoin());
+document.querySelector('#cNew')?.addEventListener('click', () => { leave(); remember(null); });
+// iPhones drop connections in the background.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && joined && peer && (peer.destroyed || peer.disconnected || (!hosting && !conns.size))) retry();
+});
+
+// Appears at the first selection screen and stays, so anyone can join or leave later.
 const screens = [...document.querySelectorAll('#sv, #s3')];
-const place = () => { box.style.display = peer || screens.some(x => x.classList.contains('on')) ? 'flex' : 'none'; };
+let reached = false;
+const place = () => { reached ||= screens.some(x => x.classList.contains('on')); box.style.display = reached ? 'flex' : 'none'; };
 screens.forEach(x => new MutationObserver(place).observe(x, { attributes: true, attributeFilter: ['class'] }));
 place();
