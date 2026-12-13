@@ -63,42 +63,12 @@ export function createArchive(root: THREE.Group, interact: Interact, lift: {
   let entered = false;
 
   function openOriginal() {
-    if (document.getElementById("original-l1")) return;
+    if (document.body.classList.contains("original-l1-open")) return;
     document.exitPointerLock?.();
-    const layer = document.createElement("div");
-    layer.id = "original-l1";
-    layer.className = "original-l1-view";
-    const frame = document.createElement("iframe");
-    frame.title = "Original L1";
-    frame.allow = "autoplay; fullscreen; microphone";
-    const back = document.createElement("button");
-    back.type = "button";
-    back.textContent = "Return to lift";
-    const loading = document.createElement("p");
-    loading.setAttribute("role", "status");
-    loading.textContent = "Opening original L1…";
-    const startupTimeout = window.setTimeout(() => {
-      loading.textContent = "The original room is taking longer to load.";
-    }, 15000);
-    function onMessage(event: MessageEvent) {
-      if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
-      if (event.data === "original-l1:ready" || event.data === "original-l1:error") {
-        clearTimeout(startupTimeout);
-      }
-      if (event.data === "original-l1:ready") loading.remove();
-      if (event.data === "original-l1:error") loading.textContent = "The original room could not start.";
-    }
-    back.onclick = () => {
-      window.removeEventListener("message", onMessage);
-      clearTimeout(startupTimeout);
-      document.body.classList.remove("original-l1-open");
-      layer.remove();
-    };
-    window.addEventListener("message", onMessage);
-    frame.src = `${import.meta.env.BASE_URL}original-l1/index.html`;
-    layer.append(frame, loading, back);
     document.body.classList.add("original-l1-open");
-    document.body.append(layer);
+    // A top-level navigation lets the mansion release its GPU context before
+    // the original WebGL renderer allocates its own targets.
+    location.replace(`${import.meta.env.BASE_URL}original-l1/index.html`);
   }
 
   const dialog = document.createElement("dialog");

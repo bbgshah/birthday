@@ -8,7 +8,7 @@ import { ROOM_IDS } from "./index";
 import { createHouse, cinemaSurface, floorHeight, houseZone } from "../house";
 import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
-import { convertOldCinemaSave } from "./mansion/basement";
+import { BASEMENT_Y, LIFT, convertOldCinemaSave } from "./mansion/basement";
 import { installBakedFixtures } from "./mansion/baked-lighting";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import { createDaylight } from "./mansion/daylight";
@@ -497,6 +497,12 @@ addEventListener("resize",function(){
 });
 var roomDrawDue=createRoomDrawGate(), frameMeter=createFrameMeter();
 var previousFrameStats=frameMeter.stats;
+window.addEventListener("pagehide", function() {
+  if (!document.body.classList.contains("original-l1-open")) return;
+  roomReflections.setMode("off");
+  effects.dispose();
+  renderer.dispose();
+});
 document.addEventListener("visibilitychange",function(){
   last=performance.now();
   frameMeter.reset();
@@ -652,6 +658,13 @@ function startSaver(){
   document.addEventListener("visibilitychange",function(){if(document.hidden)saveRoom()});
 }
 function resumeRoom(r){
+  const url = new URL(location.href);
+  const returningFromL1 = url.searchParams.get("from") === "l1";
+  if (returningFromL1) {
+    r = { ...r, version: 4, x: LIFT.center, z: LIFT.z1 - 1.45, floor: BASEMENT_Y, yaw: Math.PI };
+    url.searchParams.delete("from");
+    history.replaceState(history.state, "", url);
+  }
   if(r.L){
     for(var k in L)if(r.L[k]!=null)L[k]=r.L[k];
   }
@@ -664,7 +677,7 @@ function resumeRoom(r){
   }
   if(r.version===3&&savedFloor<-.05){rx-=4.8;rz-=3.5;}
   if(!r.version||!Number.isFinite(rx)||!Number.isFinite(rz)||savedFloor<-.05&&
-      (r.version<3&&Number(r.z)>-33||!cinemaSurface(rx,rz,savedFloor))){
+      (r.version<3&&Number(r.z)>-33||(!returningFromL1&&!cinemaSurface(rx,rz,savedFloor)))){
     rx=18;rz=18.25;savedFloor=0;yaw=0;
   }
   camera.position.set(rx,EYE+floorHeight(rx,rz,savedFloor),rz);
