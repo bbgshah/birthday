@@ -51,12 +51,12 @@ export function finishes() {
     glass: new THREE.MeshPhysicalMaterial({ color: 0xb4d5d2, metalness: .12, roughness: .15, clearcoat: .7, transparent: true, opacity: .21, depthWrite: false, side: THREE.DoubleSide }),
     visionGlass: new THREE.MeshPhysicalMaterial({
       color: 0x94a8bc, roughness: .16, metalness: .23, clearcoat: .8, clearcoatRoughness: .1,
-      transparent: true, opacity: .53, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide,
+      transparent: true, opacity: .53, depthWrite: true, forceSinglePass: true, side: THREE.DoubleSide,
       userData: { glazing: true },
     }),
     privacyGlass: new THREE.MeshPhysicalMaterial({
       color: 0xa1a7aa, roughness: .46, metalness: .11, clearcoat: .42, clearcoatRoughness: .25,
-      transparent: true, opacity: .91, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide,
+      transparent: true, opacity: .91, depthWrite: true, forceSinglePass: true, side: THREE.DoubleSide,
       userData: { glazing: true },
     }),
     glow: new THREE.MeshBasicMaterial({ color: 0xe7b982 }),
@@ -119,7 +119,7 @@ export function finishes() {
   for (const surface of [palette.marble, palette.stone, palette.walnut, palette.brass, palette.steel,
     palette.plaster, palette.limestone, palette.trim, ...glazing]) {
     surface.envMap = reflection;
-    surface.envMapIntensity = glazing.some(glass => glass === surface) ? 1.25 : .61;
+    surface.envMapIntensity = glazing.some(glass => glass === surface) ? .2 : .61;
     surface.userData.estateReflection = glazing.some(glass => glass === surface) ? "glass" :
       surface === palette.marble || surface === palette.stone ? "floor" :
       surface === palette.plaster || surface === palette.limestone || surface === palette.trim ? "wall" : "finish";
