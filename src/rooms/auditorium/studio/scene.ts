@@ -1,3 +1,4 @@
+import { createConsole } from "./console";
 import * as THREE from "three";
 
 import { DECK_Y, solid } from "../layout";
@@ -11,14 +12,14 @@ interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number
 interface Plate { d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
-const U = .072, W = .78, GAP = .035, BASE = .4, FZ = -1.65, BZ = -2.4, RX = [-.76, .1, .96]; // three joined cabinets along the right-hand wall
+const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96]; // three joined cabinets along the right-hand wall
 // Each rack, bottom to top.
-const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms"], ["avp", "lim", "geq", "vu", "rta"], ["pa", "spk", "dcp"]];
+const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms"], ["avp", "lim", "geq", "vu", "rta", "cue"], ["pa", "spk", "dcp", "fosi", "height"]];
 const PI2 = Math.PI / 2;
 // Desk equipment: front/rear plate placement (room-local metres), hit box.
 const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {
   mx: { f: { x: -1.9, y: .846, z: 0, ry: 0, w: 2.6, h: 1.09 }, flat: true, r: { x: -2.478, y: .5, z: 0, ry: -PI2, w: 2.3, h: .41 } },
-  mon: { f: { x: -2.428, y: 1.5, z: 0, ry: PI2, w: .96, h: .54 }, r: { x: -2.473, y: 1.3, z: 0, ry: -PI2, w: .5, h: .2 } },
+  mon: { f: { x: -2.428, y: 1.5, z: -.62, ry: PI2, w: 1.18, h: .66 }, r: { x: -2.473, y: 1.3, z: -.62, ry: -PI2, w: .5, h: .2 } },
   nfl: { f: { x: -2.128, y: 1.25, z: 1.65, ry: PI2, w: .36, h: .526 }, r: { x: -2.472, y: 1.05, z: 1.65, ry: -PI2, w: .3, h: .165 } },
   nfr: { f: { x: -2.128, y: 1.25, z: -1.65, ry: PI2, w: .36, h: .526 }, r: { x: -2.472, y: 1.05, z: -1.65, ry: -PI2, w: .3, h: .165 } },
 };
@@ -32,7 +33,7 @@ function tex(w: number, h: number) {
 const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xe6e6e6 });
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
-export function buildScene(contents: THREE.Group, e: Engine, api: { interact: Interact; inRoom: (p: Point) => boolean }) {
+export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; open: () => void; pause: () => void; interact: Interact; inRoom: (p: Point) => boolean }) {
   const cx0 = contents.position.x, cz0 = contents.position.z;
   const dark = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: .7, metalness: .3 });
   const wood = new THREE.MeshStandardMaterial({ color: 0x3a2b22, roughness: .6 });
@@ -45,12 +46,22 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
   e.subs.add(() => { dirty = true; });
 
   // racks
-  for (const x of RX) { const z = (FZ + BZ) / 2, D = FZ - BZ; add(W + .08, 1.66, D, x, .85, z, dark); add(W + .08, .04, D + .04, x, .02, z, metal); add(W + .08, .04, D + .04, x, 1.7, z, metal); }
+  for (const x of RX) {
+    const z = (FZ + BZ) / 2;
+    add(W + .08, 1.76, FZ - BZ, x, 1.34, z, dark);
+    for (const y of [.44, 2.24]) {
+      add(W + .08, .04, FZ - BZ + .04, x, y, z, metal);
+      add(W + .04, .055, .37, x, y, BZ - .185, metal);
+    }
+  }
   solid({ x1: cx0 + RX[0] - W / 2 - .04, x2: cx0 + RX[2] + W / 2 + .04, z1: cz0 + BZ, z2: cz0 + FZ }, 0, DECK_Y - .1);
 
   // desk, monitor arm and near-field stands
   add(1.15, .84, 2.7, -1.9, .42, 0, wood);
-  add(.04, .42, .3, -2.45, 1.05, 0, metal); add(.04, .58, .98, -2.45, 1.5, 0, dark);
+  for (const z of [-.62, .62]) {
+    add(.04, .42, .3, -2.45, 1.05, z, metal);
+    add(.04, .70, 1.22, -2.45, 1.5, z, dark);
+  }
   for (const z of [1.65, -1.65]) { add(.1, .97, .1, -2.3, .49, z, metal); add(.34, .04, .34, -2.3, .02, z, metal); add(.34, .54, .37, -2.3, 1.25, z, dark); }
   solid({ x1: cx0 - 2.48, x2: cx0 - 1.32, z1: cz0 - 1.85, z2: cz0 + 1.85 }, 0, DECK_Y - .1);
 
@@ -59,6 +70,10 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
     if (flat) { g.rotateX(-PI2); g.rotateY(PI2); }
     const m = new THREE.Mesh(g, plateMat(t)); m.position.set(p.x, p.y, p.z); if (!flat) m.rotation.y = p.ry; contents.add(m); return m;
   };
+  const dashboard = tex(960, 540);
+  const desk = createConsole(e, dashboard.cv, api.pause);
+  mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false);
+  api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, desk.open);
   const rackPl = (d: Dev, rear: boolean): Pl | undefined => {
     const r = RACKS.findIndex(list => list.includes(d.def.id)); if (r < 0) return;
     let y = BASE;
@@ -111,7 +126,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
     if (fp) { const s = frontSize(d); pl.f = tex(s.w, s.h); }
     const front = fp && mkPlane(pl.f!.t, fp, flat), back = mkPlane(pl.r.t, rp, false);
     plates.push(pl);
-    if (front) touch(d, fp!, flat, front, false);
+    if (d.def.id === "mon") {
+      api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 - .62 }, "Audi Screen 1", 3, api.inRoom, api.open);
+    } else if (front) touch(d, fp!, flat, front, false);
     touch(d, rp, false, back, true);
   }
 
@@ -152,7 +169,25 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
   };
 
   const paint = (all: boolean) => {
+    desk.draw();
+    dashboard.t.needsUpdate = true;
     for (const p of plates) {
+      if (p.d.def.id === "mon" && p.f) {
+        const { cx, t } = p.f;
+        cx.fillStyle = "#040509";
+        cx.fillRect(0, 0, 640, 360);
+        if (p.d.st.pwr && e.dest(p.d.ports[0])?.key === "dpx.out") {
+          cx.filter = "brightness(" + p.d.st.br + ")";
+          cx.drawImage(api.feed, 0, 38, 640, 284);
+          cx.filter = "none";
+        }
+        t.needsUpdate = true;
+        if (all) {
+          drawRear(p.d, p.r.cx, p.r.cv.width, p.r.cv.height);
+          p.r.t.needsUpdate = true;
+        }
+        continue;
+      }
       if (p.f && (all || p.d.def.anim)) { const s = frontSize(p.d); drawPanel(p.d, e, p.f.cx, s.w, s.h); p.f.t.needsUpdate = true; }
       if (all) { const s = rearSize(p.d); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
     }

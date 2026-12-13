@@ -11,7 +11,7 @@ First-person glass mansion with four bedrooms, a fenced estate and an undergroun
 - **Explore** the kitchen and billiards on the west side, bathroom and table tennis on the east, and four bedrooms and the front balcony upstairs.
 - **Bedroom devices** share playback and preferences across rooms. Each room has a wall-mounted TV, phone, bedside Home Hub and three-monitor PC. Sit at the PC and use PIN **0201**. Window arrows move apps to the left landscape or right portrait display.
 - **Cinema** is below the rear grounds. Follow the lit veranda path to the glass lift. Aim at the curved screen for **Cinema controls**, then start the demo clip or select a local video. H.264 MP4 works across the most browsers.
-- **Studio** is in the right control room. Use the wall power and light switches. Power the rack and tap two compatible ports to make a patch. Tap a connected port to unplug it.
+- **Studio** is in the right control room. Tap the left monitor for equipment controls, speaker peaks, activity history and **Studio demo**. The right monitor mirrors Audi Screen 1 and opens cinema controls. The wall rack starts prewired. Power it on and allow six seconds for the amplifier. YouTube search and links use a separate visible player while the console is open. Use the media server for metered audio.
 
 ## Graphics
 
