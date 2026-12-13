@@ -34,11 +34,11 @@ Node 22, Vite 8, TypeScript 7 and Three.js 0.187. [GitHub Pages](.github/workflo
 | Glass and grounds | [architecture.ts](src/rooms/mansion/architecture.ts) builds the façade and partitions. [stairs.ts](src/rooms/mansion/stairs.ts) and [rotunda.ts](src/rooms/mansion/rotunda.ts) build stairs and rails. [grounds.ts](src/rooms/mansion/grounds.ts) builds the estate. [daylight.ts](src/rooms/mansion/daylight.ts) follows the device clock. |
 | Devices | [runtime.ts](src/rooms/runtime.ts) owns player controls, the frame loop and device wiring. [device-rooms.ts](src/rooms/mansion/device-rooms.ts) places the shared device models. [workstation.ts](src/rooms/mansion/workstation.ts) builds the displays. Interfaces live in phone.ts, phoneos.ts, tvos/ and windows.ts. |
 | Cinema | [basement.ts](src/rooms/mansion/basement.ts) sets the basement coordinates and transforms the cinema into mansion coordinates. [auditorium/](src/rooms/auditorium/) owns playback, seating and studio equipment. [elevator.ts](src/rooms/mansion/elevator.ts) owns the lift and its interlocked landings. |
-| Rendering | [tracing.ts](src/tracing.ts) and shaders.ts configure the cinema’s tracing effects. [reflections.ts](src/rooms/mansion/reflections.ts) updates one mansion reflection-probe face per frame for marble, walls, glass and steel. The estate uses batched PBR materials and fixed fixtures. [bridge.ts](src/bridge.ts) handles WebGPU HDR with a WebGL fallback. |
+| Rendering | [renderer.ts](src/rooms/renderer.ts) uses Three.js WebGPURenderer and TSL bloom. WebGL 2 fallback uses the same materials. [lighting.ts](src/rooms/mansion/lighting.ts) keeps fixed night lighting independent of [reflection probes](src/rooms/mansion/reflections.ts). Home Hub offers Off, Live and High reflection settings. |
 
 ## Saves and debugging
 
 - **birthday-save1** keeps position, floor, heading and device controls. Saves from the old layout start in the foyer.
-- **birthday-gfx5**, **birthday-av2** and **birthday-studio1** keep graphics, audio and studio settings.
+- **birthday-gfx5**, **birthday-av2** and **birthday-studio1** keep graphics, audio and studio settings. Old reflection toggles migrate to Off, Live or High.
 - **Room.rooms.current()** reports the active zone. **Room.rooms.ids** lists the bedrooms. **Room.rooms.inspect("L2")** shows its bounds and door.
 - After layout edits, check both foyer stairs, all bedroom doors, all three monitors, the glass lift in both directions, both control rooms and curved playback.

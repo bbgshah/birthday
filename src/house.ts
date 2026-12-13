@@ -5,7 +5,7 @@ import {
   buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
 import { buildElevator } from "./rooms/mansion/elevator";
-import { updateEstateLighting } from "./rooms/mansion/sunlight";
+import { updateEstateLighting } from "./rooms/mansion/lighting";
 import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
@@ -68,12 +68,12 @@ export function createHouse({ root, interact, sit }: Controls) {
   const daylight = new THREE.DirectionalLight(0xffdec2, 0);
   root.add(daylight);
   function fixture(p: Point, intensity: number, color: number, distance: number) {
-    const light = new THREE.PointLight(color, intensity, distance);
+    const light = new THREE.PointLight(color, intensity * 18, distance, 2);
     light.position.set(p.x, p.y, p.z);
     root.add(light);
     return light;
   }
-  const tracingLights = AUDITORIUM_LIGHTS.map((p, i) => fixture(cinemaWorld(p), i ? .45 : .55, 0xffb070, 21));
+  AUDITORIUM_LIGHTS.forEach((p, i) => fixture(cinemaWorld(p), i ? .45 : .55, 0xffb070, 21));
   fixture({ x: 18, y: 6.5, z: 9.3 }, .68, WARM_INTERIOR.ceiling, 15);
   fixture({ x: 18, y: 6.5, z: -5.1 }, .62, WARM_INTERIOR.secondary, 13);
   for (const x of [7.65, 28.35]) fixture({ x, y: 3.3, z: 7 }, .54, WARM_INTERIOR.secondary, 12.5);
@@ -90,8 +90,8 @@ export function createHouse({ root, interact, sit }: Controls) {
     localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
     localCamera.updateMatrixWorld(true);
     aud.update(localCamera, zone ?? "");
-    daylight.intensity = day?.strength ?? 1;
-    updateEstateLighting(daylight.intensity);
+    updateEstateLighting(day?.strength ?? 1);
+    daylight.intensity = (day?.strength ?? 1) * .48;
     if (day) {
       daylight.color.copy(day.sun);
       daylight.position.set(35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 26);
@@ -130,9 +130,9 @@ export function createHouse({ root, interact, sit }: Controls) {
   }
 
   return {
-    groups: [cinema, estate], estate, estateGroups: [estate], tracingLights, view,
+    groups: [cinema, estate], estate, cinema, view,
     bedroomLighting(strength: number) {
-      for (const light of bedroomLights) light.intensity = .49 * strength;
+      for (const light of bedroomLights) light.intensity = 8.82 * strength;
     },
     inspectRoom(id: RoomId) {
       const room = SUITES.find(s => s.id === id);

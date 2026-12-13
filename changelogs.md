@@ -1,5 +1,13 @@
 # Changelog
 
+## WebGPU renderer
+
+- Migrated the mansion and cinema to Three.js WebGPURenderer, with its WebGL 2 fallback.
+- Ported night lighting to TSL, reflections to native cube targets, and bloom to the node pipeline.
+- Removed the previous GLSL tracing, bloom, shadow and HDR presentation code.
+- Replaced legacy tracing toggles with Off, Live and High reflections. Existing presets and saves still load.
+
+
 ## Mansion visibility repair
 - Fixed a reflection shader compile error that made the mansion floors and wall finishes disappear.
 

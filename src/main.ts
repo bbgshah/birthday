@@ -1,8 +1,7 @@
-import './legacy-lighting';
-import * as THREE from 'three';
+import { ColorManagement } from "three";
 
-// The original scene checks for Three.js on the window before registering itself.
-(window as Window & { THREE?: typeof THREE }).THREE = THREE;
+// Existing scene colors were authored as linear values.
+ColorManagement.enabled = false;
 
 // Keep the original initialization order: preferences, shared bridge, then room.
 await import('./prefs');

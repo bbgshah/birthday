@@ -98,7 +98,7 @@ export {};
     ]) +
     sec("Graphics settings", [
       row("hub", "Open Home Hub", "Walk up to the bedside Home Hub and tap it."),
-      row("gear", "Graphics tab", "Set quality, render scale, FPS limit, Ray Tracing and Path Tracing."),
+      row("gear", "Graphics tab", "Set quality, render scale, frame rate and live reflections."),
       row("save", "Autosave", "Progress saves by itself. Choose Continue to resume.")
     ]);
   $("#phin").innerHTML =

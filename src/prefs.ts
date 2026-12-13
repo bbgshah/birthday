@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { GRAPHICS_KEY, GRAPHICS_PRESETS, REFLECTION_OPTIONS, loadGraphics } from "./graphics-settings";
 // Onboarding extras shown after the Display Format screen:
 //   s7: Graphics + Audio & Video tabs with per-platform options (iPhone / Android / PC); shown by setup.ts after the bow loading screen
 const $ = (s) => document.querySelector(s);
@@ -10,9 +11,8 @@ const PN = { ios: /iPad/.test(ua) || (navigator.maxTouchPoints > 1 && !/iPhone/.
 // Layout height that includes the area under Safari's toolbars (100lvh); falls back to innerHeight.
 let lvp;
 window.LVH = () => { try { if (!lvp) { lvp = document.createElement("div"); lvp.style.cssText = "position:fixed;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none"; document.documentElement.appendChild(lvp); } return Math.max(innerHeight, lvp.offsetHeight || 0); } catch (e) { return innerHeight; } };
-const GK = "birthday-gfx5", AK = "birthday-av2";
+const AK = "birthday-av2";
 
-const GDEF = { q: "ultra", res: "2", an: "16", fps: "0", meter: 0, drs: 0, rt: 0, rtm: "hw", pt: 0 };
 const ADEF = { vol: "100", sfx: 1, amb: 1, spatial: 1, hdrb: 0, capt: 0, hap: 1, silent: 0, p3: 0, lowlat: 1, surr: "auto", sr: "48", hrtf: 0 };
 let G, A, tab = "g";
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k)) || {}); } catch (e) { return Object.assign({}, d); } };
@@ -31,14 +31,13 @@ const GFX = [
   { t: "seg", k: "an", title: "Texture Filtering", sub: "Anisotropic", ch: [["2", "2×"], ["4", "4×"], ["8", "8×"], ["16", "16×"]] },
   { t: "seg", k: "fps", title: "Frame Rate Limit", ch: [["30", "30"], ["60", "60"], ["0", "Max"]] },
   gt("drs", "Dynamic Resolution", "Keeps the frame rate stable"),
-  gt("rt", "Ray Tracing", "Realistic reflections and shadows"),
-  { t: "tog", title: "Path Tracing", sub: "Highest quality lighting. Needs a strong GPU", on: () => !!G.pt, set: { pt: 1, rt: 1 }, unset: { pt: 0 } },
+  { t: "seg", k: "reflections", title: "Reflections", sub: "Live room reflections and optional bloom", ch: REFLECTION_OPTIONS },
   gt("meter", "FPS Counter", "Shows frames per second"),
   { h: "iPhone", p: "ios" },
   { p: "ios", t: "tog", title: "ProMotion 120 Hz", sub: "Smoother motion on Pro iPhones", on: () => G.fps === "120", set: { fps: "120" }, unset: { fps: "60" } },
   { p: "ios", t: "tog", title: "Battery Friendly", sub: "60 fps, Dynamic Resolution, 1.5× render", on: isBat, set: BAT, unset: BATOFF },
   { p: "ios", t: "tog", title: "Crisp Native Resolution", sub: "Renders at 3× on Super Retina screens", on: () => G.res === "3", set: { res: "3" }, unset: { res: "2" } },
-  { p: "ios", t: "tog", title: "Run Cooler", sub: "Turns off Ray Tracing to reduce heat in Safari", on: () => !G.rt, set: { rt: 0, pt: 0 }, unset: { rt: 1 } },
+  { p: "ios", t: "tog", title: "Run Cooler", sub: "Turns off live reflections to reduce heat", on: () => G.reflections === "off", set: { reflections: "off" }, unset: { reflections: "live" } },
   { h: "Android", p: "and" },
   { p: "and", t: "tog", title: "Battery Saver", sub: "60 fps, Dynamic Resolution, 1.5× render", on: isBat, set: BAT, unset: BATOFF },
   { p: "and", t: "tog", title: "Thermal Guard", sub: "Lowers resolution automatically when the phone heats up", on: () => !!G.drs, set: { drs: 1 }, unset: { drs: 0 } },
@@ -84,8 +83,7 @@ function render() {
   document.querySelectorAll("#obt button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
 }
 function persist() {
-  if (!G.rt) G.pt = 0;
-  try { localStorage.setItem(GK, JSON.stringify(G)); localStorage.setItem(AK, JSON.stringify(A)); } catch (e) {}
+  try { localStorage.setItem(GRAPHICS_KEY, JSON.stringify(G)); localStorage.setItem(AK, JSON.stringify(A)); } catch (e) {}
   window.AV = A;
 }
 function build() {
@@ -101,7 +99,9 @@ function build() {
     const b = e.target.closest("button"); if (!b) return;
     const o = DEFS()[+b.dataset.i]; if (!o) return;
     const S = o.store === "a" ? A : G;
-    if (o.t === "seg") S[o.k] = b.dataset.v; else Object.assign(S, o.on() ? o.unset : o.set);
+    if (o.k === "q") Object.assign(G, GRAPHICS_PRESETS[b.dataset.v]);
+    else if (o.t === "seg") S[o.k] = b.dataset.v;
+    else Object.assign(S, o.on() ? o.unset : o.set);
     persist(); render();
   });
 }
@@ -114,7 +114,6 @@ async function warm(min) {
   const t0 = performance.now();
   const jobs = [
     async () => {
-      try { const c = document.createElement("canvas"), g = c.getContext("webgl2") || c.getContext("webgl"); if (g) { const sh = g.createShader(g.VERTEX_SHADER); g.shaderSource(sh, "void main(){gl_Position=vec4(0.);}"); g.compileShader(sh); g.getParameter(g.MAX_TEXTURE_SIZE); const e = g.getExtension("WEBGL_lose_context"); e && e.loseContext(); } } catch (e) {}
       try { navigator.gpu && (await navigator.gpu.requestAdapter()); } catch (e) {}
     },
     () => Promise.all(["500 20px Fredoka", "600 20px Fredoka"].map((f) => document.fonts && document.fonts.load(f))),
@@ -129,8 +128,7 @@ async function warm(min) {
 window.OB2 = {
   warm,
   run(c) {
-    G = load(GK, GDEF);
-    delete G.hdrx;
+    G = loadGraphics();
     build(); tab = "g"; render();
     c.show("s7"); c.brand(null);
     $("#next").textContent = "Continue";

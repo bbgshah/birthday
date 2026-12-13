@@ -122,7 +122,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
     return { p: new THREE.Vector3(pl.rp.x + cs * u, pl.rp.y + v, pl.rp.z - sn * u), n: new THREE.Vector3(sn, 0, cs) };
   };
   const cableMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 });
-  const cableMesh = new THREE.Mesh(new THREE.BufferGeometry(), cableMat); cableMesh.frustumCulled = false; contents.add(cableMesh);
+  const cableMesh = new THREE.Mesh(new THREE.BufferGeometry(), cableMat);
+  cableMesh.visible = false;
+  contents.add(cableMesh);
   let sig = "";
   const rebuild = () => {
     const parts: THREE.BufferGeometry[] = [];
@@ -146,6 +148,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
       out.setAttribute("position", new THREE.BufferAttribute(P, 3)); out.setAttribute("normal", new THREE.BufferAttribute(N, 3)); out.setAttribute("color", new THREE.BufferAttribute(C, 3)); out.setIndex(new THREE.BufferAttribute(I, 1));
     }
     cableMesh.geometry = out;
+    cableMesh.visible = parts.length > 0;
   };
 
   const paint = (all: boolean) => {
