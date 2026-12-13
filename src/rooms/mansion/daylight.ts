@@ -12,8 +12,6 @@ const stops = [
   { hour: 24, sky: 0x26344c, sun: 0xa7b8ff, strength: .035 },
 ].map(stop => ({ ...stop, sky: new Color(stop.sky), sun: new Color(stop.sun) }));
 
-export const WARM_INTERIOR = { ambient: 0xffd4a8, ceiling: 0xffb36b, secondary: 0xffe3c4 };
-
 export function createDaylight() {
   const sample = { sky: new Color(), sun: new Color(), strength: 0, angle: 0 };
   let next = -Infinity;

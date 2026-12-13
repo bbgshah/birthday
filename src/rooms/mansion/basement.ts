@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AUDITORIUM, AUDITORIUM_DOOR, TERRACE } from "../auditorium/layout";
+import { AUDITORIUM_DOOR } from "../auditorium/layout";
 import type { Point } from "./layout";
 
 export const BASEMENT_Y = -14;
@@ -15,11 +15,4 @@ export function cinemaWorld(p: Point): Point {
 export function placeCinema(group: THREE.Group) {
   group.position.set(offset.x, BASEMENT_Y, offset.z);
   group.rotation.y = -Math.PI / 2;
-}
-export function cinemaBounds() {
-  return {
-    x1: offset.x - AUDITORIUM.z2, x2: offset.x - AUDITORIUM.z1,
-    z1: offset.z + AUDITORIUM.x1, z2: offset.z + TERRACE.x2,
-    y1: BASEMENT_Y, y2: BASEMENT_Y + AUDITORIUM.height,
-  };
 }

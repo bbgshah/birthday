@@ -1,10 +1,16 @@
 # Changelog
+
+## Docs and code cleanup
+
+- Rewrote the README around the current mansion, cinema studio and WebGPU graphics settings.
+- Removed a hidden wake canvas, dead geometry and lighting helpers, and audio branches for the retired cinema approach.
+- Made module-only helpers private.
+
 ## Room entry and fixture lighting
 
 - Warm scene pipelines at startup and keep light IDs stable across room transitions.
 - Keep reflections from recapturing at bedroom doors. Use desktop idle captures and prefiltered mobile reflections.
 - Light the mansion and auditorium from visible chandeliers, downlights, lamps and strips. Remove the uniform interior fill.
-
 
 ## WebGPU renderer
 
@@ -13,10 +19,15 @@
 - Removed the previous GLSL tracing, bloom, shadow and HDR presentation code.
 - Replaced legacy tracing toggles with Off, Live and High reflections. Existing presets and saves still load.
 
+## Auditorium controls and studio
+
+- Added a wall master-power switch, working round ceiling lights and wall light switches in the control rooms.
+- Added the CP-Atmos processor with simulated cinema channel routing and yellow power indicators.
+- Removed floating interaction markers. Doors, switches and ports are used directly.
 
 ## Mansion visibility repair
-- Fixed a reflection shader compile error that made the mansion floors and wall finishes disappear.
 
+- Fixed a reflection shader compile error that made the mansion floors and wall finishes disappear.
 - Restored visible interior finishes and garden paths at night. Reflection probes affect highlights while fixed lighting keeps surfaces readable.
 - Tuned the gallery, lift and control-room lights for the renderer’s light levels. Mansion bloom no longer dims the base image.
 

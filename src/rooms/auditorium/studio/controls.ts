@@ -15,7 +15,7 @@ const head = (w: number, h: number) => (h > 400 ? { w: 0, h: 60 } : { w: Math.mi
 const DCP_SPOTS: [string, number, number, number, number][] = [["fader", 135, 90, 110, 95], ["pwr", 640, 20, 22, 225], ["in", 668, 100, 72, 65], ["mu", 308, 58, 38, 32],
   ["pg0", 557, 55, 31, 37], ["pg1", 557, 93, 31, 38], ["pg2", 557, 131, 31, 37], ["pg3", 557, 168, 31, 37]];
 
-export function layout(d: Dev, w: number, h: number): Rect[] {
+function layout(d: Dev, w: number, h: number): Rect[] {
   if (d.def.id === "dcp") {
     const sx = w / 1280, sy = h / 265;
     return DCP_SPOTS.map(([id, x, y, rw, rh]) => ({ c: id === "pwr" ? ({ k: "toggle", id: "pwr", name: "POWER" } as Ctl) : d.def.ctls.find(q => q.id === id)!, x: x * sx, y: y * sy, w: rw * sx, h: rh * sy }));

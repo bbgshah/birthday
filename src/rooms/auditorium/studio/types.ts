@@ -15,7 +15,7 @@ export interface VDesc {
   el: CanvasImageSource; w: number; h: number; render?: () => void;
   name: string; res: string; fit: number; br: number; ct: number; sat: number; osd: string[];
 }
-export interface Meter { n: string; v: number; gr?: boolean }
+interface Meter { n: string; v: number; gr?: boolean }
 
 export interface DevDef {
   id: string; model: string; name: string;

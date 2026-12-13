@@ -22,7 +22,7 @@ export const stairLanding = (side: number) => {
 };
 
 export const SUITES = [gardenSuite, silkSuite, westGuest, eastGuest] as const;
-export type Suite = typeof SUITES[number];
+type Suite = typeof SUITES[number];
 export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds";
 export type Point = { x: number; y: number; z: number };
 
@@ -42,12 +42,12 @@ function stairHeight(x: number, z: number, margin = 0) {
   return Math.ceil(STAIR.steps * (STAIR.start - angle) / (STAIR.start - STAIR.end)) * UPPER / STAIR.steps;
 }
 
-export const inGallery = (x: number, z: number) =>
+const inGallery = (x: number, z: number) =>
   within({ x1: CORE.x1, x2: CORE.x2, z1: ROTUNDA.back, z2: 19 }, x, z) &&
   (z <= rearEdge(x) || z >= frontEdge(x) || x <= ROTUNDA.left || x >= ROTUNDA.right) &&
   !SUITES.some(room => within(room, x, z, .0001));
 
-export function onLanding(x: number, z: number) {
+function onLanding(x: number, z: number) {
   const { left, right } = stairLanding(x < STAIR.x ? -1 : 1);
   if (x < left.x || x > right.x || z < rearEdge(x) - .01) return false;
   const t = (x - left.x) / (right.x - left.x);

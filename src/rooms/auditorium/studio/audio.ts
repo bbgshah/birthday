@@ -12,7 +12,7 @@ export function pinkBuf(c: AudioContext, sec = 6): AudioBuffer {
   }
   return b;
 }
-export function whiteBuf(c: AudioContext, sec = 2): AudioBuffer {
+function whiteBuf(c: AudioContext, sec = 2): AudioBuffer {
   const n = Math.floor(c.sampleRate * sec), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   return b;

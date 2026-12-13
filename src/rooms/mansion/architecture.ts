@@ -6,7 +6,7 @@ import type { Interact, Kit } from "./kit";
 type Axis = "x" | "z";
 type Opening = { center: number; width: number; bottom: number; height: number; glass?: boolean | "frosted" };
 
-export function walls(kit: Kit) {
+function walls(kit: Kit) {
   const { batch, block, materials: m } = kit;
   const privacyGlass = m.glass.clone();
   privacyGlass.color.setHex(0xc4d5e2);

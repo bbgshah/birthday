@@ -24,7 +24,7 @@ export const AUDITORIUM_DOOR = { x: eastX + WALL / 2, z: AUDITORIUM.z, width: 2.
 // Big curved ultrawide screen on the west wall. Everything that frames it follows the same arc around a focal
 // point `CENTER` in the seating area (slat backdrop, plinth, edge lights, ceiling rings), which is what makes the
 // curve read from the seats. The TV interface and video are drawn on the panel.
-export const SCREEN_RADIUS = 12;
+const SCREEN_RADIUS = 12;
 const PANEL_WIDTH = 18;
 const APEX = AUDITORIUM.x1 + .9;
 export const SCREEN = {
@@ -104,7 +104,6 @@ export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
 // Floor height. The player's level is remembered between frames (floorAt runs once per frame), so one (x, z)
 // with several surfaces above it (tier over the foyer stairs) resolves to the one the player is standing on.
 let level = 0;
-export const audLevel = () => level;
 function surfaces(x: number, z: number): number[] {
   const s: number[] = [], foyer = z > FOYER.z1 && z < FOYER.z2;
   if (x > eastX || x >= FLIGHT.x2 || (x > CTRL_X && !foyer)) s.push(0);

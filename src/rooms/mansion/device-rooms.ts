@@ -2,7 +2,7 @@ import { Group, MeshStandardMaterial, Vector3, type Object3D } from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { SUITES, UPPER, type Bounds } from "./layout";
 
-export const guestDevices = SUITES.map(s => {
+const guestDevices = SUITES.map(s => {
   const west = s.x1 < 18, rear = s.z1 < 0, inner = west ? s.x2 : s.x1;
   const deskX = inner + (west ? -.53 : .53), deskZ = s.deskZ;
   const tvX = inner + (west ? -.13 : .13), tvZ = s.tvZ;

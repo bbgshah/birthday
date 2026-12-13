@@ -1,5 +1,4 @@
 export const DB = (x: number) => Math.pow(10, x / 20);
-export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 // Gain node; ch > 0 makes it a fixed-width bus (HDMI 8 ch discrete, S/PDIF 2 ch ...).
 export function G(c: AudioContext, v = 1, ch = 0): GainNode {

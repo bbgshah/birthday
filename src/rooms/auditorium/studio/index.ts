@@ -24,14 +24,14 @@ export function buildStudio(contents: THREE.Group, api: StudioApi) {
     update(camera: THREE.Camera, zone: string) {
       const p = camera.position;
       if (e.ctx) {
-        // The studio is only audible from the auditorium, hall and stairs; suspend its audio graph elsewhere.
-        const heard = zone === "auditorium" || zone === "hall" || zone === "stairs";
+        // Suspend the studio audio graph outside the auditorium.
+        const heard = zone === "auditorium";
         if (heard !== audible) { audible = heard; void (heard ? e.ctx.resume() : e.ctx.suspend()); }
-        if (heard) e.sp.update(camera, zone, inRoom(p));
+        if (heard) e.sp.update(camera, inRoom(p));
       }
       scene.update(camera, zone);
       if (zone !== "auditorium") return;
-      // Skip the cinema feed while the screen cannot be seen: in the garage, or facing away.
+      // Skip the cinema feed before the screen or when facing away.
       if (p.x < AUDITORIUM.x1 || camera.getWorldDirection(dir).x > .7) return;
       const now = performance.now();
       if (now - lastF < 40) return; lastF = now;

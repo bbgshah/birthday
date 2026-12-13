@@ -482,7 +482,7 @@ function tvStep(now) {
   tv.setVolume(.8*Math.min(1,1.4/range)*(.78+.22*face)*(inRoom?1:0));
 }
 window.TVC = tv;
-var black=$("#black"),hint=$("#hint"); $("#lids").style.display="none";resize();
+var black=$("#black"),hint=$("#hint");resize();
 optScene();
 installFixtureLighting(home.estate,home.cinema);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);

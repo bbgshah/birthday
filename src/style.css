@@ -64,7 +64,6 @@ canvas{dynamic-range-limit:no-limit}
 #wake{position:fixed;inset:0;z-index:80;display:none;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 #stage{position:absolute;inset:0}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#lids{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
 #black{position:absolute;inset:0;background:#000;opacity:0;z-index:4;pointer-events:none;transition:opacity 1.4s ease}
 #hint{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:6;text-align:center;color:#fff;font-size:15px;opacity:0;transition:opacity 1s;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translate(-50%,-8px);padding:9px 16px;background:rgba(20,10,16,.86);border-radius:99px;font-size:14px;color:#fff;opacity:0;transition:.35s;z-index:7;pointer-events:none;white-space:nowrap}

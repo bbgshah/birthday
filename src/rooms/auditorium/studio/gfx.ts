@@ -1,5 +1,5 @@
 type C = CanvasRenderingContext2D;
-export const FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+const FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
 export function txt(c: C, s: string, x: number, y: number, size: number, col = "#cfd3da", al: CanvasTextAlign = "left", w = "600") {
   c.font = `${w} ${size}px ${FONT}`; c.textAlign = al; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(s, x, y);
