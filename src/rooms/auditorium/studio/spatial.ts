@@ -1,10 +1,13 @@
 import * as THREE from "three";
 
 import { AUDITORIUM, SCREEN } from "../layout";
-import { F, G } from "./util";
+import { DB, F, G } from "./util";
 
 // The eight amplifier channels drive the front arrays, center, subwoofer and side/rear speaker pairs.
 const A = AUDITORIUM, Z = A.z;
+const HALL_GAIN = DB(3);
+// Keep the subwoofer just below its original level after raising the overall hall level.
+const LFE_GAIN = 1.45 * DB(-1) / HALL_GAIN;
 const HALL = [   // FL FR C LFE SL SR BL BR, matching the line arrays and wall surrounds in speakers.ts (left = +z facing the screen)
   { x: A.x - 3.8, y: 8.3, z: A.z + 8.9 }, { x: A.x - 3.8, y: 8.3, z: A.z - 8.9 }, { x: SCREEN.apex + 1, y: SCREEN.bottom - .4, z: Z },
   { x: A.x - 4.7, y: .45, z: Z },
@@ -36,15 +39,15 @@ export class Spatial {
     const clarity = this.hallGain
       .connect(F(c, "peaking", 240, .85, -2.5))
       .connect(F(c, "peaking", 2800, .85, 2));
-    clarity.connect(this.windowFilter).connect(master);
+    clarity.connect(this.windowFilter).connect(G(c, HALL_GAIN)).connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
     this.hall = HALL.map((p, index) => {
       const n = panner(c, p, index === 3 ? 6 : 4);
       if (index === 3) {
-        const low = F(c, "lowpass", 95);
+        const low = F(c, "lowpass", 110);
         low.connect(n);
-        n.connect(G(c, .85)).connect(this.hallGain);
+        n.connect(G(c, LFE_GAIN)).connect(this.hallGain);
         return low;
       }
       const level = index === 2 ? 1.15 : index >= 4 ? .78 : 1;

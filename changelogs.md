@@ -1,5 +1,10 @@
 # Changelog
 
+## Auditorium level and LFE
+
+- Raise the transmitted hall mix by 3 dB.
+- Restore the original LFE crossover and stereo-upmix bass, with the LFE set about 1 dB below its earlier level.
+
 ## Auditorium sound tuning
 
 - Mute the console cue when transmitting and listen through the auditorium speakers.
