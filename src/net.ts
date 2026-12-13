@@ -3,14 +3,14 @@ import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt
 import { replay, startUiSync, type UiMsg } from './ui-sync';
 import { createAvatar, disposeAvatar, moveAvatar, stepAvatar, type Pose } from './party-avatars';
 
-// PeerJS is loaded from a pinned CDN build only when someone hosts or joins.
+// Load PeerJS asynchronously so signaling never blocks the mansion.
 type DataConnection = any;
 let Peer: any;
 const loadPeer = () => new Promise<void>((ok, fail) => {
   const el = document.createElement('script');
   el.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
   el.onload = () => { Peer = (window as any).Peer; ok(); };
-  el.onerror = () => fail(new Error('load'));
+  el.onerror = () => { el.remove(); fail(new Error('PeerJS could not load')); };
   document.head.append(el);
 });
 type Cine = { demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
@@ -25,8 +25,9 @@ const members = new Map<string, string>();
 let myName = '';
 let peer: any, hosting = false, last: Cine | null = null;
 
-const box = document.querySelector<HTMLElement>("#party-setup")!;
-const status = (s: string) => { box.querySelector('[data-party-status]')!.textContent = s; };
+const partyDialog = document.querySelector<HTMLDialogElement>('.party-dialog')!;
+const partyStatus = partyDialog.querySelector<HTMLElement>('[data-party-status]')!;
+const status = (text: string) => { partyStatus.textContent = text; };
 const notices = document.querySelector<HTMLElement>("#party-notices")!;
 function notice(text: string) {
   const item = document.createElement("div");
@@ -181,10 +182,10 @@ function hookRoom() {
 
 function wire(c: DataConnection) {
   const owner = peer;
-  const timer = hosting ? 0 : window.setTimeout(() => { if (joined && peer === owner && !c.open) retry(); }, 8000);
+  const timer = hosting ? 0 : window.setTimeout(() => { if (peer === owner && !c.open) retry(); }, 8000);
   c.on('open', () => {
     clearTimeout(timer);
-    if (!joined || peer !== owner) { c.close(); return; }
+    if (peer !== owner) { c.close(); return; }
     if (hosting && conns.size >= MAX - 1) { c.close(); return; }
     conns.add(c);
     if (peer?.id) void c.send({ k: "hello", id: peer.id, name: myName });
@@ -219,10 +220,7 @@ function wire(c: DataConnection) {
   });
 }
 
-let joined = false, again = 0, joinAttempt = 0;
-let partyTimers: number[] = [];
-let stopYouTube: (() => void) | undefined;
-let stopUi: (() => void) | undefined;
+let again = 0;
 const direction = new THREE.Vector3();
 
 function resetShared() {
@@ -239,59 +237,46 @@ function tickPose() {
   send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z) } });
 }
 
-function startPartySync() {
-  partyTimers = [window.setInterval(syncShared, 300), window.setInterval(tickPose, 100)];
-  stopYouTube = startYouTubeSync(send);
-  stopUi = startUiSync(send);
+export function startParty(name: string) {
+  myName = name;
+  partyDialog.querySelector('[data-party-name]')!.textContent = name;
+  window.setInterval(syncShared, 300);
+  window.setInterval(tickPose, 100);
+  startYouTubeSync(send);
+  startUiSync(send);
+  void connect();
 }
 
-function stopPartySync() {
-  partyTimers.forEach(clearInterval);
-  partyTimers = [];
-  stopYouTube?.();
-  stopYouTube = undefined;
-  stopUi?.();
-  stopUi = undefined;
-  resetShared();
-}
-async function start() {
-  if (joined) return;
-  joined = true;
-  const attempt = ++joinAttempt;
-  form(false);
+async function connect() {
   status('Connecting…');
   try {
     if (!Peer) await loadPeer();
+    // The first player takes the room ID. Subsequent players connect to that host.
+    open(true);
   } catch {
-    if (attempt === joinAttempt) { leave(); status('Could not load. Try again.'); }
-    return;
+    status('Party connection unavailable. Retrying…');
+    again = window.setTimeout(() => void connect(), 5000);
   }
-  if (!joined || attempt !== joinAttempt) return;
-  startPartySync();
-  // The first player in takes the fixed room id and hosts; everyone after joins.
-  open(true);
 }
 
 function open(asHost: boolean) {
   hosting = asHost;
   const p = peer = asHost ? new Peer(ROOM) : new Peer();
   p.on('open', () => {
-    if (p !== peer || !joined) return;
+    if (p !== peer) return;
     if (asHost) status(`Friends 1/${MAX}`);
     else wire(p.connect(ROOM, { reliable: true }));
   });
   if (asHost) p.on('connection', wire);
   p.on('error', (e: any) => {
-    if (p !== peer || !joined) return;
+    if (p !== peer) return;
     if (asHost && e.type === 'unavailable-id') { p.destroy(); open(false); }
-    else if (e.type === 'peer-unavailable') retry();
     else retry();
   });
 }
 
 // If the host leaves, one of the remaining players takes over.
 function retry() {
-  if (!joined) return;
   clearTimeout(again);
   status('Reconnecting…');
   const previous = peer;
@@ -305,93 +290,12 @@ function retry() {
 
 hookRoom();
 window.addEventListener("mansion:room-ready", hookRoom);
-const button = box.querySelector<HTMLButtonElement>('[data-party-open]')!;
-const details = box.querySelector<HTMLFormElement>('[data-party-form]')!;
-const pin = details.querySelector<HTMLInputElement>('[name="pin"]')!;
-const nameInput = details.querySelector<HTMLInputElement>('[name="name"]')!;
-const exit = box.querySelector<HTMLButtonElement>('[data-party-leave]')!;
-const welcome = box.parentElement!;
-const partyDialog = document.createElement('dialog');
-partyDialog.className = "party-dialog";
-partyDialog.setAttribute("aria-label", "Watch party");
-const close = document.createElement("button");
-close.textContent = "Back";
-close.onclick = () => partyDialog.close();
-partyDialog.append(close);
-document.body.append(partyDialog);
-partyDialog.addEventListener("close", () => welcome.append(box));
-partyDialog.addEventListener("keydown", event => event.stopPropagation());
-window.addEventListener("mansion:party-settings", () => {
-  if (partyDialog.open) return;
-  partyDialog.insertBefore(box, close);
-  partyDialog.showModal();
+partyDialog.addEventListener('keydown', event => event.stopPropagation());
+window.addEventListener('mansion:party-settings', () => {
+  if (!partyDialog.open) partyDialog.showModal();
 });
 
-// The PIN and name are remembered on this device for the next visit.
-const KEY = 'birthday-party';
-const matches = async (value: string) => {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-  return [...new Uint8Array(hash)].map(x => x.toString(16).padStart(2, '0')).join('') === PIN_HASH;
-};
-let saved: { pin: string; name: string } | null = null;
-try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* storage unavailable */ }
-const remember = (v: typeof saved) => {
-  saved = v;
-  try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
-};
-
-function form(open: boolean) {
-  button.hidden = open || joined;
-  exit.hidden = !joined;
-  details.hidden = !open;
-}
-
-function leave() {
-  joined = false;
-  joinAttempt++;
-  stopPartySync();
-  clearTimeout(again);
-  conns.clear();
-  clearPlayers();
-  peer?.destroy();
-  peer = undefined;
-  form(false);
-  status('');
-}
-
-async function rejoin() {
-  if (!saved || !(await matches(saved.pin))) return false;
-  myName = saved.name;
-  void start();
-  return true;
-}
-
-button.onclick = async () => {
-  if (await rejoin()) return;
-  form(true);
-  pin.value = "";
-  pin.focus();
-};
-exit.onclick = leave;
-details.querySelector<HTMLButtonElement>("[data-party-cancel]")!.onclick = () => form(false);
-details.addEventListener("keydown", e => e.stopPropagation());
-details.onsubmit = async event => {
-  event.preventDefault();
-  const entered = pin.value.trim(), name = nameInput.value.trim();
-  if (!/^\d{6}$/.test(entered) || !(await matches(entered))) {
-    status("Wrong PIN");
-    pin.focus();
-    return;
-  }
-  if (!name || details.hidden) return;
-  remember({ pin: entered, name });
-  myName = name;
-  void start();
-};
-form(false);
-
-document.querySelector('#cCont')?.addEventListener('click', () => void rejoin());
 // iPhones drop connections in the background.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && joined && peer && (peer.destroyed || peer.disconnected || (!hosting && !conns.size))) retry();
+  if (!document.hidden && peer && (peer.destroyed || peer.disconnected || (!hosting && !conns.size))) retry();
 });

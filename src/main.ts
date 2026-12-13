@@ -1,24 +1,24 @@
-import { ColorManagement } from "three";
+import { ColorManagement } from 'three';
 
 // Existing scene colors were authored as linear values.
 ColorManagement.enabled = false;
 
-// Keep the original initialization order: preferences, shared bridge, then room.
-await import('./prefs');
-await import('./setup');
-await import('./bridge');
-await import('./rooms/runtime');
-await import('./phone');
-await import('./phoneos');
-await import('./hdrui');
-await import('./net');
+export async function startGame(name: string, save: { mode: number; st: unknown; resume: unknown }) {
+  // Preferences and the shared bridge must exist before the room module loads.
+  await import('./prefs');
+  await import('./bridge');
+  const { startWakeUp } = await import('./rooms/runtime');
+  await import('./phone');
+  await import('./phoneos');
+  await import('./hdrui');
+  const { startParty } = await import('./net');
 
-// Heavy startup work is done: setup.ts can now play the bow intro without it being cut off.
-window.dispatchEvent(new Event('app:ready'));
+  // Load the desktop OS on the first monitor tap, then replay the tap to power it on.
+  window.addEventListener('room:computer', () => {
+    void import('./windows').then(() => window.dispatchEvent(new CustomEvent('room:computer')));
+  }, { once: true });
 
-// The desktop OS (windows.ts) is off by default: load it on the first monitor tap,
-// then replay that tap so the freshly registered handler powers the PC on.
-window.addEventListener('room:computer', function first() {
-  window.removeEventListener('room:computer', first);
-  import('./windows').then(() => window.dispatchEvent(new CustomEvent('room:computer')));
-});
+  startParty(name);
+  document.querySelector<HTMLElement>('#wake')!.style.display = 'block';
+  await startWakeUp(save);
+}
