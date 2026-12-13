@@ -1,3 +1,4 @@
+import { AUDITORIUM, SCREEN } from "./layout";
 import { Batch, cylG, pm, rboxG } from "./prop";
 
 // Line arrays beside the screen and surround speakers on the side walls.
@@ -10,6 +11,14 @@ export function buildSpeakers(b: Batch) {
       for (const dz of [-.18, .18]) f.add(cylG(.07, .07, .02, 14), m.chrome, [.255, 0, dz], [0, 0, Math.PI / 2]);
     }
     b.rod([x, 10, z - face * .3], [x, 9.25, z - face * .3], .01, m.steel);
+  }
+  const centerX = SCREEN.apex - AUDITORIUM.x + 1;
+  b.add(rboxG(.24, .38, 1.32, .035), m.black, [centerX, SCREEN.bottom - .4, 0]);
+  for (const side of [-1, 1]) {
+    const z = side * 8.3;
+    b.add(rboxG(.85, .8, 1, .045), m.black, [-4.7, .45, z]);
+    b.add(cylG(.29, .29, .025, 24), m.chrome, [-4.26, .44, z], [0, 0, Math.PI / 2]);
+    b.add(cylG(.24, .24, .028, 24), m.black, [-4.24, .44, z], [0, 0, Math.PI / 2]);
   }
   for (const side of [-1, 1]) for (const x of [-2.7, .3, 3.3, 5.8]) {              // surrounds on the side walls
     const f = b.frame(x, 8, side * 9.3, side > 0 ? Math.PI : 0);

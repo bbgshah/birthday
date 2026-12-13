@@ -3,7 +3,6 @@ import type { Engine } from "./engine";
 // Local tracks stay on this device and feed the same rack outputs as the media server.
 export function createLocalAudio(e: Engine) {
   const server = e.dev("ms");
-  const power = e.dev("pow");
   let request = 0;
   let cancelPending: (() => void) | undefined;
   let current: { element: HTMLAudioElement; source: MediaElementAudioSourceNode; url: string } | undefined;
@@ -20,6 +19,17 @@ export function createLocalAudio(e: Engine) {
       request++;
       cancelPending?.();
       cancelPending = undefined;
+    },
+    clear() {
+      if (!current) return;
+      const { source, element, url } = current;
+      current = undefined;
+      e.set(server, "play", 0);
+      source.disconnect();
+      release(element, url);
+      server.n.el = undefined;
+      server.n.fileName = undefined;
+      server.n.onPlaybackError = undefined;
     },
     async load(file: File, report: (message: string) => void) {
       const attempt = ++request;
@@ -73,7 +83,6 @@ export function createLocalAudio(e: Engine) {
         report("This audio file could not play.");
       });
       e.set(server, "pwr", 1);
-      if (!power.st.main) e.set(power, "main", 1);
       return element;
     },
     toggle() {

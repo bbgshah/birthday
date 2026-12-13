@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt-sync';
 import { replay, startUiSync, type UiMsg } from './ui-sync';
+import { createAvatar, disposeAvatar, moveAvatar, stepAvatar, type Pose } from './party-avatars';
 
 // PeerJS is loaded from a pinned CDN build only when someone hosts or joins.
 type DataConnection = any;
@@ -12,109 +13,76 @@ const loadPeer = () => new Promise<void>((ok, fail) => {
   el.onerror = () => fail(new Error('load'));
   document.head.append(el);
 });
-type Cine = { demo?: boolean; paused: boolean; t: number; at: number };
-type Pose = { id: string; n: string; x: number; y: number; z: number; ry: number };
-type Msg = UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
+type Cine = { demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
+type Msg = UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 // SHA-256 of the PIN. This only keeps casual visitors out: the site and its source are public.
 const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc0c';
-const room = (window as any).Room;
+const room = () => (window as any).Room;
 const conns = new Set<DataConnection>();
-const avatars = new Map<string, THREE.Group>();
+const avatars = new Map<string, ReturnType<typeof createAvatar>>();
+const members = new Map<string, string>();
 let myName = '';
 let peer: any, hosting = false, last: Cine | null = null;
 
-const box = document.createElement('div');
-box.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;gap:6px;align-items:center;font:13px system-ui;color:#fff;background:#151922cc;padding:6px 10px;border-radius:12px';
-box.innerHTML = '<button type="button">Play with friends</button><input inputmode="numeric" maxlength="6" placeholder="6-digit PIN" aria-label="PIN" hidden style="width:9em;font-size:16px"><input maxlength="12" placeholder="Your name" aria-label="Your name" hidden style="width:9em;font-size:16px"><button type="button" data-join hidden>Join</button><span></span>';
-document.body.append(box);
-const status = (s: string) => { box.querySelector('span')!.textContent = s; };
+const box = document.querySelector<HTMLElement>("#party-setup")!;
+const status = (s: string) => { box.querySelector('[data-party-status]')!.textContent = s; };
+const notices = document.querySelector<HTMLElement>("#party-notices")!;
+function notice(text: string) {
+  const item = document.createElement("div");
+  item.textContent = text;
+  while (notices.childElementCount >= 3) notices.firstElementChild?.remove();
+  notices.append(item);
+  window.setTimeout(() => item.remove(), 4000);
+}
 
 function send(m: Msg, except?: DataConnection) {
   for (const c of conns) if (c !== except && c.open) void c.send(m);
 }
 
-function drop(id: string) {
-  const a = avatars.get(id);
-  if (!a) return;
-  room.scene.remove(a);
+function trackMember(id: string, name: string) {
+  const displayName = typeof name === "string" ? name.trim().slice(0, 12) : "";
+  if (!id || id === peer?.id || !displayName || members.has(id)) return;
+  members.set(id, displayName);
+  notice(displayName + " joined");
+}
+
+function drop(id: string, announce = true) {
+  const name = members.get(id);
+  if (name && announce) notice(name + " left");
+  members.delete(id);
+  const avatar = avatars.get(id);
+  if (!avatar) return;
+  disposeAvatar(avatar);
   avatars.delete(id);
-  a.traverse(node => {
-    if (node instanceof THREE.Mesh) {
-      node.geometry.dispose();
-      if (node.material instanceof THREE.Material) node.material.dispose();
-    } else if (node instanceof THREE.Sprite) {
-      node.material.map?.dispose();
-      node.material.dispose();
-    }
-  });
 }
 
-const SHIRTS = [0xe84a6a, 0x3d8bfd, 0x2fbf71, 0xf5a524, 0x9b5de5, 0x14b8c4];
-const paint = (color: number) => new THREE.MeshBasicMaterial({ color });
-
-function part(parent: THREE.Object3D, geo: THREE.BufferGeometry, color: number, x: number, y: number, z = 0) {
-  const m = new THREE.Mesh(geo, paint(color));
-  m.position.set(x, y, z);
-  parent.add(m);
-  return m;
-}
-
-function nameTag(name: string) {
-  const cv = document.createElement('canvas');
-  cv.width = 512; cv.height = 128;
-  const c = cv.getContext('2d')!;
-  c.font = '600 60px system-ui';
-  const w = Math.min(500, c.measureText(name).width + 56);
-  c.fillStyle = 'rgba(0,0,0,.65)';
-  c.fillRect((512 - w) / 2, 16, w, 96);
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(name, 256, 66, 470);
-  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv) }));
-  tag.scale.set(.9, .225, 1);
-  tag.position.y = 2.02;
-  return tag;
-}
-
-function character(id: string, name: string) {
-  const g = new THREE.Group();
-  const shirt = SHIRTS[[...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % SHIRTS.length];
-  const skin = 0xe0ac7e;
-  part(g, new THREE.CapsuleGeometry(.2, .34, 4, 10), shirt, 0, 1.12);
-  part(g, new THREE.SphereGeometry(.17, 16, 12), skin, 0, 1.63);
-  part(g, new THREE.SphereGeometry(.18, 16, 8, 0, Math.PI * 2, 0, Math.PI * .42), 0x2b1b12, 0, 1.65);
-  for (const x of [-.06, .06]) part(g, new THREE.SphereGeometry(.022, 8, 6), 0x111111, x, 1.65, -.16);
-  // Limbs pivot at the shoulder and hip so they can swing.
-  const limbs = [[-.27, 1.36, .5, shirt], [.27, 1.36, .5, shirt], [-.11, .82, .7, 0x283044], [.11, .82, .7, 0x283044]].map(([x, y, len, color]) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, y, 0);
-    part(pivot, new THREE.CapsuleGeometry(.07, len, 4, 8), color, 0, -len / 2 - .03);
-    g.add(pivot);
-    return pivot;
-  });
-  g.add(nameTag(name));
-  g.userData = { limbs, step: 0 };
-  return g;
+function clearPlayers() {
+  for (const avatar of avatars.values()) disposeAvatar(avatar);
+  avatars.clear();
+  members.clear();
 }
 
 function pose(p: Pose) {
-  let a = avatars.get(p.id);
-  const fresh = !a;
-  if (!a) {
-    a = character(p.id, p.n);
-    avatars.set(p.id, a);
-    room.scene.add(a);
-  }
-  const moved = fresh ? 0 : Math.hypot(p.x - a.position.x, p.z - a.position.z);
-  a.userData.step += moved * 5;
-  const swing = moved > .01 ? Math.sin(a.userData.step) * .6 : 0;
-  (a.userData.limbs as THREE.Group[]).forEach((l, i) => { l.rotation.x = i === 0 || i === 3 ? swing : -swing; });
-  a.position.set(p.x, p.y - 1.6, p.z);
-  a.rotation.y = p.ry;
+  if (!p || p.id === peer?.id || ![p.x, p.y, p.z, p.ry].every(Number.isFinite)) return;
+  trackMember(p.id, p.n);
+  const game = room();
+  const name = members.get(p.id);
+  if (!game || !name) return;
+  let avatar = avatars.get(p.id);
+  if (!avatar) {
+    avatar = createAvatar({ ...p, n: name });
+    avatars.set(p.id, avatar);
+    game.scene.add(avatar.model);
+  } else moveAvatar(avatar, p);
 }
 
-const cinema = () => (window as any).Cinema as { video: HTMLVideoElement; controls: HTMLElement; active(): boolean } | undefined;
-const snapshot = (): Cine => { const c = cinema()!; return { paused: c.video.paused, t: c.video.currentTime, at: Date.now() }; };
+(window as Window & { updatePartyAvatars?: (dt: number) => void }).updatePartyAvatars = dt => {
+  for (const avatar of avatars.values()) stepAvatar(avatar, dt);
+};
+
+const cinema = () => (window as any).Cinema as { video: HTMLVideoElement; controls: HTMLElement; active(): boolean; transmitting(): boolean; output(on: boolean): void } | undefined;
+const snapshot = (): Cine => { const c = cinema()!; return { transmitting: c.transmitting(), paused: c.video.paused, t: c.video.currentTime, at: Date.now() }; };
 const target = (s: Cine) => s.t + (s.paused ? 0 : (Date.now() - s.at) / 1000);
 
 function apply() {
@@ -124,7 +92,8 @@ function apply() {
   const v = c.video;
   if (!v.src) return;
   const go = () => {
-    if (last !== s) return;
+    if (last !== s || !c.active()) return;
+    if (s.transmitting !== undefined && c.transmitting() !== s.transmitting) c.output(s.transmitting);
     if (Math.abs(v.currentTime - target(s)) > .7) v.currentTime = target(s);
     if (s.paused) v.pause(); else void v.play().catch(() => status('Tap Play on the cinema screen'));
   };
@@ -140,10 +109,14 @@ function publish() {
 // Shared state is compared a few times a second; only changes are sent.
 // Doors and the lift register themselves on window.SyncShared.
 const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
-  ...(window as any).SyncShared,
   house: {
-    get: () => ({ ...room.state }),
-    set: v => { Object.assign(room.state, v); room.refresh(); },
+    get: () => room()?.state,
+    set: v => {
+      const game = room();
+      if (!game) return false;
+      Object.assign(game.state, v);
+      game.refresh();
+    },
   },
   studio: {
     get: () => {
@@ -152,6 +125,7 @@ const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
     },
     set: v => {
       const e = (window as any).StudioEngine;
+      if (!e) return false;
       for (const c of [...e.cables]) if (!v.c.includes(c.a.key + '>' + c.b.key)) e.unplug(c);
       const port = (key: string) => { const [d, p] = key.split('.'); return e.port(e.dev(d), p); };
       const have = new Set(e.cables.map((c: any) => c.a.key + '>' + c.b.key));
@@ -180,9 +154,18 @@ function syncShared() {
   }
 }
 
-function hookCinema() {
+let cinemaHooked = false;
+function hookRoom() {
+  Object.assign(shared, (window as any).SyncShared);
+  if (hosting && conns.size) for (const [key, channel] of Object.entries(shared)) {
+    const value = channel.get();
+    if (!value) continue;
+    known[key] = JSON.stringify(value);
+    send({ k: "state", key, v: value });
+  }
   const c = cinema();
-  if (!c) return;
+  if (!c || cinemaHooked) return;
+  cinemaHooked = true;
   let wasPaused = true;
   c.controls.addEventListener('click', () => { wasPaused = c.video.paused; }, true);
   c.controls.addEventListener('click', e => {
@@ -190,7 +173,7 @@ function hookCinema() {
     if (!peer) return;
     // A blocked or lagging guest catches up instead of rewinding everyone.
     if (el.matches('[data-play=video]') && wasPaused && last && !last.paused) apply();
-    else if (el.matches('[data-play=video]')) publish();
+    else if (el.matches('[data-play=video],[data-preview-mode],[data-transmit]') && c.active()) publish();
   });
   c.controls.addEventListener('input', e => { if (peer && (e.target as HTMLElement).matches('[data-seek]') && c.controls.querySelector('[data-play=video]')) publish(); });
   c.video.addEventListener('loadeddata', () => { if (!hosting) apply(); });
@@ -204,6 +187,8 @@ function wire(c: DataConnection) {
     if (!joined || peer !== owner) { c.close(); return; }
     if (hosting && conns.size >= MAX - 1) { c.close(); return; }
     conns.add(c);
+    if (peer?.id) void c.send({ k: "hello", id: peer.id, name: myName });
+    if (hosting) for (const [id, name] of members) void c.send({ k: "hello", id, name });
     if (hosting) for (const m of ytState()) void c.send(m);
     if (hosting) for (const [key, channel] of Object.entries(shared)) {
       const v = channel.get();
@@ -218,11 +203,12 @@ function wire(c: DataConnection) {
     if (!conns.has(c)) return;
     const m = d as Msg;
     if (m.k === 'pose') pose(m.p);
+    else if (m.k === 'hello') trackMember(m.id, m.name);
     else if (m.k === 'bye') drop(m.id);
     else if (m.k === 'state') pending[m.key] = m.v;
     else if (m.k === 'yid' || m.k === 'yt') receive(m);
     else if (m.k === 'ui') replay(m);
-    else { m.s.at = Date.now(); last = m.s; apply(); }
+    else if (m.k === 'cine') { m.s.at = Date.now(); last = m.s; apply(); }
     if (hosting) send(m, c);
   });
   c.on('close', () => {
@@ -247,7 +233,8 @@ function resetShared() {
 
 function tickPose() {
   if (!peer?.id || !conns.size) return;
-  const cam = room.camera;
+  const cam = room()?.camera;
+  if (!cam) return;
   cam.getWorldDirection(direction);
   send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z) } });
 }
@@ -312,16 +299,33 @@ function retry() {
   conns.clear();
   previous?.destroy();
   resetShared();
-  [...avatars.keys()].forEach(drop);
+  clearPlayers();
   again = window.setTimeout(() => open(true), 500 + Math.random() * 2500);
 }
 
-hookCinema();
-const button = box.querySelector('button')!, pin = box.querySelector('input')!;
-const nameInput = box.querySelectorAll('input')[1], join = box.querySelector<HTMLButtonElement>('[data-join]')!;
-const exit = document.createElement('button');
-exit.type = 'button'; exit.textContent = 'Leave';
-box.append(exit);
+hookRoom();
+window.addEventListener("mansion:room-ready", hookRoom);
+const button = box.querySelector<HTMLButtonElement>('[data-party-open]')!;
+const details = box.querySelector<HTMLFormElement>('[data-party-form]')!;
+const pin = details.querySelector<HTMLInputElement>('[name="pin"]')!;
+const nameInput = details.querySelector<HTMLInputElement>('[name="name"]')!;
+const exit = box.querySelector<HTMLButtonElement>('[data-party-leave]')!;
+const welcome = box.parentElement!;
+const partyDialog = document.createElement('dialog');
+partyDialog.className = "party-dialog";
+partyDialog.setAttribute("aria-label", "Watch party");
+const close = document.createElement("button");
+close.textContent = "Back";
+close.onclick = () => partyDialog.close();
+partyDialog.append(close);
+document.body.append(partyDialog);
+partyDialog.addEventListener("close", () => welcome.append(box));
+partyDialog.addEventListener("keydown", event => event.stopPropagation());
+window.addEventListener("mansion:party-settings", () => {
+  if (partyDialog.open) return;
+  partyDialog.insertBefore(box, close);
+  partyDialog.showModal();
+});
 
 // The PIN and name are remembered on this device for the next visit.
 const KEY = 'birthday-party';
@@ -339,8 +343,7 @@ const remember = (v: typeof saved) => {
 function form(open: boolean) {
   button.hidden = open || joined;
   exit.hidden = !joined;
-  pin.hidden = true;
-  nameInput.hidden = join.hidden = !open;
+  details.hidden = !open;
 }
 
 function leave() {
@@ -349,7 +352,7 @@ function leave() {
   stopPartySync();
   clearTimeout(again);
   conns.clear();
-  [...avatars.keys()].forEach(drop);
+  clearPlayers();
   peer?.destroy();
   peer = undefined;
   form(false);
@@ -365,41 +368,30 @@ async function rejoin() {
 
 button.onclick = async () => {
   if (await rejoin()) return;
-  button.hidden = true; pin.hidden = false; pin.value = ''; pin.focus();
+  form(true);
+  pin.value = "";
+  pin.focus();
 };
 exit.onclick = leave;
-pin.addEventListener('keydown', e => e.stopPropagation());
-let entered = '';
-pin.oninput = async () => {
-  if (pin.value.length < 6) { status(''); return; }
-  entered = pin.value;
-  if (!(await matches(entered))) { pin.value = ''; status('Wrong PIN'); return; }
-  status('');
-  form(true);
-  nameInput.focus();
-};
-function enter() {
-  const name = nameInput.value.trim();
-  if (!name) return;
+details.querySelector<HTMLButtonElement>("[data-party-cancel]")!.onclick = () => form(false);
+details.addEventListener("keydown", e => e.stopPropagation());
+details.onsubmit = async event => {
+  event.preventDefault();
+  const entered = pin.value.trim(), name = nameInput.value.trim();
+  if (!/^\d{6}$/.test(entered) || !(await matches(entered))) {
+    status("Wrong PIN");
+    pin.focus();
+    return;
+  }
+  if (!name || details.hidden) return;
   remember({ pin: entered, name });
   myName = name;
   void start();
-}
-join.onclick = enter;
-nameInput.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') enter(); });
+};
 form(false);
 
-// "Continue" brings you back in automatically; "Start new" forgets the saved PIN and name.
 document.querySelector('#cCont')?.addEventListener('click', () => void rejoin());
-document.querySelector('#cNew')?.addEventListener('click', () => { leave(); remember(null); });
 // iPhones drop connections in the background.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && joined && peer && (peer.destroyed || peer.disconnected || (!hosting && !conns.size))) retry();
 });
-
-// Appears at the first selection screen and stays, so anyone can join or leave later.
-const screens = [...document.querySelectorAll('#sv, #s3')];
-let reached = false;
-const place = () => { reached ||= screens.some(x => x.classList.contains('on')); box.style.display = reached ? 'flex' : 'none'; };
-screens.forEach(x => new MutationObserver(place).observe(x, { attributes: true, attributeFilter: ['class'] }));
-place();

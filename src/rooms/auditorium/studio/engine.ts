@@ -64,7 +64,7 @@ export class Engine {
 
   dev(id: string) { return this.by.get(id)!; }
   port(d: Dev, id: string) { return d.by.get(id)!; }
-  pwr(d: Dev) { return !d.def.stage || (d.st.pwr === 1 && this.mains[d.def.stage]); }
+  pwr(d: Dev) { return !d.def.stage || (d.st.pwr === 1 && this.mains[d.def.stage] && !!this.ctx); }
   emit() { this.subs.forEach(f => f()); }
 
   // Power sequencer: sources first, amplifiers last; off in one go.
@@ -122,6 +122,7 @@ export class Engine {
   dest(p: Port): Port | null { const c = p.cables[0]; return c ? (c.a === p ? c.b : c.a) : null; }
 
   video(p: Port): VDesc | null {
+    if (!this.ctx) return null;
     const cb = p.cables[0];
     if (!cb || cb.mode === "none" || cb.b !== p || !this.pwr(cb.a.dev) || this.videoPath.has(p)) return null;
     this.videoPath.add(p);
@@ -179,7 +180,7 @@ export class Engine {
       try {
         const s: Record<string, Record<string, number>> = {};
         this.devs.forEach(d => { s[d.def.id] = d.st; });
-        localStorage.setItem(KEY, JSON.stringify({ wired: true, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
+        localStorage.setItem(KEY, JSON.stringify({ wired: true, cinemaPatch: 2, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
       } catch { /* storage unavailable */ }
     }, 400);
   }
@@ -191,7 +192,19 @@ export class Engine {
         Object.assign(this.dev("mx").st, { pn1: -1, pn2: 1, f1: 0, f2: 0 });
       }
       const saved = j ?? {};
-      for (const d of this.devs) { const s = saved.s?.[d.def.id]; if (s) for (const k in s) if (k in d.st && typeof s[k] === "number") d.st[k] = s[k]; }
+      for (const d of this.devs) {
+        const state = saved.s?.[d.def.id];
+        if (!state || typeof state !== "object") continue;
+        for (const [id, value] of Object.entries(state)) {
+          if (!Object.hasOwn(d.st, id) || typeof value !== "number" || !Number.isFinite(value)) continue;
+          const control = d.def.ctls.find(item => item.id === id);
+          if (control?.k === "select" && (!Number.isInteger(value) || value < 0 || value >= control.opts.length)) continue;
+          d.st[id] = control?.k === "knob"
+            ? Math.min(control.max, Math.max(control.min, value))
+            : id === "pwr" || control?.k === "toggle" ? Number(value === 1) : value;
+        }
+      }
+      if (saved.cinemaPatch !== 2 && this.dev("avp").st.mode === 0) this.dev("avp").st.mode = 2;
       const find = (k: string) => { const [di, pi] = String(k).split("."); return this.by.get(di)?.by.get(pi); };
       const patch: string[][] = [
         ["ms.hdmi", "vmx.i1"], ["tpg.o", "vmx.i2"], ["vmx.oa", "dcp.h1"],
@@ -212,8 +225,12 @@ export class Engine {
       }
       // Fill unused inputs once. Subsequent intentional unplugs survive reloads.
       const cables = Array.isArray(saved.c) ? saved.c : [];
-      for (const [ak, bk] of saved.wired ? cables : [...cables, ...patch]) {
-        const a = find(ak), b = find(bk);
+      const programmeInputs = new Set(["vmx.i1", "dcp.h1", "avp.h1", "vsc.i", "dpx.in", "mon.in"]);
+      const cinemaPatch = patch.filter(([a, b]) => a.startsWith("pa.o") || b.startsWith("pa.i") || programmeInputs.has(b));
+      const defaults = saved.wired ? (saved.cinemaPatch === 2 ? [] : cinemaPatch) : patch;
+      for (const pair of [...cables, ...defaults]) {
+        if (!Array.isArray(pair) || pair.length !== 2) continue;
+        const a = find(pair[0]), b = find(pair[1]);
         if (!a || !b) continue;
         const r = this.check(a, b);
         if (!r.ok) continue;

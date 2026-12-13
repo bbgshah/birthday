@@ -1,5 +1,17 @@
 # Changelog
 
+## Watch-party controls and avatars
+
+- Put party settings on the welcome screen and in Home Hub. Show brief top-left join and leave notifications in place of the gameplay banner.
+- Attach named avatars after the game scene is ready and interpolate remote movement between network updates.
+
+## Auditorium preview and transmission
+
+- Keep local media in Preview until Transmit sends the rack output to the curved display and cinema speakers. Open local pictures, video and audio through the same picker.
+- Restore missing amplifier and speaker patches in older saves. Add stereo surround upmix, subwoofer filtering and a short hall reverb.
+- Show a dim grey NO SIGNAL slate when the powered screen has no programme.
+- Guard powered rack restores until the audio graph exists and attach multiplayer state after the room is ready.
+
 ## Cleanup and idle work
 
 - Stop party polling and sync listeners when leaving. Skip shared-state snapshots when alone and release avatar graphics on disconnect.

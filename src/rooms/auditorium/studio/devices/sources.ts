@@ -40,7 +40,7 @@ export const MS: DevDef = {
     range(8, i => { const g = G(c, 1); sp.connect(g, i); g.connect(P("a" + (i + 1)).node); });
     const lo = G(c, 1), ro = G(c, 1), tap = (i: number, v: number, dst: AudioNode) => { const x = G(c, v); sp.connect(x, i); x.connect(dst); };
     tap(0, 1, lo); tap(2, .707, lo); tap(4, .707, lo); tap(6, .707, lo); tap(1, 1, ro); tap(2, .707, ro); tap(5, .707, ro); tap(7, .707, ro);
-    const mg = c.createChannelMerger(2); lo.connect(mg, 0, 0); ro.connect(mg, 0, 1); mg.connect(P("coax").node); mg.connect(P("opt").node);
+    const mg = c.createChannelMerger(2); lo.connect(mg, 0, 0); ro.connect(mg, 0, 1); mg.connect(P("coax").node); mg.connect(P("opt").node); mg.connect(e.sp.preview);
     const cv = document.createElement("canvas"); cv.width = 640; cv.height = 360; d.n.cv = cv;
   },
   apply(d, e) {
@@ -58,8 +58,9 @@ export const MS: DevDef = {
   },
   action(d, _e, id) { if (id === "load") d.n.pick?.(); },
   video: (d, e) => {
-    const movie = !d.st.play && d.n.movie?.();
-    if (movie) return { el: movie, w: movie.videoWidth, h: movie.videoHeight, name: "Audi Screen 1", res: "movie", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
+    const picture = d.n.picture?.();
+    if (picture) return picture;
+    if (!d.n.isAudio?.() || !d.n.el || !d.n.cv) return null;
     return { el: d.n.cv, w: 640, h: 360, render: () => msFrame(d, e), name: "MS-8000", res: "1080p60", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
   },
   info: (d, e) => [power(e, d), d.n.fileName || "Open local audio or video.",

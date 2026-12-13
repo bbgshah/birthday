@@ -124,7 +124,7 @@ export const AVP: DevDef = {
   ports: [...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)), I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
     ...range(8, i => I("a" + (i + 1), "7.1 IN " + CH8[i], "rca", "line")), I("sl", "STEREO IN L", "rca", "line"), I("sr", "STEREO IN R", "rca", "line"),
     O("ho", "HDMI OUT", "hdmi", "hdmi", 8), ...range(8, i => O("p" + (i + 1), "PRE OUT " + PRE[i], "xlr", "line"))],
-  ctls: [sel("in", "Input", AVIN, 0), knob("vol", "Volume", -80, 10, -30, "dB", { step: .5 }), tog("mu", "Mute", 0), sel("mode", "Mode", AVMODE, 0), sel("sp", "Speakers", ["Small", "Large"], 0),
+  ctls: [sel("in", "Input", AVIN, 0), knob("vol", "Volume", -80, 10, -30, "dB", { step: .5 }), tog("mu", "Mute", 0), sel("mode", "Mode", AVMODE, 2), sel("sp", "Speakers", ["Small", "Large"], 0),
     knob("xo", "Crossover", 40, 150, 80, "Hz", { step: 5 }), knob("sub", "Sub trim", -12, 12, 0, "dB", { step: .5 }), sel("tt", "Test tone", ["Off", ...PRE, "Cycle"], 0),
     ...range(8, i => knob("tr" + i, "Trim " + PRE[i], -12, 12, 0, "dB", { step: .5, grp: "Channel trims" })), ...range(8, i => knob("ds" + i, "Dist " + PRE[i], 0, 12, 3, "m", { step: .1, grp: "Speaker distances" }))],
   init(d, e) {

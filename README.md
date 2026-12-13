@@ -11,13 +11,13 @@ First-person glass mansion with four bedrooms, a fenced estate and an undergroun
 - **Explore** the kitchen and billiards on the west side, bathroom and table tennis on the east, and four bedrooms and the front balcony upstairs.
 - **Bedroom devices** share playback and preferences across rooms. Each room has a wall-mounted TV, phone, bedside Home Hub and three-monitor PC. Sit at the PC and use PIN **0201**. Window arrows move apps to the left landscape or right portrait display.
 - **Garden** has layered planting along the veranda and arrival paths, a rippling reflecting basin, and path lights that come on at dusk. Plant detail reduces with distance.
-- **Cinema** is underground. Take the glass lift in the east-side nook off the rear salon. Tap the curved screen or either studio monitor and choose **Open media** for local FLAC, other browser-supported audio, or video such as H.264 MP4.
-- **Studio** is in the right control room. The left monitor shows audio equipment and meters. The right monitor previews the selected video equipment. Use the equipment menus to change routing and settings. Local audio goes through the rack, so allow the power sequence to finish and check the selected inputs and patch cables. **Back** or Escape closes either monitor.
+- **Cinema** is underground. Take the glass lift in the east-side nook off the rear salon. Tap the curved screen or either studio monitor and choose **Open media** for local images, video, and audio including FLAC. File decoding depends on the browser.
+- **Studio** is in the right control room. The left monitor shows audio equipment and meters. Use the right monitor’s **Preview** to cue media at the desk, then **Transmit** to send it through the rack to the curved screen and 7.1 speakers. A powered screen displays **NO SIGNAL** while waiting for a feed. Use the equipment menus to change routing and settings. Local audio goes through the rack, so allow the power sequence to finish and check the selected inputs and patch cables. **Back** or Escape closes either monitor.
 
 ## Play with friends
 
-- Use **Play with friends**, enter the party PIN and pick a name. Up to six people can join. The first person in hosts. **Leave** disconnects, and **Continue** uses the PIN and name saved on this device.
-- See each other’s named avatars. House controls, doors, the lift, studio settings and patch cables, and supported TV, phone and PC controls sync.
+- Choose **Play with friends** on the welcome screen, or open **Watch party** in Home Hub. Enter the party PIN and pick a name. Up to six people can join. The first person in hosts. **Leave** disconnects, and **Continue** uses the PIN and name saved on this device.
+- See each other’s named walking avatars. Join and leave notices appear briefly at the top left. House controls, doors, the lift, studio settings and patch cables, and supported TV, phone and PC controls sync.
 - Bedroom TV YouTube shares playback state. For cinema video, each person opens the same local file to sync play, pause and seeking. Local files and FLAC playback stay on each device.
 
 ## Graphics

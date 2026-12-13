@@ -32,11 +32,19 @@ export function drawPattern(c: C, w: number, h: number, kind: number, t: number)
   }
 }
 
+export function paintNoSignal(c: C, w: number, h: number) {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.filter = "none";
+  c.fillStyle = "#34383c";
+  c.fillRect(0, 0, w, h);
+  txt(c, "NO SIGNAL", w / 2, h / 2, Math.max(12, Math.round(h * .075)), "#a6abb1", "center", "500");
+}
+
 // Paint a video signal into `c` (W x H), applying the scaler's aspect mode and picture controls, then any on-screen display.
 export function paintVideo(c: C, W: number, H: number, v: VDesc | null) {
+  if (!v) { paintNoSignal(c, W, H); return; }
   c.setTransform(1, 0, 0, 1, 0, 0); c.filter = "none";
   c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
-  if (!v) return;
   v.render?.();
   const el = v.el as unknown as { videoWidth?: number; width?: number; height?: number; videoHeight?: number; readyState?: number };
   const sw = el.videoWidth || el.width || v.w, sh = el.videoHeight || el.height || v.h;

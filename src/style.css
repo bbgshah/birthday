@@ -144,3 +144,18 @@ html,body{height:100lvh}
 #echo.bk #escr::before{opacity:1;transition:opacity .55s ease}
 #echo.fl #etop,#echo.fl #hub-date,#echo.fl .hub-greeting,#echo.fl .hub-widgets,#echo.fl #enav{animation:hubIn .8s cubic-bezier(.2,.8,.2,1) .45s backwards}
 @keyframes hubIn{from{opacity:0;transform:translateY(8px)}}
+
+#sv{overflow-y:auto}
+#party-setup{cursor:default;font-family:var(--dfont)}
+#party-setup:active{transform:none}
+#party-setup [hidden]{display:none!important}
+#party-setup form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#party-setup button,#party-setup input,.party-dialog>button{min-width:0;color:#f5f5f7;background:#202023;border:1px solid #454548;border-radius:9px;padding:8px 12px;font:inherit}
+#party-setup button,.party-dialog>button{cursor:pointer;font-weight:600}
+#party-setup input{font-size:16px;user-select:text;-webkit-user-select:text}
+#party-setup [data-party-open]{text-align:left;background:none;border:0;padding:0;font-size:clamp(15px,4dvh,22px)}
+#party-setup [data-party-status]:empty{display:none}
+.party-dialog{color:#fff;background:#141416;border:1px solid #3a3a3d;border-radius:18px;width:min(88vw,400px);padding:16px}
+.party-dialog>button{margin-top:10px}
+#party-notices{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:calc(34px + env(safe-area-inset-top,0px));z-index:2147483000;max-width:min(260px,75vw);pointer-events:none;display:grid;gap:6px}
+#party-notices>div{background:#171719ec;color:#f5f5f7;border:1px solid #444447;border-radius:10px;padding:7px 11px;font:500 13px var(--dfont);overflow-wrap:anywhere}

@@ -6,7 +6,7 @@ import { DECK_Y, solid } from "../layout";
 import type { Dev, Engine, Port } from "./engine";
 import { cableColor, cableRadius, drawRear, frontSize, layoutRear, rearSize } from "./panel";
 import { drawPanel, press } from "./controls";
-import { paintVideo } from "./video";
+import { paintNoSignal, paintVideo } from "./video";
 import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
@@ -200,7 +200,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         from = after;
       }
       path.add(new THREE.LineCurve3(from, points[points.length - 1]));
-      const g = new THREE.TubeGeometry(path, 96, cableRadius(cb.a), 5, false), col = new THREE.Color(cableColor(cb.a));
+      const g = new THREE.TubeGeometry(path, 48, cableRadius(cb.a), 5, false), col = new THREE.Color(cableColor(cb.a));
       const n = g.getAttribute("position").count, arr = new Float32Array(n * 3); for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
       g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts.push(g);
     }
@@ -238,7 +238,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
           cx.drawImage(preview, 0, 0);
           cx.restore();
         }
-        if (e.pwr(p.d)) {
+        if (!signal && p.d.st.pwr && e.dev("pow").st.main) paintNoSignal(cx, 640, 360);
+        if (signal || (p.d.st.pwr && e.dev("pow").st.main)) {
           cx.font = "bold 16px system-ui";
           cx.fillStyle = "#bdeee9";
           cx.fillText("AUDI SCREEN 1    /    PLAYBACK", 16, 25);

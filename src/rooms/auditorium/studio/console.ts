@@ -25,6 +25,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       .aud-console :is(button,select,input){font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #465666;background:#223244;color:white;max-width:100%;box-sizing:border-box}
       .aud-console :is(button,select){cursor:pointer}
       .aud-console :is(button:hover,button:focus-visible){background:#36526b}
+      .aud-console [aria-pressed=true]{border-color:#7ee4c3;color:#a7f5df}
       .aud-console article{height:475px;overflow:auto;touch-action:pan-y;box-sizing:border-box;padding:14px;display:grid;grid-template-columns:54% 1fr;gap:18px}
       .aud-console article>div{min-width:0}
       .aud-console canvas{width:100%;display:block}
@@ -84,27 +85,27 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   function draw() {
     drawMeters();
     if (screen.hidden) return;
-    const showingAudio = movie.isAudio();
-    preview.canvas.hidden = right && showingAudio && select.value === "ms";
-    if (!preview.canvas.hidden) {
-      const d = e.dev(select.value);
-      const output = right && d !== e.dev("ms") && d !== e.dev("mon")
-        ? (d.def.id === "vmx" ? e.port(d, matrixPreview.value) : d.ports.find(port => port.def.dir === "out" && port.def.sig === "hdmi")) : undefined;
-      if (right && (output || d.def.id === "mon")) {
-        const monitorSignal = d.def.id === "mon" ? e.video(e.port(d, "in")) : null;
-        const signal = !e.pwr(d) ? null : output
-          ? d.def.video?.(d, e, output.def.id) ?? null
-          : monitorSignal && { ...monitorSignal, br: monitorSignal.br * d.st.br };
-        paintVideo(preview, preview.canvas.width, preview.canvas.height, signal);
-      } else if (!right && audioPreviews.has(d.def.id) && d.def.art) {
-        const { w, h } = frontSize(d);
-        if (face.canvas.width !== w || face.canvas.height !== h) { face.canvas.width = w; face.canvas.height = h; }
-        d.def.art(d, e, face, w, h);
-        const width = preview.canvas.width, height = preview.canvas.height, scale = Math.min(width / w, height / h);
-        preview.fillStyle = "#091420";
-        preview.fillRect(0, 0, width, height);
-        preview.drawImage(face.canvas, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
-      } else preview.drawImage(right ? feed : canvas, 0, 0, preview.canvas.width, preview.canvas.height);
+    const d = e.dev(select.value);
+    const output = right && d !== e.dev("ms") && d !== e.dev("mon")
+      ? (d.def.id === "vmx" ? e.port(d, matrixPreview.value) : d.ports.find(port => port.def.dir === "out" && port.def.sig === "hdmi")) : undefined;
+    if (right && (output || d.def.id === "mon")) {
+      const monitorSignal = d.def.id === "mon" ? e.video(e.port(d, "in")) : null;
+      const signal = !e.pwr(d) ? null : output
+        ? d.def.video?.(d, e, output.def.id) ?? null
+        : monitorSignal && { ...monitorSignal, br: monitorSignal.br * d.st.br };
+      paintVideo(preview, preview.canvas.width, preview.canvas.height, signal);
+    } else if (!right && audioPreviews.has(d.def.id) && d.def.art) {
+      const { w, h } = frontSize(d);
+      if (face.canvas.width !== w || face.canvas.height !== h) { face.canvas.width = w; face.canvas.height = h; }
+      d.def.art(d, e, face, w, h);
+      const width = preview.canvas.width, height = preview.canvas.height, scale = Math.min(width / w, height / h);
+      preview.fillStyle = "#091420";
+      preview.fillRect(0, 0, width, height);
+      preview.drawImage(face.canvas, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
+    } else if (!right || main.st.main) preview.drawImage(right ? feed : canvas, 0, 0, preview.canvas.width, preview.canvas.height);
+    else {
+      preview.fillStyle = "#0b1119";
+      preview.fillRect(0, 0, preview.canvas.width, preview.canvas.height);
     }
     selection?.readings();
   }
