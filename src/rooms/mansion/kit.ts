@@ -119,7 +119,7 @@ export function finishes() {
   for (const surface of [palette.marble, palette.stone, palette.walnut, palette.brass, palette.steel,
     palette.plaster, palette.limestone, palette.trim, ...glazing]) {
     surface.envMap = reflection;
-    surface.envMapIntensity = glazing.some(glass => glass === surface) ? .2 : .61;
+    surface.envMapIntensity = glazing.some(glass => glass === surface) ? 1.25 : .61;
     surface.userData.estateReflection = glazing.some(glass => glass === surface) ? "glass" :
       surface === palette.marble || surface === palette.stone ? "floor" :
       surface === palette.plaster || surface === palette.limestone || surface === palette.trim ? "wall" : "finish";
