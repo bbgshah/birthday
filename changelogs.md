@@ -1,5 +1,11 @@
 # Changelog
 
+## Frame pacing and movement
+
+- Limit queued mobile WebGPU frames so rendering uses up-to-date movement and camera input.
+- Run input and movement independently of the render cap. Split walking into collision steps through frame stalls.
+- Use frame gaps to adapt resolution and show the longest recent gap next to FPS.
+
 ## Mobile frame-rate improvements
 
 - Disable prefiltered environment maps in Reflections Off.
