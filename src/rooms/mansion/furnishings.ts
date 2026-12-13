@@ -95,8 +95,8 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
 
   // Double-height rear salon, dining room and two ground-floor sitting rooms.
   const darkLinen = m.linen.clone(); darkLinen.color.setHex(0x9b9d99);
-  chandelier(kit, 18, 10, 6.75, 1.55);
-  chandelier(kit, 18, -5.1, 6.7, 1.24);
+  chandelier(parent, kit, 18, 10, 6.75, 1.55);
+  chandelier(parent, kit, 18, -5.1, 6.7, 1.24);
   sofa(14.2, -5.8, 0, 3.35, -Math.PI / 2, m.linen);
   sofa(21.8, -5.8, 0, 3.35, Math.PI / 2, darkLinen);
   table(18, -5.6, 0, 2.1, 1.05, .49);
@@ -124,6 +124,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
   }
   for (const x of [13.9, 22.1]) curtains(x, -9.72, 0, 3.2, 7.55, darkLinen);
 
+  const bedroomFixtures: ((strength: number) => void)[] = [];
   for (const suite of SUITES) {
     const x = (suite.x1 + suite.x2) / 2;
     const rear = suite.z1 === -10;
@@ -140,7 +141,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
       if (side === (suite.x1 < 18 ? 1 : -1) * (rear ? -1 : 1)) continue;
       f.add(rboxG(.61, .55, .56, .045), m.walnut, [side * 1.67, .33, .55]);
       f.rod([side * 1.67, .6, .55], [side * 1.67, .95, .55], .026, m.brass);
-      f.add(cylG(.13, .21, .27, 24), m.glow, [side * 1.67, 1.04, .55]);
+      f.add(cylG(.13, .21, .27, 24), m.linen, [side * 1.67, 1.04, .55]);
       block(x + side * 1.67, z + (rear ? -.55 : .55), .61, .56, UPPER, UPPER + .7);
     }
     f.add(rboxG(2.19, .09, 1.3, .034), color, [0, .67, -.47]);
@@ -185,7 +186,10 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     }
     block(cabinetX, cabinetZ, .54, 1.74, UPPER, UPPER + 1);
     table(onWest ? x - 1.85 : x + 1.85, rear ? -5.15 : 11.75, UPPER, .82, .8, .48);
-    chandelier(kit, x, (suite.z1 + suite.z2) / 2, UPPER + 3.4, .55);
+    bedroomFixtures.push(chandelier(parent, kit, x, (suite.z1 + suite.z2) / 2, UPPER + 3.4, .55));
   }
-  return (dt: number) => updates.forEach(update => update(dt));
+  return {
+    animate: (dt: number) => updates.forEach(update => update(dt)),
+    bedroomLighting: (strength: number) => bedroomFixtures.forEach(update => update(strength)),
+  };
 }

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 // Control room finish: floating false ceiling, perimeter light strips and fabric acoustic panels.
-// Static boxes around the room centre; the lights are unlit materials, so no scene lights are added.
+// Lit ceiling fixtures and static acoustic panels.
 type Interact = (size: [number, number, number], pos: { x: number; y: number; z: number }, label: string, range: number, available: (p: any) => boolean, action: () => void) => void;
 export interface LightOpts { doorX: number; power: () => boolean; interact: Interact; inRoom: (p: any) => boolean }
 
@@ -19,7 +19,12 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
 
   // Ceiling plate with a glowing strip just under each edge, and four round downlights that really light the room.
   add(cw, .08, cd, 0, Y, 0, tile);
+  const stripLights: THREE.PointLight[] = [];
   for (const s of [-1, 1]) {
+    const strip = new THREE.PointLight(GLOW, 3.4, 3.8, 2);
+    strip.position.set(0, Y - .1, s * (cd / 2 - .12));
+    group.add(strip);
+    stripLights.push(strip);
     add(cw, .03, .06, 0, Y - .055, s * (cd / 2 - .03), glow);
     add(.06, .03, cd - .12, s * (cw / 2 - .03), Y - .055, 0, glow);
   }
@@ -28,7 +33,7 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
     const x = s * 1.2, z = t * 1.3;
     const bezel = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .025, 32), ringMat); bezel.position.set(x, Y - .05, z); group.add(bezel);
     const disc = new THREE.Mesh(new THREE.CircleGeometry(.14, 32), lens); disc.rotation.x = Math.PI / 2; disc.position.set(x, Y - .064, z); group.add(disc);
-    const light = new THREE.SpotLight(0xffe6c4, 5, 10, 1.35, .9, 2);
+    const light = new THREE.SpotLight(0xffe6c4, 29, 6, .88, .55, 2);
     light.position.set(x, Y - .08, z); light.target.position.set(x, 0, z); group.add(light, light.target); downlights.push(light);
   }
 
@@ -45,13 +50,13 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
         on = !on; set(on); knob.position.y = y + (on ? .025 : -.025);
       });
     };
-    mk(1.35, "Ceiling lights", on => { for (const l of downlights) l.visible = on; lens.color.set(on ? GLOW : OFF).multiplyScalar(on ? 1.3 : 1); });
+    mk(1.35, "Ceiling lights", on => { for (const l of downlights) l.intensity = on ? 29 : 0; lens.color.set(on ? GLOW : OFF).multiplyScalar(on ? 1.3 : 1); });
     // Main power: a round push button that trips the power sequencer breaker; it glows orange while the room is powered.
     const cap = new THREE.MeshBasicMaterial({ color: 0x4a2a1a });
     add(.12, .12, .014, x0, .72, zw, plate);
     const btn = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .02, 24), cap); btn.rotation.x = Math.PI / 2; btn.position.set(x0, .72, zw - .016); group.add(btn);
     opts.interact([.2, .2, .2], { x: o.x + x0, y: .72, z: o.z + zw }, "Main power", 2.6, opts.inRoom, () => cap.color.set(opts.power() ? 0xd69d2c : 0x4a2a1a));
-    mk(1.05, "Edge strip lights", on => glow.color.set(on ? GLOW : OFF));
+    mk(1.05, "Edge strip lights", on => { glow.color.set(on ? GLOW : OFF); for (const light of stripLights) light.intensity = on ? 3.4 : 0; });
   }
 
   // Panels: a run of `n` between a and b along a wall. `at` is the wall face, `alongX` the run direction.

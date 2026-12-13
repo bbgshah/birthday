@@ -1,10 +1,11 @@
+import { SpotLight } from "three";
 import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, WALL, WALL_FROM } from "./layout";
 import type { Kit } from "./kit";
 
 // Cinema dressing: slat backdrop and plinth curved around the screen, acoustic wall panels,
 // concentric light rings and speaker grills on the ceiling, sconces and exit sign.
 // All static, with a few shared materials, so the house batches them into a handful of draws.
-export function buildDecor({ box, rbox, ring, band, disc, mats: m }: Kit) {
+export function buildDecor({ box, rbox, ring, band, disc, parent, mats: m }: Kit) {
   const a = AUDITORIUM, H = a.height, C = CENTER;
   const controlX = CONTROL_ROOMS[0].x1 - WALL - .2; // side-wall dressing stops at the control rooms
 
@@ -35,6 +36,15 @@ export function buildDecor({ box, rbox, ring, band, disc, mats: m }: Kit) {
       if (ok && start < 0) start = d;
       if (!ok && start >= 0) { ring(C, r - .12, r + .12, H - .02, (start * Math.PI) / 180, ((d - start) * Math.PI) / 180, m.lamp, true); start = -1; }
     }
+  }
+  for (const dx of [-8, -4, 4, 8]) {
+    const x = C.x + dx;
+    if (!inside(x, C.z)) continue;
+    disc(x, H - .026, C.z, .23, m.lamp);
+    const downlight = new SpotLight(0xffcf94, 405, 21, .83, .78, 2);
+    downlight.position.set(x, H - .075, C.z);
+    downlight.target.position.set(x, .2, C.z);
+    parent.add(downlight, downlight.target);
   }
   for (const r of [6, 10, 14]) {
     const n = Math.round((2 * Math.PI * r) / 4.6), t0 = r * .37;

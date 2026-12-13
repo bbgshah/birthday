@@ -1,5 +1,5 @@
 import { ACESFilmicToneMapping, HalfFloatType, LinearSRGBColorSpace, SRGBColorSpace, WebGPUCoordinateSystem } from "three";
-import type { Camera, Scene } from "three";
+import type { Camera, Object3D, RenderTarget, Scene } from "three";
 import { RenderPipeline, WebGPURenderer } from "three/webgpu";
 import { pass } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
@@ -57,7 +57,7 @@ export function roomEffects(renderer: WebGPURenderer, scene: Scene, camera: Came
   highlights.setResolutionScale(mobile ? .25 : .5);
   const pipeline = new RenderPipeline(renderer, main.add(highlights));
   let useBloom = true;
-  return (quality: Reflections) => {
+  const draw = (quality: Reflections) => {
     if (quality === "high" && useBloom) {
       try {
         pipeline.render();
@@ -70,4 +70,34 @@ export function roomEffects(renderer: WebGPURenderer, scene: Scene, camera: Came
     }
     renderer.render(scene, camera);
   };
+  return { draw, bloomTarget: main.renderTarget };
+}
+
+// Warm each material and upload geometry once, while the game is still behind the startup curtain.
+export async function warmRoomPipelines(
+  renderer: WebGPURenderer, scene: Scene, camera: Camera, groups: Object3D[], syncLights: () => void, bloomTarget?: RenderTarget,
+) {
+  const visibility = groups.map(group => group.visible);
+  const culled: Object3D[] = [];
+  const previous = renderer.getRenderTarget();
+  try {
+    for (const group of groups) group.visible = true;
+    scene.traverseVisible(object => {
+      if (object.frustumCulled) {
+        culled.push(object);
+        object.frustumCulled = false;
+      }
+    });
+    syncLights();
+    await renderer.compileAsync(scene, camera);
+    if (bloomTarget) {
+      renderer.setRenderTarget(bloomTarget);
+      await renderer.compileAsync(scene, camera);
+    }
+  } finally {
+    renderer.setRenderTarget(previous);
+    for (const object of culled) object.frustumCulled = true;
+    groups.forEach((group, i) => { group.visible = visibility[i]; });
+    syncLights();
+  }
 }

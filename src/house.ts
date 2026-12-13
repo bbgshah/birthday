@@ -1,15 +1,14 @@
 import * as THREE from "three";
 import type { RoomId } from "./rooms";
 import {
-  AUDITORIUM, AUDITORIUM_LIGHTS, ROOF_DOOR, TERRACE, TIER_Y,
+  AUDITORIUM, ROOF_DOOR, TERRACE, TIER_Y,
   buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
 import { buildElevator } from "./rooms/mansion/elevator";
-import { updateEstateLighting } from "./rooms/mansion/lighting";
+import { EstateSun } from "./rooms/mansion/lighting";
 import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
-import { WARM_INTERIOR } from "./rooms/mansion/daylight";
 import type { Interact, Seating } from "./rooms/mansion/kit";
 
 const MARGIN = .28;
@@ -65,21 +64,8 @@ export function createHouse({ root, interact, sit }: Controls) {
   aud.populate();
   const localCamera = new THREE.PerspectiveCamera();
   const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
-  const daylight = new THREE.DirectionalLight(0xffdec2, 0);
+  const daylight = new EstateSun(0xffdec2, 0);
   root.add(daylight);
-  function fixture(p: Point, intensity: number, color: number, distance: number) {
-    const light = new THREE.PointLight(color, intensity * 18, distance, 2);
-    light.position.set(p.x, p.y, p.z);
-    root.add(light);
-    return light;
-  }
-  AUDITORIUM_LIGHTS.forEach((p, i) => fixture(cinemaWorld(p), i ? .45 : .55, 0xffb070, 21));
-  fixture({ x: 18, y: 6.5, z: 9.3 }, .68, WARM_INTERIOR.ceiling, 15);
-  fixture({ x: 18, y: 6.5, z: -5.1 }, .62, WARM_INTERIOR.secondary, 13);
-  for (const x of [7.65, 28.35]) fixture({ x, y: 3.3, z: 7 }, .54, WARM_INTERIOR.secondary, 12.5);
-  const bedroomLights = SUITES.map(room => fixture({ x: (room.x1 + room.x2) / 2, y: 7.55, z: (room.z1 + room.z2) / 2 },
-    .49, WARM_INTERIOR.secondary, 7.6));
-
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
     const inCinema = zone === "auditorium";
     cinema.visible = inCinema || (zone === "elevator" && camera.position.y < BASEMENT_Y + 4);
@@ -90,7 +76,6 @@ export function createHouse({ root, interact, sit }: Controls) {
     localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
     localCamera.updateMatrixWorld(true);
     aud.update(localCamera, zone ?? "");
-    updateEstateLighting(day?.strength ?? 1);
     daylight.intensity = (day?.strength ?? 1) * .48;
     if (day) {
       daylight.color.copy(day.sun);
@@ -131,9 +116,7 @@ export function createHouse({ root, interact, sit }: Controls) {
 
   return {
     groups: [cinema, estate], estate, cinema, view,
-    bedroomLighting(strength: number) {
-      for (const light of bedroomLights) light.intensity = 8.82 * strength;
-    },
+    bedroomLighting: mansion.bedroomLighting,
     inspectRoom(id: RoomId) {
       const room = SUITES.find(s => s.id === id);
       return room && { ...room, floor: UPPER };

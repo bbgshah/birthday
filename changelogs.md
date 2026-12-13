@@ -1,4 +1,10 @@
 # Changelog
+## Room entry and fixture lighting
+
+- Warm scene pipelines at startup and keep light IDs stable across room transitions.
+- Keep reflections from recapturing at bedroom doors. Use desktop idle captures and prefiltered mobile reflections.
+- Light the mansion and auditorium from visible chandeliers, downlights, lamps and strips. Remove the uniform interior fill.
+
 
 ## WebGPU renderer
 

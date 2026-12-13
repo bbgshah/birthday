@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { CubeRenderTarget, type WebGPURenderer } from "three/webgpu";
-import { SUITES, UPPER } from "./layout";
 import type { Reflections } from "../../graphics-settings";
 
 const finishes = {
@@ -11,7 +10,7 @@ const finishes = {
   finish: [[.27, .72], [.19, 1.17]],
 } as const;
 
-export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, renderer: WebGPURenderer, scene: THREE.Scene) {
+export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, renderer: WebGPURenderer, scene: THREE.Scene, mobile: boolean) {
   type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; cinema: boolean;
     map: THREE.Texture | null; intensity: number; roughness: number };
   const materials = new Map<THREE.MeshStandardMaterial, Reflective>();
@@ -31,13 +30,13 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
     }
   });
 
-  let targets: CubeRenderTarget[] = [];
+  type Capture = { targets: CubeRenderTarget[]; write: number; refresh: number; position: THREE.Vector3 };
+  const captures = new Map<"estate" | "cinema", Capture>();
   const cube = new THREE.CubeCamera(.12, 90, new CubeRenderTarget(1));
   cube.renderTarget.dispose();
   const sample = new THREE.Vector3();
-  const eyeAtCapture = new THREE.Vector3();
-  let selected = "", captured = "", face = -1, write = 0, mode = -1, resolution = 0;
-  let refresh = 0, settle = 0;
+  let selected: "estate" | "cinema" | undefined;
+  let face = -1, mode = -1, settle = 0;
   function reset() {
     for (const { material, map, intensity, roughness } of materials.values()) {
       if (material.envMap !== map) { material.envMap = map; material.needsUpdate = true; }
@@ -45,47 +44,45 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       material.roughness = roughness;
     }
     face = -1;
-    selected = captured = "";
+    selected = undefined;
   }
   return {
     setMode(quality: Reflections) {
       const next = quality === "off" ? -1 : quality === "high" ? 1 : 0;
       if (next === mode) return;
       mode = next;
-      if (mode >= 0) { refresh = 0; return; }
       reset();
-      targets.forEach(t => t.dispose());
-      targets = [];
-      resolution = 0;
-    },
-    update(camera: THREE.Camera, zone: string | null, now: number, mobile: boolean, moving: boolean) {
-      if (mode < 0 || zone === "elevator" || !zone) return;
-      const inCinema = zone === "auditorium";
-      const room = SUITES.find(r => r.id === zone);
-      const outside = zone === "grounds";
-      const key = inCinema ? zone : room?.id ?? (outside ? "grounds" : camera.position.y > UPPER + .5 ? "gallery" : "foyer");
-      const size = mobile ? mode ? 128 : 64 : mode ? 256 : 128;
-      if (resolution !== size) {
-        reset();
-        targets.forEach(t => t.dispose());
-        targets = [0, 1].map(() => new CubeRenderTarget(size, { minFilter: THREE.LinearFilter }));
-        resolution = size;
-        write = 0;
+      for (const capture of captures.values()) capture.targets.forEach(target => target.dispose());
+      captures.clear();
+      if (mode >= 0 && mobile) {
+        for (const { material, kind, roughness, intensity } of materials.values()) {
+          const [sharpness, gain] = finishes[kind][mode];
+          material.roughness = Math.min(roughness, sharpness);
+          material.envMapIntensity = Math.min(gain, intensity * (mode === 1 ? 1.18 : 1));
+        }
       }
+    },
+    update(camera: THREE.Camera, zone: string | null, now: number, moving: boolean) {
+      if (mode < 0 || mobile || zone === "elevator" || !zone) return;
+      const inCinema = zone === "auditorium";
+      const key = inCinema ? "cinema" : "estate";
       if (key !== selected) {
-        if (captured && captured !== key) reset();
         selected = key;
-        settle = now + 230;
+        settle = now + 2100;
         face = -1;
       }
-      if (now < settle || mobile && moving && face < 0) return;
+      if (moving) { settle = now + 2100; return; }
+      if (now < settle) return;
+      let capture = captures.get(key);
+      if (!capture) {
+        const size = mode === 1 ? 128 : 64;
+        capture = { targets: [0, 1].map(() => new CubeRenderTarget(size, { minFilter: THREE.LinearFilter })),
+          write: 0, refresh: 0, position: new THREE.Vector3() };
+        captures.set(key, capture);
+      }
       if (face < 0) {
-        if (captured === key && now < refresh) return;
-        const movement = camera.position.distanceToSquared(eyeAtCapture);
-        if (captured === key && movement < .75 && now < refresh + 4700) return;
-        eyeAtCapture.copy(camera.position);
+        if (now < capture.refresh && camera.position.distanceToSquared(capture.position) < 16) return;
         sample.copy(camera.position);
-        if (room) sample.set((room.x1 + room.x2) / 2, UPPER + 1.55, (room.z1 + room.z2) / 2);
         cube.position.copy(sample);
         if (cube.coordinateSystem !== renderer.coordinateSystem) {
           cube.coordinateSystem = renderer.coordinateSystem;
@@ -95,7 +92,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
         face = 0;
       }
 
-      const target = targets[write];
+      const target = capture.targets[capture.write];
       const previous = renderer.getRenderTarget(), oldFace = renderer.getActiveCubeFace(), oldMip = renderer.getActiveMipmapLevel();
       const oldXR = renderer.xr.enabled;
       renderer.xr.enabled = false;
@@ -113,12 +110,16 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
         if (isCinema !== inCinema) continue;
         const [sharpness, intensity] = finishes[kind][mode];
         material.roughness = Math.min(roughness, sharpness);
-        if (material.envMap !== target.texture) { material.envMap = target.texture; material.needsUpdate = true; }
+        if (material.envMap !== target.texture) {
+          const needsVariant = !material.envMap;
+          material.envMap = target.texture;
+          if (needsVariant) material.needsUpdate = true;
+        }
         material.envMapIntensity = intensity;
       }
-      write = 1 - write;
-      captured = key;
-      refresh = now + (mobile ? 3200 : 1500);
+      capture.write = 1 - capture.write;
+      capture.position.copy(sample);
+      capture.refresh = now + 15000;
       face = -1;
     },
   };

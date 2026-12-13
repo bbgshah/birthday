@@ -14,7 +14,7 @@ import {
   AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, CONTROL_ROOMS, ROOF_DOOR, TIER_Y, SCREEN, WALL, controlDoorZ, type Point, type SeatSpot,
 } from "./layout";
 
-export { AUDITORIUM, AUDITORIUM_DOOR, AUDITORIUM_LIGHTS, ROOF_DOOR, TERRACE, TIER_Y, audLevel, floorAt, isBlocked } from "./layout";
+export { AUDITORIUM, AUDITORIUM_DOOR, ROOF_DOOR, TERRACE, TIER_Y, audLevel, floorAt, isBlocked } from "./layout";
 export type { SeatSpot } from "./layout";
 
 // Cinema auditorium at the west end of the hall, entered through a sliding glass door. house.ts only wires up

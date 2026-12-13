@@ -72,7 +72,13 @@ export function buildStairs({ batch, materials: m }: Kit) {
   }
 }
 
-export function chandelier({ batch, materials: m }: Kit, x: number, z: number, y: number, size: number) {
+export function chandelier(parent: THREE.Group, { batch, materials: m }: Kit, x: number, z: number, y: number, size: number) {
+  const bulb = m.glow.clone();
+  const color = bulb.color.clone();
+  const light = new THREE.PointLight(0xffdcad, size > 1 ? 175 : 52, size > 1 ? 15 : 9, 2);
+  const power = light.intensity;
+  light.position.set(x, y - .46 * size, z);
+  parent.add(light);
   batch.rod([x, y + size * .9, z], [x, y - size * .78, z], size * .038, m.brass, 12);
   const crystal = new THREE.OctahedronGeometry(size * .09);
   for (let tier = 0; tier < 3; tier++) {
@@ -83,8 +89,12 @@ export function chandelier({ batch, materials: m }: Kit, x: number, z: number, y
       const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, base + .27, z),
         new THREE.Vector3(px, base - .28, pz), new THREE.Vector3(px, base + .14, pz));
       batch.add(new THREE.TubeGeometry(curve, 9, size * .014, 6, false), m.brass, [0, 0, 0]);
-      batch.add(rboxG(size * .054, size * .17, size * .054, size * .025), m.glow, [px, base + size * .18, pz]);
+      batch.add(rboxG(size * .054, size * .17, size * .054, size * .025), bulb, [px, base + size * .18, pz]);
       batch.add(crystal, m.stone, [px, base - size * .2, pz], [0, a, 0], [1, 2.4, 1]);
     }
   }
+  return (strength: number) => {
+    light.intensity = power * strength;
+    bulb.color.copy(color).multiplyScalar(.04 + .96 * strength);
+  };
 }

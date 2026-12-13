@@ -157,6 +157,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { interact: In
       if (all) { const s = rearSize(p.d); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
     }
   };
+  paint(true);
+  dirty = false;
   let last = 0;
   return {
     // Called every frame by the house; redraws panels about 6 times a second while the player is near.

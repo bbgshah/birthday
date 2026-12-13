@@ -91,11 +91,6 @@ export const controlDoorZ = (r: ControlRoom) => (r.side < 0 ? r.z2 + WALL / 2 : 
 // Roof of each control room between the deck and the tier (the side stairs start on it).
 export const POCKETS: Bounds[] = CONTROL_ROOMS.map(r => ({ x1: CTRL_X, x2: TIER_X, z1: r.z1, z2: r.z2 }));
 
-export const AUDITORIUM_LIGHTS: Point[] = [
-  { x: AUDITORIUM.x + 5, y: AUDITORIUM.height - 1.2, z: AUDITORIUM.z },
-  { x: AUDITORIUM.x - 6, y: AUDITORIUM.height - 1.2, z: AUDITORIUM.z },
-];
-
 // Six seats in one row on the deck, facing the screen, at the screen's focal point.
 export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: CENTER.x - .4, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
 export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {

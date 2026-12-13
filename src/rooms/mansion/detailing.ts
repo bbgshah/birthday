@@ -24,11 +24,19 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     for (const z of [.15, 2.18, 4.19]) {
       batch.add(trim, m.steel, [x, 8.56, z]);
       batch.add(tip, diffuser, [x, 8.53, z]);
+      const light = new THREE.SpotLight(0xffead0, 34, 6.4, .94, .79, 2);
+      light.position.set(x, 8.47, z);
+      light.target.position.set(x, UPPER, z);
+      root.add(light, light.target);
     }
-    const light = new THREE.SpotLight(0xffead0, 18, 6.4, .94, .9, 2);
-    light.position.set(x, 8.47, 2.18);
-    light.target.position.set(x, UPPER, 2.18);
-    root.add(light, light.target);
+    for (const z of [-3, 10.5]) {
+      batch.add(trim, m.steel, [x, 4.16, z]);
+      batch.add(tip, diffuser, [x, 4.13, z]);
+      const light = new THREE.SpotLight(0xffead0, 73, 8, .99, .83, 2);
+      light.position.set(x, 4.07, z);
+      light.target.position.set(x, 0, z);
+      root.add(light, light.target);
+    }
   }
 
   // Stone thresholds articulate the full-height entrance and veranda glazing.
