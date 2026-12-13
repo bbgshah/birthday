@@ -47,6 +47,8 @@ export function finishes() {
     stone: new THREE.MeshStandardMaterial({ color: 0xfffbf0, map: stone, roughness: .4 }),
     walnut: new THREE.MeshPhysicalMaterial({ color: 0x80543a, map: wood, roughness: .44, clearcoat: .33 }),
     brass: material(0xcb9a59, .29, .72), iron: material(0x232529, .34, .52), steel: silverSteel(),
+    // Milky satin silver for door joints and handles.
+    hardware: new THREE.MeshPhysicalMaterial({ color: 0xe6e7e8, roughness: .26, metalness: .72, clearcoat: 1, clearcoatRoughness: .12 }),
     linen: Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xfff1dc, map: fabric, roughness: .88 }), { userData: { fabric: 1 } }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xb4d5d2, metalness: .12, roughness: .15, clearcoat: .7, transparent: true, opacity: .21, depthWrite: false, side: THREE.DoubleSide }),
     visionGlass: new THREE.MeshPhysicalMaterial({
@@ -116,7 +118,7 @@ export function finishes() {
   reflection.colorSpace = THREE.SRGBColorSpace;
   reflection.needsUpdate = true;
   const glazing = [palette.glass, palette.visionGlass, palette.privacyGlass];
-  for (const surface of [palette.marble, palette.stone, palette.walnut, palette.brass, palette.steel,
+  for (const surface of [palette.marble, palette.stone, palette.walnut, palette.brass, palette.steel, palette.hardware,
     palette.plaster, palette.limestone, palette.trim, ...glazing]) {
     surface.envMap = reflection;
     surface.envMapIntensity = glazing.some(glass => glass === surface) ? 1.25 : .61;

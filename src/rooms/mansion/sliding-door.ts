@@ -11,9 +11,9 @@ export function slidingGlassDoor(root: THREE.Group, { batch, box, block, materia
     const group = new THREE.Group(), leaf = new Batch();
     group.position.set(x + side * half / 2, 0, z + side * .05);
     leaf.add(new THREE.PlaneGeometry(half - .012, height - .064), glass, [0, height / 2, 0]);
-    for (const y of [.029, height - .029]) leaf.add(rboxG(half, .051, .05, .009), track, [0, y, 0]);
+    for (const y of [.029, height - .029]) leaf.add(rboxG(half, .051, .05, .009), materials.hardware, [0, y, 0]);
     for (const face of [-1, 1]) leaf.rod([-side * (half / 2 - .13), .91, face * .065],
-      [-side * (half / 2 - .13), 1.24, face * .065], .02, materials.brass);
+      [-side * (half / 2 - .13), 1.24, face * .065], .02, materials.hardware);
     leaf.flush(group, label);
     root.add(group);
     return { group, side };

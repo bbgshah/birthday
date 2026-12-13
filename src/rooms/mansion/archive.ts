@@ -38,7 +38,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     const span = (landingWidth - width) / 2;
     panel(parts, span, 2.85, .18, x + side * (width + span) / 2, 1.425, z, stone);
     panel(parts, .078, 2.46, .135, x + side * width / 2, 1.23, z + .03, materials.walnut);
-    leaf.add(rboxG(.19, .043, .06, .012), materials.brass, [width - .17, 1.12, side * .074]);
+    leaf.add(rboxG(.19, .043, .06, .012), materials.hardware, [width - .17, 1.12, side * .074]);
   }
   panel(parts, width, .405, .18, x, 2.65, z, stone);
   panel(parts, width + .09, .076, .135, x, 2.47, z + .03, materials.walnut);

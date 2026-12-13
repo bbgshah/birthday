@@ -152,9 +152,9 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
   const door = new Batch();
   const pane = frosted ? m.privacyGlass : m.visionGlass;
   door.add(new THREE.PlaneGeometry(width - .028, 2.68), pane, [width / 2, 1.37, 0]);
-  for (const y of [.16, 2.56]) door.add(rboxG(.16, .11, .075, .012), m.iron, [.075, y, 0]);
+  for (const y of [.16, 2.56]) door.add(rboxG(.16, .11, .075, .012), m.hardware, [.075, y, 0]);
   for (const face of [-1, 1]) {
-    door.rod([width - .19, 1.02, face * .09], [width - .19, 1.40, face * .09], .023, m.brass, 10);
+    door.rod([width - .19, 1.02, face * .09], [width - .19, 1.40, face * .09], .023, m.hardware, 10);
   }
   door.flush(pivot, label);
   let angle = 0, open = false;

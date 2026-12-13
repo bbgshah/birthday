@@ -19,13 +19,18 @@ export const ROTUNDA = { left: 12.75, right: 23.25, front: 16.7, back: -1 };
 export const LIFT_WALK: Bounds = {
   x1: LIFT.x1, x2: LIFT.x2, z1: LIFT.z2, z2: 19,
 };
-export const rearEdge = (x: number) => 3.65 + .045 * (x - STAIR.x) ** 2;
-export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 2;
-export const stairLanding = (side: number) => {
-  const a = stairPoint(side, 1, STAIR.inner), b = stairPoint(side, 1, STAIR.outer);
-  const [left, right] = a.x < b.x ? [a, b] : [b, a];
-  return { left, right };
+// Upper floor rear edge as [offset from the stair axis, z]; it runs straight into both stair tops.
+export const rearPoints = (): [number, number][] => {
+  const inner = stairPoint(1, 1, STAIR.inner), outer = stairPoint(1, 1, STAIR.outer);
+  return [[0, inner.z], [inner.x - STAIR.x, inner.z], [outer.x - STAIR.x, outer.z], [ROTUNDA.right - STAIR.x, 4.9]];
 };
+export const rearEdge = (x: number) => {
+  const d = Math.abs(x - STAIR.x), points = rearPoints();
+  const i = Math.max(1, points.findIndex(p => p[0] >= d));
+  const [a, z] = points[i - 1], [b, w] = points[i];
+  return z + (w - z) * Math.min(1, (d - a) / (b - a));
+};
+export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 2;
 
 export const SUITES = [gardenSuite, silkSuite, westGuest, eastGuest] as const;
 type Suite = typeof SUITES[number];
@@ -53,16 +58,9 @@ const inGallery = (x: number, z: number) =>
   (z <= rearEdge(x) || z >= frontEdge(x) || x <= ROTUNDA.left || x >= ROTUNDA.right) &&
   !SUITES.some(room => within(room, x, z, .0001));
 
-function onLanding(x: number, z: number) {
-  const { left, right } = stairLanding(x < STAIR.x ? -1 : 1);
-  if (x < left.x || x > right.x || z < rearEdge(x) - .01) return false;
-  const t = (x - left.x) / (right.x - left.x);
-  return z <= left.z + (right.z - left.z) * t + .01;
-}
-
 export function estateFloor(x: number, z: number, previous: number) {
   if (previous >= ROOF_Y - .3 && within(ROOF, x, z)) return ROOF_Y;
-  if (previous >= UPPER - .28 && (within({ ...LIFT_WALK, z2: ROTUNDA.back + 4.65 }, x, z) || within(BALCONY, x, z) || inGallery(x, z) || onLanding(x, z) ||
+  if (previous >= UPPER - .28 && (within({ ...LIFT_WALK, z2: ROTUNDA.back }, x, z) || within(BALCONY, x, z) || inGallery(x, z) ||
       SUITES.some(room => within(room, x, z)))) return UPPER;
   const stair = stairHeight(x, z);
   return stair !== undefined && Math.abs(stair - previous) <= .48 ? stair : 0;

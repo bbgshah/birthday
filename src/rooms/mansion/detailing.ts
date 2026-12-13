@@ -25,7 +25,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     if (layer === "bedroom") bedroomPanels.push(source);
   }
 
-  // Broad ceiling panels in the atrium, with a separate circuit underneath its bridge.
+  // Broad ceiling panels in the atrium.
   for (const z of [.3, 5.65, 11, 16.35]) {
     panel(18, 8.65, z, .46, 2.45, 86, 9.1);
   }

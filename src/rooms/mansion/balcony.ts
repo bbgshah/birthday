@@ -40,10 +40,10 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
     const half = panelWidth / 2;
     frame.add(new THREE.PlaneGeometry(panelWidth - .012, height - .065), m.visionGlass, [0, height / 2, 0]);
     for (const y of [.024, height - .024]) {
-      frame.add(rboxG(panelWidth, .043, .044, .008), m.iron, [0, y, 0]);
+      frame.add(rboxG(panelWidth, .043, .044, .008), m.hardware, [0, y, 0]);
     }
     if (i === 0) for (const face of [-1, 1]) {
-      frame.rod([-side * (half - .14), 1, face * .064], [-side * (half - .14), 1.35, face * .064], .019, m.brass);
+      frame.rod([-side * (half - .14), 1, face * .064], [-side * (half - .14), 1.35, face * .064], .019, m.hardware);
     }
     frame.flush(leaf, "Balcony door panel");
     leaf.position.set(FRONT.x + side * (i + .5) * panelWidth, UPPER, z + (i - 1) * .06);
