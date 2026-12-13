@@ -1,5 +1,11 @@
 # Changelog
 
+## Frame hitch reduction
+
+- Keep small geometry batches together and split only heavy geometry for culling.
+- Remove redundant subdivisions from flat spans of rounded props.
+- Reduce TV occlusion work during idle camera motion and exit ray checks once visibility is decided.
+
 ## Mobile render throughput
 
 - Remove the per-frame GPU wait that reduced mobile frame rates even with dynamic resolution enabled.

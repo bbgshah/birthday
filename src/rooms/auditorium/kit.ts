@@ -37,17 +37,19 @@ export function roundedBoxGeometry(w: number, h: number, d: number, radius = .04
   const key = [w, h, d, r].map(v => v.toFixed(4)).join("|");
   const cached = roundedBoxes.get(key);
   if (cached) return cached;
-  const geometry = new THREE.BoxGeometry(2, 2, 2, 6, 6, 6);
+  // The flat span between bevels only needs its two endpoints.
+  const segments = 5;
+  const geometry = new THREE.BoxGeometry(2, 2, 2, segments, segments, segments);
   const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
   const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
   const uv = geometry.getAttribute("uv") as THREE.BufferAttribute;
-  const corners = [-1, -1, -1, 0, 1, 1, 1];
-  const offsets = [-1, -.5, 0, 0, 0, .5, 1];
+  const corners = [-1, -1, -1, 1, 1, 1];
+  const offsets = [-1, -.5, 0, 0, .5, 1];
   const ax = w / 2 - r, ay = h / 2 - r, az = d / 2 - r;
   for (let i = 0; i < positions.count; i++) {
-    const ix = Math.round(3 * (positions.getX(i) + 1));
-    const iy = Math.round(3 * (positions.getY(i) + 1));
-    const iz = Math.round(3 * (positions.getZ(i) + 1));
+    const ix = Math.round(segments * .5 * (positions.getX(i) + 1));
+    const iy = Math.round(segments * .5 * (positions.getY(i) + 1));
+    const iz = Math.round(segments * .5 * (positions.getZ(i) + 1));
     let nx = offsets[ix], ny = offsets[iy], nz = offsets[iz];
     const length = Math.hypot(nx, ny, nz) || 1;
     nx /= length; ny /= length; nz /= length;

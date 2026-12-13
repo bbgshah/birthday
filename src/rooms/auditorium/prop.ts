@@ -74,28 +74,42 @@ export class Batch {
     if (!list) this.by.set(mat, (list = []));
     list.push(c);
   }
-  // Keep world-spanning geometry in spatial batches so the frustum can reject offscreen sections.
+  // Split large meshes for culling and keep small batches together to limit draw calls.
   flush(parent: THREE.Object3D, name: string, cellSize?: number) {
     const center = new THREE.Vector3();
+    const indexCount = (g: THREE.BufferGeometry) => g.index?.count ?? g.getAttribute("position").count;
+    const count = (list: THREE.BufferGeometry[]) => list.reduce((total, geometry) => total + indexCount(geometry), 0);
+
     for (const [mat, list] of this.by) {
-      const cells = new Map<string, THREE.BufferGeometry[]>();
-      for (const geometry of list) {
-        let key = "";
-        if (cellSize) {
+      const add = (batch: THREE.BufferGeometry[]) => {
+        if (!batch.length) return;
+        const mesh = new THREE.Mesh(mergeGeometries(batch), mat);
+        mesh.name = name;
+        mesh.matrixAutoUpdate = false;
+        mesh.userData.st = 1;
+        parent.add(mesh);
+      };
+      if (!cellSize || count(list) <= 36_000) {
+        add(list);
+      } else {
+        const cells = new Map<string, THREE.BufferGeometry[]>();
+        for (const geometry of list) {
           geometry.computeBoundingBox();
           geometry.boundingBox!.getCenter(center);
-          key = `${Math.floor(center.x / cellSize)},${Math.floor(center.z / cellSize)}`;
+          const key = `${Math.floor(center.x / cellSize)},${Math.floor(center.z / cellSize)}`;
+          let cell = cells.get(key);
+          if (!cell) cells.set(key, (cell = []));
+          cell.push(geometry);
         }
-        let cell = cells.get(key);
-        if (!cell) cells.set(key, (cell = []));
-        cell.push(geometry);
+        const small: THREE.BufferGeometry[] = [];
+        for (const cell of cells.values()) {
+          if (count(cell) >= 6_000) add(cell);
+          else for (const geometry of cell) small.push(geometry);
+        }
+        add(small);
       }
-      for (const cell of cells.values()) {
-        const mesh = new THREE.Mesh(mergeGeometries(cell), mat);
-        mesh.name = name; mesh.matrixAutoUpdate = false; mesh.userData.st = 1;
-        parent.add(mesh);
-        for (const geometry of cell) geometry.dispose();
-      }
+
+      for (const geometry of list) geometry.dispose();
     }
     this.by.clear();
   }

@@ -1234,6 +1234,7 @@ export function createTVOS(
   const blockersOrigin = new Vector3(Infinity, Infinity, Infinity);
   const rayTo = new Vector3(), rayFrom = new Vector3(), rayDir = new Vector3(), tmp = new Vector3();
   const lastView = new Matrix4();
+  const hits: ReturnType<Raycaster["intersectObjects"]> = [];
   const spots: [number, number][] = [[0, 0], [-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4], [0, -.45], [0, .45], [-.46, 0], [.46, 0]];
   let blockers: Mesh[] = [], blockersAt = -1e9, checkedAt = -1e9, occluded = false;
   const solid = (m: Material | Material[]) => (Array.isArray(m) ? m : [m]).some(x => x.visible && x.colorWrite && x.depthWrite && !(x.transparent && x.opacity < .95));
@@ -1254,7 +1255,11 @@ export function createTVOS(
   }
   function blocked(camera: Camera, now: number) {
     if (!options.scene) return false;
-    const still = lastView.equals(camera.matrixWorld);
+    // Ignore the tiny breathing motion when deciding how often to cast rays.
+    const current = camera.matrixWorld.elements, previous = lastView.elements;
+    const translation = Math.hypot(current[12] - previous[12], current[13] - previous[13], current[14] - previous[14]);
+    const rotation = Math.hypot(current[8] - previous[8], current[9] - previous[9], current[10] - previous[10]);
+    const still = translation < .025 && rotation < .012;
     screen.getWorldPosition(rayTo);
     const relocated = blockersOrigin.distanceToSquared(rayTo) > .01;
     if (!relocated && now - checkedAt < (still ? 600 : 120)) return occluded;
@@ -1266,17 +1271,21 @@ export function createTVOS(
     }
     screen.updateWorldMatrix(true, false);
     camera.getWorldPosition(rayFrom);
+    const needed = occluded ? 2 : 3;
     let count = 0;
-    for (const [u, v] of spots) {
+    for (let i = 0; i < spots.length && count + spots.length - i >= needed; i++) {
+      const [u, v] = spots[i];
       rayTo.set(u * width, v * height, 0).applyMatrix4(screen.matrixWorld);
       rayDir.subVectors(rayTo, rayFrom);
       const dist = rayDir.length();
       ray.set(rayFrom, rayDir.divideScalar(dist || 1));
       ray.near = .1;
       ray.far = dist - .12;
-      if (ray.intersectObjects(blockers, false).some(h => shownInScene(h.object))) count++;
+      hits.length = 0;
+      ray.intersectObjects(blockers, false, hits);
+      if (hits.some(hit => shownInScene(hit.object)) && ++count === needed) return (occluded = true);
     }
-    return (occluded = count >= (occluded ? 2 : 3));
+    return (occluded = false);
   }
 
   function project(camera: Camera) {
