@@ -9,7 +9,7 @@ import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansio
 const STEP = .8, RANGE = 24;
 const ORIGIN = new Vector3(-10, -15.2, -61.6);
 const NX = 78, NY = 38, NZ = 124;
-const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8 };
+const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd };
 const smooth = MathUtils.smoothstep;
 
 function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
@@ -69,9 +69,8 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           }
           const cutoff = 1 - (distance / radius) ** 4;
           const falloff = cutoff ** 2 / (distance ** 2 + .46);
-          // The plaster lip blocks direct view of the tape above the diffuser.
-          // Leave a softer upward wash while retaining the broad downward light pool.
-          const cove = fixture.userData.recessedCove ? .74 - .57 * Math.max(0, -delta.y) : 1;
+          // Limit the light on the ceiling immediately above the tape.
+          const cove = layer === "foyerCove" ? .70 - .49 * Math.max(0, -delta.y) : 1;
           const focused = power * falloff * cone ** 2 * (3 - 2 * cone) * cove;
           const direct = focused * mask;
           // Diffuse bounce fills the softer part of the shadow as the direct ray is blocked.

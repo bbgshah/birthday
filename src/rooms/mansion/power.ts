@@ -5,7 +5,7 @@ import { CORE, ROOF_Y, SUITES, UPPER, type Bounds, type Point } from "./layout";
 import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
 
 const circuits = {
-  foyer: "Foyer, stairs and rear salon", westGames: "Billiards", kitchen: "Kitchen and dining",
+  foyer: "Foyer, stairs and rear salon", foyerCove: "Foyer ceiling cove", westGames: "Billiards", kitchen: "Kitchen and dining",
   westLounge: "West lounge", bath: "Bathroom", eastGames: "Table tennis", eastLounge: "East lounge",
   gallery: "Upper gallery and front balcony", L2: "L2 · Garden suite", L3: "L3 · Silk suite",
   L4: "L4 · West guest suite", L5: "L5 · East guest suite", roof: "Roof terrace", grounds: "Garden and veranda",
@@ -38,7 +38,7 @@ function isPowered(breaker: Breaker): boolean {
 
 function refreshSupply() {
   for (const key of breakers) levels[key].value = Number(isPowered(key));
-  branchTrips.value = Number(state.master && breakers.some(key => !state[key]));
+  branchTrips.value = Number(state.master && (!state.grounds || regions.some(r => r.circuit !== "L1" && !state[r.circuit])));
   for (const update of callbacks) update();
 }
 export function shareHousePower() {

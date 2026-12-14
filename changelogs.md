@@ -1,5 +1,10 @@
 # Changelog
 
+## Foyer ceiling cove
+
+- Give the recessed tray a softer warm-white glow and a separate baked lighting layer.
+- Add a **Foyer cove** breaker to the physical switch bank and House power panel in the auditorium electrical room.
+
 ## Bedroom curtains and foyer chandelier
 
 - Add independently operated silver-trimmed curtains to the side and back of each upstairs suite and two sides of the original L1 balcony. Share their positions in a watch party.

@@ -1,6 +1,6 @@
 import { AmbientLight, Data3DTexture, LinearFilter, type Group, type Scene } from "three";
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
-import { float, normalWorld, positionWorld, texture3D, vec3 } from "three/tsl";
+import { float, If, normalWorld, positionWorld, texture3D, vec3 } from "three/tsl";
 import lightingUrl from "../../assets/mansion-lighting.bin?url";
 import { bakedSupply, housePower } from "./power";
 import { LIGHT_LAYERS, type LightLayer } from "./light-fixtures";
@@ -21,16 +21,25 @@ class ProbeLightNode extends AmbientLightNode {
     const { field, volume } = this.light as ProbeLight;
     const extent = volume.size.map(n => n * volume.step) as Triple;
     const uv = positionWorld.sub(vec3(...volume.origin)).div(vec3(...extent));
-    const probe = texture3D(field, uv).level(float(0)).toVar();
-    const direction = probe.rgb.mul(2).sub(1);
-    // The nondirectional term preserves bounced light in recesses and between fixtures.
-    const facing = normalWorld.dot(direction).mul(.43).add(.62).clamp(.19, 1.05);
-    const irradiance = facing.mul(probe.a.mul(probe.a).mul(RANGE));
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
-    const supply = volume.layer === "studioCeiling" || volume.layer === "studioStrip"
-      ? housePower.level(volume.layer).mul(bakedSupply) : bakedSupply;
-    context.irradiance.addAssign(colorNode.mul(irradiance.mul(supply)));
+    const { layer } = volume;
+    const supply = layer === "studioCeiling" || layer === "studioStrip" || layer === "foyerCove"
+      ? housePower.level(layer).mul(bakedSupply) : bakedSupply;
+    const illuminate = () => {
+      const probe = texture3D(field, uv).level(float(0)).toVar();
+      const direction = probe.rgb.mul(2).sub(1);
+      // The nondirectional term preserves bounced light in recesses and between fixtures.
+      const facing = normalWorld.dot(direction).mul(.43).add(.62).clamp(.19, 1.05);
+      const irradiance = facing.mul(probe.a.mul(probe.a).mul(RANGE));
+      context.irradiance.addAssign(colorNode.mul(irradiance.mul(supply)));
+    };
+    if (layer === "foyerCove") {
+      // Skip the extra texture fetch where the cove has no contribution.
+      If(supply.greaterThan(0).and(uv.greaterThanEqual(0).all()).and(uv.lessThanEqual(1).all()), illuminate);
+    } else {
+      illuminate();
+    }
     return null;
   }
 }

@@ -17,8 +17,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     return material;
   }
   const bronze = new THREE.MeshStandardMaterial({ color: 0x665344, roughness: .42, metalness: .43 });
-  trayCeiling(root,batch,{x:STAIR.x,z:STAIR.z,y:8.69,width:9.65,depth:12.5,circuit:"foyer",
-    drop:.36,output:11,range:10.4});
+  trayCeiling(root, batch, { x: STAIR.x, z: STAIR.z, y: 8.69, width: 9.65, depth: 12.5 });
   buildChandelier(root, interior);
   // Soft baked room fills are separate from the decorative tray in the entrance.
   function fill(x: number, y: number, z: number, output: number, range: number, bedroom = false) {

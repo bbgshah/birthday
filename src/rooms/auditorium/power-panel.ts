@@ -31,18 +31,19 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const feeders = [
     ["auditorium", "HALL LIGHTS"], ["cinemaAV", "SCREEN + AUDIO"], ["powerRoom", "PANEL ROOM"],
     ["studio", "STUDIO SUPPLY"], ["studioCeiling", "STUDIO ROOM"], ["studioStrip", "RACK WASH"],
+    ["foyerCove", "FOYER COVE"],
   ] as const;
   const bankX = x - 1.6;
   const bank = new Batch();
   const cable = new Map<Breaker, MeshBasicMaterial>();
   const terminal = new MeshStandardMaterial({ color: 0x857351, metalness: .55, roughness: .44 });
-  bank.add(rboxG(1.61,.92,.125,.025),kit.silver,[bankX,y,z + .028]);
-  bank.add(rboxG(1.50,.83,.04,.02),face,[bankX,y,z-.048]);
+  bank.add(rboxG(1.61,1.27,.125,.025),kit.silver,[bankX,y - .175,z + .028]);
+  bank.add(rboxG(1.50,1.18,.04,.02),face,[bankX,y - .175,z-.048]);
   const wireZ = z - .088;
   const master = { x: bankX, y: y + .63, z: wireZ };
   const points = new Map<Breaker, { x:number; y:number; z:number }>([["master",master]]);
   for (const [i,[breaker]] of feeders.entries()) {
-    points.set(breaker,{ x:bankX + (.50 - i % 3 * .50), y:y + (i < 3 ? .21 : -.21), z:wireZ });
+    points.set(breaker,{ x:bankX + (.50 - i % 3 * .50), y:y + .21 - Math.floor(i / 3) * .39, z:wireZ });
   }
   function lug(x: number,y: number) {
     bank.add(rboxG(.046,.041,.035,.006),terminal,[x,y,wireZ]);
@@ -94,8 +95,8 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
     const {x:bx,y:by} = points.get(breaker)!;
     const upstream = breakerFeed(breaker);
     const bus = upstream === "studio" ? studioBus : mainBus;
-    // Route the studio incoming feed around the outside of the three cinema switches.
-    const edgeX = bx + (breaker === "studio" ? .18 : 0);
+    // Route the studio and foyer feeds down the edge of the switch bank.
+    const edgeX = bx + (breaker === "studio" ? .12 : breaker === "foyerCove" ? .18 : 0);
     const run: [number,number][] = [[edgeX,bus],[edgeX,by+.116]];
     if (edgeX !== bx) run.push([bx,by+.116]);
     wire(breaker,run);

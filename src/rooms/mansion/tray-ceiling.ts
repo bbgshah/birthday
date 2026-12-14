@@ -1,7 +1,7 @@
 import { BoxGeometry, MeshBasicMaterial, MeshStandardMaterial, PointLight, type Group } from "three";
 import type { Batch } from "../auditorium/prop";
 import { bakeFixture } from "./light-fixtures";
-import { housePower, type Circuit } from "./power";
+import { housePower } from "./power";
 
 const plaster = new MeshStandardMaterial({ color: 0xeae4d7, roughness: .86 });
 const reveal = new MeshStandardMaterial({ color: 0x49413a, roughness: .73 });
@@ -9,26 +9,25 @@ const champagne = new MeshStandardMaterial({ color: 0xa39177, metalness: .38, ro
 const unit = new BoxGeometry(1, 1, 1);
 
 type Tray = {
-  x: number; z: number; y: number; width: number; depth: number; circuit: Circuit;
-  drop?: number; output?: number; range?: number;
+  x: number; z: number; y: number; width: number; depth: number;
 };
 
-export function trayCeiling(root: Group, batch: Batch, {
-  x, z, y, width, depth, circuit, drop = .24, output = 5.6, range = 6.5,
-}: Tray) {
+export function trayCeiling(root: Group, batch: Batch, { x, z, y, width, depth }: Tray) {
   const diffuser = new MeshBasicMaterial();
   const returnLight = new MeshBasicMaterial();
+  const drop = .36;
   const yBottom = y - drop;
   const trim = Math.min(.32, Math.min(width, depth) * .085);
   const inner = trim + .11;
   const sync = () => {
-    const on = housePower.on(circuit);
-    const gain = Number(on);
-    diffuser.color.setHex(0x48423b).lerp(newWhite, gain);
-    returnLight.color.setHex(0x4c4034).lerp(warmWhite, gain);
+    if (housePower.on("foyerCove")) {
+      diffuser.color.setRGB(.89, .77, .62);
+      returnLight.color.setRGB(.53, .36, .23);
+    } else {
+      diffuser.color.setHex(0x48423b);
+      returnLight.color.setHex(0x4c4034);
+    }
   };
-  const newWhite = diffuser.color.clone().setRGB(2.05, 1.74, 1.31);
-  const warmWhite = diffuser.color.clone().setRGB(1.14, .71, .37);
   housePower.listen(sync);
   sync();
   batch.add(unit, plaster, [x, y - .065, z], [0, 0, 0], [width - trim, .13, depth - trim]);
@@ -52,10 +51,9 @@ export function trayCeiling(root: Group, batch: Batch, {
     for (let i = 0; i < count; i++) {
       const length = span - 2 * trim;
       const p = (i + .5) / count * length - length / 2;
-      const light = bakeFixture(new PointLight(0xffdfb7, output * length / count / 2, range), "fixed");
+      const light = bakeFixture(new PointLight(0xffe1bd, 3.25 * length / count, 9.5), "foyerCove");
       const offset = edge - side * .13;
       light.position.set(x + (alongX ? p : offset), yBottom - .14, z + (alongX ? offset : p));
-      light.userData.recessedCove = true;
       root.add(light);
     }
   }

@@ -43,6 +43,7 @@ The **House power** panel in the left auditorium control room controls the mains
 | **Studio supply** | Rack power and the two studio lighting branches. Restoring supply leaves the rack sequencer off until restarted. |
 | **Studio room** | Studio room lighting, also controlled by the wall rocker. |
 | **Rack wash** | Console and rack lighting, also controlled by the wall rocker. |
+| **Foyer cove** | Recessed light around the entrance ceiling. The chandelier stays on the **Foyer, stairs and rear salon** circuit. |
 
 **Green** means powered, **amber** means switched on without upstream supply, and **gray** means switched off.
 

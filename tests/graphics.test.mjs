@@ -76,7 +76,11 @@ test("the published probe volume contains populated, bounded lighting layers", (
   const data = gunzipSync(readFileSync(new URL("../src/assets/mansion-lighting.bin", import.meta.url)));
   const start = 4 + data.readUInt32LE(0);
   const layers = JSON.parse(data.subarray(4, start));
-  assert.deepEqual(layers.map(layer => layer.layer), ["fixed", "bedroom", "studioCeiling", "studioStrip"]);
+  assert.deepEqual(layers.map(layer => layer.layer), ["fixed", "bedroom", "studioCeiling", "studioStrip", "foyerCove"]);
+  const cove = layers.find(layer => layer.layer === "foyerCove");
+  assert.ok(cove.colors[0] > cove.colors[1] && cove.colors[1] > cove.colors[2]);
+  // Include the dark padding voxels above the highest lit ceiling sample.
+  assert.ok(cove.origin[1] > -2 && cove.origin[1] + cove.size[1] * cove.step <= 11);
   let offset = start;
   for (const layer of layers) {
     assert.equal(layer.bytes, layer.size.reduce((size, axis) => size * axis, 4));
