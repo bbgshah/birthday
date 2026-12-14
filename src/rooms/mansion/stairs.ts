@@ -4,12 +4,8 @@ import { createContactShadows } from "./contact-shadows";
 import type { Kit } from "./kit";
 
 export function buildStairs({ batch, materials: m }: Kit) {
-  const railing = m.steel.clone();
-  // A static reflection keeps the silver readable under baked diffuse lighting.
-  railing.roughness = .23;
-  railing.metalness = .78;
-  railing.envMapIntensity = 1.1;
-  delete railing.userData.estateReflection;
+  // The stair rails share the polished silver finish used on the gallery soffit and lift.
+  const railing = m.polishedSteel;
   const cladding = m.iron.clone();
   const laminated = m.glass.clone();
   laminated.opacity = .55;
@@ -49,9 +45,14 @@ export function buildStairs({ batch, materials: m }: Kit) {
         const t = i / 36, p = stairPoint(side, t, radius);
         return new THREE.Vector3(p.x, UPPER * t + lift, p.z);
       }));
-      batch.add(new THREE.TubeGeometry(path(1), 72, .016, 12, false), railing, [0, 0, 0]);
+      const addTube = (curve: THREE.Curve<THREE.Vector3>, thickness: number) => {
+        const tube = new THREE.TubeGeometry(curve, 72, thickness, 12, false);
+        batch.add(tube, railing, [0, 0, 0]);
+        tube.dispose();
+      };
+      addTube(path(1), .031);
       const curve = path(-.14);
-      batch.add(new THREE.TubeGeometry(curve, 72, .035, 12, false), railing, [0, 0, 0]);
+      addTube(curve, .035);
       const stringer = new THREE.BufferGeometry();
       const positions: number[] = [], uv: number[] = [], indices: number[] = [];
       for (let i = 0; i <= 72; i++) {
@@ -69,18 +70,14 @@ export function buildStairs({ batch, materials: m }: Kit) {
       stringer.setIndex(indices);
       stringer.computeVertexNormals();
       batch.add(stringer, cladding, [0, 0, 0]);
-      for (let i = 0; i <= STAIR.steps; i += 3) {
-        const t = i / STAIR.steps, p = stairPoint(side, t, radius);
-        if (i === STAIR.steps) continue;
-        const end = (i + 3) / STAIR.steps, next = stairPoint(side, end, radius);
-        const panel = new THREE.BufferGeometry();
-        panel.setAttribute("position", new THREE.Float32BufferAttribute([
-          p.x, t * UPPER + .02, p.z, next.x, end * UPPER + .02, next.z,
-          next.x, end * UPPER + .99, next.z, p.x, t * UPPER + .99, p.z,
-        ], 3));
-        panel.setIndex([0, 1, 2, 0, 2, 3]);
-        panel.computeVertexNormals();
-        batch.add(panel, m.visionGlass, [0, 0, 0]);
+      stringer.dispose();
+      for (let i = 0; i < STAIR.steps * 2; i++) {
+        const t = (i + .5) / (STAIR.steps * 2);
+        const p = stairPoint(side, t, radius);
+        const foot = (Math.floor(i / 2) + 1) * UPPER / STAIR.steps - .013;
+        const railHeight = UPPER * t + 1;
+        batch.rod([p.x, foot, p.z], [p.x, railHeight, p.z],
+          i % 6 === 0 ? .017 : .012, railing, 8);
       }
     }
   }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Polished silver staircase rails
+
+- Replace the glass guards on both curved flights with polished silver handrails and steel balusters using the existing gallery finish.
+- Refresh the baked reflection captures.
+
 ## Drive audio playback
 
 - Include downloadable audio in the shared Drive library and route it through the studio like Drive video.
