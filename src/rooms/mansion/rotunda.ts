@@ -18,6 +18,9 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
     const surface = slab.getAttribute("uv") as THREE.BufferAttribute;
     for (let i = 0; i < surface.count; i++) surface.setXY(i, surface.getX(i) / 22, surface.getY(i) / 22);
     batch.add(slab, m.marble, [0, UPPER - .2, 0]);
+    const soffit = new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, z))));
+    batch.add(soffit, m.polishedSteel, [0, UPPER - .201, 0], [Math.PI / 2, 0, 0]);
+    soffit.dispose();
   }
   function line(points: PlanPoint[], y: number, radius: number, material: THREE.Material) {
     const path = new THREE.CurvePath<THREE.Vector3>();
@@ -45,9 +48,11 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
   floor([...rim(left, right, frontEdge), [right, 19], [left, 19]]);
   for (const [a, b] of [[11.5, left], [right, 24.5]]) {
     box(b - a, .2, 20, [(a + b) / 2, UPPER - .1, 9], m.marble);
+    box(b - a, .014, 20, [(a + b) / 2, UPPER - .207, 9], m.polishedSteel);
   }
   for (const [a, b] of [[4, 11.5], [24.5, 32]]) {
     box(b - a, .2, 6.35, [(a + b) / 2, UPPER - .1, 2.175], m.marble);
+    box(b - a, .014, 6.35, [(a + b) / 2, UPPER - .207, 2.175], m.polishedSteel);
   }
   const { x1, x2, z1 } = LIFT_WALK;
   floor([[x1, z1], [x2, z1], ...rim(x2, x1, () => back)]);

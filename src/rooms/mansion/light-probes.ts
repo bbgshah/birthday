@@ -2,6 +2,7 @@ import { AmbientLight, Data3DTexture, LinearFilter, type Group, type Scene } fro
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
 import { float, normalWorld, positionWorld, texture3D, vec3 } from "three/tsl";
 import lightingUrl from "../../assets/mansion-lighting.bin?url";
+import { bakedSupply, housePower } from "./power";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "./light-fixtures";
 
 // Each volume has its own extent so small studio and bedroom layers fit tightly.
@@ -27,7 +28,7 @@ class ProbeLightNode extends AmbientLightNode {
     const energy = probe.a.mul(probe.a).mul(RANGE);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
-    context.irradiance.addAssign(colorNode.mul(facing.mul(energy)));
+    context.irradiance.addAssign(colorNode.mul(facing.mul(energy).mul(bakedSupply)));
     return null;
   }
 }
@@ -78,7 +79,9 @@ export async function installLightProbes(scene: Scene, roots: Group[]) {
   } catch (error) {
     console.warn("Using ambient lighting because the mansion probe data could not load", error);
     for (const fixtures of layers.values()) for (const fixture of fixtures) fixture.visible = false;
-    scene.add(new AmbientLight(0xffe6cb, .8));
+    const fallback = new AmbientLight(0xffe6cb, housePower.on("master") ? .38 : 0);
+    housePower.listen(() => { fallback.intensity = housePower.on("master") ? .38 : 0; });
+    scene.add(fallback);
   }
   return () => { for (const update of updates) update(); };
 }

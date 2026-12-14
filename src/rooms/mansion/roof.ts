@@ -1,3 +1,5 @@
+import { downlights } from "./downlights";
+import { housePower } from "./power";
 import * as THREE from "three";
 import { boxG, cylG } from "../auditorium/prop";
 import { rng } from "../auditorium/tex";
@@ -63,17 +65,19 @@ export function buildRoof(root: THREE.Group, { batch, block, box, materials: m }
     box(.47, .091, 2.56, [bx, floor + .47, shelterZ], m.walnut, .02);
     for (const end of [-1, 1]) box(.33, .43, .15, [bx, floor + .215, shelterZ + end], concrete);
     block(bx, shelterZ, .47, 2.56, floor, floor + .54);
-    box(.055, .037, 1.65, [bx, floor + 2.74, shelterZ], m.glow);
-    const light = bakeFixture(new THREE.PointLight(0xffdeaf, 14, 4.4), "fixed");
-    light.position.set(bx, floor + 2.53, shelterZ);
-    root.add(light);
   }
+  const lights = downlights(root, batch, m.hardware);
+  for (const dx of [-1.55, 1.55]) for (const dz of [-1.06, 1.06]) {
+    lights.place(shelterX + dx, floor + 2.77, shelterZ + dz, floor + .08, "roof", { radius: .175, intensity: 26, range: 4.9 });
+  }
+  const marker = m.glow.clone();
+  housePower.listen(() => marker.color.setHex(housePower.on("roof") ? 0xe7b982 : 0x3d3430));
   const housing = boxG(.15, .32, .24);
   const lens = cylG(.066, .066, .025, 12);
   for (const edge of [x1 + .18, x2 - .18]) for (const pz of [-6, 4, 15]) {
     const px = edge + Math.sign(x - edge) * .12;
     batch.add(housing, m.iron, [edge, floor + .61, pz]);
-    batch.add(lens, m.glow, [px, floor + .52, pz], [0, 0, Math.PI / 2]);
+    batch.add(lens, marker, [px, floor + .52, pz], [0, 0, Math.PI / 2]);
     const light = bakeFixture(new THREE.PointLight(0xffd8a6, 12, 3.3), "fixed");
     light.position.set(px, floor + .51, pz);
     root.add(light);

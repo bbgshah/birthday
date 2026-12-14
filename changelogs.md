@@ -1,5 +1,12 @@
 # Changelog
 
+## Round downlights, reflective finishes and electrical controls
+
+- Install round recessed fixtures with molded lenses, metallic bezels and soft visible beams throughout the mansion, roof and auditorium. Rebake directional illumination with occlusion and indirect fill, and capture separate mansion and auditorium reflections.
+- Fit reflective silver soffits under the upper floor. Glaze the lift shaft with the mansion's clear glass and finish the cabin and doors in polished reflective steel.
+- Remove the L1 shell from the garden view. The legacy bedroom and balcony remain accessible through the rear lift landing.
+- Add a titled circuit panel to the auditorium's left control room. Switch the main supply or separate rooms, grounds, cinema equipment and lift. An active lift trip finishes before the breaker blocks new calls.
+
 ## L1 birthday balcony and on-demand rendering
 
 - Restore L1’s walk-through balcony with a pink birthday cake, blow-out candles and two usable chairs. Replace the bedroom windows with fixed pink curtains and cover the balcony’s sides and ceiling in matching fabric.

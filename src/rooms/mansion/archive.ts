@@ -2,8 +2,9 @@ import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
 import {
-  inLegacyRoom, legacyWalkable, ORIGINAL_BALCONY, ORIGINAL_DOOR, ORIGINAL_LANDING, ORIGINAL_ROOM,
+  inLegacyRoom, legacyWalkable, ORIGINAL_DOOR, ORIGINAL_LANDING,
 } from "./legacy-room/layout";
+import { housePower } from "./power";
 import { bakeFixture } from "./light-fixtures";
 import { LIFT } from "./basement";
 import { REAR_KEYPAD, type buildElevator } from "./elevator";
@@ -15,11 +16,10 @@ type Lift = Pick<ReturnType<typeof buildElevator>, "height" | "atGround" | "rear
 
 export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift, materials: Finish, interactInside: Interact, sit?: (spot: Seating) => void) {
   const { x, z, width } = ORIGINAL_DOOR;
-  const landing = new THREE.Group(), shell = new THREE.Group();
+  const landing = new THREE.Group();
   landing.name = "Original L1 lift landing";
-  shell.name = "Original L1 extension";
-  root.add(landing, shell);
-  const parts = new Batch(), outside = new Batch(), leaf = new Batch(), pivot = new THREE.Group();
+  root.add(landing);
+  const parts = new Batch(), leaf = new Batch(), pivot = new THREE.Group();
   landing.add(pivot);
   pivot.position.set(x - width / 2, 0, z);
   const stone = materials.limestone;
@@ -61,23 +61,6 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   threshold.position.set(x, 1.23, z - .11);
   landing.add(threshold);
 
-  const { x1, x2, z1, z2 } = ORIGINAL_ROOM;
-  for (const edge of [x1 - .1, x2 + .1]) panel(outside, .20, 3.42, 8.2, edge, 1.71, (z1 + z2) / 2, stone);
-  panel(outside, 8.4, 3.42, .20, (x1 + x2) / 2, 1.71, z1 - .1, stone);
-  for (const [left, right] of [[x1, x - width / 2], [x + width / 2, x2]]) {
-    panel(outside, right - left, 3.42, .17, (left + right) / 2, 1.71, z2 + .091, stone);
-  }
-  panel(outside, 8.42, .16, 8.42, (x1 + x2) / 2, 3.49, (z1 + z2) / 2, materials.iron);
-  const balcony = ORIGINAL_BALCONY;
-  const balconyWidth = balcony.x2 - balcony.x1, balconyDepth = balcony.z2 - balcony.z1;
-  const bx = (balcony.x1 + balcony.x2) / 2, bz = (balcony.z1 + balcony.z2) / 2;
-  panel(outside, .20, 3.42, balconyDepth + .24, balcony.x2, 1.71, bz, stone);
-  for (const edge of [balcony.z1, balcony.z2]) {
-    panel(outside, balconyWidth, 3.42, .20, bx, 1.71, edge, stone);
-  }
-  panel(outside, balconyWidth, .16, balconyDepth + .24, bx, 3.49, bz, materials.iron);
-  outside.flush(shell, "L1 exterior envelope");
-
   const light = bakeFixture(new THREE.PointLight(0xffe0bf, 18, 3.9), "fixed");
   light.position.set(x, 2.68, middle);
   landing.add(light);
@@ -117,6 +100,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     pin.disabled = access !== "locked";
     ground.hidden = access !== "otherFloor";
     status.textContent = {
+      unpowered: "Lift power is off.",
       moving: "Wait for the lift to stop.",
       otherFloor: "The L1 entrance is behind the lift at G.",
       unlocked: "The rear doors are unlocked.",
@@ -184,12 +168,12 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     keypadTap.style.height = `${Math.max(48, (top - bottom) * height / 2 + 12)}px`;
   }
 
-  let angle = 0, requested = false, entered = false, returning = false;
+  let angle = 0, requested = false, entered = false, returning = false, wingAccess = false;
   ((window as any).SyncShared ??= {})["door:original-L1"] = {
     get: () => ({ open: requested }),
     set: ({ open }: { open: boolean }) => { requested = open === true; },
   };
-  const onGround = (p: Point) => Math.abs(p.y - EYE) < .45;
+  const onGround = (p: Point) => wingAccess && Math.abs(p.y - EYE) < .45;
   const inLanding = (p: Point) => onGround(p) && within(ORIGINAL_LANDING, p.x, p.z);
   const inRoom = (p: Point) => onGround(p) && inLegacyRoom(p.x, p.z);
   interact([width, 2.42, .36], { x, y: 1.23, z }, "Original L1 door", 2.8,
@@ -210,7 +194,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   }
 
   return {
-    landing, shell,
+    landing,
     get ready() { return content?.root.parent === root; },
     setOccupied(next: boolean) {
       if (occupied === next) return;
@@ -236,7 +220,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
       }
     },
     bedroomLighting(strength: number) {
-      if (occupied) content?.bedroomLighting(strength);
+      if (occupied) content?.bedroomLighting(strength, housePower.on("L1"));
     },
     view(camera: THREE.Camera, inLanding: boolean, inRoom: boolean, inCabin: boolean) {
       if (inCabin) {
@@ -257,7 +241,8 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
       }
       return legacyWalkable(px, pz, margin, content.blocks);
     },
-    step(player: Point, dt: number) {
+    step(player: Point, dt: number, access: boolean) {
+      wingAccess = access;
       if (dialog.open) {
         if (within(LIFT, player.x, player.z)) refreshDialog();
         else dialog.close();

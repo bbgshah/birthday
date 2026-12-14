@@ -1,3 +1,4 @@
+import { housePower } from "./power";
 import * as THREE from "three";
 import { rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
@@ -161,8 +162,8 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
       bed.far.visible = !close;
     }
     const dusk = 1 - THREE.MathUtils.smoothstep(dayStrength, .13, .65);
-    pools.opacity = dusk * .64;
-    pools.visible = dusk > .015;
+    pools.opacity = housePower.on("grounds") ? dusk * .64 : 0;
+    pools.visible = pools.opacity > .01;
     waves.offset.set((now * .000026) % 1, (now * .000019) % 1);
   };
 }

@@ -1,50 +1,48 @@
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
-import { bakeFixture, type LightLayer } from "./light-fixtures";
-import type { Kit } from "./kit";
+import { bakeFixture } from "./light-fixtures";
+import { downlights } from "./downlights";
+import { circuitAt, type Circuit } from "./power";
+import { circuitGlow, type Kit } from "./kit";
 import { CORE, SUITES, UPPER } from "./layout";
 
 export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Group) {
   const { batch, box, materials: m } = interior;
   const diffuser = new THREE.MeshBasicMaterial({ color: 0xffdfb4 });
-  const bedroomDiffuser = diffuser.clone();
-  const recess = new THREE.MeshStandardMaterial({ color: 0x69584a, roughness: .64 });
+  const lenses = new Map<Circuit, THREE.MeshBasicMaterial>();
+  function lens(circuit: Circuit) {
+    let material = lenses.get(circuit);
+    if (!material) lenses.set(circuit, material = circuitGlow(diffuser, circuit));
+    return material;
+  }
   const bronze = new THREE.MeshStandardMaterial({ color: 0x665344, roughness: .42, metalness: .43 });
-  const bedroomPanels: THREE.SpotLight[] = [];
+  const fixtures = downlights(root, batch, m.hardware);
+  const bedroomLights: THREE.SpotLight[] = [];
 
-  function panel(x: number, y: number, z: number, width: number, length: number, power: number, range: number,
-    layer: LightLayer = "fixed") {
-    const lens = layer === "bedroom" ? bedroomDiffuser : diffuser;
-    box(width + .13, .074, length + .13, [x, y + .014, z], recess, .015);
-    box(width + .05, .034, length + .05, [x, y - .018, z], bronze, .012);
-    box(width, .018, length, [x, y - .041, z], lens, .008);
-    const source = new THREE.SpotLight(0xffdeb3, power, range, 1.25, .52, 2);
-    source.position.set(x, y - .10, z);
-    source.target.position.set(x, y - 1, z);
-    root.add(bakeFixture(source, layer, length), source.target);
-    if (layer === "bedroom") bedroomPanels.push(source);
+  // Stagger the upper lights over the open gallery rather than aiming through the marble slabs.
+  for (const z of [3.5, 8.5, 13.5]) {
+    for (const x of [16.2, 19.8]) fixtures.place(x, 8.69, z, .1, "gallery",
+      { radius: .29, intensity: 116, range: 11.4, angle: .56, beam: z !== 8.5 });
   }
-
-  // Broad ceiling panels in the atrium.
-  for (const z of [.3, 5.65, 11, 16.35]) {
-    panel(18, 8.65, z, .46, 2.45, 86, 9.1);
+  for (const x of [7, 9.55, 12.35, 23.65, 26.45, 29]) {
+    for (const z of [-6.2, .3, 7.3, 14.6, 17.9]) {
+      const circuit = circuitAt({ x, y: 2.5, z });
+      if ((x === 12.35 || x === 23.65) && z === 7.3) continue;
+      fixtures.place(x, 3.94, z, .08, circuit, { beam: z !== .3 && z !== 17.9 });
+    }
   }
-
-  // Side galleries and ground-floor lounge, dining, games and service rooms.
-  for (const x of [8, 28]) {
-    panel(x, 8.65, 2.1, .31, 3.5, 69, 7.1);
-    for (const z of [-6.5, 1.7, 8.7, 15.15]) panel(x, UPPER - .28, z, .37, 2.85, 72, 6.8);
-  }
-  for (const x of [14.25, 21.75]) {
-    for (const z of [6.8, 12.4]) panel(x, 8.63, z, .22, 3.65, 58, 7.5);
-    panel(x, UPPER - .23, 17.8, .24, 1.65, 54, 6.8);
-    panel(x, 8.64, -4.3, .29, 2.45, 64, 7.4);
+  for (const x of [14.4, 18, 21.6]) {
+    fixtures.place(x, 3.99, -.8, .05, "foyer", { radius: .28, intensity: 49 });
+    fixtures.place(x, 3.99, 18.35, .05, "foyer", { radius: .24, intensity: 49, beam: false });
+    fixtures.place(x, 8.69, 17.9, UPPER + .05, "gallery", { radius: .25, intensity: 51 });
+    fixtures.place(x, 8.69, -2.25, UPPER + .05, "gallery", { radius: .25, intensity: 51, beam: false });
   }
   for (const suite of SUITES) {
-    const x = (suite.x1 + suite.x2) / 2;
-    const z = (suite.z1 + suite.z2) / 2;
-    panel(x - 2.36, 8.66, z, .17, 3.75, 44, 7.2, "bedroom");
-    panel(x + 2.36, 8.66, z, .17, 3.75, 44, 7.2, "bedroom");
+    const x = (suite.x1 + suite.x2) / 2, z = (suite.z1 + suite.z2) / 2;
+    for (const dx of [-1.7, 1.7]) for (const dz of [-1.9, 1.9]) {
+      bedroomLights.push(fixtures.place(x + dx, 8.69, z + dz, UPPER + .05, suite.id,
+        { radius: .18, intensity: 33, layer: "bedroom", beam: dz < 0 }));
+    }
   }
 
   // A flush limestone lift surround, with two recessed reveal lights at each public landing.
@@ -52,7 +50,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     const x = 18 + side * 1.98;
     box(.18, 2.62, .24, [x, floor + 1.31, -2.38], m.limestone, .017);
     box(.055, 1.85, .044, [x, floor + 1.48, -2.24], bronze, .011);
-    box(.025, 1.32, .016, [x, floor + 1.49, -2.213], diffuser, .004);
+    box(.025, 1.32, .016, [x, floor + 1.49, -2.213], lens("lift"), .004);
     const light = new THREE.PointLight(0xffdeb3, 4.5, 3.8);
     light.position.set(x, floor + 1.8, -2.07);
     root.add(bakeFixture(light, "fixed"));
@@ -63,7 +61,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     for (const dz of [-.18, .18]) box(2.66, .008, .025, [doorX, .009, z + dz], bronze);
     for (const x of [doorX - 1.75, doorX + 1.75]) {
       box(.15, .42, .12, [x, 2.62, z - Math.sign(z) * .16], bronze, .026);
-      box(.072, .31, .07, [x, 2.62, z - Math.sign(z) * .22], diffuser, .02);
+      box(.072, .31, .07, [x, 2.62, z - Math.sign(z) * .22], lens("foyer"), .02);
       const light = new THREE.PointLight(0xffdeb3, 5, 3.9);
       light.position.set(x, 2.62, z - Math.sign(z) * .45);
       root.add(bakeFixture(light, "fixed"));
@@ -73,7 +71,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     for (const z of [-6.8, -1.1, 5.6, 12.4, 17.8]) {
       const side = x < 18 ? 1 : -1;
       box(.055, .39, .23, [x, 2.45, z], bronze, .018);
-      batch.add(rboxG(.068, .28, .112, .027), diffuser, [x + side * .042, 2.45, z]);
+      batch.add(rboxG(.068, .28, .112, .027), lens("foyer"), [x + side * .042, 2.45, z]);
       const light = new THREE.PointLight(0xffdeb3, 3, 3.2);
       light.position.set(x + side * .19, 2.45, z);
       root.add(bakeFixture(light, "fixed"));
@@ -86,7 +84,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
       const x = (z > -20 ? 14 : 18) + side * 1.57;
       garden.add(cylG(.12, .16, .10, 12), m.limestone, [x, .052, z]);
       garden.add(cylG(.048, .064, .51, 12), m.steel, [x, .32, z]);
-      garden.add(cylG(.063, .063, .09, 12), diffuser, [x, .56, z]);
+      garden.add(cylG(.063, .063, .09, 12), lens("grounds"), [x, .56, z]);
       garden.add(cylG(.079, .075, .027, 12), m.steel, [x, .618, z]);
       const light = new THREE.PointLight(0xffdeb3, 3.3, 2.6);
       light.position.set(x, .57, z);
@@ -94,7 +92,7 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     }
   }
   return (strength: number) => {
-    bedroomDiffuser.color.setHex(0xffdfb4).multiplyScalar(.07 + .93 * strength);
-    for (const source of bedroomPanels) source.intensity = 44 * strength;
+    for (const suite of SUITES) fixtures.setStrength(suite.id, strength);
+    for (const source of bedroomLights) source.intensity = 33 * strength;
   };
 }

@@ -45,7 +45,7 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
   batch.add(rboxG(3.2, .045, 2.1, .02), m.stone, [14, -.024, -10.99]);
   batch.add(rboxG(5, .045, 3.7, .02), granite, [33.4, -.024, 5.5]);
 
-  // The veranda exit now runs alongside the original room's extension.
+  // Stone paths join the veranda and rear garden.
   batch.add(rboxG(2.5, .046, 9.6, .02), m.stone, [14, -.024, -15.7]);
   batch.add(rboxG(4.0, .046, 2.5, .02), m.stone, [16, -.024, -20.55]);
   batch.add(rboxG(2.85, .047, 8.9, .02), m.stone, [18, -.024, -24.95]);

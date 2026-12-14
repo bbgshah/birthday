@@ -1,5 +1,7 @@
+import { Batch } from "./prop";
+import { downlights } from "../mansion/downlights";
 import { bakeFixture } from "../mansion/light-fixtures";
-import { PointLight, SpotLight } from "three";
+import { PointLight } from "three";
 import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM } from "./layout";
 import type { Kit } from "./kit";
 
@@ -104,15 +106,15 @@ export function buildDecor({ box, rbox, ring, band, disc, parent, mats: m }: Kit
       }
     }
   }
+  const lightBatch = new Batch();
+  const ceilingLights = downlights(parent, lightBatch, m.silver);
   for (const dx of [-8, -4, 4, 8]) {
     const x = C.x + dx;
     if (!inside(x, C.z)) continue;
-    disc(x, H - .05, C.z, .23, m.lamp);
-    const downlight = new SpotLight(0xffcf94, 175, 16, .83, .78, 2);
-    downlight.position.set(x, H - .075, C.z);
-    downlight.target.position.set(x, .2, C.z);
-    parent.add(bakeFixture(downlight, "fixed"), downlight.target);
+    ceilingLights.place(x, H - .025, C.z, DECK_Y + .35, "auditorium",
+      { radius: .29, intensity: 157, angle: .68, range: 15 });
   }
+  lightBatch.flush(parent, "Auditorium optical downlights");
   for (const r of [6, 10, 14]) {
     const n = Math.round((2 * Math.PI * r) / 4.6), t0 = r * .37;
     for (let k = 0; k < n; k++) {

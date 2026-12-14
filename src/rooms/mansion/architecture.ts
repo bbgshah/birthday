@@ -113,7 +113,9 @@ export function mansionShell(kit: Kit) {
   }
 
   for (const b of SUITES) {
-    box(b.x2 - b.x1, .25, b.z2 - b.z1, [(b.x1 + b.x2) / 2, UPPER - .125, (b.z1 + b.z2) / 2], m.marble);
+    const width = b.x2 - b.x1, depth = b.z2 - b.z1, x = (b.x1 + b.x2) / 2, z = (b.z1 + b.z2) / 2;
+    box(width, .25, depth, [x, UPPER - .125, z], m.marble);
+    box(width, .016, depth, [x, UPPER - .257, z], m.polishedSteel);
   }
   for (const b of SUITES) {
     const rear = b.z1 < 0;
