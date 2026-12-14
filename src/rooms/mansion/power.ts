@@ -24,9 +24,16 @@ export const legacyView = uniform(0);
 const callbacks = new Set<() => void>();
 const state = Object.fromEntries(breakers.map(key => [key, true])) as Record<Breaker, boolean>;
 
-function isPowered(circuit: Breaker) {
-  const studioLighting = circuit === "studioCeiling" || circuit === "studioStrip";
-  return state.master && state[circuit] && (!studioLighting || state.studio);
+// Studio lighting is fed through the studio breaker. All other loads have
+// their own branches on the main bus.
+export function breakerFeed(breaker: Breaker): Breaker | null {
+  if (breaker === "master") return null;
+  return breaker === "studioCeiling" || breaker === "studioStrip" ? "studio" : "master";
+}
+
+function isPowered(breaker: Breaker): boolean {
+  const upstream = breakerFeed(breaker);
+  return state[breaker] && (upstream === null || isPowered(upstream));
 }
 
 function refreshSupply() {
@@ -55,6 +62,10 @@ export function shareHousePower() {
 
 export const housePower = {
   state,
+  status(breaker: Breaker) {
+    return isPowered(breaker) ? "On" : state[breaker] ? "No supply" : "Off";
+  },
+  toggle(breaker: Breaker) { this.set(breaker, !state[breaker]); },
   on(circuit: Breaker | null) { return circuit !== null && isPowered(circuit); },
   level(circuit: Breaker) { return levels[circuit]; },
   set(breaker: Breaker, on: boolean) {

@@ -20,7 +20,9 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   const inRoom = (p: Point) => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2 && p.y < 3.2;
   buildAcoustics(contents, r.x2 - r.x1, r.z2 - r.z1, {
     doorX: r.doorX - (r.x1 + r.x2) / 2,
-    power: () => { e.ensure(); e.set(power, "main", Number(!power.st.main)); return power.st.main === 1; },
+    toggleRack: () => { e.ensure(); e.set(power, "main", Number(!power.st.main)); },
+    rackOn: () => power.st.main === 1,
+    onRackChange: update => { e.subs.add(update); },
     interact, inRoom,
   });
   const feed = document.createElement("canvas"); feed.width = 1152; feed.height = 512;
@@ -33,14 +35,18 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       interact(size, pos, label, range, p => housePower.on("studio") && available(p), action),
     inRoom, feed, movie: os,
   });
+  let studioLive = housePower.on("studio");
   housePower.listen(() => {
-    if (!housePower.on("studio")) {
+    const next = housePower.on("studio");
+    if (studioLive && !next) {
       e.stopTests();
       e.set(server, "play", 0);
       e.set(power, "main", 0);
+      os.clearTransmission();
       os.pause();
       os.feed(null);
     }
+    studioLive = next;
   });
 
   server.n.picture = os.signal;

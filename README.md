@@ -2,66 +2,64 @@
 
 [Play](https://bbgshah.github.io/birthday/) · [Changelog](changelogs.md)
 
-First-person glass mansion with four upstairs bedrooms, the original L1 bedroom and birthday balcony, a roof terrace, a fenced estate and an underground cinema.
+First-person glass mansion with a garden, roof terrace, five bedrooms including the original L1, and an underground cinema. Up to six players.
 
-## Play
+## Start and explore
 
-- **Move** with WASD or arrows. Click to capture the mouse and press Esc to release it. On touch, drag to turn or walk.
-- **Interact** by aiming and clicking or tapping the object. Use **Stand up** to leave a seat.
-- **Explore** the kitchen and billiards on the west side, bathroom and table tennis on the east, and four bedrooms and the front balcony upstairs.
-- **Bedroom devices** share controls and preferences across rooms. Each room has a wall-mounted TV, phone, bedside Home Hub and three-monitor PC. Sit at the PC and use PIN **0201**. Window arrows move apps to the left landscape or right portrait display.
-- **Garden** has layered planting around the front fountain, at the east garden door and along the veranda path, a rippling reflecting basin, and path lights that come on at dusk. Plant detail reduces with distance.
-- **Lift** stops at **R** for the roof terrace, **1** for the upper gallery, **G** for the ground floor and **B** for the auditorium. The lift opens onto the rear section of the upper gallery. Use the landing button to call it.
-- **Original L1** is behind the rear doors of the lift at **G**. Aim at or tap the rear **L1 PIN** keypad inside the cabin. If needed, choose **Go to G** in the popup. Enter **0201**, open the door at the rear landing and step inside. The side passage leads to a birthday balcony with two seats, a pink cake and candles you can tap to blow out. Fixed pink curtains replace the bedroom glazing and enclose the balcony on all sides and overhead. Use the landing button to bring the lift back.
-- **House power** is in the left auditorium control room. Tap the wall panel to switch the main supply or individual circuits for each suite, ground-floor room, gallery, exterior, cinema, control room and lift. The panel remains usable during an outage. The lift finishes a trip already in progress before disabling new calls.
-- **Studio** is in the right control room. The left monitor shows audio equipment and meters. Use the right monitor’s **Preview** to cue media at the desk, then **Transmit** to send it through the rack to the curved screen and 7.1 speakers. A powered screen displays **NO SIGNAL** while waiting for a feed. Use the equipment menus to change routing and settings. Local audio goes through the rack, so allow the power sequence to finish and check the selected inputs and patch cables. **Back** or Escape closes either monitor.
+- **First visit** · Enter your username and the party PIN, then pick audio and display formats. Returning visits reuse those choices and restore your saved location.
+- **Controls** · WASD or arrows to move. Click to look and press Esc to release the mouse. On touch, drag to move or look and tap to interact. Use **Stand up** to leave a seat. Dining chairs stand you up into the outer aisle.
+- **House** · Kitchen and billiards to the west, bathroom, dining and table tennis to the east. Four suites and a front balcony upstairs. Each suite has a TV, phone, Home Hub and three-monitor PC. Use **0201** at the PC and the window arrows to move apps between screens.
+- **Outdoors** · Garden paths, fountains and a reflecting basin at ground level. The roof has a planted terrace, benches and a lit shelter.
+- **Lift** · **R** roof, **1** upper gallery, **G** ground floor, **B** auditorium. Use the call button beside the landing doors.
+- **Original L1** · At **G**, tap the cabin’s rear **L1 PIN** keypad and enter **0201**, then open the door at the rear landing. The room has an enclosed pink balcony with a cake, tappable candles and two seats. Approach the rear lift doors to call the cabin and reopen them. **Return to lift** also works.
 
-## Studio listening and metering
+## Cinema and studio
 
-For wider stereo playback choose **AudioControl Maestro X7 → Mode → Upmix**, then **Transmit**. The hall uses eight virtual sources with head-relative binaural panning. Headphones make directional cues easier to hear. Use **Direct** for discrete multichannel files. Preview keeps a separate stereo cue. The equipment is an in-game interpretation of real models, with simplified controls and routing. The sound uses Web Audio processing without a Dolby decoder.
-
-The fourth cabinet on the right shows the 3D positions of the speaker feeds, a relative coverage estimate at seated ear height, and eight peak/RMS meters. The map estimates attenuation from the speaker signals and positions. It does not measure sound pressure or simulate wall reflections. It goes dark in Preview. The player below shows the filename and time. Tap Play/Pause or tap a point on the progress bar to seek. Tap Open with no media selected to choose a file.
-
-The top-left lamps follow the stereo HDMI input from the media server. The second panel uses the same peak thresholds for all eight speaker terminals. The upper row shows FL, FR, C and LFE. The lower row shows SL, SR, BL and BR. Teal indicates a signal, blue indicates a stronger level and red warns of a peak above −1 dBFS. The third panel scrolls six seconds of RMS levels for each channel. New samples appear at the right, with warmer colours for louder signals. These indicators leave the audio routing unchanged.
-
-The VU modules have warm gold backlighting. The Fosi amplifier has two circular dials. Use the Lamp switch to dim the scales independently of audio playback.
-
-### Troubleshooting studio playback
-
-| What you see | What to check |
+| Task | What to do |
 | --- | --- |
-| The input lamps light up but the coverage map stays dark | Switch from **Preview** to **Transmit**. The input panel follows the source even when the hall is silent. |
-| A stereo track has silent surround channels | Select **Upmix** on the Maestro X7. **Direct** preserves the channels in the file. |
-| One speaker stays silent | Check that channel’s amplifier mute and the patch to its speaker terminal. |
-| The map refreshes more slowly than the meters | Visible meters target 30 updates per second. The coverage map refreshes less often to reduce rendering work on phones. |
+| Open media | At **B**, tap the curved screen or either studio monitor. Choose **Open media** for a local image, video or audio file. MP3 and FLAC support depends on the browser. Bedroom TV handles YouTube playback. |
+| Start the rack | Check **Main supply** and **Studio supply** in the left control room. Press **Rack sequencer** in the right control room and allow the startup sequence to finish. |
+| Cue or play to the hall | **Preview** on the right monitor cues stereo at the desk. **Transmit** sends the feed to the curved screen and eight positional channels. **Screen + audio** must be on. The left monitor shows equipment, meters and patch settings. **Back** or Esc closes either monitor. |
+| Choose the mix | On the **Maestro X7**, choose **Mode → Upmix** for stereo expansion or **Direct** for discrete channels. Headphones make the Web Audio binaural positioning easier to hear. |
+| Read the top panels | Stereo HDMI input, then **FL / FR / C / LFE** above **SL / SR / BL / BR**, then six seconds of RMS history. Teal means signal, blue means stronger signal, and red marks peaks above −1 dBFS. |
+| Read the fourth rack | Speaker positions, estimated coverage at seated ear height, and eight peak/RMS meters. Coverage uses speaker signals and distance and is active in Transmit. Below it are track name, play/pause and tap-to-seek. |
+| Check missing audio | Check the rack startup, selected input, amplifier mute and speaker patch. Highlights on the input panel can appear while the hall is silent in Preview. **NO SIGNAL** means the powered screen is waiting for a feed. |
 
-## Play with friends
+The racks reach the ceiling. Golden analogue VU meters include two circular Fosi dials. **Lamp** dims their scales. Visible meters target 30 Hz, with slower coverage updates and smaller textures at a distance.
 
-- Enter a username and the party PIN on your first visit, then choose your audio and display formats. Your @username shows above your avatar and is remembered with your choices. Returning visits show the animated bow tie while the mansion loads, then open directly at your saved location. The first player hosts and can play immediately. Up to five friends can join for six players total. Open **Watch party** in Home Hub to see your name and connection status.
-- See each other’s named walking avatars. Join and leave notices appear briefly at the top left. House controls, doors, the lift, studio settings and patch cables, and supported TV, phone and PC controls sync.
-- Bedroom TV YouTube shares playback state. For cinema video, each person opens the same local file to sync play, pause and seeking. Local files and FLAC playback stay on each device.
+## Power
 
-## Graphics
+The **House power** panel in the left auditorium control room controls the mains and every room circuit. The physical bank beside it uses the same state as the panel and the studio wall switches.
 
-The central entrance has a stepped plaster ceiling with a warm recessed cove and a suspended opal vase light centered over the floor medallion. The electrical room has a physical feeder bank for hall lights, screen and hall audio, studio supply, studio room lighting and its own lighting. The studio wall switches share circuit state with that panel. Reflection captures cover the mansion, cinema, roof and studio.
+| Physical switch | Controls |
+| --- | --- |
+| **Main supply** | All house circuits. Both panels remain usable during an outage. A moving lift completes its trip before new calls are blocked. |
+| **Hall lights** | Auditorium room and aisle lighting. |
+| **Screen + audio** | Curved-screen feed and hall audio. Studio preview can continue. |
+| **Panel room** | Electrical control room lighting. |
+| **Studio supply** | Rack power and the two studio lighting branches. Restoring supply leaves the rack sequencer off until restarted. |
+| **Studio room** | Studio room lighting, also controlled by the wall rocker. |
+| **Rack wash** | Console and rack lighting, also controlled by the wall rocker. |
 
-## Development roadmap
+**Green** means powered, **amber** means switched on without upstream supply, and **gray** means switched off.
 
-Requires Node 22.6 or newer. GitHub Pages builds and deploys `main`. [Deployment workflow](.github/workflows/deploy.yml)
+## Friends and graphics
 
-~~~sh
+- **Watch party** in Home Hub shows your name and connection status. The first player hosts. Named avatars, house power, doors, lift, rack settings and cables, and supported device controls sync.
+- Bedroom TV YouTube shares playback state. For cinema sync, everyone opens the same local file. Playback position and transport sync. Local media files stay on each device.
+- WebGPU with WebGL 2 fallback. The entrance hall has the recessed tray and an opal vase pendant over the floor circle. Directional lighting and four room reflection captures are baked. The graphics menu controls quality, dynamic resolution and reflections. High reflections enable bloom. On mobile, reflections use the baked captures.
+
+## Development
+
+Node 22.6 or newer. GitHub Pages deploys `main`. [Workflow](.github/workflows/deploy.yml)
+
+```sh
 npm ci
 npm test
 npm run dev
 npm run build -- --base=./
-~~~
+```
 
-- [House and navigation](src/house.ts) · [Room modules](src/rooms/mansion/rooms/) · [Room bounds](src/rooms/mansion/layout.ts)
-- After moving fixed fixtures or major reflective surfaces, regenerate the checked-in directional probes and reflection atlas with `node scripts/bake-lighting.mjs`. Set `BIRTHDAY_CHROME` to a Chromium or Chrome executable if it is outside PATH.
-- [Legacy L1 room and balcony](src/rooms/mansion/legacy-room/) · [Lift keypad, rear landing and entry lifecycle](src/rooms/mansion/archive.ts) · [Roof terrace](src/rooms/mansion/roof.ts)
-- Keep L1 collision bounds in its layout module so movement and saved positions work before any room assets load. Keep L1 meshes, textures, local lights and interactions inside the entry-loaded module.
-- [Devices and player controls](src/rooms/runtime.ts) · [Cinema and studio](src/rooms/auditorium/) · [Silver lift](src/rooms/mansion/elevator.ts)
-- [Studio controls](src/rooms/auditorium/studio/console/) · [Rack devices](src/rooms/auditorium/studio/devices/) · [Party sync](src/net.ts)
-- [House power circuits](src/rooms/mansion/power.ts) · [Electrical panel](src/rooms/auditorium/power-panel.ts) · [Tray ceilings](src/rooms/mansion/tray-ceiling.ts)
-- [Renderer](src/rooms/renderer.ts) · [Resolution controller](src/rooms/resolution.ts) · [Fixture lighting](src/rooms/mansion/light-probes.ts) · [Reflections](src/rooms/mansion/reflections.ts)
-- Debug with `Room.rooms.current()`, `Room.rooms.ids` and `Room.rooms.inspect("L2")`. Old layout saves respawn in the foyer. Device preferences and studio settings persist locally.
+- **Rebake lighting and reflections** with `node scripts/bake-lighting.mjs` after moving fixed fixtures or changing reflective surfaces. Set `BIRTHDAY_CHROME` if Chromium is outside PATH.
+- **Code map** · [Navigation](src/house.ts) · [Mansion rooms](src/rooms/mansion/) · [Legacy L1](src/rooms/mansion/legacy-room/) · [Cinema and studio](src/rooms/auditorium/) · [Power](src/rooms/mansion/power.ts) · [Panel](src/rooms/auditorium/power-panel.ts) · [Renderer](src/rooms/renderer.ts) · [Party sync](src/net.ts)
+- **Debug** · `Room.rooms.current()`, `Room.rooms.ids`, `Room.rooms.inspect("L2")`. Keep L1 collision bounds available before its interior loads.

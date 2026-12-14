@@ -173,5 +173,5 @@ html,body{height:100lvh}
 .house-breaker-list{display:grid;gap:4px;margin-bottom:14px}
 .house-breaker-list button{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:42px;text-align:left;color:#e9f0f3;background:#253544;border:1px solid #526674;border-radius:6px;padding:6px 12px;cursor:pointer}
 .house-breaker-list button strong{white-space:nowrap;color:#efb78e}
-.house-breaker-list button[aria-pressed=true] strong{color:#a1e0be}
+.house-breaker-list button[data-supply="On"] strong{color:#a1e0be}
 .house-breaker-list button:first-child{margin-bottom:6px;font-weight:700}

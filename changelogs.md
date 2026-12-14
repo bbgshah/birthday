@@ -1,10 +1,21 @@
 # Changelog
 
+## Auditorium distribution panel and documentation
+
+- Rewire the electrical room with a physical main disconnect, a visible main bus and a separate studio lighting feed. The six branch switches share state with the house panel and studio controls.
+- Distinguish powered, switched off and no upstream supply in the cabinet and on-screen panel. Keep the studio sequencer indicator in sync with the rack.
+- Rewrite the README as a compact guide to the lift, L1, media, studio routing, power, multiplayer, graphics and build.
+
 ## Entrance vase light and dining chair exits
 
 - Move the stand-up point for each dining chair into the outer aisle, clear of the table and nearby chairs.
 - Keep the recessed tray in the entrance only and suspend a ribbed opal vase light above the floor medallion.
 - Remove the other trays and bake the revised fixture and reflection setup. Retain the auditorium and studio lighting circuits with simpler room fills.
+
+## First-visit setup and party connections
+
+- Add saved usernames, first-visit audio and display setup, and the animated loading bow tie. Show names over remote avatars.
+- Bundle PeerJS and configure TURN relay fallback for peer connections.
 
 ## Recessed ceiling coves and cinema breakers
 

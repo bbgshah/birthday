@@ -1,5 +1,5 @@
-import { MeshBasicMaterial, Mesh, PlaneGeometry, type Group } from "three";
-import { breakerTitles, housePower, type Breaker } from "../mansion/power";
+import { MeshBasicMaterial, MeshStandardMaterial, Mesh, PlaneGeometry, type Group } from "three";
+import { breakerFeed, breakerTitles, housePower, type Breaker } from "../mansion/power";
 import type { Interact } from "../mansion/kit";
 import { within } from "../mansion/layout";
 import { CONTROL_ROOMS } from "./layout";
@@ -27,41 +27,87 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   enclosure.add(rboxG(.22, .08, .025, .02), lamp, [x, y - .18, z - .092]);
   enclosure.flush(root, "House power · electrical panel");
 
-  // The local feeder bank and the house panel operate on the same synchronized breakers.
-  const branches = [
-    ["auditorium", "HALL LIGHTS"], ["cinemaAV", "SCREEN + AUDIO"],
-    ["studio", "STUDIO SUPPLY"], ["studioCeiling", "STUDIO ROOM"],
-    ["studioStrip", "RACK WASH"], ["powerRoom", "PANEL ROOM"],
+  // Use the shared electrical topology for both the switch bank and its visible wiring.
+  const feeders = [
+    ["auditorium", "HALL LIGHTS"], ["cinemaAV", "SCREEN + AUDIO"], ["powerRoom", "PANEL ROOM"],
+    ["studio", "STUDIO SUPPLY"], ["studioCeiling", "STUDIO ROOM"], ["studioStrip", "RACK WASH"],
   ] as const;
   const bankX = x - 1.6;
   const bank = new Batch();
-  bank.add(rboxG(1.48,.68,.12,.025),kit.silver,[bankX,y,z + .028]);
-  for (const [i,[breaker, title]] of branches.entries()) {
-    const bx = bankX + (i % 3 - 1) * .46;
-    const by = y + (i < 3 ? .16 : -.16);
-    const print = paint(220,72,(c,w,h)=>{
+  const cable = new Map<Breaker, MeshBasicMaterial>();
+  const terminal = new MeshStandardMaterial({ color: 0x857351, metalness: .55, roughness: .44 });
+  bank.add(rboxG(1.61,.92,.125,.025),kit.silver,[bankX,y,z + .028]);
+  bank.add(rboxG(1.50,.83,.04,.02),face,[bankX,y,z-.048]);
+  const wireZ = z - .088;
+  const master = { x: bankX, y: y + .63, z: wireZ };
+  const points = new Map<Breaker, { x:number; y:number; z:number }>([["master",master]]);
+  for (const [i,[breaker]] of feeders.entries()) {
+    points.set(breaker,{ x:bankX + (.50 - i % 3 * .50), y:y + (i < 3 ? .21 : -.21), z:wireZ });
+  }
+  function lug(x: number,y: number) {
+    bank.add(rboxG(.046,.041,.035,.006),terminal,[x,y,wireZ]);
+  }
+  function wire(breaker: Breaker, path: [number,number][]) {
+    let material = cable.get(breaker);
+    if (!material) {
+      material = new MeshBasicMaterial();
+      cable.set(breaker, material);
+    }
+    for (let i=1;i<path.length;i++) {
+      const [ax,ay] = path[i-1], [bx,by] = path[i];
+      bank.rod([ax,ay,wireZ],[bx,by,wireZ],.012,material,8);
+    }
+  }
+  function addRocker(breaker: Breaker,title: string) {
+    const point = points.get(breaker)!;
+    const {x:bx,y:by} = point;
+    const print = paint(244,116,(c,w,h)=>{
       c.fillStyle = "#1b2028";
       c.fillRect(0,0,w,h);
       c.fillStyle = "#ebdfcb";
-      c.font = "bold 22px system-ui";
+      c.font = "bold 23px system-ui";
       c.textAlign = "center";
-      c.fillText(title,w/2,26);
+      c.fillText(title,w/2,33);
     });
-    bank.add(new PlaneGeometry(.44,.22),new MeshBasicMaterial({map:print}),[bx,by,z-.051],[0,Math.PI,0]);
+    bank.add(new PlaneGeometry(.44,.21),new MeshBasicMaterial({map:print}),[bx,by,z-.075],[0,Math.PI,0]);
     const pilot = new MeshBasicMaterial();
-    const lever = new Mesh(rboxG(.13,.06,.055,.009), pilot);
-    lever.position.set(bx,by-.034,z-.077);
+    const lever = new Mesh(rboxG(.136,.061,.063,.009),pilot);
+    lever.position.set(bx,by-.032,wireZ-.012);
     root.add(lever);
     const sync = () => {
-      lever.rotation.x = housePower.state[breaker] ? -.36 : .36;
-      pilot.color.setHex(housePower.on(breaker) ? 0x83c7a7 : housePower.state[breaker] ? 0xcc946c : 0x615e5c);
+      const status = housePower.status(breaker);
+      lever.rotation.x = status === "Off" ? .36 : -.36;
+      pilot.color.setHex(status === "On" ? 0x83c7a7 : status === "No supply" ? 0xcc946c : 0x615e5c);
+      cable.get(breaker)?.color.setHex(status === "On" ? 0xede0a9 : 0x4e4b40);
     };
     housePower.listen(sync);
     sync();
-    interact([.40,.24,.17], {x:bx,y:by,z:z-.053}, breakerTitles[breaker], 2.8,
-      p => p.y < 3 && within(room,p.x,p.z), () => housePower.set(breaker,!housePower.state[breaker]));
+    interact([.42,.23,.17], {x:bx,y:by,z:wireZ}, breakerTitles[breaker], 2.8,
+      p => p.y < 3 && within(room,p.x,p.z), () => housePower.toggle(breaker));
   }
-  bank.flush(root,"Cinema feeder breakers");
+
+  const mainBus = y+.355, studioBus = y-.072;
+  bank.add(rboxG(.56,.24,.115,.026),kit.silver,[master.x,master.y,z-.014]);
+  wire("master",[[master.x,master.y-.11],[master.x,mainBus]]);
+  wire("master",[[bankX-.62,mainBus],[bankX+.68,mainBus]]);
+  for (const [breaker] of feeders) {
+    const {x:bx,y:by} = points.get(breaker)!;
+    const upstream = breakerFeed(breaker);
+    const bus = upstream === "studio" ? studioBus : mainBus;
+    // Route the studio incoming feed around the outside of the three cinema switches.
+    const edgeX = bx + (breaker === "studio" ? .18 : 0);
+    const run: [number,number][] = [[edgeX,bus],[edgeX,by+.116]];
+    if (edgeX !== bx) run.push([bx,by+.116]);
+    wire(breaker,run);
+    lug(bx,by+.116);
+  }
+  const studio = points.get("studio")!;
+  const studioReturn = studio.x - .17;
+  wire("studio",[[studio.x,studio.y-.116],[studioReturn,studio.y-.116],[studioReturn,studioBus],[bankX-.50,studioBus]]);
+  lug(studio.x,studio.y-.116);
+  addRocker("master","MAIN SUPPLY");
+  for (const [breaker,title] of feeders) addRocker(breaker,title);
+  bank.flush(root,"Cinema distribution bus and breakers");
 
   let dialog: HTMLDialogElement | undefined;
   function openPanel() {
@@ -88,13 +134,14 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
       const status = document.createElement("strong");
       button.append(name, status);
       const refresh = () => {
-        const live = housePower.on(breaker);
-        status.textContent = live ? "On" : housePower.state[breaker] ? "No supply" : "Off";
+        const state = housePower.status(breaker);
+        status.textContent = state;
+        button.dataset.supply = state;
         button.setAttribute("aria-pressed", String(housePower.state[breaker]));
       };
       refresh();
       refreshes.push(refresh);
-      button.onclick = () => housePower.set(breaker, !housePower.state[breaker]);
+      button.onclick = () => housePower.toggle(breaker);
       list.append(button);
     }
     const close = document.createElement("button");
