@@ -61,7 +61,7 @@ export function downlights(root: THREE.Group, batch: Batch, trim: THREE.MeshStan
     const v = uv().y;
     const axial = smoothstep(0, .38, v).mul(float(1).sub(smoothstep(.87, 1, v)));
     const feather = smoothstep(.08, .88, normalView.dot(positionViewDirection).abs());
-    aura.opacityNode = power.mul(axial).mul(feather).mul(.045);
+    aura.opacityNode = power.mul(axial).mul(feather).mul(.028);
     const result = { lens, aura, level };
     holders.set(circuit, result);
     return result;
@@ -81,7 +81,7 @@ export function downlights(root: THREE.Group, batch: Batch, trim: THREE.MeshStan
       if (!visualOnly) root.add(bakeFixture(light, layer), light.target);
       if (beam) {
         const length = Math.max(.25, y - floor - .13);
-        const cone = new THREE.CylinderGeometry(radius * .83, radius + length * Math.tan(angle), length, 20, 1, true);
+        const cone = new THREE.CylinderGeometry(radius * .83, radius + length * Math.tan(angle), length, 32, 1, true);
         batch.add(cone, aura, [x, y - .098 - length / 2, z]);
         cone.dispose();
       }

@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { createHouse } from "../src/house";
-import { AUDITORIUM, DECK_Y } from "../src/rooms/auditorium/layout";
+import { AUDITORIUM, DECK_Y, CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
+import { ROOF_Y } from "../src/rooms/mansion/layout";
 import { cinemaWorld } from "../src/rooms/mansion/basement";
 
-const SIZE = 96;
+const SIZE = 112;
 
 export function bakeReflections() {
   const scene = new THREE.Scene();
@@ -51,22 +52,38 @@ export function bakeReflections() {
   const renderTarget = new THREE.WebGLCubeRenderTarget(SIZE, { colorSpace: THREE.SRGBColorSpace });
   const atlas = document.createElement("canvas");
   atlas.width = SIZE * 6;
-  atlas.height = SIZE * 2;
+  atlas.height = SIZE * 4;
   const pixels = atlas.getContext("2d")!;
   const buffer = new Uint8Array(SIZE * SIZE * 4);
   const face = pixels.createImageData(SIZE, SIZE);
   const camera = new THREE.CubeCamera(.15, 88, renderTarget);
   const hall = cinemaWorld({ x: AUDITORIUM.x + 2, y: DECK_Y + 1.6, z: AUDITORIUM.z });
-  const views = [[18, 3.05, 4.6], [hall.x, hall.y, hall.z]];
+  const room = CONTROL_ROOMS[0];
+  const studio = cinemaWorld({ x: (room.x1 + room.x2)/2, y: 1.55, z: (room.z1 + room.z2)/2 });
+  const views = [[18, 3.05, 4.6], [hall.x, hall.y, hall.z], [18, ROOF_Y + 1.6, 12.5], [studio.x, studio.y, studio.z]];
   for (const [row, position] of views.entries()) {
-    house.estate.visible = row === 0;
-    house.liftShaft.visible = row === 0;
-    house.cinema.visible = row === 1;
+    house.estate.visible = row === 0 || row === 2;
+    house.liftShaft.visible = row === 0 || row === 2;
+    house.cinema.visible = row === 1 || row === 3;
     if (row === 1) {
       scene.background.setHex(0x262531);
       ambient.color.setHex(0xffdfbd);
       ambient.intensity = 1.15;
       key.intensity = .55;
+    }
+    if (row === 2) {
+      scene.background.setHex(0x384666);
+      ambient.color.setHex(0x92a8cd);
+      ambient.intensity = 1.05;
+      key.intensity = .46;
+      // Include only the roof fixtures in this capture, keeping their pools in the reflections.
+      for (const light of lights) light.visible = light.getWorldPosition(new THREE.Vector3()).y > ROOF_Y;
+    }
+    if (row === 3) {
+      ambient.color.setHex(0xffe1c3);
+      ambient.intensity = 1.08;
+      key.intensity = .2;
+      for (const light of lights) light.visible = light.userData.bakeLayer === "studioCeiling" || light.userData.bakeLayer === "studioStrip";
     }
     camera.position.fromArray(position);
     camera.update(renderer, scene);

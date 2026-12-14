@@ -1,3 +1,4 @@
+import { setDisplayReflectionMode } from "./display-glass";
 import { bakedReflection } from "./baked-reflections";
 import * as THREE from "three";
 import { CubeRenderTarget, type WebGPURenderer } from "three/webgpu";
@@ -68,6 +69,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       if (initialized && quality === mode) return;
       initialized = true;
       mode = quality;
+      setDisplayReflectionMode(mode);
       reset();
       for (const capture of captures.values()) capture.targets.forEach(target => target.dispose());
       captures.clear();

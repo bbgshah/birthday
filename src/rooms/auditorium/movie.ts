@@ -1,3 +1,4 @@
+import { displayGlass } from "../mansion/display-glass";
 import * as THREE from "three";
 import { SCREEN } from "./layout";
 import type { VDesc } from "./studio/types";
@@ -182,7 +183,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       const arc = SCREEN.panelWidth / SCREEN.radius, radius = SCREEN.radius - .02;
       feedMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(radius, radius, SCREEN.panelHeight, 40, 1, true, -Math.PI / 2 - arc / 2, arc),
-        new THREE.MeshBasicMaterial({ map: feedTex, side: THREE.BackSide, toneMapped: false }),
+        displayGlass({ map: feedTex, side: THREE.BackSide }, "cinema", "auditorium", .035),
       );
       feedMesh.name = "Studio feed";
       panel.add(feedMesh);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Roof, interior lighting and display optics
+
+- Light the roof walkways and seating with shielded bronze bollards, recessed path markers and bench accents. Add limestone surface relief.
+- Fill dark routes through the mansion and cinema. Keep the studio rack wall free of overhead fixtures and light its faces from the opposite cove.
+- Bake updated directional lighting and separate mansion, cinema, roof and studio reflections. Give studio displays a subtle angle-dependent reflection, keep the curved screen matte, and soften fixture bloom.
+
 ## Ceiling-height racks and L1 return
 
 - Extend the studio racks to the false ceiling with vented panels and remove the lights above the rack wall.

@@ -41,7 +41,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
             if (sample.y > BASEMENT_Y + AUDITORIUM.height + .35) continue;
             const local = cinemaLocal(sample);
             if (studio !== (local.y < 3.25 && within(CONTROL_ROOMS[0], local.x, local.z, -.12))) continue;
-          } else if (sample.y < -.4 || (pos.y >= ROOF_Y) !== (sample.y > 9.2)) {
+          } else if (sample.y < -.4 || (pos.y >= ROOF_Y - .02 ? sample.y < ROOF_Y - STEP * .65 : sample.y > ROOF_Y - .02)) {
             continue;
           }
           delta.subVectors(pos, sample);
@@ -72,7 +72,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           const focused = power * falloff * cone ** 2 * (3 - 2 * cone);
           const direct = focused * mask;
           // Diffuse bounce fills the softer part of the shadow as the direct ray is blocked.
-          const bounce = focused * .105;
+          const bounce = focused * .14;
           const i = 4 * (x + NX * (y + NY * z));
           samples[i] += delta.x * direct;
           samples[i + 1] += delta.y * direct;

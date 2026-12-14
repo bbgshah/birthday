@@ -82,7 +82,9 @@ export function applyTextureFiltering(scene: Scene, renderer: WebGPURenderer, re
 function createBloom(renderer: WebGPURenderer, scene: Scene, camera: Camera, mobile: boolean) {
   const main = pass(scene, camera, { samples: renderer.samples });
   main.renderTarget.samples = renderer.samples;
-  const highlights = bloom(main.getTextureNode(), .17, .32, 1.12);
+  // A soft knee confines the halo to luminous fixtures and bright reflections.
+  const highlights = bloom(main.getTextureNode(), .24, .46, 1.06);
+  highlights.smoothWidth.value = .36;
   highlights.setResolutionScale(mobile ? .25 : .5);
   const pipeline = new RenderPipeline(renderer, main.add(highlights));
   return {

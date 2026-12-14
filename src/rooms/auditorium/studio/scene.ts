@@ -1,3 +1,4 @@
+import { displayGlass } from "../../mansion/display-glass";
 import type { createCinemaPlayer } from "../movie";
 import { createConsole } from "./console";
 import * as THREE from "three";
@@ -130,14 +131,14 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const slope = .185;
   add(1.09, .016, 2.6, -1.9, .941, 0, metal).rotation.z = -slope;
   add(.04, .19, 2.6, -2.418, .935, 0, dark);
-  const mkPlane = (t: THREE.CanvasTexture, p: Pl, flat: boolean) => {
+  const mkPlane = (t: THREE.CanvasTexture, p: Pl, flat: boolean, glass = false) => {
     const g = new THREE.PlaneGeometry(p.w, p.h);
     if (flat) { g.rotateX(-PI2); g.rotateY(PI2); }
-    const m = new THREE.Mesh(g, plateMat(t)); m.position.set(p.x, p.y, p.z); if (flat) m.rotation.z = -slope; else m.rotation.y = p.ry; contents.add(m); return m;
+    const m = new THREE.Mesh(g, glass ? displayGlass({ map: t }, "studio", "studio", .14) : plateMat(t)); m.position.set(p.x, p.y, p.z); if (flat) m.rotation.z = -slope; else m.rotation.y = p.ry; contents.add(m); return m;
   };
   const scopes = RX.slice(0,3).map(x => {
     const screen = tex(420,160);
-    const mesh = mkPlane(screen.t,{x,y:2.018,z:FZ+.035,w:.746,h:.284,ry:0},false);
+    const mesh = mkPlane(screen.t,{x,y:2.018,z:FZ+.035,w:.746,h:.284,ry:0},false,true);
     mount(x,2.018,.31);
     trim.add(boxG(.777,.31,.062),black,[x,2.018,FZ]);
     for (const side of [-1,1]) {
@@ -170,7 +171,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     });
   const dashboard = tex(960, 540);
   const consoleUI = createConsole(e, dashboard.cv, api.movie, api.feed);
-  const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false);
+  const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false, true);
   api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, () => consoleUI.open(left, false));
   const rackPl = (d: Dev, rear: boolean): Pl | undefined => {
     const r = RACKS.findIndex(list => list.includes(d.def.id)); if (r < 0) return;
@@ -245,7 +246,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     if (desk) { fp = desk.f; rp = desk.r; flat = !!desk.flat; } else { fp = rackPl(d, false); if (!fp) continue; rp = rackPl(d, true)!; }
     const pl: Plate = { d, rp, r: tex(rearSize(d).w, rearSize(d).h) };
     if (fp) { const s = frontSize(d); pl.f = tex(s.w, s.h); }
-    const front = fp && mkPlane(pl.f!.t, fp, flat), back = mkPlane(pl.r.t, rp, false);
+    const front = fp && mkPlane(pl.f!.t, fp, flat, d.def.id === "mon"), back = mkPlane(pl.r.t, rp, false);
     pl.mesh = front;
     if (fp && !desk) {
       mount(fp.x,fp.y,fp.h);

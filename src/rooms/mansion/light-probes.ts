@@ -24,7 +24,7 @@ class ProbeLightNode extends AmbientLightNode {
     const probe = texture3D(field, uv).level(float(0)).toVar();
     const direction = probe.rgb.mul(2).sub(1);
     // The nondirectional term preserves bounced light in recesses and between fixtures.
-    const facing = normalWorld.dot(direction).mul(.52).add(.56).clamp(.10, 1.08);
+    const facing = normalWorld.dot(direction).mul(.43).add(.62).clamp(.19, 1.05);
     const energy = probe.a.mul(probe.a).mul(RANGE);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };

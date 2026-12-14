@@ -27,13 +27,20 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
   const strip = new THREE.PointLight(GLOW, 3.4, 3.8, 2);
   strip.position.set(0, Y - .1, cd / 2 - .12);
   group.add(bakeFixture(strip, "studioStrip"));
+  // The opposite cove also washes the faces of the racks without a fixture above them.
+  const bounce = [-1.45, 1.45].map(x => {
+    const light = bakeFixture(new THREE.PointLight(GLOW, 3.8, 5.2), "studioStrip");
+    light.position.set(x, Y - .35, -.1);
+    group.add(light);
+    return light;
+  });
   add(cw, .03, .06, 0, Y - .055, cd / 2 - .03, glow);
   const batch = new Batch();
   const optical = downlights(group, batch, ringMat);
   const fixtures: THREE.SpotLight[] = [];
   for (const s of [-1, 1]) {
     fixtures.push(optical.place(s * 1.2, Y - .03, 1.3, .14, "studio",
-      { radius: .145, intensity: 29, angle: .72, range: 5.5, layer: "studioCeiling" }));
+      { radius: .145, intensity: 29, angle: .72, range: 5.5, beam: false, layer: "studioCeiling" }));
   }
   batch.flush(group, "Studio optical downlights");
   let stripRequested = true;
@@ -59,7 +66,7 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
     add(.12, .12, .014, x0, .72, zw, plate);
     const btn = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .02, 24), cap); btn.rotation.x = Math.PI / 2; btn.position.set(x0, .72, zw - .016); group.add(btn);
     opts.interact([.2, .2, .2], { x: o.x + x0, y: .72, z: o.z + zw }, "Main power", 2.6, opts.inRoom, () => cap.color.set(housePower.on("studio") && opts.power() ? 0xd69d2c : 0x4a2a1a));
-    mk(1.05, "Edge strip light", on => { stripRequested = on; syncStrip(); strip.intensity = on ? 3.4 : 0; });
+    mk(1.05, "Edge strip light", on => { stripRequested = on; syncStrip(); strip.intensity = on ? 3.4 : 0; for (const light of bounce) light.intensity = on ? 3.8 : 0; });
   }
 
   // Panels: a run of `n` between a and b along a wall. `at` is the wall face, `alongX` the run direction.

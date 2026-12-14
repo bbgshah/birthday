@@ -112,7 +112,7 @@ export function buildDecor({ box, rbox, ring, band, disc, parent, mats: m }: Kit
     const x = C.x + dx;
     if (!inside(x, C.z)) continue;
     ceilingLights.place(x, H - .025, C.z, DECK_Y + .35, "auditorium",
-      { radius: .29, intensity: 157, angle: .68, range: 15 });
+      { radius: .29, intensity: 157, angle: .68, range: 15, beam: dx > 0 });
   }
   lightBatch.flush(parent, "Auditorium optical downlights");
   for (const r of [6, 10, 14]) {
@@ -138,6 +138,13 @@ export function buildDecor({ box, rbox, ring, band, disc, parent, mats: m }: Kit
   }
   wash(C.x, H - 2.3, C.z, 27, 8);
   for (const dx of [-6, 6]) for (const dz of [-3, 3]) wash(C.x + dx, H - 2.4, C.z + dz, 17, 7);
+
+  // Overlapping pools on the entrance floor, lower aisle and rear tier.
+  for (const side of [-1, 1]) {
+    wash(a.x2 - 1.55, 1.66, a.z + side * 1.8, 7.5, 4.5);
+    wash(TIER_X - .65, TIER_Y + 1.35, a.z + side * 3.75, 7, 5.1);
+    wash(C.x - 2.2, DECK_Y + 1.15, a.z + side * 6.55, 6, 4.7);
+  }
 
   // Exit sign over the entrance door
   box(.03, .22, .8, AUDITORIUM_DOOR.x - WALL / 2 - .02, AUDITORIUM_DOOR.height + .35, AUDITORIUM_DOOR.z, m.exit);

@@ -86,7 +86,7 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     silver: silverSteel(),
     leather: new THREE.MeshPhysicalMaterial({ color: 0xae5134, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
     dark: std(0x1a1a1d, .6, .3),
-    panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .35, side: THREE.BackSide }),
+    panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .94, side: THREE.BackSide }),
     frame: new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .6, side: THREE.BackSide }),
     // Clear tinted glass with a smooth surface for the auditorium reflection probe.
     glass: new THREE.MeshStandardMaterial({

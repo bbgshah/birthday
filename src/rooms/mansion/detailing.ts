@@ -45,6 +45,20 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     }
   }
 
+  // Fill the long rear corridor and the dark ends of the upper gallery.
+  for (const x of [13.3, 22.7]) {
+    fixtures.place(x, 3.94, -7.25, .08, "foyer",
+      { radius: .19, intensity: 33, angle: .76, range: 6.2, beam: false });
+    fixtures.place(x, 8.69, 2.55, UPPER + .08, "gallery",
+      { radius: .18, intensity: 31, angle: .78, range: 6.2, beam: false });
+  }
+  // Low-intensity cove bounce reveals the rotunda walls and underside of the gallery.
+  for (const x of [12.8, 23.2]) for (const z of [3.3, 9.3, 15.7]) {
+    const fill = new THREE.PointLight(0xffe7cd, 6.8, 5.8);
+    fill.position.set(x, 3.77, z);
+    root.add(bakeFixture(fill, "fixed"));
+  }
+
   // A flush limestone lift surround, with two recessed reveal lights at each public landing.
   for (const floor of [0, UPPER]) for (const side of [-1, 1]) {
     const x = 18 + side * 1.98;
