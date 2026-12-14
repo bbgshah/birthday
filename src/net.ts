@@ -1,3 +1,4 @@
+import type { DriveMovie } from "./rooms/auditorium/drive/library";
 import * as THREE from 'three';
 import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt-sync';
 import { replay, startUiSync, type UiMsg } from './ui-sync';
@@ -18,7 +19,7 @@ const PEER_OPTIONS = { config: { iceServers: [
   relay('turn:global.relay.metered.ca:443'),
   relay('turns:global.relay.metered.ca:443?transport=tcp'),
 ] } };
-type Cine = { demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
+type Cine = { drive?: DriveMovie; demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
 type Msg = UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 const room = () => (window as any).Room;
@@ -27,6 +28,7 @@ const avatars = new Map<string, ReturnType<typeof createAvatar>>();
 const members = new Map<string, string>();
 let myName = '';
 let peer: any, hosting = false, last: Cine | null = null;
+(window as Window & { isCinemaPartyHost?: () => boolean }).isCinemaPartyHost = () => hosting && Boolean(peer?.open);
 
 const partyDialog = document.querySelector<HTMLDialogElement>('.party-dialog')!;
 const partyStatus = partyDialog.querySelector<HTMLElement>('[data-party-status]')!;
@@ -85,26 +87,40 @@ function pose(p: Pose) {
   for (const avatar of avatars.values()) stepAvatar(avatar, dt);
 };
 
-const cinema = () => (window as any).Cinema as { video: HTMLVideoElement; controls: HTMLElement; active(): boolean; transmitting(): boolean; output(on: boolean): void } | undefined;
-const snapshot = (): Cine => { const c = cinema()!; return { transmitting: c.transmitting(), paused: c.video.paused, t: c.video.currentTime, at: Date.now() }; };
+const cinema = () => (window as any).Cinema as {
+  video: HTMLVideoElement; controls: HTMLElement; active(): boolean; transmitting(): boolean;
+  output(on: boolean): void; drive(): DriveMovie | undefined; useSharedDrive(movie: DriveMovie): boolean; clearSharedDrive(): void;
+} | undefined;
+const snapshot = (): Cine => {
+  const c = cinema()!, transmitting = c.transmitting();
+  return { transmitting, drive: hosting && transmitting ? c.drive() : undefined,
+    paused: c.video.paused, t: c.video.currentTime, at: Date.now() };
+};
 const target = (s: Cine) => s.t + (s.paused ? 0 : (Date.now() - s.at) / 1000);
 
 function apply() {
   const c = cinema(), s = last;
   if (!c || !s) return;
+  if (!hosting) {
+    if (s.drive && !c.useSharedDrive(s.drive)) return;
+    if (!s.drive) c.clearSharedDrive();
+  }
   if (s.demo || !c.active()) return;
   const v = c.video;
   if (!v.src) return;
   const go = () => {
     if (last !== s || !c.active()) return;
     if (s.transmitting !== undefined && c.transmitting() !== s.transmitting) c.output(s.transmitting);
-    if (Math.abs(v.currentTime - target(s)) > .7) v.currentTime = target(s);
+    const position = Math.max(0,Math.min(Number.isFinite(v.duration) ? v.duration : Infinity,target(s)));
+    if (Number.isFinite(position) && Math.abs(v.currentTime-position) > .7) v.currentTime = position;
     if (s.paused) v.pause(); else void v.play().catch(() => status('Tap Play on the cinema screen'));
   };
   if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true });
 }
 
 function publish() {
+  const c = cinema();
+  if (!c || (!hosting && (last?.drive || c.drive()))) return;
   // Stamp times on receipt, so differing device clocks do not matter.
   last = snapshot();
   send({ k: 'cine', s: last });
@@ -180,6 +196,9 @@ function hookRoom() {
     else if (el.matches('[data-play=video],[data-preview-mode],[data-transmit]') && c.active()) publish();
   });
   c.controls.addEventListener('input', e => { if (peer && (e.target as HTMLElement).matches('[data-seek]') && c.controls.querySelector('[data-play=video]')) publish(); });
+  c.controls.addEventListener("cinema-drive-state", () => { if (hosting) publish(); });
+  for (const event of ["play","pause","seeked","ended"])
+    c.video.addEventListener(event, () => { if (hosting && c.drive() && c.transmitting()) publish(); });
   c.video.addEventListener('loadeddata', () => { if (!hosting) apply(); });
 }
 
@@ -212,7 +231,11 @@ function wire(c: DataConnection) {
     else if (m.k === 'state') pending[m.key] = m.v;
     else if (m.k === 'yid' || m.k === 'yt') receive(m);
     else if (m.k === 'ui') replay(m);
-    else if (m.k === 'cine') { m.s.at = Date.now(); last = m.s; apply(); }
+    else if (m.k === 'cine') {
+      if (!m.s || typeof m.s.paused !== "boolean" || !Number.isFinite(m.s.t)) return;
+      if (hosting && (m.s.drive || cinema()?.drive())) return;
+      m.s.at = Date.now(); last = m.s; apply();
+    }
     if (hosting) send(m, c);
   });
   c.on('close', () => {
@@ -230,6 +253,7 @@ function resetShared() {
   for (const key of Object.keys(known)) delete known[key];
   for (const key of Object.keys(pending)) delete pending[key];
   last = null;
+  cinema()?.clearSharedDrive();
 }
 
 function tickPose() {

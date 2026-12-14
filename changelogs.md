@@ -1,5 +1,11 @@
 # Changelog
 
+## Google Drive cinema integration
+
+- Add an optional studio Drive library with host OAuth, folder-limited browsing and byte-range streaming through a separate backend.
+- Sync Drive movie selection, playback, seeking and the Transmit state through the existing party. Reuse the cinema rack and curved screen feed.
+- Keep the feature hidden until the streaming backend is configured for the game build.
+
 ## Auditorium distribution panel and documentation
 
 - Rewire the electrical room with a physical main disconnect, a visible main bus and a separate studio lighting feed. The six branch switches share state with the house panel and studio controls.

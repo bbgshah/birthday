@@ -1,3 +1,4 @@
+import { driveMediaURL, mountDriveLibrary, type DriveMovie } from "./drive/library";
 import { housePower } from "../mansion/power";
 import { displayGlass } from "../mansion/display-glass";
 import * as THREE from "three";
@@ -23,6 +24,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   let imageURL: string | undefined, videoURL: string | undefined;
   let label = "", transmitting = false, selection = 0;
   let transport: AudioTransport | undefined;
+  let driveMovie: DriveMovie | undefined, remoteDrive = false;
 
   const dialog = document.createElement("dialog");
   dialog.setAttribute("aria-label", "Audi Screen 1 playback controls");
@@ -54,10 +56,12 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   const transmit = controls.querySelector<HTMLButtonElement>("[data-transmit]")!;
   function setOutput(on: boolean) {
     on = on && housePower.on("cinemaAV");
+    const changed = transmitting !== on;
     transmitting = on;
     preview.setAttribute("aria-pressed", String(!on));
     transmit.setAttribute("aria-pressed", String(on));
     transport?.output(on);
+    if (changed && driveMovie && !remoteDrive) controls.dispatchEvent(new Event("cinema-drive-state"));
   }
   preview.onclick = () => setOutput(false);
   transmit.onclick = () => setOutput(true);
@@ -102,13 +106,50 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   }
   function releaseVideo() {
     video.pause();
-    if (videoURL) {
+    if (video.hasAttribute("src")) {
       video.removeAttribute("src");
       video.load();
-      URL.revokeObjectURL(videoURL);
-      videoURL = undefined;
     }
+    video.removeAttribute("crossorigin");
+    if (videoURL) URL.revokeObjectURL(videoURL);
+    videoURL = undefined;
+    if (driveMovie && !remoteDrive) releaseDrive(driveMovie);
+    driveMovie = undefined;
+    remoteDrive = false;
   }
+
+  function useDrive(movie: DriveMovie, remote: boolean) {
+    const url = driveMediaURL(movie);
+    if (!url) return false;
+    if (driveMovie?.ticket === movie.ticket) return true;
+    selection++;
+    setOutput(false);
+    transport?.cancel();
+    transport?.clear();
+    releaseImage();
+    releaseVideo();
+    driveMovie = movie;
+    remoteDrive = remote;
+    current = video;
+    label = movie.title;
+    status.textContent = label;
+    video.crossOrigin = "anonymous";
+    video.src = url;
+    video.load();
+    syncTransport();
+    return true;
+  }
+  function clearSharedDrive() {
+    if (!remoteDrive) return;
+    setOutput(false);
+    releaseVideo();
+    label = "";
+    status.textContent = "The host stopped the Drive stream.";
+    syncTransport();
+  }
+  const releaseDrive = mountDriveLibrary(controls, movie => {
+    if (useDrive(movie,false)) controls.dispatchEvent(new Event("cinema-drive-state"));
+  });
 
   function togglePlayback() {
     if (isAudio()) transport?.toggle();
@@ -197,7 +238,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
 
   function signal(): VDesc | null {
     if (current === video && video.readyState >= 2 && video.videoWidth) {
-      return { el: video, w: video.videoWidth, h: video.videoHeight, name: label, res: "Local video", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
+      return { el: video, w: video.videoWidth, h: video.videoHeight, name: label, res: driveMovie ? "Drive video" : "Local video", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
     }
     if (current instanceof HTMLImageElement) {
       return { el: current, w: current.naturalWidth, h: current.naturalHeight, name: label, res: "Local image", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
@@ -207,7 +248,10 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
 
   (window as any).Cinema = {
     video, controls,
-    active: () => current === video && Boolean(videoURL),
+    active: () => current === video && Boolean(videoURL || driveMovie),
+    drive: () => driveMovie,
+    useSharedDrive: (movie: DriveMovie) => useDrive(movie,true),
+    clearSharedDrive,
     transmitting: () => transmitting,
     output: setOutput,
   };
