@@ -34,6 +34,8 @@ jobs:
         run: npm ci
 
       - name: Build with relative base path
+        env:
+          VITE_DRIVE_API_KEY: ${{ vars.DRIVE_BROWSER_API_KEY }}
         run: npm run build -- --base=./
 
       - name: Setup Pages

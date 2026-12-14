@@ -27,7 +27,7 @@ First-person glass mansion with a garden, roof terrace, five bedrooms including 
 
 The racks reach the ceiling. Golden analogue VU meters include two circular Fosi dials. **Lamp** dims their scales. Visible meters target 30 Hz, with slower coverage updates and smaller textures at a distance.
 
-When configured, **Drive movies** on the right studio monitor lets the party host browse one Drive folder and transmit a movie to the party. [Drive backend setup](services/drive-cinema/README.md)
+**Drive movies** on the right studio monitor loads the shared movie folder. The host selects a title and presses **Transmit**. Each player loads the movie directly from Google Drive while playback controls sync. [Drive setup](docs/drive-cinema.md)
 
 ## Power
 

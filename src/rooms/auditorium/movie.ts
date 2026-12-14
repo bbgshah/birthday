@@ -1,4 +1,5 @@
-import { driveMediaURL, mountDriveLibrary, type DriveMovie } from "./drive/library";
+import type { DriveMovie } from "./drive/source";
+import { driveMediaURL, mountDriveLibrary } from "./drive/library";
 import { housePower } from "../mansion/power";
 import { displayGlass } from "../mansion/display-glass";
 import * as THREE from "three";
@@ -97,7 +98,9 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     });
   }
   video.addEventListener("error", () => {
-    if (current === video) status.textContent = "This video could not play. Try an H.264 MP4.";
+    if (current === video) status.textContent = driveMovie
+      ? "Drive could not play this movie. Check Viewer access and download permissions, or try an H.264 MP4."
+      : "This video could not play. Try an H.264 MP4.";
   });
 
   function releaseImage() {
@@ -113,7 +116,6 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     video.removeAttribute("crossorigin");
     if (videoURL) URL.revokeObjectURL(videoURL);
     videoURL = undefined;
-    if (driveMovie && !remoteDrive) releaseDrive(driveMovie);
     driveMovie = undefined;
     remoteDrive = false;
   }
@@ -121,7 +123,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   function useDrive(movie: DriveMovie, remote: boolean) {
     const url = driveMediaURL(movie);
     if (!url) return false;
-    if (driveMovie?.ticket === movie.ticket) return true;
+    if (driveMovie?.id === movie.id) return true;
     selection++;
     setOutput(false);
     transport?.cancel();
@@ -147,8 +149,10 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     status.textContent = "The host stopped the Drive stream.";
     syncTransport();
   }
-  const releaseDrive = mountDriveLibrary(controls, movie => {
-    if (useDrive(movie,false)) controls.dispatchEvent(new Event("cinema-drive-state"));
+  mountDriveLibrary(controls, movie => {
+    if (!useDrive(movie,false)) return false;
+    controls.dispatchEvent(new Event("cinema-drive-state"));
+    return true;
   });
 
   function togglePlayback() {

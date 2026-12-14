@@ -1,10 +1,9 @@
 # Changelog
 
-## Google Drive cinema integration
+## Direct Drive cinema
 
-- Add an optional studio Drive library with host OAuth, folder-limited browsing and byte-range streaming through a separate backend.
-- Sync Drive movie selection, playback, seeking and the Transmit state through the existing party. Reuse the cinema rack and curved screen feed.
-- Keep the feature hidden until the streaming backend is configured for the game build.
+- Fix the Drive library to the shared movie folder. Browsers fetch the selected file directly from Google Drive using a website-restricted API key.
+- Keep studio preview, transmit, metering, curved-screen output and party sync. Remove the separate OAuth streaming service.
 
 ## Auditorium distribution panel and documentation
 

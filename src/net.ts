@@ -1,4 +1,4 @@
-import type { DriveMovie } from "./rooms/auditorium/drive/library";
+import type { DriveMovie } from "./rooms/auditorium/drive/source";
 import * as THREE from 'three';
 import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt-sync';
 import { replay, startUiSync, type UiMsg } from './ui-sync';
