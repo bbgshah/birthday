@@ -36,7 +36,7 @@ function send(m: Msg, except?: DataConnection) {
 }
 
 function trackMember(id: string, name: string) {
-  const displayName = typeof name === "string" ? name.trim().slice(0, 12) : "";
+  const displayName = typeof name === "string" ? name.trim().slice(0, 16) : "";
   if (!id || id === peer?.id || !displayName || members.has(id)) return;
   members.set(id, displayName);
   notice(displayName + " joined");
@@ -176,7 +176,7 @@ function hookRoom() {
 
 function wire(c: DataConnection) {
   const owner = peer;
-  const timer = hosting ? 0 : window.setTimeout(() => { if (peer === owner && !c.open) retry(); }, 8000);
+  const timer = hosting ? 0 : window.setTimeout(() => { if (peer === owner && !c.open) retry(); }, 20000);
   c.on('open', () => {
     clearTimeout(timer);
     if (peer !== owner) { c.close(); return; }
@@ -262,6 +262,8 @@ function open(asHost: boolean) {
     else wire(p.connect(ROOM, { reliable: true }));
   });
   if (asHost) p.on('connection', wire);
+  // Without the signaling server nobody new can reach this player.
+  p.on('disconnected', () => { if (p === peer && !p.destroyed) p.reconnect(); });
   p.on('error', (e: any) => {
     if (p !== peer) return;
     if (asHost && e.type === 'unavailable-id') { p.destroy(); open(false); }

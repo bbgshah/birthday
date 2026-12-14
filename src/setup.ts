@@ -8,6 +8,12 @@ const gate = document.querySelector<HTMLElement>('#party-gate')!;
 const pin = gate.querySelector<HTMLInputElement>('#party-pin')!;
 const slots = gate.querySelectorAll<HTMLElement>('.pin-slot');
 const pinStatus = gate.querySelector<HTMLElement>('#pin-status')!;
+const user = gate.querySelector<HTMLInputElement>('#party-user')!;
+const username = () => {
+  const value = user.value.trim().replace(/^@/, '').toLowerCase();
+  return /^[a-z0-9_.]{1,15}$/.test(value) ? `@${value}` : '';
+};
+const pause = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 
 function displayPin(digits: string) {
   slots.forEach((slot, index) => {
@@ -25,8 +31,8 @@ const matchesPin = async (value: string) => {
 async function savedName() {
   try {
     const saved = JSON.parse(localStorage.getItem(PARTY_KEY) ?? 'null');
-    const name = typeof saved?.name === 'string' ? saved.name.trim().slice(0, 12) : '';
-    if (name && (saved.verified === true || await matchesPin(saved.pin))) return name;
+    const name = typeof saved?.name === 'string' ? saved.name.trim().slice(0, 16) : '';
+    if (name.startsWith('@') && (saved.verified === true || await matchesPin(saved.pin))) return name;
   } catch { /* storage may be unavailable */ }
   return '';
 }
@@ -49,7 +55,7 @@ function loadGameSave() {
   return defaults;
 }
 
-async function finishSetup(name: string) {
+async function finishSetup(name: string, firstVisit = false) {
   gate.hidden = true;
   try {
     localStorage.setItem(PARTY_KEY, JSON.stringify({ verified: true, name }));
@@ -57,6 +63,15 @@ async function finishSetup(name: string) {
 
   const save = loadGameSave();
   try {
+    if (firstVisit) {
+      // Play the bow in and out once before the format screens.
+      splash.classList.remove('open');
+      splash.hidden = false;
+      await pause(1600);
+      splash.classList.add('open');
+      await pause(950);
+      splash.hidden = true;
+    }
     if (!save.avConfigured) {
       splash.hidden = true;
       const { chooseFormats } = await import('./av-onboarding');
@@ -66,6 +81,7 @@ async function finishSetup(name: string) {
       save.extOK = selected.extOK;
     }
 
+    splash.classList.remove('open');
     splash.hidden = false;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, avConfigured: true }));
@@ -98,6 +114,10 @@ async function enter() {
   splash.hidden = true;
   gate.hidden = false;
   let attempt = 0;
+  user.focus();
+  user.addEventListener('keydown', event => { if (event.key === 'Enter') pin.focus(); });
+  // A PIN typed before the username is checked once the username is filled in.
+  user.addEventListener('change', () => { if (pin.value.length === slots.length) pin.dispatchEvent(new Event('input')); });
   pin.addEventListener('input', async () => {
     const current = ++attempt;
     const digits = pin.value.replace(/[^0-9]/g, '').slice(0, slots.length);
@@ -106,6 +126,12 @@ async function enter() {
     pin.removeAttribute('aria-invalid');
     pinStatus.textContent = '';
     if (digits.length < slots.length) return;
+    const name = username();
+    if (!name) {
+      pinStatus.textContent = 'Enter a username (letters, numbers, . or _)';
+      user.focus();
+      return;
+    }
 
     try {
       const valid = await matchesPin(digits);
@@ -113,8 +139,7 @@ async function enter() {
       pin.value = '';
       displayPin('');
       if (valid) {
-        const number = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
-        void finishSetup(`Guest ${String(number).padStart(6, '0')}`);
+        void finishSetup(name, true);
         return;
       }
       pin.setAttribute('aria-invalid', 'true');
