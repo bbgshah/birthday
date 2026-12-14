@@ -1,5 +1,9 @@
 # Changelog
 
+## Thinner silver staircase sheets
+
+- Slim the continuous stair guards from 84 mm to 48 mm. Warm the vertical surfaces slightly to match the silver soffit under reflected light.
+
 ## Continuous silver stair balustrades
 
 - Shape the guards as smooth polished silver sheets that follow the two curved stair flights. Add rounded edges and refresh the baked reflections.

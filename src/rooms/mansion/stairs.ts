@@ -5,7 +5,7 @@ import type { Kit } from "./kit";
 
 // Sweep a rounded steel cross-section along the same helix as the treads.
 function silverGuard(side: number, radius: number) {
-  const half = .042, bevel = .015, bottom = -.075, top = 1.025, segments = 72;
+  const half = .024, bevel = .009, bottom = -.075, top = 1.025, segments = 72;
   const profile: [number, number][] = [];
   for (const [corner, x, y] of [
     [0,half-bevel,top-bevel], [1,-half+bevel,top-bevel],
@@ -52,8 +52,10 @@ function silverGuard(side: number, radius: number) {
 }
 
 export function buildStairs({ batch, materials: m }: Kit) {
-  // The stair rails share the polished silver finish used on the gallery soffit and lift.
-  const railing = m.polishedSteel;
+  // Use the soffit's silver as the base. The vertical sheets catch cooler parts of the reflection.
+  const railing = m.polishedSteel.clone();
+  railing.color.lerp(new THREE.Color(0xf4f0ea), .32);
+  railing.roughness = .25;
   const cladding = m.iron.clone();
   const laminated = m.glass.clone();
   laminated.opacity = .55;
