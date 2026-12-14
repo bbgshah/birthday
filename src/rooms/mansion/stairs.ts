@@ -1,11 +1,13 @@
 import * as THREE from "three";
-import { STAIR, UPPER, stairPoint } from "./layout";
+import { STAIR, UPPER, stairLandingJoin, stairPoint } from "./layout";
 import { createContactShadows } from "./contact-shadows";
 import type { Kit } from "./kit";
 
-// Sweep a rounded steel cross-section along the same helix as the treads.
-function silverGuard(side: number, radius: number) {
-  const half = .024, bevel = .009, bottom = -.075, top = 1.025, segments = 72;
+// Continue the helical guard into a level return that meets the landing glass tangentially.
+function silverGuard(side: number, radius: number, edge: "inner" | "outer") {
+  const half = .024, bevel = .009, bottom = -.075, top = 1.025;
+  const helixSegments = 68, returnSegments = 20, blendFrom = .95;
+  const segments = helixSegments + returnSegments;
   const profile: [number, number][] = [];
   for (const [corner, x, y] of [
     [0,half-bevel,top-bevel], [1,-half+bevel,top-bevel],
@@ -13,21 +15,51 @@ function silverGuard(side: number, radius: number) {
   ]) {
     for (let k = 0; k <= 3; k++) {
       const angle = (corner + k / 3) * Math.PI / 2;
-      profile.push([x + bevel*Math.cos(angle), y + bevel*Math.sin(angle)]);
+      profile.push([x + bevel * Math.cos(angle), y + bevel * Math.sin(angle)]);
     }
   }
   const count = profile.length;
   const vertices: number[] = [], indices: number[] = [], uv: number[] = [];
-  const triangle = (a: number,b: number,c: number) => indices.push(a,side > 0 ? b : c,side > 0 ? c : b);
-  function section(t: number) {
+  const triangle = (a: number, b: number, c: number) => indices.push(a, side > 0 ? b : c, side > 0 ? c : b);
+  const start = stairPoint(side, blendFrom, radius);
+  const join = stairLandingJoin(side, edge);
+  const begin = new THREE.Vector3(start.x, UPPER * blendFrom, start.z);
+  const finish = new THREE.Vector3(join.x, UPPER, join.z);
+  const angle = THREE.MathUtils.lerp(STAIR.start, STAIR.end, blendFrom);
+  const sweep = STAIR.end - STAIR.start;
+  const tangent = new THREE.Vector3(-side * radius * sweep * Math.sin(angle), UPPER, radius * sweep * Math.cos(angle));
+  const curve = new THREE.CubicBezierCurve3(
+    begin,
+    begin.clone().addScaledVector(tangent.normalize(), .23),
+    finish.clone().add(new THREE.Vector3(-join.dx * .2, 0, -join.dz * .2)),
+    finish,
+  );
+  function section(index: number) {
+    const t = Math.min(index / helixSegments, 1) * blendFrom;
+    const u = (index - helixSegments) / returnSegments;
+    let x: number, y: number, z: number, nx: number, nz: number;
+    if (u > 0) {
+      ({ x, y, z } = curve.getPoint(u));
+      const direction = curve.getTangent(u);
+      const length = Math.hypot(direction.x, direction.z);
+      nx = -side * direction.z / length;
+      nz = side * direction.x / length;
+    } else {
+      ({ x, z } = stairPoint(side, t, radius));
+      y = UPPER * t;
+      const angle = THREE.MathUtils.lerp(STAIR.start, STAIR.end, t);
+      nx = side * Math.cos(angle);
+      nz = Math.sin(angle);
+    }
+    const taper = THREE.MathUtils.smoothstep(u, 0, 1);
     for (const [radial, height] of profile) {
-      const point = stairPoint(side,t,radius+radial);
-      vertices.push(point.x,UPPER*t+height,point.z);
-      uv.push(t,(height-bottom)/(top-bottom));
+      const endHeight = THREE.MathUtils.mapLinear(height, bottom, top, .025, 1.011);
+      vertices.push(x + nx * radial, y + THREE.MathUtils.lerp(height, endHeight, taper), z + nz * radial);
+      uv.push(index / segments, (height - bottom) / (top - bottom));
     }
   }
   for (let i = 0; i <= segments; i++) {
-    section(i / segments);
+    section(i);
     if (i === segments) break;
     for (let j = 0; j < count; j++) {
       const a = i * count + j, b = a + count;
@@ -37,9 +69,9 @@ function silverGuard(side: number, radius: number) {
     }
   }
   // End caps have separate normals, so their highlights stay crisp.
-  for (const end of [0,1]) {
+  for (const end of [0, 1]) {
     const cap = vertices.length / 3;
-    section(end);
+    section(end * segments);
     for (let j = 1; j < count-1; j++)
       if (end) triangle(cap,cap+j+1,cap+j); else triangle(cap,cap+j,cap+j+1);
   }
@@ -88,8 +120,9 @@ export function buildStairs({ batch, materials: m }: Kit) {
       const lo = stairPoint(side, (i + .05) / STAIR.steps, STAIR.inner + .14), lp = stairPoint(side, (i + .05) / STAIR.steps, STAIR.outer - .14);
       batch.rod([lo.x, y - .175, lo.z], [lp.x, y - .175, lp.z], .016, warm, 6);
     }
-    for (const radius of [STAIR.inner + .04, STAIR.outer - .04]) {
-      const guard = silverGuard(side,radius);
+    for (const edge of ["inner", "outer"] as const) {
+      const radius = STAIR[edge] + (edge === "inner" ? .04 : -.04);
+      const guard = silverGuard(side, radius, edge);
       batch.add(guard,railing,[0,0,0]);
       guard.dispose();
       const stringer = new THREE.BufferGeometry();

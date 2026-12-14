@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, REAR_POINTS } from "./layout";
+import { LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, REAR_POINTS, stairLandingJoin } from "./layout";
 import type { Kit } from "./kit";
 
 type PlanPoint = [number, number];
@@ -57,8 +57,12 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
   const { x1, x2, z1 } = LIFT_WALK;
   floor([[x1, z1], [x2, z1], ...rim(x2, x1, () => back)]);
   rail(rim(x1, x2, frontEdge, 4));
-  rail([at(inner, -1), at(inner, 1)]);
-  for (const sign of [-1, 1]) rail([at(outer, sign), at(side, sign)]);
+  const leftJoin = stairLandingJoin(-1, "inner"), rightJoin = stairLandingJoin(1, "inner");
+  rail([[leftJoin.x, leftJoin.z], [rightJoin.x, rightJoin.z]]);
+  for (const sign of [-1, 1]) {
+    const join = stairLandingJoin(sign, "outer");
+    rail([[join.x, join.z], at(side, sign)]);
+  }
   rail(rim(left, x1, frontEdge));
   rail(rim(x2, right, frontEdge));
   for (const x of [left, right]) rail([[x, rearEdge(x)], [x, frontEdge(x)]]);

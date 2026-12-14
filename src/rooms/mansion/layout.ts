@@ -47,6 +47,17 @@ export function stairPoint(side: number, t: number, radius: number) {
   return { x: STAIR.x + side * radius * Math.cos(angle), z: STAIR.z + radius * Math.sin(angle) };
 }
 
+export function stairLandingJoin(side: number, edge: "inner" | "outer") {
+  const inner = edge === "inner";
+  const point = REAR_POINTS[inner ? 1 : 2];
+  const next = REAR_POINTS[inner ? 0 : 3];
+  const length = Math.hypot(next[0] - point[0], next[1] - point[1]);
+  const dx = side * (next[0] - point[0]) / length;
+  const dz = (next[1] - point[1]) / length;
+  const reach = .55;
+  return { x: STAIR.x + side * point[0] + dx * reach, z: point[1] + dz * reach, dx, dz };
+}
+
 function stairHeight(x: number, z: number, margin = 0) {
   const dx = Math.abs(x - STAIR.x), dz = z - STAIR.z;
   const radius = Math.hypot(dx, dz), angle = Math.atan2(dz, dx);

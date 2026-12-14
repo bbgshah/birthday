@@ -1,5 +1,9 @@
 # Changelog
 
+## Curved staircase landing joints
+
+- Round the inner and outer silver guards into the upper gallery glass on both staircases.
+
 ## Entrance lighting and walkway silver
 
 - Share the reflective silver finish on the 48 mm stair guards and the underside of the first-floor walkways. Retain bounced light on the silver in darker areas.
