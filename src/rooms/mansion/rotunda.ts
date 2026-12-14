@@ -1,6 +1,5 @@
 import * as THREE from "three";
-import { LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, rearPoints } from "./layout";
-import { rboxG } from "../auditorium/prop";
+import { LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, REAR_POINTS } from "./layout";
 import type { Kit } from "./kit";
 
 type PlanPoint = [number, number];
@@ -40,7 +39,7 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
     }
   }
 
-  const [, inner, outer, side] = rearPoints();
+  const [, inner, outer, side] = REAR_POINTS;
   const at = ([d, z]: PlanPoint, sign: number): PlanPoint => [STAIR.x + sign * d, z];
   floor([[left, back], [right, back], at(side, 1), at(outer, 1), at(inner, 1), at(inner, -1), at(outer, -1), at(side, -1)]);
   floor([...rim(left, right, frontEdge), [right, 19], [left, 19]]);

@@ -1,18 +1,21 @@
 import { DirectionalLight, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
 import { DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder } from "three/webgpu";
 import { materialOpacity, min, normalView, positionViewDirection, positionWorld, smoothstep, vec3 } from "three/tsl";
-import { ORIGINAL_ROOM } from "./archive-layout";
-import { CORE } from "./layout";
+import { ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./legacy-room/layout";
+import { CORE, type Bounds } from "./layout";
 
 const low = vec3(CORE.x1, -.28, CORE.z1);
 const high = vec3(CORE.x2, 8.85, CORE.z2);
 const edge = min(positionWorld.sub(low), high.sub(positionWorld));
 const indoors = smoothstep(-.16, .18, min(edge.x, min(edge.y, edge.z)));
-const archiveLow = vec3(ORIGINAL_ROOM.x1 - .1, -.18, ORIGINAL_ROOM.z1 - .1);
-const archiveHigh = vec3(ORIGINAL_ROOM.x2 + .1, 3.39, ORIGINAL_ROOM.z2 + .1);
-const archiveEdge = min(positionWorld.sub(archiveLow), archiveHigh.sub(positionWorld));
-const inArchive = smoothstep(-.1, .1, min(archiveEdge.x, min(archiveEdge.y, archiveEdge.z)));
-const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(inArchive).oneMinus());
+function legacyShade(bounds: Bounds) {
+  const low = vec3(bounds.x1 - .1, -.18, bounds.z1 - .1);
+  const high = vec3(bounds.x2 + .1, 3.39, bounds.z2 + .1);
+  const edge = min(positionWorld.sub(low), high.sub(positionWorld));
+  return smoothstep(-.1, .1, min(edge.x, min(edge.y, edge.z)));
+}
+const enclosed = indoors.max(legacyShade(ORIGINAL_ROOM)).max(legacyShade(ORIGINAL_BALCONY));
+const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(enclosed.oneMinus());
 
 export class EstateSun extends DirectionalLight {}
 class EstateSunNode extends DirectionalLightNode {

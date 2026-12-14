@@ -5,7 +5,7 @@ import {
   buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
 import { createArchive } from "./rooms/mansion/archive";
-import { archiveSurface, ORIGINAL_ROOM } from "./rooms/mansion/archive-layout";
+import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./rooms/mansion/legacy-room/layout";
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
 import { EstateSun } from "./rooms/mansion/lighting";
 import { buildMansion } from "./rooms/mansion";
@@ -28,7 +28,7 @@ const groundArchive = (x: number, z: number, floor: number) => Math.abs(floor) <
 
 export function houseZone(x: number, z: number): HouseZone {
   if (within(LIFT, x, z)) return "elevator";
-  if (groundArchive(x, z, activeFloor)) return within(ORIGINAL_ROOM, x, z) ? "L1" : "archive";
+  if (groundArchive(x, z, activeFloor)) return inLegacyRoom(x, z) ? "L1" : "archive";
   if (cinemaSurface(x, z, activeFloor)) return "auditorium";
   return estateZone(x, z, activeFloor);
 }
@@ -43,9 +43,9 @@ export function floorHeight(x: number, z: number, previous = activeFloor) {
   return (activeFloor = estateFloor(x, z, previous));
 }
 
-type Controls = { root: THREE.Scene; interact: Interact; sit?: (spot: Seating) => void };
+type Controls = { root: THREE.Scene; interact: Interact; interactInside?: Interact; sit?: (spot: Seating) => void };
 
-export function createHouse({ root, interact, sit }: Controls) {
+export function createHouse({ root, interact, interactInside = interact, sit }: Controls) {
   const estate = new THREE.Group(), cinema = new THREE.Group();
   estate.name = "Glass mansion";
   cinema.name = "Underground auditorium";
@@ -55,7 +55,7 @@ export function createHouse({ root, interact, sit }: Controls) {
   root.add(estate, cinema, liftShaft);
   const mansion = buildMansion(estate, interact, sit);
   const lift = buildElevator(liftShaft, mansion.materials, interact);
-  const archive = createArchive(root, interact, lift, mansion.materials, sit);
+  const archive = createArchive(root, interact, lift, mansion.materials, interactInside, sit);
   liftFloor = lift.height;
   const aud = buildAuditorium(cinema, {
     interact: (size, p, label, range, allowed, action) => {
@@ -124,7 +124,7 @@ export function createHouse({ root, interact, sit }: Controls) {
       if (z >= LIFT.z1 - MARGIN && rearOpen()) return z < LIFT.z1 + .08;
       return archive.walkable(x, z, MARGIN);
     }
-    if (Math.abs(feet) < .45 && (archiveSurface(x, z) || within(ORIGINAL_ROOM, x, z, -MARGIN))) return false;
+    if (Math.abs(feet) < .45 && (archiveSurface(x, z) || inLegacyRoom(x, z, -MARGIN))) return false;
     if (!oldCinema && land !== undefined && within(LIFT, x, z, -MARGIN) &&
       !(z > LIFT_PORTAL && frontOpen())) return false;
     if (oldCinema) {
@@ -134,14 +134,20 @@ export function createHouse({ root, interact, sit }: Controls) {
     return mansion.walkable(x, z, previous, MARGIN);
   }
 
+  let previousStrength = NaN;
   return {
-    groups: [cinema, estate, liftShaft, archive.landing, archive.room, archive.shell], estate, cinema, original: archive.room, view,
+    groups: [cinema, estate, liftShaft, archive.landing, archive.shell], estate, cinema, view,
+    setOccupied: archive.setOccupied,
+    get legacyReady() { return archive.ready; },
     bedroomLighting(strength: number) {
-      mansion.bedroomLighting(strength);
+      if (previousStrength !== strength) {
+        previousStrength = strength;
+        mansion.bedroomLighting(strength);
+      }
       archive.bedroomLighting(strength);
     },
     inspectRoom(id: RoomId) {
-      if (id === "L1") return { id, ...ORIGINAL_ROOM, floor: 0 };
+      if (id === "L1") return { id, ...ORIGINAL_ROOM, floor: 0, balcony: ORIGINAL_BALCONY };
       const room = SUITES.find(s => s.id === id);
       return room && { ...room, floor: UPPER };
     },

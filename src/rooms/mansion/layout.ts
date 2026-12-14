@@ -20,14 +20,15 @@ export const LIFT_WALK: Bounds = {
   x1: LIFT.x1, x2: LIFT.x2, z1: LIFT.z2, z2: 19,
 };
 // Upper floor rear edge as [offset from the stair axis, z]; it runs straight into both stair tops.
-export const rearPoints = (): [number, number][] => {
+export const REAR_POINTS: [number, number][] = (() => {
   const inner = stairPoint(1, 1, STAIR.inner), outer = stairPoint(1, 1, STAIR.outer);
   return [[0, inner.z], [inner.x - STAIR.x, inner.z], [outer.x - STAIR.x, outer.z], [ROTUNDA.right - STAIR.x, 4.9]];
-};
+})();
 export const rearEdge = (x: number) => {
-  const d = Math.abs(x - STAIR.x), points = rearPoints();
-  const i = Math.max(1, points.findIndex(p => p[0] >= d));
-  const [a, z] = points[i - 1], [b, w] = points[i];
+  const d = Math.abs(x - STAIR.x);
+  const next = REAR_POINTS.findIndex(p => p[0] >= d);
+  const i = next < 0 ? REAR_POINTS.length - 1 : Math.max(1, next);
+  const [a, z] = REAR_POINTS[i - 1], [b, w] = REAR_POINTS[i];
   return z + (w - z) * Math.min(1, (d - a) / (b - a));
 };
 export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 2;

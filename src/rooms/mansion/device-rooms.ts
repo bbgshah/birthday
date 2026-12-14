@@ -1,6 +1,6 @@
 import { Group, MeshStandardMaterial, Vector3, type Object3D } from "three";
 import { Batch, rboxG } from "../auditorium/prop";
-import { ORIGINAL_ORIGIN } from "./archive-layout";
+import { legacyDevices } from "./legacy-room/layout";
 import { SUITES, UPPER, type Bounds } from "./layout";
 
 const upperDevices = SUITES.map(s => {
@@ -16,14 +16,7 @@ const upperDevices = SUITES.map(s => {
   } as const;
 });
 
-const { x, z } = ORIGINAL_ORIGIN;
-const originalDevices = {
-  id: "L1", desk: [x - 1, 0, z + 3.45], deskYaw: Math.PI,
-  tv: [x - 3.91, 0, z + .5], tvYaw: Math.PI / 2,
-  hub: [x + 2.06, .59, z + 3.63], hubYaw: Math.PI,
-  phone: [x + 2.9, .62, z + 2.45],
-} as const;
-const deviceRooms = [...upperDevices, originalDevices];
+const deviceRooms = [...upperDevices, legacyDevices];
 
 export function guestDeviceBounds(): Bounds[] {
   return upperDevices.flatMap(room => {
@@ -65,6 +58,7 @@ export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
     return { id: room.id, group };
   });
   let current: string | null = null;
+  let previousZone: unknown;
   for (const o of [desk,tv,hub,phone]) o.visible=false;
   const controls = [desk, tv, hub, phone];
   const reset = (o: Object3D, p: readonly number[], yaw?: number) => {
@@ -78,19 +72,20 @@ export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
     get active() { return current; },
     isBedroom(zone: unknown) { return deviceRooms.some(room => room.id === zone); },
     anchor(zone: unknown) {
+      if (zone === previousZone) return;
+      previousZone = zone;
       const room = deviceRooms.find(g => g.id === zone);
       const showNearby = zone === "gallery" || upperDevices.some(guest => guest.id === zone);
       for (const item of placeholders) item.group.visible = showNearby && item.id !== room?.id;
-      if ((room?.id ?? null) === current) return false;
+      if ((room?.id ?? null) === current) return;
       current = room?.id ?? null;
       for (const o of controls) o.visible=!!room;
-      if (!room) return true;
+      if (!room) return;
       reset(desk, room.desk, room.deskYaw);
       reset(tv, room.tv, room.tvYaw);
       reset(hub, room.hub, room.hubYaw);
       reset(phone, room.phone);
       phoneRest.copy(phone.position);
-      return true;
     },
   };
 }

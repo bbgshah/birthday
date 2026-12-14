@@ -1,14 +1,14 @@
 import * as THREE from "three";
-import rugUrl from "../../assets/original-room-rug.png";
-import { Batch, boxG, cylG, rboxG } from "../auditorium/prop";
-import { paint, rng } from "../auditorium/tex";
-import { ORIGINAL_DOOR, ORIGINAL_ORIGIN, ORIGINAL_ROOM } from "./archive-layout";
-import { bakeFixture } from "./light-fixtures";
-import { createContactShadows } from "./contact-shadows";
-import { buildKit, type Block, type Finish, type Interact, type Seating } from "./kit";
-import { EYE, within } from "./layout";
+import rugUrl from "../../../assets/original-room-rug.png";
+import { Batch, boxG, cylG, rboxG } from "../../auditorium/prop";
+import { paint, rng } from "../../auditorium/tex";
+import { createContactShadows } from "../contact-shadows";
+import { buildKit, type Block, type Finish, type Interact, type Seating } from "../kit";
+import { EYE } from "../layout";
+import { dressBirthdayBalcony } from "./balcony";
+import { fixedCurtains } from "./curtains";
+import { BALCONY_PASSAGE, inLegacyRoom, LEGACY_HEIGHT as HEIGHT, ORIGINAL_DOOR, ORIGINAL_ORIGIN } from "./layout";
 
-const HEIGHT = 3.2;
 const grey = (color: number, roughness = .78) => new THREE.MeshStandardMaterial({ color, roughness });
 
 function planks() {
@@ -58,34 +58,6 @@ function wallpaper() {
   return texture;
 }
 
-function cityWindow() {
-  const random = rng(571);
-  return paint(1024, 384, (c, w, h) => {
-    const sky = c.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, "#0e1539");
-    sky.addColorStop(1, "#4a517d");
-    c.fillStyle = sky;
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = "#ccd5ff";
-    for (let i = 0; i < 105; i++) c.fillRect(random() * w, random() * 230, 1 + random() * 2, 1);
-    for (let layer = 0; layer < 2; layer++) {
-      for (let x = -15; x < w;) {
-        const width = 37 + 52 * random(), top = (layer ? 142 : 124) + random() * 104;
-        c.fillStyle = layer ? "#11182d" : "#202a52";
-        c.fillRect(x, top, width, h - top);
-        for (let xx = x + 7; xx < x + width - 7; xx += 11) {
-          for (let y = top + 10; y < h; y += 13) {
-            if (random() > .63) continue;
-            c.fillStyle = random() > .68 ? "#a8b9ef" : random() > .4 ? "#f5ce87" : "#8a7158";
-            c.fillRect(xx, y, 4, 3);
-          }
-        }
-        x += width + 3 + random() * 12;
-      }
-    }
-  });
-}
-
 function beanGeometry() {
   const geometry = new THREE.SphereGeometry(.45, 28, 18);
   const positions = geometry.getAttribute("position");
@@ -101,7 +73,9 @@ function beanGeometry() {
   return geometry;
 }
 
-export function buildOriginalRoom(root: THREE.Group, m: Finish, interact: Interact, sit?: (spot: Seating) => void) {
+export function buildLegacyRoom(m: Finish, interact: Interact, sit?: (spot: Seating) => void) {
+  const root = new THREE.Group();
+  root.name = "Original L1 interior";
   const { x: cx, z: cz } = ORIGINAL_ORIGIN;
   const batch = new Batch();
   const blocks: Block[] = [];
@@ -115,9 +89,9 @@ export function buildOriginalRoom(root: THREE.Group, m: Finish, interact: Intera
   solid(-1, 3.5, 2.42, .88, 1.45);
   solid(-3.91, .5, .18, 2.35, 2.22);
   const inRoom = (p: { x: number; y: number; z: number }) =>
-    Math.abs(p.y - EYE) < .46 && within(ORIGINAL_ROOM, p.x, p.z);
+    Math.abs(p.y - EYE) < .46 && inLegacyRoom(p.x, p.z);
   const walnut = m.walnut.clone();
-  const windowGlass = m.glass.clone();
+  walnut.envMap = null;
   const pink = grey(0xd778a2, .9);
   const violet = grey(0x8a78bc, .92);
   const lightPink = grey(0xe4abc6, .91);
@@ -126,22 +100,24 @@ export function buildOriginalRoom(root: THREE.Group, m: Finish, interact: Intera
   wall.map = wallpaper();
   const ceiling = grey(0x60505e, .92);
   const floor = new THREE.MeshPhysicalMaterial({ map: planks(), roughness: .33, clearcoat: .52, clearcoatRoughness: .26 });
-  floor.userData.estateReflection = "floor";
-  floor.envMap = m.walnut.envMap;
-  floor.envMapIntensity = .61;
   frame.add(new THREE.PlaneGeometry(8, 8), floor, [0, .004, 0], [-Math.PI / 2, 0, 0]);
   box(8, .18, 8, 0, -.09, 0, walnut);
   box(8, .23, 8, 0, HEIGHT + .115, 0, ceiling);
-  for (const side of [-1, 1]) {
-    const spans = side < 0 ? [[-4, 4, 0, HEIGHT]] : [
-      [-4, -3.1, 0, HEIGHT], [-1.3, 4, 0, HEIGHT], [-3.1, -1.3, 0, .07], [-3.1, -1.3, 2.25, HEIGHT],
-    ];
-    for (const [from, to, bottom, top] of spans) {
-      frame.add(new THREE.PlaneGeometry(to - from, top - bottom), wall,
-        [side * 4, (top + bottom) / 2, (from + to) / 2], [0, -side * Math.PI / 2, 0]);
-    }
-    box(.055, .12, 8, side * 3.97, .06, 0, trim);
+  const passageZ = BALCONY_PASSAGE.z - cz, halfPassage = BALCONY_PASSAGE.width / 2;
+  const eastWall = (from: number, to: number, bottom: number, top: number) =>
+    frame.add(new THREE.PlaneGeometry(to - from, top - bottom), wall,
+      [4, (top + bottom) / 2, (from + to) / 2], [0, -Math.PI / 2, 0]);
+  frame.add(new THREE.PlaneGeometry(8, HEIGHT), wall, [-4, HEIGHT / 2, 0], [0, Math.PI / 2, 0]);
+  box(.055, .12, 8, -3.97, .06, 0, trim);
+  for (const [from, to] of [[-4, passageZ - halfPassage], [passageZ + halfPassage, 4]]) {
+    eastWall(from, to, 0, HEIGHT);
+    box(.055, .12, to - from, 3.97, .06, (from + to) / 2, trim);
   }
+  eastWall(passageZ - halfPassage, passageZ + halfPassage, BALCONY_PASSAGE.height, HEIGHT);
+  for (const side of [-1, 1]) {
+    box(.16, BALCONY_PASSAGE.height, .07, 4, BALCONY_PASSAGE.height / 2, passageZ + side * halfPassage, walnut);
+  }
+  box(.16, .07, BALCONY_PASSAGE.width + .07, 4, BALCONY_PASSAGE.height, passageZ, walnut);
   const doorX = ORIGINAL_DOOR.x - cx, halfDoor = ORIGINAL_DOOR.width / 2;
   const wallSection = (left: number, right: number, low: number, high: number, z: number) =>
     frame.add(new THREE.PlaneGeometry(right - left, high - low), wall,
@@ -149,16 +125,10 @@ export function buildOriginalRoom(root: THREE.Group, m: Finish, interact: Intera
   wallSection(-4, doorX - halfDoor, 0, HEIGHT, 4);
   wallSection(doorX + halfDoor, 4, 0, HEIGHT, 4);
   wallSection(doorX - halfDoor, doorX + halfDoor, 2.46, HEIGHT, 4);
-  // Keep the window seat and the view through the former balcony doorway.
-  wallSection(-4, 4, 0, .75, -4);
-  wallSection(-4, 4, 2.8, HEIGHT, -4);
-  for (const [left, right] of [[-4, -2.3], [2.3, 4]]) wallSection(left, right, .75, 2.8, -4);
-  const skyline = new THREE.MeshBasicMaterial({ map: cityWindow(), toneMapped: false });
-  frame.add(new THREE.PlaneGeometry(4.6, 2.05), skyline, [0, 1.775, -4.015]);
-  frame.add(new THREE.PlaneGeometry(4.6, 2.05), windowGlass, [0, 1.775, -3.993]);
-  box(4.68, .07, .14, 0, .75, -3.97, trim);
-  frame.add(new THREE.PlaneGeometry(1.8, 2.18), skyline, [4.012, 1.16, -2.2], [0, -Math.PI / 2, 0]);
-  frame.add(new THREE.PlaneGeometry(1.8, 2.18), windowGlass, [3.986, 1.16, -2.2], [0, -Math.PI / 2, 0]);
+  wallSection(-4, 4, 0, HEIGHT, -4);
+  const curtain = fixedCurtains(frame);
+  curtain(4.8, 2.82, 0, 1.57, -3.94);
+  frame.rod([-2.45, 2.99, -3.878], [2.45, 2.99, -3.878], .017, walnut);
 
   box(3.6, .4, .6, 0, .25, -3.7, walnut, .034);
   box(3.5, .14, .56, 0, .52, -3.7, pink, .065);
@@ -178,10 +148,7 @@ export function buildOriginalRoom(root: THREE.Group, m: Finish, interact: Intera
   }
   frame.add(cylG(1.4, 1.4, .017, 64), pink, [0, .013, .30]);
   frame.add(cylG(.9, .9, .01, 64), trim, [0, .024, .30]);
-  const rugTexture = new THREE.TextureLoader().load(rugUrl, texture => {
-    rug.scale.y = texture.image.height / texture.image.width;
-    rug.visible = true;
-  });
+  const rugTexture = new THREE.Texture();
   rugTexture.colorSpace = THREE.SRGBColorSpace;
   rugTexture.anisotropy = 4;
   const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.35),
@@ -230,9 +197,11 @@ export function buildOriginalRoom(root: THREE.Group, m: Finish, interact: Intera
 
   const wire = grey(0x3f3540), bulb = new THREE.MeshBasicMaterial({ color: 0xffe7ba, toneMapped: false });
   const warm = new THREE.SphereGeometry(.035, 8, 6);
-  const ceilingLight = bakeFixture(new THREE.PointLight(0xffd5ad, 25, 6), "bedroom");
+  const ceilingLight = new THREE.PointLight(0xffdfc5, 21, 8);
   ceilingLight.position.set(cx, 2.54, cz);
-  root.add(ceilingLight);
+  const balconyLight = new THREE.PointLight(0xffe1d0, 8, 6);
+  balconyLight.position.set(cx + 5.9, 2.28, cz - 2.1);
+  root.add(new THREE.HemisphereLight(0xffe3eb, 0xdfacba, 1.35), ceilingLight, balconyLight);
   frame.rod([0, HEIGHT, 0], [0, 2.72, 0], .012, wire);
   frame.add(new THREE.ConeGeometry(.28, .22, 20, 1, true), trim, [0, 2.65, 0]);
   const pendantBulb = bulb.clone();
@@ -246,18 +215,35 @@ export function buildOriginalRoom(root: THREE.Group, m: Finish, interact: Intera
       frame.add(warm, bulb, [edge * 3.88, y, p]);
     }
   }
-  for (const side of [-1, 1]) for (const p of [-2.7, 0, 2.7]) {
-    for (const [x,z] of [[side * 3.78, p], [p, side * 3.78]]) {
-      const light = bakeFixture(new THREE.PointLight(0xffd5ad, 4.5, 3.6), "fixed");
-      light.position.set(cx + x, 2.85, cz + z);
-      root.add(light);
-    }
-  }
-  batch.flush(root, "Original L1 bedroom");
+  dressBirthdayBalcony(root, batch, m, blocks, shadow, interact, sit);
+  batch.flush(root, "Original L1 bedroom and birthday balcony");
+  let previousStrength = NaN;
   return {
-    blocks,
+    root, blocks,
+    async loadRug(signal: AbortSignal) {
+      if (rug.visible) return;
+      try {
+        const response = await fetch(rugUrl, { signal });
+        if (!response.ok) throw new Error(`Rug request failed (${response.status})`);
+        const blob = await response.blob();
+        if (signal.aborted) return;
+        const bitmap = await createImageBitmap(blob, { imageOrientation: "flipY" });
+        if (signal.aborted) {
+          bitmap.close();
+          return;
+        }
+        rugTexture.image = bitmap;
+        rugTexture.needsUpdate = true;
+        rug.scale.y = bitmap.height / bitmap.width;
+        rug.visible = true;
+      } catch (error) {
+        if (!signal.aborted) console.warn("L1 rug could not load", error);
+      }
+    },
     bedroomLighting(strength: number) {
-      ceilingLight.intensity = 25 * strength;
+      if (previousStrength === strength) return;
+      previousStrength = strength;
+      ceilingLight.intensity = 21 * strength;
       pendantBulb.color.setHex(0xffe7ba).multiplyScalar(.06 + .94 * strength);
     },
   };
