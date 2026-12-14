@@ -25,12 +25,10 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     const light = bakeFixture(new THREE.PointLight(0xffdfbd,output,range),bedroom ? "bedroom" : "fixed");
     light.position.set(x,y,z);
     root.add(light);
-    return light;
   }
   for (const x of [7.35,28.6]) for (const z of [-6.5,1.2,8.4,15.7]) fill(x,3.07,z,15,5.8);
   for (const z of [-5.5,17.9]) fill(STAIR.x,3.04,z,13,6.4);
-  const bedroomLights = SUITES.map(suite =>
-    fill((suite.x1+suite.x2)/2,7.40,(suite.z1+suite.z2)/2,22,6.4,true));
+  for (const suite of SUITES) fill((suite.x1+suite.x2)/2,7.40,(suite.z1+suite.z2)/2,22,6.4,true);
 
   // A flush limestone lift surround, with two recessed reveal lights at each public landing.
   for (const floor of [0, UPPER]) for (const side of [-1, 1]) {
@@ -60,5 +58,4 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
       root.add(bakeFixture(light, "fixed"));
     }
   }
-  return (strength: number) => bedroomLights.forEach(light => { light.intensity = 22 * strength; });
 }

@@ -38,18 +38,18 @@ async function savedName() {
 }
 
 function loadGameSave() {
-  const defaults = { v: 1, avConfigured: false, extOK: null as boolean | null, mode: 0, st: { a: { k: 'stereo' }, d: { k: 'sdr' } }, room: null };
+  const defaults = { v: 1, avConfigured: false, mode: 0, st: { a: { k: 'stereo' }, d: { k: 'sdr' } }, room: null };
   try {
     const save = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
     if (save?.v === 1) {
-      const mode = save.st?.d?.k === 'hlg' ? 0 : save.mode | 0;
-      const display = mode ? save.st?.d : defaults.st.d;
+      const mode = save.st?.d?.k !== 'hlg' && save.mode > 0 ? 1 : 0;
+      const display = mode ? { k: 'hdr' } : defaults.st.d;
       const format = save.st?.a?.k;
       const audio = format === 'ddp' ? { k: 'atmos' } : format && format !== 'pcm' ? save.st.a : defaults.st.a;
       const avConfigured = save.avConfigured === true || Boolean(
         (save.st?.a && save.st?.d && (save.st.a.n || save.st.d.n)) || (format && format !== 'stereo') || mode
       );
-      return { ...defaults, avConfigured, extOK: typeof save.extOK === 'boolean' ? save.extOK : null, mode, st: { a: audio, d: display ?? defaults.st.d }, room: save.room };
+      return { ...defaults, avConfigured, mode, st: { a: audio, d: display }, room: save.room };
     }
   } catch { /* storage may be unavailable */ }
   return defaults;
@@ -78,7 +78,6 @@ async function finishSetup(name: string, firstVisit = false) {
       const selected = await chooseFormats();
       save.st = selected.st;
       save.mode = selected.mode;
-      save.extOK = selected.extOK;
     }
 
     splash.classList.remove('open');
@@ -90,7 +89,7 @@ async function finishSetup(name: string, firstVisit = false) {
     // Give the bow a frame before importing and building the mansion.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     const { startGame } = await import('./main');
-    await startGame(name, { mode: save.mode, st: save.st, resume: save.room, extOK: save.extOK });
+    await startGame(name, { mode: save.mode, resume: save.room });
   } catch (error) {
     document.querySelector<HTMLElement>('#av-setup')!.hidden = true;
     console.error('Game startup failed', error);

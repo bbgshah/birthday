@@ -136,7 +136,6 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     return mansion.walkable(x, z, previous, MARGIN);
   }
 
-  let previousStrength = NaN;
   return {
     groups: [cinema, estate, liftShaft, archive.landing], estate, cinema, liftShaft, view,
     bakeOccluders: mansion.bakeOccluders,
@@ -146,13 +145,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     },
     setOccupied: archive.setOccupied,
     get legacyReady() { return archive.ready; },
-    bedroomLighting(strength: number) {
-      if (previousStrength !== strength) {
-        previousStrength = strength;
-        mansion.bedroomLighting(strength);
-      }
-      archive.bedroomLighting(strength);
-    },
+    bedroomLighting: archive.bedroomLighting,
     inspectRoom(id: RoomId) {
       if (id === "L1") return { id, ...ORIGINAL_ROOM, floor: 0, balcony: ORIGINAL_BALCONY };
       const room = SUITES.find(s => s.id === id);

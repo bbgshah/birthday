@@ -46,7 +46,6 @@ canvas{dynamic-range-limit:no-limit}
 .tvbox{position:absolute;top:0;left:0;transform-origin:0 0;visibility:hidden;isolation:isolate;overflow:hidden;background:#000;contain:layout paint size}#tvl iframe{border:0;display:block;pointer-events:none;color-scheme:dark;dynamic-range-limit:no-limit}
 #tvl iframe.interactive{pointer-events:auto}
 /* HDR phone screen: opaque backdrop for the blend layer, and no backdrop blur under the 3D matrix (Safari GPU crash / re-raster cost), as for the laptop. */
-#phscr.hdrh{background:#000}#phscr.hdrh *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .sg{display:flex;gap:4px;padding:3px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}.sg.v{flex-direction:column}
 .sg button{flex:1;border:0;background:none;color:#cfcfd8;border-radius:11px;padding:8px 4px;font-weight:600;font-size:12px;transition:background .3s,color .3s,transform .18s}.sg button.on{background:rgba(255,255,255,.9);color:#111}.gp{margin-bottom:10px}#epg.pg .gp{animation:hrRise .55s cubic-bezier(.2,.8,.2,1) both}
 #fpsm{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:96;display:none;font:600 11px ui-monospace,Menlo,monospace;color:#9fffb0;background:rgba(0,0,0,.45);padding:3px 7px;border-radius:8px;pointer-events:none}
@@ -92,7 +91,6 @@ canvas{dynamic-range-limit:no-limit}
 #fx{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:90;pointer-events:none;opacity:0;background:#000}
 #av-setup .dh{display:flex;align-items:center;gap:0;height:1.2em}
 #dlogo{height:.95em;width:auto;filter:invert(1);display:block;margin:0}
-#av-setup .il{height:1em;width:auto;vertical-align:-.2em;filter:invert(1)}
 #av-setup #s3,#av-setup #s4{justify-content:flex-start;padding-top:10dvh}
 /* check */
 #av-setup .dots{display:inline-flex;align-items:baseline;vertical-align:baseline;line-height:inherit}#av-setup .dots span{display:inline;animation:dot 1.2s infinite both}#av-setup .dots span:nth-child(2){animation-delay:.2s}#av-setup .dots span:nth-child(3){animation-delay:.4s}
@@ -106,8 +104,9 @@ canvas{dynamic-range-limit:no-limit}
 #av-setup .card{position:relative;flex:1;background:var(--card);border:1px solid #3a3a3d;border-radius:18px;padding:2dvh 18px;cursor:pointer;transition:border-color .35s ease,background .35s ease,box-shadow .35s ease,transform .4s cubic-bezier(.2,.8,.2,1);min-height:0;display:flex;flex-direction:column;justify-content:center}
 #av-setup .card:active{transform:scale(.98);transition-duration:.12s}
 #av-setup .card.sel{border-color:var(--acc);box-shadow:0 0 0 1px #ffffff26,0 0 22px #ffffff12;background:#151517}
-#av-setup .card h3{margin:0;font-size:clamp(15px,4dvh,22px);font-weight:600;letter-spacing:-.025em;line-height:1.2}
-#av-setup .card p{margin:.6dvh 0 0;letter-spacing:-.005em;font-weight:400;font-size:clamp(11px,2.8dvh,15px);color:var(--mut);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#av-setup button.card{color:inherit;text-align:left;font-family:inherit}
+#av-setup .card :is(h3,strong){margin:0;font-size:clamp(15px,4dvh,22px);font-weight:600;letter-spacing:-.025em;line-height:1.2}
+#av-setup .card :is(p,span:not(.pill)){margin:.6dvh 0 0;letter-spacing:-.005em;font-weight:400;font-size:clamp(11px,2.8dvh,15px);color:var(--mut);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 #av-setup .pill{position:absolute;top:-1.4dvh;right:14px;background:linear-gradient(135deg,#2b2b2e,#3d3d41 50%,#262628);border:1px solid #9a9ca2;color:#eceef1;font-size:clamp(9px,2dvh,11px);font-weight:500;padding:2px 9px;border-radius:99px;letter-spacing:.04em;text-transform:uppercase}
 #av-setup .card select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 #av-setup .hid{display:none!important}
@@ -133,7 +132,7 @@ canvas{dynamic-range-limit:no-limit}
 #s3 .sub,#s4 .sub{color:#fff;text-align:left;font-family:var(--dfont);font-weight:400;max-width:none;width:100%;margin-left:0}
 #s3 h1,#s3 .sub{width:88vw;max-width:480px}
 #s4 .l h1,#s4 .l .sub{align-self:stretch}
-#s3 .card h3,#s4 .card h3{font-family:var(--dfont)}
+#s3 .card h3,#s4 .card strong{font-family:var(--dfont)}
 
 .party-dialog button{color:#f5f5f7;background:#202023;border:1px solid #454548;border-radius:9px;padding:10px 12px;font:inherit;cursor:pointer;font-weight:600}
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Lighting, HDR and cleanup
+
+- Replace the baked directional probes and four reflection captures. Bake soft bounce into the entrance beneath the gallery and soften occluded shadows.
+- Apply a display transfer curve for SDR and HDR, preserve highlight headroom on supported HDR canvases, and confine bloom to brighter highlights.
+- Use a single HDR option in setup and retain saved display preferences. Remove the separate UI GPU overlay, display bridge, old HDR badges and per-frame scans of baked fixtures.
+
 ## Stair border colour
 
 - Match both curved stair borders to the first-floor suite wall panels with an opaque version of their frosted finish.

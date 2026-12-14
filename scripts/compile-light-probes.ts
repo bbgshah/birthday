@@ -1,36 +1,36 @@
-import { Color, ColorManagement, Scene, Vector3, Box3, Ray, type Group } from "three";
+import { Color, ColorManagement, MathUtils, Scene, Vector3, Box3, Ray, type Group } from "three";
 import { createHouse } from "../src/house";
 import { AUDITORIUM, CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
 import { BASEMENT_Y, cinemaLocal } from "../src/rooms/mansion/basement";
-import { CORE, ROOF_Y, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
+import { CORE, ROOF_Y, ROTUNDA, STAIR, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
 import type { Block } from "../src/rooms/mansion/kit";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansion/light-fixtures";
 
 const STEP = .8, RANGE = 24;
 const ORIGIN = new Vector3(-10, -15.2, -61.6);
 const NX = 78, NY = 38, NZ = 124;
-const COLORS = { fixed: 0xffe0b7, bedroom: 0xffdec1, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8 };
+const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8 };
+const smooth = MathUtils.smoothstep;
 
 function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
   const samples = new Float32Array(NX * NY * NZ * 4);
-  const pos = new Vector3(), target = new Vector3(), base = new Vector3(), axis = new Vector3();
+  const pos = new Vector3(), target = new Vector3(), axis = new Vector3();
   const sample = new Vector3(), delta = new Vector3(), hit = new Vector3(), ray = new Ray();
   for (const fixture of fixtures) {
-    fixture.getWorldPosition(base);
+    fixture.getWorldPosition(pos);
     const spot = "isSpotLight" in fixture ? fixture : null;
-    if (spot) axis.copy(base).sub(spot.target.getWorldPosition(target)).normalize();
+    if (spot) axis.copy(pos).sub(spot.target.getWorldPosition(target)).normalize();
     const outer = spot ? Math.cos(spot.angle) : 0;
     const inner = spot ? Math.cos(spot.angle * (1 - spot.penumbra)) : 1;
-    const upper = layer === "bedroom" ? SUITES.find(room => within(room, base.x, base.z)) : undefined;
-    const localSource = cinemaLocal(base);
-    const basement = base.y < -.8 && within(AUDITORIUM, localSource.x, localSource.z, -1.5);
+    const upper = layer === "bedroom" ? SUITES.find(room => within(room, pos.x, pos.z)) : undefined;
+    const localSource = cinemaLocal(pos);
+    const basement = pos.y < -.8 && within(AUDITORIUM, localSource.x, localSource.z, -1.5);
     const studio = layer === "studioCeiling" || layer === "studioStrip";
-    const estate = !basement && within(CORE, base.x, base.z, -.24);
+    const estate = !basement && within(CORE, pos.x, pos.z, -.24);
     const power = fixture.intensity;
     const radius = fixture.distance;
     const low = (center: number, origin: number) => Math.max(1, Math.floor((center - radius - origin) / STEP));
     const high = (center: number, origin: number, count: number) => Math.min(count - 1, Math.ceil((center + radius - origin) / STEP));
-    pos.copy(base);
     const nearby = estate ? occluders.filter(box => box.distanceToPoint(pos) < radius) : [];
     for (let z = low(pos.z, ORIGIN.z); z < high(pos.z, ORIGIN.z, NZ); z++) {
       for (let y = low(pos.y, ORIGIN.y); y < high(pos.y, ORIGIN.y, NY); y++) {
@@ -75,7 +75,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           const focused = power * falloff * cone ** 2 * (3 - 2 * cone) * cove;
           const direct = focused * mask;
           // Diffuse bounce fills the softer part of the shadow as the direct ray is blocked.
-          const bounce = focused * .14;
+          const bounce = focused * (mask < .5 ? .20 : .12);
           const i = 4 * (x + NX * (y + NY * z));
           samples[i] += delta.x * direct;
           samples[i + 1] += delta.y * direct;
@@ -87,7 +87,16 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
   }
   const min = [NX, NY, NZ], max = [0, 0, 0];
   for (let z = 1; z < NZ - 1; z++) for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) {
-    if (samples[4 * (x + NX * (y + NY * z)) + 3] < .005) continue;
+    const energy = 4 * (x + NX * (y + NY * z)) + 3;
+    if (layer === "fixed") {
+      // Bake soft bounce beneath the gallery into the same field as the fixtures.
+      const px = ORIGIN.x + (x + .5) * STEP, py = ORIGIN.y + (y + .5) * STEP, pz = ORIGIN.z + (z + .5) * STEP;
+      const entrance = (1 - smooth(Math.abs(px - STAIR.x), 4.5, 6.5)) *
+        smooth(pz, ROTUNDA.back, ROTUNDA.back + 2) * (1 - smooth(pz, 17.8, 19.8)) *
+        smooth(py, -.55, -.2) * (1 - smooth(py, UPPER - .25, UPPER + .2));
+      samples[energy] = Math.max(samples[energy], 1.35 * entrance);
+    }
+    if (samples[energy] < .005) continue;
     min[0] = Math.min(min[0], x - 1); max[0] = Math.max(max[0], x + 1);
     min[1] = Math.min(min[1], y - 1); max[1] = Math.max(max[1], y + 1);
     min[2] = Math.min(min[2], z - 1); max[2] = Math.max(max[2], z + 1);

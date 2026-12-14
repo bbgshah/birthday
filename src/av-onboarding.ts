@@ -6,23 +6,14 @@ const IMG = {
   atmos: "img/ui/atmos.png",
   dolby: "img/ui/dolby.png",
   dd: "img/ui/dd.png",
-  dvision: "img/ui/dvision.png",
-  hdr10: "img/ui/hdr10.png",
   bow: "img/ui/bow.png",
 };
 const $ = (selector) => panel.querySelector(selector);
 const $$ = (selector) => [...panel.querySelectorAll(selector)];
 $("#peek").src = IMG.bow;
 $("#dlogo").src = IMG.dolby;
-function dl(n) {
-  return n.replace(
-    /^Dolby /,
-    '<img class="il" src="' + IMG.dolby + '" alt="Dolby"> ',
-  );
-}
 const st = { a: null, d: null };
-let recA = null,
-  recD = null;
+let recA = null;
 let cur = null;
 function show(id) {
   cur = id;
@@ -42,8 +33,7 @@ function brand(k) {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function detect() {
-  const a = document.createElement("audio"),
-    v = document.createElement("video");
+  const a = document.createElement("audio");
   const ms = (t) =>
     !!(
       window.MediaSource &&
@@ -55,10 +45,6 @@ function detect() {
   return {
     ac3: A('audio/mp4; codecs="ac-3"'),
     ec3: A('audio/mp4; codecs="ec-3"'),
-    dv:
-      ok(v, 'video/mp4; codecs="dvh1.05.06"') ||
-      ok(v, 'video/mp4; codecs="dvhe.05.06"') ||
-      ms('video/mp4; codecs="dvh1.05.06"'),
     hdr: matchMedia("(dynamic-range: high)").matches,
   };
 }
@@ -67,12 +53,10 @@ let complete;
 export async function chooseFormats(): Promise<{
   mode: number;
   st: { a: { k: string }; d: { k: string } };
-  extOK: boolean | null;
 }> {
   panel.hidden = false;
   caps = detect();
   setupAudio();
-  setupDisplay();
   show("s1");
   await Promise.all([
     wait(3800),
@@ -144,39 +128,6 @@ $("#cSt").onclick = () => {
   };
   pickA("cSt");
 };
-function setupDisplay() {
-  const o = [];
-  recD = caps.dv ? "dv" : "hdr10";
-  caps.dv &&
-    o.push([
-      "dv",
-      "Dolby Vision HDR (Recommended) — Dynamic metadata, 12-bit, up to 10,000 nits",
-      "dvision",
-    ]);
-  o.push([
-    "hdr10",
-    "HDR10" +
-      (caps.dv ? "" : " (Recommended)") +
-      " — Static metadata, 10-bit PQ, wide color (BT.2020)",
-    "hdr10",
-  ]);
-  const s = $("#selH");
-  s.innerHTML =
-    '<option value="" disabled selected hidden>Select HDR format</option>' +
-    o
-      .map((x) => `<option value="${x[0]}">${x[1].split(" —")[0]}</option>`)
-      .join("");
-  s.onchange = () => {
-    const x = o.find((y) => y[0] === s.value);
-    st.d = {
-      k: x[0],
-      n: x[1].split(" —")[0].replace(" (Recommended)", ""),
-      logo: x[2],
-    };
-    $("#hsub").innerHTML = "<span>" + dl(st.d.n) + "</span>";
-    pickD("cHd", "dv" === x[0] ? 2 : 1);
-  };
-}
 let previewReady;
 function showDisplay() {
   show("s4");
@@ -187,17 +138,16 @@ function showDisplay() {
 }
 function pickD(id, m) {
   $$("#s4 .card").forEach((c) => c.classList.toggle("sel", c.id === id));
-  $("#cHd .pill").classList.toggle(
-    "gone",
-    "cHd" === id && !!st.d && st.d.k === recD,
-  );
-  brand("cHd" === id && st.d ? st.d.logo : null);
   setMode(m);
   nextBtn(!0, () => done());
 }
 $("#cSd").onclick = () => {
   st.d = { k: "sdr", n: "Standard (SDR)" };
   pickD("cSd", 0);
+};
+$("#cHd").onclick = () => {
+  st.d = { k: "hdr", n: "HDR" };
+  pickD("cHd", 1);
 };
 function bowColor() {
   try {
@@ -253,14 +203,12 @@ async function done() {
   cur = "transition";
 }
 let tr = null;
-for (const id of ["#cSt", "#cSd"]) {
-  $(id).addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      event.currentTarget.click();
-    }
-  });
-}
+$("#cSt").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    event.currentTarget.click();
+  }
+});
 function gfxStage() {
   const f = $("#fx");
   f.style.transition = "opacity 1.1s cubic-bezier(.4,0,.2,1)";
@@ -272,7 +220,7 @@ function fromGfx() {
   tr = null;
   panel.hidden = true;
   gpu?.dispose?.();
-  complete({ mode, st, extOK });
+  complete({ mode, st });
 }
 function trStep() {
   const T = performance.now() - tr.t0,
@@ -407,9 +355,7 @@ async function initGPU() {
           cfg = x;
           if (x) {
             const g = ctx.getConfiguration ? ctx.getConfiguration() : null;
-            extOK = g
-              ? !(!g.toneMapping || "extended" !== g.toneMapping.mode) && hdrOK
-              : null;
+            extOK = g ? g.toneMapping?.mode === "extended" && hdrOK : null;
             setMode(mode);
           }
         };
@@ -517,11 +463,9 @@ function setMode(m) {
   mode = m;
   const cp = $("#cap");
   cp.textContent = m
-    ? !1 === extOK
-      ? "This browser can’t output HDR here, so this is a tone-mapped preview. Open the link directly in Safari for true HDR."
-      : caps && !caps.hdr
-        ? "This display doesn’t report HDR support."
-        : ""
+    ? !caps?.hdr || extOK === false
+      ? "This display or browser will use SDR in the game."
+      : ""
     : "";
   const f = $("#fb");
   f.classList.contains("hid") ||

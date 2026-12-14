@@ -1,22 +1,14 @@
 import { AmbientLight, Data3DTexture, LinearFilter, type Group, type Scene } from "three";
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
-import { float, normalWorld, positionWorld, smoothstep, texture3D, vec3 } from "three/tsl";
+import { float, normalWorld, positionWorld, texture3D, vec3 } from "three/tsl";
 import lightingUrl from "../../assets/mansion-lighting.bin?url";
 import { bakedSupply, housePower } from "./power";
-import { LIGHT_LAYERS, type Fixture, type LightLayer } from "./light-fixtures";
-import { ROTUNDA, STAIR, UPPER } from "./layout";
+import { LIGHT_LAYERS, type LightLayer } from "./light-fixtures";
 
 // Each volume has its own extent so small studio and bedroom layers fit tightly.
 type Triple = [number, number, number];
 type Volume = { layer: LightLayer; origin: Triple; size: Triple; step: number; colors: Triple; bytes: number };
 const RANGE = 24;
-// The recessed gallery creates deep pockets beneath the stairs. Bound the minimum
-// bounce to the entrance, where the tray and pendant illuminate the central hall.
-const entrance = smoothstep(4.5, 6.5, positionWorld.x.sub(STAIR.x).abs()).oneMinus()
-  .mul(smoothstep(ROTUNDA.back, ROTUNDA.back + 2, positionWorld.z))
-  .mul(smoothstep(17.8, 19.8, positionWorld.z).oneMinus())
-  .mul(smoothstep(UPPER - .25, UPPER + .18, positionWorld.y).oneMinus())
-  .mul(smoothstep(-.24, -.05, positionWorld.y));
 
 class ProbeLight extends AmbientLight {
   constructor(readonly field: Data3DTexture, readonly volume: Volume) {
@@ -34,12 +26,11 @@ class ProbeLightNode extends AmbientLightNode {
     // The nondirectional term preserves bounced light in recesses and between fixtures.
     const facing = normalWorld.dot(direction).mul(.43).add(.62).clamp(.19, 1.05);
     const irradiance = facing.mul(probe.a.mul(probe.a).mul(RANGE));
-    const bounced = volume.layer === "fixed" ? irradiance.max(entrance.mul(.8)) : irradiance;
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
-    const studioLayer = volume.layer === "studioCeiling" || volume.layer === "studioStrip";
-    const supply = studioLayer ? housePower.level(volume.layer as "studioCeiling" | "studioStrip").mul(bakedSupply) : bakedSupply;
-    context.irradiance.addAssign(colorNode.mul(bounced.mul(supply)));
+    const supply = volume.layer === "studioCeiling" || volume.layer === "studioStrip"
+      ? housePower.level(volume.layer).mul(bakedSupply) : bakedSupply;
+    context.irradiance.addAssign(colorNode.mul(irradiance.mul(supply)));
     return null;
   }
 }
@@ -66,33 +57,19 @@ async function loadProbes() {
 }
 
 export async function installLightProbes(scene: Scene, roots: Group[]) {
-  const layers = new Map<LightLayer, Fixture[]>();
   for (const root of roots) root.traverse(object => {
-    const fixture = object as Fixture;
-    const layer = fixture.userData.bakeLayer;
-    if (!layer) return;
-    const lights = layers.get(layer) ?? [];
-    lights.push(fixture);
-    layers.set(layer, lights);
+    if (object.userData.bakeLayer) object.visible = false;
   });
-  const updates: (() => void)[] = [];
+  let bedroom: ProbeLight | undefined;
   try {
     const probes = await loadProbes();
-    for (const light of probes) {
-      const fixtures = layers.get(light.volume.layer) ?? [];
-      const initial = fixtures.reduce((sum, fixture) => sum + fixture.intensity, 0);
-      for (const fixture of fixtures) fixture.visible = false;
-      scene.add(light);
-      if (light.volume.layer !== "fixed" && initial > 0) updates.push(() => {
-        light.intensity = fixtures.reduce((sum, fixture) => sum + fixture.intensity, 0) / initial;
-      });
-    }
+    scene.add(...probes);
+    bedroom = probes.find(light => light.volume.layer === "bedroom");
   } catch (error) {
     console.warn("Using ambient lighting because the mansion probe data could not load", error);
-    for (const fixtures of layers.values()) for (const fixture of fixtures) fixture.visible = false;
     const fallback = new AmbientLight(0xffe6cb, housePower.on("master") ? .38 : 0);
     housePower.listen(() => { fallback.intensity = housePower.on("master") ? .38 : 0; });
     scene.add(fallback);
   }
-  return () => { for (const update of updates) update(); };
+  return (strength: number) => { if (bedroom) bedroom.intensity = strength; };
 }

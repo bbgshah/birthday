@@ -17,7 +17,7 @@ First-person glass mansion with a garden, roof terrace, five bedrooms including 
 
 | Task | What to do |
 | --- | --- |
-| Open media | At **B**, tap the curved screen or either studio monitor. Choose **Open media** for a local image, video or audio file. MP3 and FLAC support depends on the browser. Bedroom TV handles YouTube playback. |
+| Open media | At **B**, tap the curved screen or either studio monitor. Use **Open media** for a local image, video or audio file, or **Drive movies** on the right monitor. File playback depends on browser codec support. Bedroom TVs also play YouTube. |
 | Start the rack | Check **Main supply** and **Studio supply** in the left control room. Press **Rack sequencer** in the right control room and allow the startup sequence to finish. |
 | Cue or play to the hall | **Preview** on the right monitor cues stereo at the desk. **Transmit** sends the feed to the curved screen and eight positional channels. **Screen + audio** must be on. The left monitor shows equipment, meters and patch settings. **Back** or Esc closes either monitor. |
 | Choose the mix | On the **Maestro X7**, choose **Mode → Upmix** for stereo expansion or **Direct** for discrete channels. Headphones make the Web Audio binaural positioning easier to hear. |
@@ -27,7 +27,7 @@ First-person glass mansion with a garden, roof terrace, five bedrooms including 
 
 The racks reach the ceiling. Golden analogue VU meters include two circular Fosi dials. **Lamp** dims their scales. Visible meters target 30 Hz, with slower coverage updates and smaller textures at a distance.
 
-**Drive movies** on the right studio monitor loads the shared movie folder. The host selects a title and presses **Transmit**. Each player loads the movie directly from Google Drive while playback controls sync. [Drive setup](docs/drive-cinema.md)
+**Drive movies** lists audio and video from the shared folder. The host selects a title and presses **Transmit**. Each player fetches the file directly from Google Drive while playback controls sync. Audio-only files show the track and progress on the curved screen. [Drive setup](docs/drive-cinema.md)
 
 ## Power
 
@@ -48,8 +48,10 @@ The **House power** panel in the left auditorium control room controls the mains
 ## Friends and graphics
 
 - **Watch party** in Home Hub shows your name and connection status. The first player hosts. Named avatars, house power, doors, lift, rack settings and cables, and supported device controls sync.
-- Bedroom TV YouTube shares playback state. For cinema sync, everyone opens the same local file. Playback position and transport sync. Local media files stay on each device.
-- WebGPU with WebGL 2 fallback. The entrance hall has the recessed tray and an opal vase pendant over the floor circle. Directional lighting and four room reflection captures are baked. The graphics menu controls quality, dynamic resolution and reflections. High reflections enable bloom. On mobile, reflections use the baked captures.
+- Bedroom TV YouTube shares playback state. For local cinema playback, everyone opens the same file. Position and transport sync. Local files stay on each device.
+- **Lighting** · Baked directional probes light the rooms, stairs, roof and cinema. The entrance has a recessed tray and opal vase pendant. Both curved stair borders match the upstairs wall panels. Room and studio breakers still control their lighting.
+- **Graphics** · WebGPU with WebGL 2 fallback. The graphics menu controls quality, dynamic resolution and reflections. Mobile uses four baked reflection captures. On desktop, Live and High can refresh reflections while you stand still. High also enables bloom.
+- **HDR** · Select HDR during setup. Extended highlights require WebGPU, an HDR display and an extended-range browser canvas. Other setups use SDR. The game does not encode HDR10 or Dolby Vision output.
 
 ## Development
 
@@ -62,6 +64,6 @@ npm run dev
 npm run build -- --base=./
 ```
 
-- **Rebake lighting and reflections** with `node scripts/bake-lighting.mjs` after moving fixed fixtures or changing reflective surfaces. Set `BIRTHDAY_CHROME` if Chromium is outside PATH.
+- **Rebake lighting and reflections** with `node scripts/bake-lighting.mjs` after moving fixed fixtures or changing reflective surfaces. The script replaces both generated assets in `src/assets`. Commit them together. Set `BIRTHDAY_CHROME` if Chromium is outside PATH.
 - **Code map** · [Navigation](src/house.ts) · [Mansion rooms](src/rooms/mansion/) · [Legacy L1](src/rooms/mansion/legacy-room/) · [Cinema and studio](src/rooms/auditorium/) · [Power](src/rooms/mansion/power.ts) · [Panel](src/rooms/auditorium/power-panel.ts) · [Renderer](src/rooms/renderer.ts) · [Party sync](src/net.ts)
 - **Debug** · `Room.rooms.current()`, `Room.rooms.ids`, `Room.rooms.inspect("L2")`. Keep L1 collision bounds available before its interior loads.

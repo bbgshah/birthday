@@ -1,17 +1,37 @@
-import { ACESFilmicToneMapping, HalfFloatType, LinearSRGBColorSpace, SRGBColorSpace, WebGPUCoordinateSystem } from "three";
+import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
 import type { Camera, Mesh, MeshStandardMaterial, Object3D, RenderTarget, Scene, Texture } from "three";
-import { RenderPipeline, WebGPURenderer } from "three/webgpu";
-import { pass } from "three/tsl";
+import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
+import { Fn, dot, mat3, pass, vec3 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { createRenderBacklog } from "../video-render";
 import type { Reflections } from "../graphics-settings";
 
-type Display = { mode?: number; extOK?: boolean | null; p3?: boolean; mobile: boolean; forceWebGL?: boolean };
+type Display = { mode?: number; p3?: boolean; mobile: boolean; forceWebGL?: boolean };
+
+function roomToneMapping(hdr: boolean, p3: boolean) {
+  const toneMapping = Fn(([color, exposure]: [Node<"vec3">, Node<"float">]) => {
+    const linear = color.mul(exposure).max(0);
+    // Filmic fit in scene-linear space. Extend the shoulder only on an HDR surface.
+    const filmic = linear.mul(linear.mul(2.51).add(.03))
+      .div(linear.mul(linear.mul(2.43).add(.59)).add(.14)).clamp(0, 1);
+    const highlights = dot(linear, vec3(.2126, .7152, .0722)).sub(1.7).max(0);
+    const mapped = hdr ? filmic.mul(highlights.div(highlights.add(1.8)).mul(.85).add(1)) : filmic;
+    const gamut = p3 ? mat3(
+      .822462, .033194, .017083,
+      .177538, .966806, .072397,
+      0, 0, .910520,
+    ).mul(mapped) : mapped;
+    // The canvas expects display-encoded values. Keep scene and texture authoring in linear space.
+    return gamut.mul(12.92).min(gamut.max(.0031308).pow(1 / 2.4).mul(1.055).sub(.055));
+  });
+  return (color: Node, exposure: Node) => toneMapping(color as Node<"vec3">, exposure as Node<"float">);
+}
 
 export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   let forceWebGL = Boolean(display.forceWebGL);
   try { forceWebGL ||= sessionStorage.getItem("mansion-gpu-reset") === "1"; } catch { /* storage may be unavailable */ }
-  const canHDR = Boolean(!forceWebGL && navigator.gpu && display.mode && display.extOK !== false);
+  const canHDR = Boolean(!forceWebGL && navigator.gpu && display.mode &&
+    matchMedia("(dynamic-range: high)").matches);
   const renderer = new WebGPURenderer({
     canvas,
     forceWebGL,
@@ -24,10 +44,7 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
   });
   await renderer.init();
   const native = renderer.coordinateSystem === WebGPUCoordinateSystem;
-  const hdr = native && canHDR;
-  renderer.outputColorSpace = hdr ? LinearSRGBColorSpace : SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .96;
+  let hdr = false, p3 = false;
   canvas.dataset.renderer = native ? "webgpu" : "webgl2";
   let queue: GPUQueue | undefined;
   if (native) {
@@ -35,9 +52,19 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
     const current = context.getConfiguration?.();
     if (display.mobile) queue = current?.device.queue;
     if (current && display.p3) {
-      try { context.configure({ ...current, colorSpace: "display-p3" }); } catch { /* use the renderer's default gamut */ }
+      try {
+        context.configure({ ...current, colorSpace: "display-p3" });
+        p3 = context.getConfiguration()?.colorSpace === "display-p3";
+      } catch { /* use the renderer's default gamut */ }
     }
+    const configured = context.getConfiguration?.();
+    hdr = canHDR && configured?.format === "rgba16float" && configured.toneMapping?.mode === "extended";
   }
+  canvas.dataset.dynamicRange = hdr ? "hdr" : "sdr";
+  renderer.outputColorSpace = LinearSRGBColorSpace;
+  renderer.library.addToneMapping(roomToneMapping(hdr, p3), CustomToneMapping);
+  renderer.toneMapping = CustomToneMapping;
+  renderer.toneMappingExposure = .7;
   const status = { renderer, hdr, native, backlog: createRenderBacklog(queue), lost: false };
   const onLost = renderer.onDeviceLost.bind(renderer);
   renderer.onDeviceLost = info => {
@@ -83,8 +110,8 @@ function createBloom(renderer: WebGPURenderer, scene: Scene, camera: Camera, mob
   const main = pass(scene, camera, { samples: renderer.samples });
   main.renderTarget.samples = renderer.samples;
   // A soft knee confines the halo to luminous fixtures and bright reflections.
-  const highlights = bloom(main.getTextureNode(), .24, .46, 1.06);
-  highlights.smoothWidth.value = .36;
+  const highlights = bloom(main.getTextureNode(), .13, .35, 1.8);
+  highlights.smoothWidth.value = .45;
   highlights.setResolutionScale(mobile ? .25 : .5);
   const pipeline = new RenderPipeline(renderer, main.add(highlights));
   return {

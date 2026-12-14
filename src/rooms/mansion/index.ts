@@ -54,16 +54,13 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   ];
   buildRotunda(kit);
   buildRoof(root, kit);
-  const bedroomPanels = buildEstateDetails(kit, outdoorKit, root);
+  buildEstateDetails(kit, outdoorKit, root);
   exterior.flush(outside, "Garden", 18);
   batch.flush(root, "Mansion architecture", 14);
 
   return {
     materials: m,
     bakeOccluders: blocks,
-    bedroomLighting(strength: number) {
-      bedroomPanels(strength);
-    },
     updateGarden,
     step(p: Point, dt: number) {
       for (const update of doors) update(p, dt);

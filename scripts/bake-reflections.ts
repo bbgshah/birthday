@@ -43,8 +43,8 @@ export function bakeReflections() {
   });
   // Give captures stable studio/daylight exposure. The runtime's separate probe field controls diffuse power.
   for (const light of lights) light.visible = false;
-  const ambient = new THREE.HemisphereLight(0xc3d5f3, 0x9f7761, 1.85);
-  const key = new THREE.DirectionalLight(0xffe4ce, 1.1);
+  const ambient = new THREE.HemisphereLight(0xd5dce9, 0xa08975, 1.78);
+  const key = new THREE.DirectionalLight(0xffe9d7, 1.04);
   key.position.set(6, 11, 7);
   scene.add(ambient, key);
   const renderer = new THREE.WebGLRenderer({ antialias: false });

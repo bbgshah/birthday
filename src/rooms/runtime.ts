@@ -22,14 +22,12 @@ import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics } from 
 
 import { createResolution } from "./resolution";
 import { mergeGeometries } from "./auditorium/prop";
-const KittyBridge = window.KittyBridge;
 export let startWakeUp;
 !function(){
 
 ;var $=function(s){return document.querySelector(s)},core=null;window.AU=AU;startWakeUp=async function(state){
-  KittyBridge.sync(state);
   var glEl=$("#gl"), mobile=isMobileScreen(navigator);
-  core ||= createRoomRenderer(glEl,{...KittyBridge.settings,mobile,p3:!!window.AV?.p3})
+  core ||= createRoomRenderer(glEl,{mode:state.mode,mobile,p3:!!window.AV?.p3})
     .then(output=>buildRoom(output,glEl,mobile))
     .catch(error=>{
       core=null;
@@ -45,7 +43,6 @@ export let startWakeUp;
   return ready.start(state);
 };function pad(n){return n<10?"0"+n:""+n}async function buildRoom(output,glEl,mobileVideoBudget){
   var renderer=output.renderer, stage=$("#stage"), G=loadGraphics(mobileVideoBudget);
-  if(!output.hdr)KittyBridge.settings.mode=0;
   const resolution=createResolution(G,mobileVideoBudget);
   function sizeBuffer(w,h){
     const ratio=resolution.ratio(w,h,devicePixelRatio||1);
@@ -561,7 +558,8 @@ for(var lm of lamps){
 }
 var zone=houseZone(camera.position.x,camera.position.z), inLegacy=zone==="L1";
 home.setOccupied(inLegacy);
-home.bedroomLighting(L.room*(.4+.6*L.bri));
+var bedroomStrength=L.room*(.4+.6*L.bri);
+home.bedroomLighting(bedroomStrength);
 if(wasLegacy&&!inLegacy){
   cancelSip?.();
   if(PHN.held)window.PhoneIntro?.close();
@@ -589,7 +587,7 @@ scene.fog.color.copy(day.sky);
 
 home.view(camera,zone,day);
 updateFixtures();
-updateLightProbes();
+setBedroomProbeStrength(bedroomStrength);
 if(!mobileVideoBudget&&(G.reflections==="live"||G.reflections==="high")){
   try{roomReflections.update(camera,zone,now,spd>.08||!!tw||!!drag)}
   catch(e){roomReflections.setMode("baked");console.warn("Live reflections unavailable",e)}
@@ -634,7 +632,7 @@ window.TVC = tv;
 var black=$("#black"),hint=$("#hint");resize();
 optScene();
 installFixtureLighting(...home.groups);
-var [updateLightProbes]=await Promise.all([installLightProbes(scene,home.groups),whenBakedReflectionsReady()]);
+var [setBedroomProbeStrength]=await Promise.all([installLightProbes(scene,home.groups),whenBakedReflectionsReady()]);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);
 var roomReflections,effects,recovery;
 function attachEffects(){
@@ -651,7 +649,6 @@ function recoverRenderer(){
       try{effects.dispose();renderer.dispose()}catch(e){console.warn("Lost renderer cleanup failed",e)}
       glEl.replaceWith(nextCanvas);
       glEl=nextCanvas;output=next;renderer=next.renderer;
-      KittyBridge.settings.mode=0;
       resize();applyAniso();attachEffects();
       hint.textContent="Using WebGL 2 compatibility mode.";
       setTimeout(()=>{if(!output.lost)hint.style.opacity=0},2500);
