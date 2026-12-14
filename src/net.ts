@@ -6,13 +6,9 @@ import { createAvatar, disposeAvatar, moveAvatar, stepAvatar, type Pose } from '
 // Load PeerJS asynchronously so signaling never blocks the mansion.
 type DataConnection = any;
 let Peer: any;
-const loadPeer = () => new Promise<void>((ok, fail) => {
-  const el = document.createElement('script');
-  el.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-  el.onload = () => { Peer = (window as any).Peer; ok(); };
-  el.onerror = () => { el.remove(); fail(new Error('PeerJS could not load')); };
-  document.head.append(el);
-});
+const loadPeer = async () => {
+  Peer = (await import('peerjs')).Peer;
+};
 type Cine = { demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
 type Msg = UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
