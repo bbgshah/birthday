@@ -1,5 +1,9 @@
 # Changelog
 
+## Continuous silver stair balustrades
+
+- Shape the guards as smooth polished silver sheets that follow the two curved stair flights. Add rounded edges and refresh the baked reflections.
+
 ## Polished silver staircase rails
 
 - Replace the glass guards on both curved flights with polished silver handrails and steel balusters using the existing gallery finish.

@@ -3,6 +3,54 @@ import { STAIR, UPPER, stairPoint } from "./layout";
 import { createContactShadows } from "./contact-shadows";
 import type { Kit } from "./kit";
 
+// Sweep a rounded steel cross-section along the same helix as the treads.
+function silverGuard(side: number, radius: number) {
+  const half = .042, bevel = .015, bottom = -.075, top = 1.025, segments = 72;
+  const profile: [number, number][] = [];
+  for (const [corner, x, y] of [
+    [0,half-bevel,top-bevel], [1,-half+bevel,top-bevel],
+    [2,-half+bevel,bottom+bevel], [3,half-bevel,bottom+bevel],
+  ]) {
+    for (let k = 0; k <= 3; k++) {
+      const angle = (corner + k / 3) * Math.PI / 2;
+      profile.push([x + bevel*Math.cos(angle), y + bevel*Math.sin(angle)]);
+    }
+  }
+  const count = profile.length;
+  const vertices: number[] = [], indices: number[] = [], uv: number[] = [];
+  const triangle = (a: number,b: number,c: number) => indices.push(a,side > 0 ? b : c,side > 0 ? c : b);
+  function section(t: number) {
+    for (const [radial, height] of profile) {
+      const point = stairPoint(side,t,radius+radial);
+      vertices.push(point.x,UPPER*t+height,point.z);
+      uv.push(t,(height-bottom)/(top-bottom));
+    }
+  }
+  for (let i = 0; i <= segments; i++) {
+    section(i / segments);
+    if (i === segments) break;
+    for (let j = 0; j < count; j++) {
+      const a = i * count + j, b = a + count;
+      const next = i * count + (j+1)%count;
+      triangle(a,b,next+count);
+      triangle(a,next+count,next);
+    }
+  }
+  // End caps have separate normals, so their highlights stay crisp.
+  for (const end of [0,1]) {
+    const cap = vertices.length / 3;
+    section(end);
+    for (let j = 1; j < count-1; j++)
+      if (end) triangle(cap,cap+j+1,cap+j); else triangle(cap,cap+j,cap+j+1);
+  }
+  const guard = new THREE.BufferGeometry();
+  guard.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  guard.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  guard.setIndex(indices);
+  guard.computeVertexNormals();
+  return guard;
+}
+
 export function buildStairs({ batch, materials: m }: Kit) {
   // The stair rails share the polished silver finish used on the gallery soffit and lift.
   const railing = m.polishedSteel;
@@ -41,24 +89,16 @@ export function buildStairs({ batch, materials: m }: Kit) {
       batch.rod([lo.x, y - .175, lo.z], [lp.x, y - .175, lp.z], .016, warm, 6);
     }
     for (const radius of [STAIR.inner + .04, STAIR.outer - .04]) {
-      const path = (lift: number) => new THREE.CatmullRomCurve3(Array.from({ length: 37 }, (_, i) => {
-        const t = i / 36, p = stairPoint(side, t, radius);
-        return new THREE.Vector3(p.x, UPPER * t + lift, p.z);
-      }));
-      const addTube = (curve: THREE.Curve<THREE.Vector3>, thickness: number) => {
-        const tube = new THREE.TubeGeometry(curve, 72, thickness, 12, false);
-        batch.add(tube, railing, [0, 0, 0]);
-        tube.dispose();
-      };
-      addTube(path(1), .031);
-      const curve = path(-.14);
-      addTube(curve, .035);
+      const guard = silverGuard(side,radius);
+      batch.add(guard,railing,[0,0,0]);
+      guard.dispose();
       const stringer = new THREE.BufferGeometry();
       const positions: number[] = [], uv: number[] = [], indices: number[] = [];
       for (let i = 0; i <= 72; i++) {
         const t = i / 72;
-        const p = curve.getPoint(t);
-        positions.push(p.x, p.y + .09, p.z, p.x, Math.max(.012, p.y - .29), p.z);
+        const p = stairPoint(side,t,radius);
+        const y = UPPER * t - .14;
+        positions.push(p.x, y + .09, p.z, p.x, Math.max(.012, y - .29), p.z);
         uv.push(t * 3, 1, t * 3, 0);
         if (i) {
           const a = i * 2 - 2, b = a + 2;
@@ -71,14 +111,6 @@ export function buildStairs({ batch, materials: m }: Kit) {
       stringer.computeVertexNormals();
       batch.add(stringer, cladding, [0, 0, 0]);
       stringer.dispose();
-      for (let i = 0; i < STAIR.steps * 2; i++) {
-        const t = (i + .5) / (STAIR.steps * 2);
-        const p = stairPoint(side, t, radius);
-        const foot = (Math.floor(i / 2) + 1) * UPPER / STAIR.steps - .013;
-        const railHeight = UPPER * t + 1;
-        batch.rod([p.x, foot, p.z], [p.x, railHeight, p.z],
-          i % 6 === 0 ? .017 : .012, railing, 8);
-      }
     }
   }
 }
