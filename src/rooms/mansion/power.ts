@@ -1,0 +1,108 @@
+import { Fn, If, positionWorld, uniform, vec3, float } from "three/tsl";
+import { CONTROL_ROOMS, AUDITORIUM } from "../auditorium/layout";
+import { BASEMENT_Y, cinemaWorld, LIFT } from "./basement";
+import { CORE, ROOF_Y, SUITES, UPPER, type Bounds, type Point } from "./layout";
+import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
+
+const circuits = {
+  foyer: "Foyer, stairs and rear salon", westGames: "Billiards", kitchen: "Kitchen and dining",
+  westLounge: "West lounge", bath: "Bathroom", eastGames: "Table tennis", eastLounge: "East lounge",
+  gallery: "Upper gallery and front balcony", L2: "L2 · Garden suite", L3: "L3 · Silk suite",
+  L4: "L4 · West guest suite", L5: "L5 · East guest suite", roof: "Roof terrace", grounds: "Garden and veranda",
+  L1: "L1 · Legacy bedroom and birthday balcony", auditorium: "Auditorium and foyer",
+  studio: "Right control room · A/V studio", powerRoom: "Left control room · Electrical panel",
+  lift: "Lift, shaft and landing controls",
+} as const;
+export type Circuit = keyof typeof circuits;
+export type Breaker = Circuit | "master";
+export const breakerTitles = { master: "Main supply", ...circuits };
+const breakers = Object.keys(breakerTitles) as Breaker[];
+const levels = Object.fromEntries(breakers.map(key => [key, uniform(1)])) as Record<Breaker, ReturnType<typeof uniform<"float">>>;
+const branchTrips = uniform(0);
+export const legacyView = uniform(0);
+const callbacks = new Set<() => void>();
+const state = Object.fromEntries(breakers.map(key => [key, true])) as Record<Breaker, boolean>;
+
+function refreshSupply() {
+  for (const key of breakers) levels[key].value = Number(state.master && state[key]);
+  branchTrips.value = Number(state.master && breakers.some(key => !state[key]));
+  for (const update of callbacks) update();
+}
+export function shareHousePower() {
+  const host = window as unknown as { SyncShared?: Record<string, unknown> };
+  (host.SyncShared ??= {}).housePower = {
+    get: () => ({ ...state }),
+    set: (next: unknown) => {
+      if (!next || typeof next !== "object") return;
+      const incoming = next as Partial<Record<Breaker, boolean>>;
+      let changed = false;
+      for (const key of breakers) {
+        const value = incoming[key];
+        if (typeof value !== "boolean" || state[key] === value) continue;
+        state[key] = value;
+        changed = true;
+      }
+      if (changed) refreshSupply();
+    },
+  };
+}
+
+export const housePower = {
+  state,
+  on(circuit: Breaker | null) { return circuit !== null && state.master && state[circuit]; },
+  level(circuit: Breaker) { return levels[circuit]; },
+  set(breaker: Breaker, on: boolean) {
+    if (state[breaker] === on) return;
+    state[breaker] = on;
+    refreshSupply();
+  },
+  listen(update: () => void) {
+    callbacks.add(update);
+    return () => { callbacks.delete(update); };
+  },
+};
+
+type Region = Bounds & { y1: number; y2: number; circuit: Circuit };
+const region = (circuit: Circuit, b: Bounds, y1: number, y2: number): Region => ({ ...b, y1, y2, circuit });
+const hallRegion = (circuit: Circuit, b: Bounds, ceiling: number) => {
+  const a = cinemaWorld({ x: b.x1, y: 0, z: b.z1 });
+  const z = cinemaWorld({ x: b.x2, y: ceiling, z: b.z2 });
+  return region(circuit, { x1: a.x, x2: z.x, z1: z.z, z2: a.z }, a.y - .3, z.y);
+};
+const edge = (x1: number, x2: number, z1: number, z2: number): Bounds => ({ x1, x2, z1, z2 });
+// Specific rooms precede the floors and the grounds so both the shader and device logic agree.
+const regions = [
+  region("lift", LIFT, BASEMENT_Y - .3, ROOF_Y + 3.5),
+  hallRegion("studio", CONTROL_ROOMS[0], 3.3),
+  hallRegion("powerRoom", CONTROL_ROOMS[1], 3.3),
+  hallRegion("auditorium", { x1: AUDITORIUM.x1 - 3, x2: AUDITORIUM.x2 + 1, z1: AUDITORIUM.z1 - .5, z2: AUDITORIUM.z2 + .5 }, 11),
+  region("L1", ORIGINAL_ROOM, -.2, 3.55), region("L1", ORIGINAL_BALCONY, -.2, 3.55),
+  region("L1", ORIGINAL_LANDING, -.2, 3.1),
+  region("roof", edge(CORE.x1 - .6, CORE.x2 + .6, CORE.z1 - .6, CORE.z2 + .6), ROOF_Y - .05, ROOF_Y + 3.5),
+  ...SUITES.map(suite => region(suite.id, suite, UPPER + .015, 8.84)),
+  region("gallery", edge(CORE.x1, CORE.x2, CORE.z1, 23.2), UPPER + .015, 8.84),
+  ...(["kitchen", "westGames", "westLounge", "bath", "eastGames", "eastLounge"] as const).map((circuit, i) => {
+    const west = i < 3, row = i % 3;
+    return region(circuit, edge(west ? CORE.x1 : 25.2, west ? 10.8 : CORE.x2, [-10, -3, 11.7][row], [-3, 11.7, 20][row]), -.23, UPPER + .015);
+  }),
+  region("foyer", CORE, -.23, UPPER + .015),
+];
+
+export function circuitAt({ x, y, z }: Point): Circuit {
+  return regions.find(r => x >= r.x1 && x <= r.x2 && y >= r.y1 && y < r.y2 && z >= r.z1 && z <= r.z2)?.circuit ?? "grounds";
+}
+
+const calculateBakedSupply = Fn(() => {
+  const supply = float(levels.master).toVar();
+  If(branchTrips.greaterThan(0), () => {
+    supply.assign(levels.grounds);
+    for (const r of [...regions].filter(r => r.circuit !== "L1").reverse()) {
+      const inside = positionWorld.greaterThanEqual(vec3(r.x1, r.y1, r.z1)).all()
+        .and(positionWorld.lessThanEqual(vec3(r.x2, r.y2, r.z2)).all());
+      If(inside, () => { supply.assign(levels[r.circuit]); });
+    }
+  });
+  return supply.mul(float(1).sub(legacyView));
+});
+
+export const bakedSupply = calculateBakedSupply().toVar("housePowerSupply");

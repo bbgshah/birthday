@@ -1,21 +1,14 @@
 import { DirectionalLight, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
 import { DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder } from "three/webgpu";
-import { materialOpacity, min, normalView, positionViewDirection, positionWorld, smoothstep, vec3 } from "three/tsl";
-import { ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./legacy-room/layout";
-import { CORE, type Bounds } from "./layout";
+import { materialEmissive, materialOpacity, min, normalView, positionViewDirection, positionWorld, smoothstep, vec3 } from "three/tsl";
+import { CORE } from "./layout";
+import { bakedSupply, legacyView } from "./power";
 
 const low = vec3(CORE.x1, -.28, CORE.z1);
 const high = vec3(CORE.x2, 8.85, CORE.z2);
 const edge = min(positionWorld.sub(low), high.sub(positionWorld));
 const indoors = smoothstep(-.16, .18, min(edge.x, min(edge.y, edge.z)));
-function legacyShade(bounds: Bounds) {
-  const low = vec3(bounds.x1 - .1, -.18, bounds.z1 - .1);
-  const high = vec3(bounds.x2 + .1, 3.39, bounds.z2 + .1);
-  const edge = min(positionWorld.sub(low), high.sub(positionWorld));
-  return smoothstep(-.1, .1, min(edge.x, min(edge.y, edge.z)));
-}
-const enclosed = indoors.max(legacyShade(ORIGINAL_ROOM)).max(legacyShade(ORIGINAL_BALCONY));
-const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(enclosed.oneMinus());
+const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyView).oneMinus());
 
 export class EstateSun extends DirectionalLight {}
 class EstateSunNode extends DirectionalLightNode {
@@ -55,6 +48,7 @@ export function installFixtureLighting(...roots: Group[]) {
     if (!standard.isMeshStandardMaterial || converted.has(source)) return converted.get(source) ?? source;
     const target = (standard as MeshPhysicalMaterial).isMeshPhysicalMaterial ? new FixturePhysical() : new FixtureStandard();
     target.copy(source as typeof target);
+    if (!target.emissiveNode && standard.emissive.getHex() !== 0) target.emissiveNode = materialEmissive.mul(bakedSupply);
     if (source.userData.glazing) {
       const grazing = normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus();
       target.opacityNode = materialOpacity.add(grazing.pow(2.2).mul(.29)).min(.98);

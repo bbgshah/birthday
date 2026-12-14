@@ -1,5 +1,8 @@
 import { bakeFixture } from "../../mansion/light-fixtures";
 import * as THREE from "three";
+import { Batch } from "../prop";
+import { downlights } from "../../mansion/downlights";
+import { housePower } from "../../mansion/power";
 
 // Control room finish: floating false ceiling, perimeter light strips and fabric acoustic panels.
 // Lit ceiling fixtures and static acoustic panels.
@@ -11,7 +14,6 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
   const felt = [0x3b4250, 0x6b3f36].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
   const GLOW = 0xffd9a8, OFF = 0x2a2622;
   const glow = new THREE.MeshBasicMaterial({ color: GLOW });
-  const lens = new THREE.MeshBasicMaterial({ color: new THREE.Color(GLOW).multiplyScalar(1.3), toneMapped: false });
   const ringMat = new THREE.MeshStandardMaterial({ color: 0xcfd1d6, roughness: .3, metalness: .9 });
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); group.add(mesh);
@@ -29,14 +31,17 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
     add(cw, .03, .06, 0, Y - .055, s * (cd / 2 - .03), glow);
     add(.06, .03, cd - .12, s * (cw / 2 - .03), Y - .055, 0, glow);
   }
-  const downlights: THREE.SpotLight[] = [];
+  const batch = new Batch();
+  const optical = downlights(group, batch, ringMat);
+  const fixtures: THREE.SpotLight[] = [];
   for (const s of [-1, 1]) for (const t of [-1, 1]) {
-    const x = s * 1.2, z = t * 1.3;
-    const bezel = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .025, 32), ringMat); bezel.position.set(x, Y - .05, z); group.add(bezel);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(.14, 32), lens); disc.rotation.x = Math.PI / 2; disc.position.set(x, Y - .064, z); group.add(disc);
-    const light = new THREE.SpotLight(0xffe6c4, 29, 6, .88, .55, 2);
-    light.position.set(x, Y - .08, z); light.target.position.set(x, 0, z); group.add(bakeFixture(light, "studioCeiling"), light.target); downlights.push(light);
+    fixtures.push(optical.place(s * 1.2, Y - .03, t * 1.3, .14, "studio",
+      { radius: .145, intensity: 29, angle: .72, range: 5.5, layer: "studioCeiling" }));
   }
+  batch.flush(group, "Studio optical downlights");
+  let stripRequested = true;
+  const syncStrip = () => glow.color.set(stripRequested && housePower.on("studio") ? GLOW : OFF);
+  housePower.listen(syncStrip);
 
   // Wall switches beside the door: ceiling downlights and edge strips.
   if (opts) {
@@ -51,13 +56,13 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
         on = !on; set(on); knob.position.y = y + (on ? .025 : -.025);
       });
     };
-    mk(1.35, "Ceiling lights", on => { for (const l of downlights) l.intensity = on ? 29 : 0; lens.color.set(on ? GLOW : OFF).multiplyScalar(on ? 1.3 : 1); });
+    mk(1.35, "Ceiling lights", on => { for (const light of fixtures) light.intensity = on ? 29 : 0; optical.setStrength("studio", Number(on)); });
     // Main power: a round push button that trips the power sequencer breaker; it glows orange while the room is powered.
     const cap = new THREE.MeshBasicMaterial({ color: 0x4a2a1a });
     add(.12, .12, .014, x0, .72, zw, plate);
     const btn = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .02, 24), cap); btn.rotation.x = Math.PI / 2; btn.position.set(x0, .72, zw - .016); group.add(btn);
-    opts.interact([.2, .2, .2], { x: o.x + x0, y: .72, z: o.z + zw }, "Main power", 2.6, opts.inRoom, () => cap.color.set(opts.power() ? 0xd69d2c : 0x4a2a1a));
-    mk(1.05, "Edge strip lights", on => { glow.color.set(on ? GLOW : OFF); for (const light of stripLights) light.intensity = on ? 3.4 : 0; });
+    opts.interact([.2, .2, .2], { x: o.x + x0, y: .72, z: o.z + zw }, "Main power", 2.6, opts.inRoom, () => cap.color.set(housePower.on("studio") && opts.power() ? 0xd69d2c : 0x4a2a1a));
+    mk(1.05, "Edge strip lights", on => { stripRequested = on; syncStrip(); for (const light of stripLights) light.intensity = on ? 3.4 : 0; });
   }
 
   // Panels: a run of `n` between a and b along a wall. `at` is the wall face, `alongX` the run direction.

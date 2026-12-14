@@ -60,6 +60,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
 
   return {
     materials: m,
+    bakeOccluders: blocks,
     bedroomLighting(strength: number) {
       bedroomLighting(strength);
       bedroomPanels(strength);

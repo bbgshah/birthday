@@ -1,3 +1,4 @@
+import { circuitAt, housePower } from "./power";
 import { bakeFixture } from "./light-fixtures";
 import * as THREE from "three";
 import { rboxG } from "../auditorium/prop";
@@ -94,6 +95,12 @@ export function chandelier(parent: THREE.Group, { batch, materials: m }: Kit, x:
   bulb.color.copy(color);
   const light = new THREE.PointLight(0xffdcad, size > 1 ? 175 : 52, size > 1 ? 15 : 9, 2);
   const power = light.intensity;
+  const circuit = circuitAt({ x, y, z });
+  let setting = 1;
+  const updateBulbs = () => {
+    bulb.color.copy(color).multiplyScalar(housePower.on(circuit) ? .07 + .93 * setting : .015);
+  };
+  housePower.listen(updateBulbs);
   light.position.set(x, y - .46 * size, z);
   parent.add(bakeFixture(light, size > 1 ? "fixed" : "bedroom"));
   batch.rod([x, y + size * .9, z], [x, y - size * .78, z], size * .038, m.brass, 12);
@@ -112,6 +119,7 @@ export function chandelier(parent: THREE.Group, { batch, materials: m }: Kit, x:
   }
   return (strength: number) => {
     light.intensity = power * strength;
-    bulb.color.copy(color).multiplyScalar(.04 + .96 * strength);
+    setting = strength;
+    updateBulbs();
   };
 }

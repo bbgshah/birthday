@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { housePower } from "../../mansion/power";
 import { CONTROL_ROOMS } from "../layout";
 import type { Point } from "../layout";
 import { buildAcoustics } from "./acoustics";
@@ -27,7 +28,22 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   paintNoSignal(standby.getContext("2d")!, standby.width, standby.height);
   const fx = feed.getContext("2d")!;
   paintNoSignal(fx, feed.width, feed.height);
-  const scene = buildScene(contents, e, { interact, inRoom, feed, movie: os });
+  const scene = buildScene(contents, e, {
+    interact: (size, pos, label, range, available, action) =>
+      interact(size, pos, label, range, p => housePower.on("studio") && available(p), action),
+    inRoom, feed, movie: os,
+  });
+  housePower.listen(() => {
+    if (!housePower.on("studio")) {
+      e.stopTests();
+      e.set(server, "play", 0);
+      e.set(power, "main", 0);
+    }
+    if (!housePower.on("studio") || !housePower.on("auditorium")) {
+      os.pause();
+      os.feed(null);
+    }
+  });
 
   server.n.picture = os.signal;
   server.n.isAudio = os.isAudio;
@@ -40,7 +56,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       videoSource = ctx.createMediaElementSource(video);
       videoSource.connect(server.n.mix);
     }
-    if (!power.st.main) e.set(power, "main", 1);
+    if (housePower.on("studio") && !power.st.main) e.set(power, "main", 1);
   }
   os.attachAudio({
     ...createLocalAudio(e),
@@ -76,7 +92,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
 
   return {
     update(camera: THREE.Camera, zone: string) {
-      const heard = zone === "auditorium";
+      const heard = zone === "auditorium" && housePower.on("studio") && housePower.on("auditorium");
       if (e.ctx && heard !== audible) {
         audible = heard;
         if (!heard) {
@@ -87,7 +103,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
         void (heard ? e.ctx.resume() : e.ctx.suspend()).catch(() => {});
       }
       if (heard) e.sp?.update(camera, inRoom(camera.position));
-      if (!heard) return;
+      if (!heard) { output = null; return; }
 
       const now = performance.now();
       if (now >= lastFrame) {

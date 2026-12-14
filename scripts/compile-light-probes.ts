@@ -1,8 +1,9 @@
-import { Color, ColorManagement, Scene, Vector3, type Group } from "three";
+import { Color, ColorManagement, Scene, Vector3, Box3, Ray, type Group } from "three";
 import { createHouse } from "../src/house";
-import { CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
+import { AUDITORIUM, CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
 import { BASEMENT_Y, cinemaLocal } from "../src/rooms/mansion/basement";
 import { CORE, ROOF_Y, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
+import type { Block } from "../src/rooms/mansion/kit";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansion/light-fixtures";
 
 const STEP = .8, RANGE = 24;
@@ -10,10 +11,10 @@ const ORIGIN = new Vector3(-10, -15.2, -61.6);
 const NX = 78, NY = 38, NZ = 124;
 const COLORS = { fixed: 0xffe0b7, bedroom: 0xffdec1, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8 };
 
-function bakeLayer(fixtures: Fixture[], layer: LightLayer) {
+function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
   const samples = new Float32Array(NX * NY * NZ * 4);
   const pos = new Vector3(), target = new Vector3(), base = new Vector3(), axis = new Vector3();
-  const sample = new Vector3(), delta = new Vector3();
+  const sample = new Vector3(), delta = new Vector3(), hit = new Vector3(), ray = new Ray();
   for (const fixture of fixtures) {
     fixture.getWorldPosition(base);
     const spot = "isSpotLight" in fixture ? fixture : null;
@@ -21,53 +22,62 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer) {
     const outer = spot ? Math.cos(spot.angle) : 0;
     const inner = spot ? Math.cos(spot.angle * (1 - spot.penumbra)) : 1;
     const upper = layer === "bedroom" ? SUITES.find(room => within(room, base.x, base.z)) : undefined;
-    const basement = base.y < BASEMENT_Y + 11;
+    const localSource = cinemaLocal(base);
+    const basement = base.y < -.8 && within(AUDITORIUM, localSource.x, localSource.z, -1.5);
     const studio = layer === "studioCeiling" || layer === "studioStrip";
     const estate = !basement && within(CORE, base.x, base.z, -.24);
-    const span = fixture.userData.panelSpan ?? 0;
-    const count = span ? Math.ceil(span / .72) + 1 : 1;
-    const power = fixture.intensity / count;
+    const power = fixture.intensity;
     const radius = fixture.distance;
     const low = (center: number, origin: number) => Math.max(1, Math.floor((center - radius - origin) / STEP));
     const high = (center: number, origin: number, count: number) => Math.min(count - 1, Math.ceil((center + radius - origin) / STEP));
-    for (let emitter = 0; emitter < count; emitter++) {
-      pos.copy(base);
-      if (span) pos.z += span * (emitter / (count - 1) - .5);
-      for (let z = low(pos.z, ORIGIN.z); z < high(pos.z, ORIGIN.z, NZ); z++) {
-        for (let y = low(pos.y, ORIGIN.y); y < high(pos.y, ORIGIN.y, NY); y++) {
-          for (let x = low(pos.x, ORIGIN.x); x < high(pos.x, ORIGIN.x, NX); x++) {
-            sample.set(ORIGIN.x + (x + .5) * STEP, ORIGIN.y + (y + .5) * STEP, ORIGIN.z + (z + .5) * STEP);
-            if (upper && (sample.y < UPPER - .4 || !within(upper, sample.x, sample.z, -.42))) continue;
-            if (basement) {
-              if (sample.y > BASEMENT_Y + 11) continue;
-              const local = cinemaLocal(sample);
-              if (studio !== (local.y < 3.25 && within(CONTROL_ROOMS[0], local.x, local.z, -.12))) continue;
-            } else if (sample.y < -.4 || (pos.y >= ROOF_Y) !== (sample.y > 9.2)) {
-              continue;
+    pos.copy(base);
+    const nearby = estate ? occluders.filter(box => box.distanceToPoint(pos) < radius) : [];
+    for (let z = low(pos.z, ORIGIN.z); z < high(pos.z, ORIGIN.z, NZ); z++) {
+      for (let y = low(pos.y, ORIGIN.y); y < high(pos.y, ORIGIN.y, NY); y++) {
+        for (let x = low(pos.x, ORIGIN.x); x < high(pos.x, ORIGIN.x, NX); x++) {
+          sample.set(ORIGIN.x + (x + .5) * STEP, ORIGIN.y + (y + .5) * STEP, ORIGIN.z + (z + .5) * STEP);
+          if (upper && (sample.y < UPPER - .4 || !within(upper, sample.x, sample.z, -.42))) continue;
+          if (basement) {
+            if (sample.y > BASEMENT_Y + AUDITORIUM.height + .35) continue;
+            const local = cinemaLocal(sample);
+            if (studio !== (local.y < 3.25 && within(CONTROL_ROOMS[0], local.x, local.z, -.12))) continue;
+          } else if (sample.y < -.4 || (pos.y >= ROOF_Y) !== (sample.y > 9.2)) {
+            continue;
+          }
+          delta.subVectors(pos, sample);
+          const distance = delta.length();
+          if (distance >= radius || distance < .01) continue;
+          delta.multiplyScalar(1 / distance);
+          let mask = 1;
+          if (estate && (pos.y - 4.1) * (sample.y - 4.1) < 0) {
+            const t = (4.1 - sample.y) / (pos.y - sample.y);
+            if (estateFloor(sample.x + t * (pos.x - sample.x), sample.z + t * (pos.z - sample.z), UPPER) === UPPER) {
+              mask = .07;
             }
-            delta.subVectors(pos, sample);
-            const distance = delta.length();
-            if (distance >= radius || distance < .01) continue;
-            delta.multiplyScalar(1 / distance);
-            let mask = 1;
-            if (estate && (pos.y - 4.1) * (sample.y - 4.1) < 0) {
-              const t = (4.1 - sample.y) / (pos.y - sample.y);
-              if (estateFloor(sample.x + t * (pos.x - sample.x), sample.z + t * (pos.z - sample.z), UPPER) === UPPER) {
-                mask = .07;
+          }
+          const cone = spot ? Math.max(0, Math.min(1, (delta.dot(axis) - outer) / Math.max(.001, inner - outer))) : 1;
+          if (cone <= 0) continue;
+          if (nearby.length && mask > .1) {
+            ray.origin.copy(pos);
+            ray.direction.copy(delta).negate();
+            for (const box of nearby) {
+              if (ray.intersectBox(box, hit) && hit.distanceToSquared(pos) < (distance - .20) ** 2) {
+                mask *= .17;
+                break;
               }
             }
-            const cone = spot ? Math.max(0, Math.min(1, (delta.dot(axis) - outer) / Math.max(.001, inner - outer))) : 1;
-            const cutoff = 1 - (distance / radius) ** 4;
-            const falloff = cutoff ** 2 / (distance ** 2 + (span ? 1.15 : .46));
-            const direct = power * falloff * cone ** 2 * (3 - 2 * cone) * mask;
-            // A broad diffuse term approximates the first bounce off plaster and stone.
-            const bounce = span ? .23 * power * falloff * mask : 0;
-            const i = 4 * (x + NX * (y + NY * z));
-            samples[i] += delta.x * direct;
-            samples[i + 1] += delta.y * direct;
-            samples[i + 2] += delta.z * direct;
-            samples[i + 3] += direct + bounce;
           }
+          const cutoff = 1 - (distance / radius) ** 4;
+          const falloff = cutoff ** 2 / (distance ** 2 + .46);
+          const focused = power * falloff * cone ** 2 * (3 - 2 * cone);
+          const direct = focused * mask;
+          // Diffuse bounce fills the softer part of the shadow as the direct ray is blocked.
+          const bounce = focused * .105;
+          const i = 4 * (x + NX * (y + NY * z));
+          samples[i] += delta.x * direct;
+          samples[i + 1] += delta.y * direct;
+          samples[i + 2] += delta.z * direct;
+          samples[i + 3] += direct + bounce;
         }
       }
     }
@@ -96,7 +106,11 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer) {
   return { layout: { layer, origin: ORIGIN.toArray().map((n, i) => n + min[i] * STEP), size, step: STEP, colors, bytes: data.length }, data };
 }
 
-function compileProbes(roots: Group[]) {
+function compileProbes(roots: Group[], blocks: Block[]) {
+  // Surfaces thinner than the probe spacing include glass and trim.
+  const occluders = blocks.filter(b => !b.open && b.x2 - b.x1 > .4 && b.z2 - b.z1 > .4 &&
+    b.top - b.bottom > .38 && b.bottom < 8.7)
+    .map(b => new Box3(new Vector3(b.x1, b.bottom, b.z1), new Vector3(b.x2, b.top, b.z2)));
   const layers = new Map<LightLayer, Fixture[]>();
   for (const root of roots) root.traverse(object => {
     const fixture = object as Fixture;
@@ -106,7 +120,7 @@ function compileProbes(roots: Group[]) {
     list.push(fixture);
     layers.set(layer, list);
   });
-  const volumes = LIGHT_LAYERS.map(layer => bakeLayer(layers.get(layer) ?? [], layer));
+  const volumes = LIGHT_LAYERS.map(layer => bakeLayer(layers.get(layer) ?? [], layer, occluders));
   const header = new TextEncoder().encode(JSON.stringify(volumes.map(v => v.layout)));
   const output = new Uint8Array(volumes.reduce((size, v) => size + v.data.length, header.length + 4));
   new DataView(output.buffer).setUint32(0, header.length, true);
@@ -122,5 +136,5 @@ function compileProbes(roots: Group[]) {
 export function bakeMansion() {
   ColorManagement.enabled = false;
   const house = createHouse({ root: new Scene(), interact() {} });
-  return compileProbes(house.groups);
+  return compileProbes(house.groups, house.bakeOccluders);
 }
