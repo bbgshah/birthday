@@ -9,9 +9,9 @@ const circuits = {
   westLounge: "West lounge", bath: "Bathroom", eastGames: "Table tennis", eastLounge: "East lounge",
   gallery: "Upper gallery and front balcony", L2: "L2 · Garden suite", L3: "L3 · Silk suite",
   L4: "L4 · West guest suite", L5: "L5 · East guest suite", roof: "Roof terrace", grounds: "Garden and veranda",
-  L1: "L1 · Legacy bedroom and birthday balcony", auditorium: "Auditorium ceiling and aisle lights", cinemaAV: "Cinema screen and hall audio",
+  L1: "L1 · Legacy bedroom and birthday balcony", auditorium: "Auditorium room and aisle lights", cinemaAV: "Cinema screen and hall audio",
   studio: "Right control room · Studio supply",
-  studioCeiling: "Studio · Ceiling tray", studioStrip: "Studio · Console and rack wash", powerRoom: "Left control room · Electrical panel",
+  studioCeiling: "Studio · Room lighting", studioStrip: "Studio · Console and rack wash", powerRoom: "Left control room · Electrical panel",
   lift: "Lift, shaft and landing controls",
 } as const;
 export type Circuit = keyof typeof circuits;

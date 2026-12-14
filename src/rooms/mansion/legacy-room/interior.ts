@@ -2,7 +2,6 @@ import * as THREE from "three";
 import rugUrl from "../../../assets/original-room-rug.png";
 import { Batch, boxG, cylG, rboxG } from "../../auditorium/prop";
 import { paint, rng } from "../../auditorium/tex";
-import { trayCeiling } from "../tray-ceiling";
 import { createContactShadows } from "../contact-shadows";
 import { buildKit, type Block, type Finish, type Interact, type Seating } from "../kit";
 import { EYE } from "../layout";
@@ -198,7 +197,6 @@ export function buildLegacyRoom(m: Finish, interact: Interact, sit?: (spot: Seat
 
   const wire = grey(0x3f3540), bulb = new THREE.MeshBasicMaterial({ color: 0xffe7ba, toneMapped: false });
   const warm = new THREE.SphereGeometry(.035, 8, 6);
-  const dimTray = trayCeiling(root,batch,{x:cx,z:cz,y:HEIGHT-.014,width:6.66,depth:6.66,circuit:"L1", visualOnly:true});
   const ceilingLight = new THREE.PointLight(0xffdfc5, 21, 8);
   ceilingLight.position.set(cx, 2.54, cz);
   const balconyLight = new THREE.PointLight(0xffe1d0, 8, 6);
@@ -240,7 +238,6 @@ export function buildLegacyRoom(m: Finish, interact: Interact, sit?: (spot: Seat
       }
     },
     bedroomLighting(strength: number, powered: boolean) {
-      dimTray(strength);
       bulb.color.setHex(powered ? 0xffe7ba : 0x50473f);
       fill.intensity = powered ? 1.35 : .04;
       balconyLight.intensity = powered ? 8 : 0;

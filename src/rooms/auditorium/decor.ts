@@ -1,12 +1,10 @@
-import { Batch } from "./prop";
-import { trayCeiling } from "../mansion/tray-ceiling";
 import { bakeFixture } from "../mansion/light-fixtures";
 import { PointLight } from "three";
 import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM } from "./layout";
 import type { Kit } from "./kit";
 
 // Cinema dressing: slat backdrop curved around the screen, acoustic wall panels,
-// stepped coves and speaker grilles on the ceiling, sconces and exit sign.
+// speaker grilles on the ceiling, sconces and exit sign.
 // All static, with a few shared materials, so the house batches them into a handful of draws.
 export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
   const a = AUDITORIUM, H = a.height, C = CENTER;
@@ -92,14 +90,8 @@ export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
   const zHalf = (a.z2 - a.z1) / 2 - .5, xMin = WALL_FROM + .3, xMax = a.x2 - .4, west = BACKDROP.radius - .7;
   const inside = (x: number, z: number, pad = 0) =>
     Math.abs(z - C.z) <= zHalf - pad && x >= xMin + pad && x <= xMax - pad && (x >= C.x || Math.hypot(x - C.x, z - C.z) <= west - pad);
-  const trays = new Batch();
-  trayCeiling(parent,trays,{x:(WALL_FROM+a.x2)/2+.5,z:a.z,y:H-.03,width:a.x2-WALL_FROM-2.2,
-    depth:10.9,circuit:"auditorium",drop:.52,output:22,range:13.4});
-  for (const side of [-1,1]) {
-    trayCeiling(parent,trays,{x:(WALL_FROM+a.x2)/2+.75,z:a.z+side*7.15,y:H-.025,width:a.x2-WALL_FROM-2.7,
-      depth:1.86,circuit:"auditorium",drop:.19,output:8.5,range:9.4});
-  }
-  trays.flush(parent,"Auditorium ceiling coves");
+  // A quiet high fill keeps the acoustic fins visible without hanging fixtures.
+  for (const x of [WALL_FROM+3,C.x,a.x2-3]) wash(x,H-2.3,a.z,20,10.8);
   for (const r of [6, 10, 14]) {
     const n = Math.round((2 * Math.PI * r) / 4.6), t0 = r * .37;
     for (let k = 0; k < n; k++) {

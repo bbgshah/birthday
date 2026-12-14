@@ -43,7 +43,7 @@ The VU modules have warm gold backlighting. The Fosi amplifier has two circular 
 
 ## Graphics
 
-Stepped plaster ceilings use warm concealed coves and narrow recessed diffusers. The electrical room has a physical feeder bank for hall lights, screen and hall audio, studio supply, studio trays and its own lighting. The studio wall switches share circuit state with that panel. Reflection captures cover the mansion, cinema, roof and studio.
+The central entrance has a stepped plaster ceiling with a warm recessed cove and a suspended opal vase light centered over the floor medallion. The electrical room has a physical feeder bank for hall lights, screen and hall audio, studio supply, studio room lighting and its own lighting. The studio wall switches share circuit state with that panel. Reflection captures cover the mansion, cinema, roof and studio.
 
 ## Development roadmap
 

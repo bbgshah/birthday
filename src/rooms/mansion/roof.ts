@@ -1,5 +1,4 @@
 import { bakedReflection } from "./baked-reflections";
-import { trayCeiling } from "./tray-ceiling";
 import { housePower } from "./power";
 import * as THREE from "three";
 import { boxG } from "../auditorium/prop";
@@ -75,8 +74,11 @@ export function buildRoof(root: THREE.Group, { batch, block, box, materials: m }
     for (const end of [-1, 1]) box(.33, .43, .15, [bx, floor + .215, shelterZ + end], concrete);
     block(bx, shelterZ, .47, 2.56, floor, floor + .54);
   }
-  trayCeiling(root,batch,{x:shelterX,z:shelterZ,y:floor+2.81,width:6.55,depth:3.9,
-    circuit:"roof",drop:.16,output:6.8,range:4.9});
+  for (const dx of [-2.38,2.38]) {
+    const light = bakeFixture(new THREE.PointLight(0xffdebb,9.5,5.2),"fixed");
+    light.position.set(shelterX+dx,floor+2.53,shelterZ);
+    root.add(light);
+  }
   // Recessed toe-kick lights lead from the landing to the seating bay.
   const pathLens = m.glow.clone();
   const pathLit = pathLens.color.clone().setRGB(2.15, 1.29, .61);

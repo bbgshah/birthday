@@ -4,7 +4,8 @@ import { bakeFixture } from "./light-fixtures";
 import { trayCeiling } from "./tray-ceiling";
 import { type Circuit } from "./power";
 import { circuitGlow, type Kit } from "./kit";
-import { CORE, SUITES, UPPER } from "./layout";
+import { buildVaseLight } from "./vase-light";
+import { CORE, STAIR, SUITES, UPPER } from "./layout";
 
 export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Group) {
   const { batch, box, materials: m } = interior;
@@ -16,26 +17,20 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     return material;
   }
   const bronze = new THREE.MeshStandardMaterial({ color: 0x665344, roughness: .42, metalness: .43 });
-  trayCeiling(root, batch, { x: 18, z: 8.5, y: 8.69, width: 9.7, depth: 15.8, circuit: "gallery",
-    drop: .40, output: 16, range: 11.5 });
-  for (const z of [-5.45, -.2, 18.2]) {
-    trayCeiling(root, batch, { x: 18, z, y: 3.99, width: 11.7, depth: z === -5.45 ? 4.6 : 2.2,
-      circuit: "foyer", output: 8.5 });
+  trayCeiling(root,batch,{x:STAIR.x,z:STAIR.z,y:8.69,width:9.65,depth:12.5,circuit:"foyer",
+    drop:.36,output:11,range:10.4});
+  buildVaseLight(root,interior);
+  // Soft baked room fills are separate from the decorative tray in the entrance.
+  function fill(x: number, y: number, z: number, output: number, range: number, bedroom = false) {
+    const light = bakeFixture(new THREE.PointLight(0xffdfbd,output,range),bedroom ? "bedroom" : "fixed");
+    light.position.set(x,y,z);
+    root.add(light);
+    return light;
   }
-  for (const [x, circuits] of [[7.45,["kitchen","westGames","westLounge"]], [28.55,["bath","eastGames","eastLounge"]]] as const) {
-    const spans = [[-6.48,4.9],[4.35,12.9],[15.63,6.5]];
-    spans.forEach(([z,depth], i) => {
-      trayCeiling(root, batch, { x,z,y:3.95,width:5.1,depth,circuit:circuits[i],output:8.8 });
-    });
-  }
-  const bedroomLights = SUITES.map(suite => trayCeiling(root,batch, {
-    x:(suite.x1+suite.x2)/2,z:(suite.z1+suite.z2)/2,y:8.69,
-    width:suite.x2-suite.x1-1.38,depth:suite.z2-suite.z1-1.38,
-    circuit:suite.id,layer:"bedroom",output:9,
-  }));
-  for (const z of [-.55,17.93]) trayCeiling(root,batch, {
-    x:18,z,y:8.69,width:9,depth:1.72,circuit:"gallery",output:7.7,
-  });
+  for (const x of [7.35,28.6]) for (const z of [-6.5,1.2,8.4,15.7]) fill(x,3.07,z,15,5.8);
+  for (const z of [-5.5,17.9]) fill(STAIR.x,3.04,z,13,6.4);
+  const bedroomLights = SUITES.map(suite =>
+    fill((suite.x1+suite.x2)/2,7.40,(suite.z1+suite.z2)/2,22,6.4,true));
 
   // A flush limestone lift surround, with two recessed reveal lights at each public landing.
   for (const floor of [0, UPPER]) for (const side of [-1, 1]) {
@@ -65,5 +60,5 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
       root.add(bakeFixture(light, "fixed"));
     }
   }
-  return (strength: number) => bedroomLights.forEach(dim => dim(strength));
+  return (strength: number) => bedroomLights.forEach(light => { light.intensity = 22 * strength; });
 }

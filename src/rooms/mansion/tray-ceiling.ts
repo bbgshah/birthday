@@ -1,6 +1,6 @@
 import { BoxGeometry, MeshBasicMaterial, MeshStandardMaterial, PointLight, type Group } from "three";
 import type { Batch } from "../auditorium/prop";
-import { bakeFixture, type LightLayer } from "./light-fixtures";
+import { bakeFixture } from "./light-fixtures";
 import { housePower, type Circuit } from "./power";
 
 const plaster = new MeshStandardMaterial({ color: 0xeae4d7, roughness: .86 });
@@ -10,22 +10,20 @@ const unit = new BoxGeometry(1, 1, 1);
 
 type Tray = {
   x: number; z: number; y: number; width: number; depth: number; circuit: Circuit;
-  layer?: LightLayer; drop?: number; output?: number; range?: number; visualOnly?: boolean;
+  drop?: number; output?: number; range?: number;
 };
 
 export function trayCeiling(root: Group, batch: Batch, {
-  x, z, y, width, depth, circuit, layer = "fixed", drop = .24, output = 5.6, range = 6.5, visualOnly = false,
+  x, z, y, width, depth, circuit, drop = .24, output = 5.6, range = 6.5,
 }: Tray) {
   const diffuser = new MeshBasicMaterial();
   const returnLight = new MeshBasicMaterial();
   const yBottom = y - drop;
   const trim = Math.min(.32, Math.min(width, depth) * .085);
   const inner = trim + .11;
-  const lamps: { light: PointLight; output: number }[] = [];
-  let strength = 1;
   const sync = () => {
     const on = housePower.on(circuit);
-    const gain = on ? strength : 0;
+    const gain = Number(on);
     diffuser.color.setHex(0x48423b).lerp(newWhite, gain);
     returnLight.color.setHex(0x4c4034).lerp(warmWhite, gain);
   };
@@ -50,22 +48,15 @@ export function trayCeiling(root: Group, batch: Batch, {
     const opening = span - 2 * (trim / 2 + inner);
     bar(champagne, opening + .03, .023, .069, inner, yBottom + .015);
     bar(diffuser, opening + .03, .014, .029, inner, yBottom + .001);
-    if (visualOnly) continue;
     const count = Math.max(1, Math.ceil((span - 2 * trim) / 2.3));
     for (let i = 0; i < count; i++) {
       const length = span - 2 * trim;
       const p = (i + .5) / count * length - length / 2;
-      const light = bakeFixture(new PointLight(0xffdfb7, output * length / count / 2, range), layer);
+      const light = bakeFixture(new PointLight(0xffdfb7, output * length / count / 2, range), "fixed");
       const offset = edge - side * .13;
       light.position.set(x + (alongX ? p : offset), yBottom - .14, z + (alongX ? offset : p));
       light.userData.recessedCove = true;
       root.add(light);
-      lamps.push({light,output:light.intensity});
     }
   }
-  return (level: number) => {
-    strength = level;
-    for (const {light,output} of lamps) light.intensity = output * level;
-    sync();
-  };
 }

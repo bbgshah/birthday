@@ -30,7 +30,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   // The local feeder bank and the house panel operate on the same synchronized breakers.
   const branches = [
     ["auditorium", "HALL LIGHTS"], ["cinemaAV", "SCREEN + AUDIO"],
-    ["studio", "STUDIO SUPPLY"], ["studioCeiling", "STUDIO TRAY"],
+    ["studio", "STUDIO SUPPLY"], ["studioCeiling", "STUDIO ROOM"],
     ["studioStrip", "RACK WASH"], ["powerRoom", "PANEL ROOM"],
   ] as const;
   const bankX = x - 1.6;

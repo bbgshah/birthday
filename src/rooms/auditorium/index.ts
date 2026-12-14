@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { trayCeiling } from "../mansion/tray-ceiling";
+import { bakeFixture } from "../mansion/light-fixtures";
 import { housePower } from "../mansion/power";
 import { populateAuditorium } from "./contents";
 import { buildControlRoom } from "./control";
@@ -78,11 +78,9 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
   buildPowerPanel(parent, interact, m);
   const electrical = CONTROL_ROOMS[1];
-  const electricalBatch = new Batch();
-  trayCeiling(parent,electricalBatch,{x:(electrical.x1+electrical.x2)/2,
-    z:(electrical.z1+electrical.z2)/2,y:3.19,width:4.75,depth:electrical.z2-electrical.z1-1.15,
-    circuit:"powerRoom",output:5.9,range:4.4});
-  electricalBatch.flush(parent,"Electrical room ceiling cove");
+  const electricalFill = bakeFixture(new THREE.PointLight(0xffdfbd,17,5.8),"fixed");
+  electricalFill.position.set((electrical.x1+electrical.x2)/2,2.62,(electrical.z1+electrical.z2)/2);
+  parent.add(electricalFill);
   housePower.listen(() => {
     const on = housePower.on("auditorium");
     m.lamp.color.setHex(on ? 0xffedc6 : 0x38352e);

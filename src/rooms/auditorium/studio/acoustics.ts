@@ -1,6 +1,5 @@
 import * as THREE from "three";
-import { Batch } from "../prop";
-import { trayCeiling } from "../../mansion/tray-ceiling";
+import { bakeFixture } from "../../mansion/light-fixtures";
 import { housePower } from "../../mansion/power";
 
 // Control room finish: floating false ceiling, perimeter light strips and fabric acoustic panels.
@@ -18,12 +17,15 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
   };
   const hx = width / 2, hz = depth / 2, Y = STUDIO_CEILING_Y + .04;
   add(width - .6, .08, depth - .6, 0, Y, 0, tile);
-  const batch = new Batch();
-  trayCeiling(group,batch,{x:0,z:.92,y:STUDIO_CEILING_Y,width:4.94,depth:2.94,
-    circuit:"studioCeiling",layer:"studioCeiling",drop:.19,output:4.6,range:5.1});
-  trayCeiling(group,batch,{x:0,z:-1.18,y:STUDIO_CEILING_Y,width:4.87,depth:.85,
-    circuit:"studioStrip",layer:"studioStrip",drop:.13,output:3.6,range:5.4});
-  batch.flush(group,"Studio acoustic ceiling coves");
+  // Two independent baked fills share the existing studio breakers.
+  for (const side of [-1,1]) {
+    const ceiling = bakeFixture(new THREE.PointLight(0xffe6cb,6.5,4.6),"studioCeiling");
+    ceiling.position.set(side*1.4,2.70,1.26);
+    group.add(ceiling);
+    const wash = bakeFixture(new THREE.PointLight(0xffdbb2,4.7,4.7),"studioStrip");
+    wash.position.set(side*1.4,2.55,-.60);
+    group.add(wash);
+  }
 
   // Both lighting rockers use the same circuit state as the electrical panel.
   if (opts) {
@@ -40,7 +42,7 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
         housePower.set(circuit, !housePower.state[circuit]);
       });
     };
-    mk(1.35, "Studio ceiling tray", "studioCeiling");
+    mk(1.35, "Studio room lighting", "studioCeiling");
     // Main power: a round push button that trips the power sequencer breaker; it glows orange while the room is powered.
     const cap = new THREE.MeshBasicMaterial({ color: 0x4a2a1a });
     add(.12, .12, .014, x0, .72, zw, plate);

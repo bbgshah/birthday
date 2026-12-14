@@ -9,9 +9,9 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
   const shadow = createContactShadows(batch);
   const updates: Array<(dt: number) => void> = [];
 
-  function sitAt(label: string, x: number, y: number, z: number, rise: number, face: number, reach: number) {
+  function sitAt(label: string, x: number, y: number, z: number, rise: number, face: number, reach: number, exit?: { x: number; z: number }) {
     if (!sit) return;
-    const out = { x: x - Math.sin(face) * reach, z: z - Math.cos(face) * reach, yaw: face };
+    const out = { ...(exit ?? { x: x - Math.sin(face) * reach, z: z - Math.cos(face) * reach }), yaw: face };
     interact([.85, .65, .65], { x, y: y + rise, z }, label, 2.5,
       p => Math.abs(p.y - y - EYE) < .5, () => sit({ k: "bench", n: label, x, y: y + rise + .69, z, yaw: face, pitch: 0, out }));
   }
@@ -87,7 +87,8 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     f.add(rboxG(.49, .49, .13, .058), m.linen, [0, .73, .21], [.12, 0, 0]);
     for (const a of [-1, 1]) for (const b of [-1, 1]) f.rod([a * .22, 0, b * .22], [a * .19, .42, b * .19], .025, m.walnut);
     block(x, z, .52, .52, 0, 1);
-    sitAt("Sit at dining table", x, 0, z, .49, yaw, .67);
+    // Step behind the chair and into the outer aisle, clear of the tabletop collision margin.
+    sitAt("Sit at dining table", x, 0, z, .49, yaw, .67, { x: x + Math.sin(yaw) * .82, z });
   }
   for (const suite of SUITES) {
     const x = (suite.x1 + suite.x2) / 2;
