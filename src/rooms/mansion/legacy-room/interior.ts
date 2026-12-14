@@ -4,6 +4,7 @@ import { Batch, boxG, cylG, rboxG } from "../../auditorium/prop";
 import { paint, rng } from "../../auditorium/tex";
 import { createContactShadows } from "../contact-shadows";
 import { buildKit, type Block, type Finish, type Interact, type Seating } from "../kit";
+import type { CurtainControl } from "../curtains";
 import { EYE } from "../layout";
 import { dressBirthdayBalcony } from "./balcony";
 import { fixedCurtains } from "./curtains";
@@ -73,7 +74,7 @@ function beanGeometry() {
   return geometry;
 }
 
-export function buildLegacyRoom(m: Finish, interact: Interact, sit?: (spot: Seating) => void) {
+export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<"side" | "back", CurtainControl>, sit?: (spot: Seating) => void) {
   const root = new THREE.Group();
   root.name = "Original L1 interior";
   const { x: cx, z: cz } = ORIGINAL_ORIGIN;
@@ -212,11 +213,11 @@ export function buildLegacyRoom(m: Finish, interact: Interact, sit?: (spot: Seat
       frame.add(warm, bulb, [edge * 3.88, y, p]);
     }
   }
-  dressBirthdayBalcony(root, batch, m, blocks, shadow, interact, sit);
+  const updateCurtains = dressBirthdayBalcony(root, batch, m, blocks, shadow, interact, curtains, sit);
   batch.flush(root, "Original L1 bedroom and birthday balcony");
   let previousStrength = NaN;
   return {
-    root, blocks,
+    root, blocks, updateCurtains,
     async loadRug(signal: AbortSignal) {
       if (rug.visible) return;
       try {

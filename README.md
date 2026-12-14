@@ -9,6 +9,7 @@ First-person glass mansion with a garden, roof terrace, five bedrooms including 
 - **First visit** · Enter your username and the party PIN, then pick audio and display formats. Returning visits reuse those choices and restore your saved location.
 - **Controls** · WASD or arrows to move. Click to look and press Esc to release the mouse. On touch, drag to move or look and tap to interact. Use **Stand up** to leave a seat. Dining chairs stand you up into the outer aisle.
 - **House** · Kitchen and billiards to the west, bathroom, dining and table tennis to the east. Four suites and a front balcony upstairs. Each suite has a TV, phone, Home Hub and three-monitor PC. Use **0201** at the PC and the window arrows to move apps between screens.
+- **Curtains** · Tap the side or back curtains in any upstairs suite to open or close that pair. The original L1 birthday balcony has two operable curtains as well. Curtain positions sync in a watch party.
 - **Outdoors** · Garden paths, fountains and a reflecting basin at ground level. The roof has a planted terrace, benches and a lit shelter.
 - **Lift** · **R** roof, **1** upper gallery, **G** ground floor, **B** auditorium. Use the call button beside the landing doors.
 - **Original L1** · At **G**, tap the cabin’s rear **L1 PIN** keypad and enter **0201**, then open the door at the rear landing. The room has an enclosed pink balcony with a cake, tappable candles and two seats. Approach the rear lift doors to call the cabin and reopen them. **Return to lift** also works.
@@ -49,7 +50,7 @@ The **House power** panel in the left auditorium control room controls the mains
 
 - **Watch party** in Home Hub shows your name and connection status. The first player hosts. Named avatars, house power, doors, lift, rack settings and cables, and supported device controls sync.
 - Bedroom TV YouTube shares playback state. For local cinema playback, everyone opens the same file. Position and transport sync. Local files stay on each device.
-- **Lighting** · Baked directional probes light the rooms, stairs, roof and cinema. The entrance has a recessed tray and opal vase pendant. Both curved stair borders match the upstairs wall panels. Room and studio breakers still control their lighting.
+- **Lighting** · Baked directional probes light the rooms, stairs, roof and cinema. The entrance has a recessed tray and a crystal-style candle chandelier with a glass-like chain. Both curved stair borders match the upstairs wall panels. Room and studio breakers still control their lighting.
 - **Graphics** · WebGPU with WebGL 2 fallback. The graphics menu controls quality, dynamic resolution and reflections. Mobile uses four baked reflection captures. On desktop, Live and High can refresh reflections while you stand still. High also enables bloom.
 - **HDR** · Select HDR during setup. Extended highlights require WebGPU, an HDR display and an extended-range browser canvas. Other setups use SDR. The game does not encode HDR10 or Dolby Vision output.
 

@@ -14,6 +14,7 @@ import { buildStairs } from "./stairs";
 import { slidingGlassDoor } from "./sliding-door";
 import { buildBalcony } from "./balcony";
 import { guestDeviceBounds } from "./device-rooms";
+import { suiteCurtains } from "./curtains";
 
 import { buildEstateDetails } from "./detailing";
 import { buildRoof } from "./roof";
@@ -54,6 +55,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   ];
   buildRotunda(kit);
   buildRoof(root, kit);
+  const curtains = SUITES.map(suite => suiteCurtains(root, m, interact, suite));
   buildEstateDetails(kit, outdoorKit, root);
   exterior.flush(outside, "Garden", 18);
   batch.flush(root, "Mansion architecture", 14);
@@ -64,6 +66,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
     updateGarden,
     step(p: Point, dt: number) {
       for (const update of doors) update(p, dt);
+      for (const update of curtains) update(dt);
       animate(dt);
       billiards(dt);
       tableTennis(dt);

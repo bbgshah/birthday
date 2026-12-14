@@ -1,5 +1,10 @@
 # Changelog
 
+## Bedroom curtains and foyer chandelier
+
+- Add independently operated silver-trimmed curtains to the side and back of each upstairs suite and two sides of the original L1 balcony. Share their positions in a watch party.
+- Replace the entrance vase pendant with an eight-arm crystal-style chandelier, candle bulbs, hanging drops and clear suspension links. Remove the vase model and rebake the lighting and reflections.
+
 ## Lighting, HDR and cleanup
 
 - Replace the baked directional probes and four reflection captures. Bake soft bounce into the entrance beneath the gallery and soften occluded shadows.

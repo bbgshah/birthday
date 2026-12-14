@@ -5,6 +5,7 @@ import {
   inLegacyRoom, legacyWalkable, ORIGINAL_DOOR, ORIGINAL_LANDING,
 } from "./legacy-room/layout";
 import { housePower } from "./power";
+import { curtainControl } from "./curtains";
 import { bakeFixture } from "./light-fixtures";
 import { LIFT } from "./basement";
 import { REAR_KEYPAD, type buildElevator } from "./elevator";
@@ -16,6 +17,10 @@ type Lift = Pick<ReturnType<typeof buildElevator>, "height" | "atGround" | "rear
 
 export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift, materials: Finish, interactInside: Interact, sit?: (spot: Seating) => void) {
   const { x, z, width } = ORIGINAL_DOOR;
+  const curtains = {
+    side: curtainControl("L1:balcony-side", false),
+    back: curtainControl("L1:balcony-back", false),
+  };
   const landing = new THREE.Group();
   landing.name = "Original L1 lift landing";
   root.add(landing);
@@ -212,7 +217,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
         loading = true;
         void import("./legacy-room/interior").then(({ buildLegacyRoom }) => {
           if (!occupied) return;
-          content = buildLegacyRoom(materials, interactInside, sit);
+          content = buildLegacyRoom(materials, interactInside, curtains, sit);
           attachRoom();
         }).catch(error => {
           console.error("L1 could not load. Leave and re-enter to retry.", error);
@@ -243,6 +248,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     },
     step(player: Point, dt: number, access: boolean) {
       wingAccess = access;
+      if (occupied) content?.updateCurtains(dt);
       if (dialog.open) {
         if (within(LIFT, player.x, player.z)) refreshDialog();
         else dialog.close();

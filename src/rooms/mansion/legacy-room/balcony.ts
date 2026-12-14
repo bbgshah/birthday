@@ -5,19 +5,30 @@ import type { createContactShadows } from "../contact-shadows";
 import type { Block, Finish, Interact, Seating } from "../kit";
 import { EYE, within, type Point } from "../layout";
 import { fixedCurtains } from "./curtains";
+import { buildCurtain, type CurtainControl } from "../curtains";
 import { BALCONY_PASSAGE, LEGACY_HEIGHT, ORIGINAL_BALCONY } from "./layout";
 
 export function dressBirthdayBalcony(
   root: THREE.Group, batch: Batch, m: Finish, blocks: Block[], shadow: ReturnType<typeof createContactShadows>,
-  interact: Interact, sit?: (spot: Seating) => void,
+  interact: Interact, curtains: Record<"side" | "back", CurtainControl>, sit?: (spot: Seating) => void,
 ) {
   const { x1, x2, z1, z2 } = ORIGINAL_BALCONY;
   const width = x2 - x1, depth = z2 - z1, x = (x1 + x2) / 2, z = (z1 + z2) / 2;
   const floor = new THREE.MeshStandardMaterial({ color: 0x726375, roughness: .83 });
   batch.add(boxG(width, .15, depth), floor, [x, -.075, z]);
   const curtain = fixedCurtains(batch);
-  curtain(depth, LEGACY_HEIGHT, x2 - .1, LEGACY_HEIGHT / 2, z, -Math.PI / 2);
-  curtain(width, LEGACY_HEIGHT, x, LEGACY_HEIGHT / 2, z1 + .1);
+  const onBalcony = (p: Point) => Math.abs(p.y - EYE) < .45 && within(ORIGINAL_BALCONY, p.x, p.z);
+  const panel = new THREE.MeshStandardMaterial({ color: 0xb28c9e, roughness: .72 });
+  batch.add(boxG(.07, LEGACY_HEIGHT, depth), panel, [x2, LEGACY_HEIGHT / 2, z]);
+  batch.add(boxG(width, LEGACY_HEIGHT, .07), panel, [x, LEGACY_HEIGHT / 2, z1]);
+  const sideCurtain = buildCurtain(root, m, interact, {
+    center: [x2 - .15, 0, z], width: depth - .46, height: LEGACY_HEIGHT - .16, alongX: false,
+    label: "Balcony side curtains", available: onBalcony, control: curtains.side,
+  });
+  const backCurtain = buildCurtain(root, m, interact, {
+    center: [x, 0, z1 + .15], width: width - .46, height: LEGACY_HEIGHT - .16, alongX: true,
+    label: "Balcony back curtains", available: onBalcony, control: curtains.back,
+  });
   curtain(width, LEGACY_HEIGHT, x, LEGACY_HEIGHT / 2, z2 - .1, Math.PI);
   curtain(width + .03, depth + .03, x, LEGACY_HEIGHT - .08, z, 0, true);
   const passageStart = BALCONY_PASSAGE.z - BALCONY_PASSAGE.width / 2;
@@ -96,7 +107,6 @@ export function dressBirthdayBalcony(
   flames.name = "Birthday cake candle flames";
   flameBatch.flush(flames, "Candle flame mesh");
   root.add(flames);
-  const onBalcony = (p: Point) => Math.abs(p.y - EYE) < .45 && within(ORIGINAL_BALCONY, p.x, p.z);
   interact([.49, .33, .49], { x: tx, y: .96, z: tz }, "Blow out candles", 2.4,
     p => flames.visible && onBalcony(p), () => { flames.visible = false; });
 
@@ -119,4 +129,5 @@ export function dressBirthdayBalcony(
       () => sit({ k: "balcony", n: "balcony chair", x: tx, y: 1.16, z: chairZ, yaw, pitch: -.21,
         out: { x: tx - .88, z: chairZ, yaw } }));
   }
+  return (dt: number) => { sideCurtain(dt); backCurtain(dt); };
 }
