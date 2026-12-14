@@ -1,5 +1,9 @@
 # Changelog
 
+## Stair border colour
+
+- Match both curved stair borders to the first-floor suite wall panels with an opaque version of their frosted finish.
+
 ## Entrance lighting and walkway silver
 
 - Share the reflective silver finish on the 48 mm stair guards and the underside of the first-floor walkways. Retain bounced light on the silver in darker areas.

@@ -52,8 +52,12 @@ function silverGuard(side: number, radius: number) {
 }
 
 export function buildStairs({ batch, materials: m }: Kit) {
-  // The stairs and the underside of the first-floor walkways share this finish.
-  const railing = m.polishedSteel;
+  // Use the first-floor suite panels' finish on the solid stair borders.
+  const railing = m.privacyGlass.clone();
+  railing.transparent = false;
+  railing.opacity = 1;
+  railing.side = THREE.FrontSide;
+  delete railing.userData.glazing;
   const cladding = m.iron.clone();
   const laminated = m.glass.clone();
   laminated.opacity = .55;
