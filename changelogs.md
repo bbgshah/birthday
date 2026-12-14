@@ -1,5 +1,10 @@
 # Changelog
 
+## Drive audio playback
+
+- Include downloadable audio in the shared Drive library and route it through the studio like Drive video.
+- Show a curved now-playing card with track name and progress for audio-only sources.
+
 ## Direct Drive cinema
 
 - Fix the Drive library to the shared movie folder. Browsers fetch the selected file directly from Google Drive using a website-restricted API key.

@@ -41,8 +41,8 @@ export function mountDriveLibrary(controls: HTMLElement, load: (movie: DriveMovi
         picker.add(new Option(m.title,m.id));
       }
       next = page.next;
-      info.textContent = catalog.size ? "Select a movie to preview." :
-        next ? "This page has no supported movies. Choose More movies." : "No supported downloadable movies in the folder.";
+      info.textContent = catalog.size ? "Select a movie or song to preview." :
+        next ? "This page has no supported movies. Choose More movies." : "No supported downloadable media in the folder.";
     } catch (error) {
       info.textContent = error instanceof Error ? error.message : "Drive could not connect.";
     } finally {
@@ -55,7 +55,7 @@ export function mountDriveLibrary(controls: HTMLElement, load: (movie: DriveMovi
   choose.onclick = () => {
     const movie = catalog.get(picker.value);
     if (!host() || !movie || !load(movie)) return;
-    info.textContent = "Movie loaded. Press Play to cue it, then Transmit to share playback.";
+    info.textContent = "Media loaded. Press Play to cue it, then Transmit to share playback.";
   };
   picker.onchange = sync;
   sync();

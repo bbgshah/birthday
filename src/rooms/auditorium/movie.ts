@@ -1,3 +1,4 @@
+import { createDriveAudioCard } from "./drive/audio-card";
 import type { DriveMovie } from "./drive/source";
 import { driveMediaURL, mountDriveLibrary } from "./drive/library";
 import { housePower } from "../mansion/power";
@@ -26,6 +27,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   let label = "", transmitting = false, selection = 0;
   let transport: AudioTransport | undefined;
   let driveMovie: DriveMovie | undefined, remoteDrive = false;
+  let driveAudioCard: ReturnType<typeof createDriveAudioCard> | undefined;
 
   const dialog = document.createElement("dialog");
   dialog.setAttribute("aria-label", "Audi Screen 1 playback controls");
@@ -99,7 +101,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   }
   video.addEventListener("error", () => {
     if (current === video) status.textContent = driveMovie
-      ? "Drive could not play this movie. Check Viewer access and download permissions, or try an H.264 MP4."
+      ? "Drive could not play this movie. Check Viewer access and download permissions, or try an H.264 MP4 or MP3."
       : "This video could not play. Try an H.264 MP4.";
   });
 
@@ -117,6 +119,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     if (videoURL) URL.revokeObjectURL(videoURL);
     videoURL = undefined;
     driveMovie = undefined;
+    driveAudioCard = undefined;
     remoteDrive = false;
   }
 
@@ -131,6 +134,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     releaseImage();
     releaseVideo();
     driveMovie = movie;
+    if (movie.kind === "audio") driveAudioCard = createDriveAudioCard(video,movie.title);
     remoteDrive = remote;
     current = video;
     label = movie.title;
@@ -241,6 +245,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   }
 
   function signal(): VDesc | null {
+    if (driveAudioCard && video.readyState >= 2) return driveAudioCard;
     if (current === video && video.readyState >= 2 && video.videoWidth) {
       return { el: video, w: video.videoWidth, h: video.videoHeight, name: label, res: driveMovie ? "Drive video" : "Local video", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
     }
