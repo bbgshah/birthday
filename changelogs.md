@@ -1,5 +1,10 @@
 # Changelog
 
+## Entrance lighting and walkway silver
+
+- Share the reflective silver finish on the 48 mm stair guards and the underside of the first-floor walkways. Retain bounced light on the silver in darker areas.
+- Lift the shadows below the stairs and load the baked reflection atlas before the first render.
+
 ## Thinner silver staircase sheets
 
 - Slim the continuous stair guards from 84 mm to 48 mm. Warm the vertical surfaces slightly to match the silver soffit under reflected light.

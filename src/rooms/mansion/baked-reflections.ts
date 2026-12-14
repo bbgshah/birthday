@@ -5,6 +5,12 @@ const directions = ["estate", "cinema", "roof", "studio"] as const;
 type Environment = typeof directions[number];
 export type ReflectionRoom = Environment;
 let maps: Record<Environment, CubeTexture> | undefined;
+let atlasReady: Promise<void> | undefined;
+
+export function whenBakedReflectionsReady() {
+  bakedReflection("estate");
+  return atlasReady!;
+}
 
 export function bakedReflection(environment: Environment) {
   if (!maps) {
@@ -21,7 +27,8 @@ export function bakedReflection(environment: Environment) {
     };
     const textures = maps = { estate: blank(), cinema: blank(), roof: blank(), studio: blank() };
     const image = new Image();
-    image.onload = () => {
+    image.src = atlasUrl;
+    atlasReady = image.decode().then(() => {
       const size = image.naturalWidth / 6;
       if (!Number.isInteger(size) || image.naturalHeight !== size * directions.length) return;
       directions.forEach((name, row) => {
@@ -35,8 +42,7 @@ export function bakedReflection(environment: Environment) {
         map.needsUpdate = true;
         map.needsPMREMUpdate = true;
       });
-    };
-    image.src = atlasUrl;
+    }).catch(error => { console.warn("Using neutral mansion reflections because the atlas could not load", error); });
   }
   return maps[environment];
 }

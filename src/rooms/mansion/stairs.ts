@@ -52,10 +52,8 @@ function silverGuard(side: number, radius: number) {
 }
 
 export function buildStairs({ batch, materials: m }: Kit) {
-  // Use the soffit's silver as the base. The vertical sheets catch cooler parts of the reflection.
-  const railing = m.polishedSteel.clone();
-  railing.color.lerp(new THREE.Color(0xf4f0ea), .32);
-  railing.roughness = .25;
+  // The stairs and the underside of the first-floor walkways share this finish.
+  const railing = m.polishedSteel;
   const cladding = m.iron.clone();
   const laminated = m.glass.clone();
   laminated.opacity = .55;

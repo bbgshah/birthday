@@ -1,14 +1,22 @@
 import { AmbientLight, Data3DTexture, LinearFilter, type Group, type Scene } from "three";
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
-import { float, normalWorld, positionWorld, texture3D, vec3 } from "three/tsl";
+import { float, normalWorld, positionWorld, smoothstep, texture3D, vec3 } from "three/tsl";
 import lightingUrl from "../../assets/mansion-lighting.bin?url";
 import { bakedSupply, housePower } from "./power";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "./light-fixtures";
+import { ROTUNDA, STAIR, UPPER } from "./layout";
 
 // Each volume has its own extent so small studio and bedroom layers fit tightly.
 type Triple = [number, number, number];
 type Volume = { layer: LightLayer; origin: Triple; size: Triple; step: number; colors: Triple; bytes: number };
 const RANGE = 24;
+// The recessed gallery creates deep pockets beneath the stairs. Bound the minimum
+// bounce to the entrance, where the tray and pendant illuminate the central hall.
+const entrance = smoothstep(4.5, 6.5, positionWorld.x.sub(STAIR.x).abs()).oneMinus()
+  .mul(smoothstep(ROTUNDA.back, ROTUNDA.back + 2, positionWorld.z))
+  .mul(smoothstep(17.8, 19.8, positionWorld.z).oneMinus())
+  .mul(smoothstep(UPPER - .25, UPPER + .18, positionWorld.y).oneMinus())
+  .mul(smoothstep(-.24, -.05, positionWorld.y));
 
 class ProbeLight extends AmbientLight {
   constructor(readonly field: Data3DTexture, readonly volume: Volume) {
@@ -25,12 +33,13 @@ class ProbeLightNode extends AmbientLightNode {
     const direction = probe.rgb.mul(2).sub(1);
     // The nondirectional term preserves bounced light in recesses and between fixtures.
     const facing = normalWorld.dot(direction).mul(.43).add(.62).clamp(.19, 1.05);
-    const energy = probe.a.mul(probe.a).mul(RANGE);
+    const irradiance = facing.mul(probe.a.mul(probe.a).mul(RANGE));
+    const bounced = volume.layer === "fixed" ? irradiance.max(entrance.mul(.8)) : irradiance;
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
     const studioLayer = volume.layer === "studioCeiling" || volume.layer === "studioStrip";
     const supply = studioLayer ? housePower.level(volume.layer as "studioCeiling" | "studioStrip").mul(bakedSupply) : bakedSupply;
-    context.irradiance.addAssign(colorNode.mul(facing.mul(energy).mul(supply)));
+    context.irradiance.addAssign(colorNode.mul(bounced.mul(supply)));
     return null;
   }
 }

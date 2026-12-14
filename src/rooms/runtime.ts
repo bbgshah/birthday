@@ -11,6 +11,7 @@ import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
 import { convertOldCinemaSave } from "./mansion/basement";
 import { installLightProbes } from "./mansion/light-probes";
+import { whenBakedReflectionsReady } from "./mansion/baked-reflections";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import { createDaylight } from "./mansion/daylight";
 import { createTVOS } from "../tvos";
@@ -633,7 +634,7 @@ window.TVC = tv;
 var black=$("#black"),hint=$("#hint");resize();
 optScene();
 installFixtureLighting(...home.groups);
-var updateLightProbes=await installLightProbes(scene,home.groups);
+var [updateLightProbes]=await Promise.all([installLightProbes(scene,home.groups),whenBakedReflectionsReady()]);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);
 var roomReflections,effects,recovery;
 function attachEffects(){
