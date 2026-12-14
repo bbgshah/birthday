@@ -255,14 +255,18 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
       }
       if (inLanding(player) || inRoom(player)) {
         entered = true;
-        if (!returning) return;
+        const approachingLift = inLanding(player) && player.z > front - 1.15 &&
+          Math.abs(player.x - LIFT.center) < LIFT.opening / 2;
+        if (!returning && !approachingLift) return;
         if (lift.atGround) {
-          returning = false;
           lift.openRear(true);
         } else {
           lift.callGround();
         }
       } else if (entered) {
+        // Keep the rear doors open until the player clears the cabin-side collision margin.
+        if (within(LIFT, player.x, player.z) && player.z < front + .35 &&
+            Math.abs(player.y - EYE) < .45) return;
         entered = false;
         returning = false;
         requested = false;

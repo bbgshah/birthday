@@ -6,6 +6,7 @@ import { Batch, boxG, cylG, rboxG } from "../prop";
 import { vuReading } from "./devices/meters";
 import { vuAngle, vuDial } from "./gfx";
 import { createScopes } from "./scopes";
+import { STUDIO_CEILING_Y } from "./acoustics";
 import { fieldDisplay } from "./field";
 import { DECK_Y, solid } from "../layout";
 import type { Dev, Engine, Port } from "./engine";
@@ -79,11 +80,19 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       }
     }
   }
+  const rackHeight = STUDIO_CEILING_Y - .42;
+  const rackCenter = STUDIO_CEILING_Y - rackHeight / 2;
   for (const x of [RX[0] - .452, RX[3] + .452])
-    trim.add(rboxG(.048, 1.9, .82, .02), black, [x, 1.34, -2.4]);
+    trim.add(rboxG(.048, rackHeight, .82, .02), black, [x, rackCenter, -2.4]);
   for (const x of RX) {
     for (const sign of [-1,1])
-      trim.add(boxG(.039, 1.76, .017), black, [x + sign * .403, 1.34, FZ]);
+      trim.add(boxG(.039, rackHeight, .017), black, [x + sign * .403, rackCenter, FZ]);
+    for (const y of [2.46, 2.78]) {
+      mount(x, y, .30);
+      trim.add(boxG(W, .30, .018), dark, [x,y,FZ+.01]);
+      for (let i = 0; i < 7; i++)
+        trim.add(boxG(.63,.009,.005), black, [x,y+(i-3)*.021,FZ+.021]);
+    }
     for (const y of [.48, 2.2]) for (let i = 0; i < 31; i++)
       trim.add(boxG(.011,.025,.008), dark, [x - .36 + i * .024,y,FZ + .004]);
   }
@@ -97,8 +106,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   // racks
   for (const x of RX) {
     const z = (FZ + BZ) / 2;
-    trim.add(boxG(W + .08, 1.76, FZ - BZ), black, [x, 1.34, z]);
-    for (const y of [.44, 2.24]) {
+    trim.add(boxG(W + .08, rackHeight, FZ - BZ), black, [x, rackCenter, z]);
+    for (const y of [.44, STUDIO_CEILING_Y - .02]) {
       trim.add(boxG(W + .08, .04, FZ - BZ + .04), black, [x,y,z]);
       trim.add(boxG(W + .04, .055, .37), black, [x,y,BZ - .185]);
     }
@@ -271,13 +280,12 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     touch(d, rp, false, back, true);
   }
 
-  // Fluted walnut diffuser runs above the machines and along the return wall.
+  // Fluted walnut diffuser along the return wall.
   for (let i=0;i<48;i++) {
     const depth = .045 + .018 * ((i*i) % 7);
-    trim.add(boxG(.06,.48,depth),walnut,[i*.093-1.68,2.58,-3.03+depth/2]);
     trim.add(boxG(depth,1.78,.048),walnut,[2.88-depth/2,1.6,i*.081-1.9]);
   }
-  for (const y of [.395,2.29]) trim.add(boxG(3.48,.016,.055),nickel,[.53,y,FZ]);
+  for (const y of [.395,STUDIO_CEILING_Y-.01]) trim.add(boxG(3.48,.016,.055),nickel,[.53,y,FZ]);
   trim.flush(contents, "Rack trim and monitor loom");
   // Covered trunks along the skirting, below the patch bays.
   add(4.28, .21, .13, -.69, .17, -2.968, dark);

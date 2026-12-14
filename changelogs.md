@@ -1,5 +1,10 @@
 # Changelog
 
+## Ceiling-height racks and L1 return
+
+- Extend the studio racks to the false ceiling with vented panels and remove the lights above the rack wall.
+- Call the lift and open its rear doors when approaching from the original L1 room.
+
 ## Round downlights, reflective finishes and electrical controls
 
 - Install round recessed fixtures with molded lenses, metallic bezels and soft visible beams throughout the mansion, roof and auditorium. Rebake directional illumination with occlusion and indirect fill, and capture separate mansion and auditorium reflections.
