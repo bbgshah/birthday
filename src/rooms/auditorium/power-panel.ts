@@ -1,4 +1,4 @@
-import { MeshBasicMaterial, PlaneGeometry, type Group } from "three";
+import { MeshBasicMaterial, Mesh, PlaneGeometry, type Group } from "three";
 import { breakerTitles, housePower, type Breaker } from "../mansion/power";
 import type { Interact } from "../mansion/kit";
 import { within } from "../mansion/layout";
@@ -26,6 +26,42 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const lamp = new MeshBasicMaterial({ color: 0x8cf0b9 });
   enclosure.add(rboxG(.22, .08, .025, .02), lamp, [x, y - .18, z - .092]);
   enclosure.flush(root, "House power · electrical panel");
+
+  // The local feeder bank and the house panel operate on the same synchronized breakers.
+  const branches = [
+    ["auditorium", "HALL LIGHTS"], ["cinemaAV", "SCREEN + AUDIO"],
+    ["studio", "STUDIO SUPPLY"], ["studioCeiling", "STUDIO TRAY"],
+    ["studioStrip", "RACK WASH"], ["powerRoom", "PANEL ROOM"],
+  ] as const;
+  const bankX = x - 1.6;
+  const bank = new Batch();
+  bank.add(rboxG(1.48,.68,.12,.025),kit.silver,[bankX,y,z + .028]);
+  for (const [i,[breaker, title]] of branches.entries()) {
+    const bx = bankX + (i % 3 - 1) * .46;
+    const by = y + (i < 3 ? .16 : -.16);
+    const print = paint(220,72,(c,w,h)=>{
+      c.fillStyle = "#1b2028";
+      c.fillRect(0,0,w,h);
+      c.fillStyle = "#ebdfcb";
+      c.font = "bold 22px system-ui";
+      c.textAlign = "center";
+      c.fillText(title,w/2,26);
+    });
+    bank.add(new PlaneGeometry(.44,.22),new MeshBasicMaterial({map:print}),[bx,by,z-.051],[0,Math.PI,0]);
+    const pilot = new MeshBasicMaterial();
+    const lever = new Mesh(rboxG(.13,.06,.055,.009), pilot);
+    lever.position.set(bx,by-.034,z-.077);
+    root.add(lever);
+    const sync = () => {
+      lever.rotation.x = housePower.state[breaker] ? -.36 : .36;
+      pilot.color.setHex(housePower.on(breaker) ? 0x83c7a7 : housePower.state[breaker] ? 0xcc946c : 0x615e5c);
+    };
+    housePower.listen(sync);
+    sync();
+    interact([.40,.24,.17], {x:bx,y:by,z:z-.053}, breakerTitles[breaker], 2.8,
+      p => p.y < 3 && within(room,p.x,p.z), () => housePower.set(breaker,!housePower.state[breaker]));
+  }
+  bank.flush(root,"Cinema feeder breakers");
 
   let dialog: HTMLDialogElement | undefined;
   function openPanel() {

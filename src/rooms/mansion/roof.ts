@@ -1,8 +1,8 @@
 import { bakedReflection } from "./baked-reflections";
-import { downlights } from "./downlights";
+import { trayCeiling } from "./tray-ceiling";
 import { housePower } from "./power";
 import * as THREE from "three";
-import { boxG, cylG } from "../auditorium/prop";
+import { boxG } from "../auditorium/prop";
 import { plasterTexture, rng } from "../auditorium/tex";
 import { bakeFixture } from "./light-fixtures";
 import { LIFT } from "./basement";
@@ -75,10 +75,8 @@ export function buildRoof(root: THREE.Group, { batch, block, box, materials: m }
     for (const end of [-1, 1]) box(.33, .43, .15, [bx, floor + .215, shelterZ + end], concrete);
     block(bx, shelterZ, .47, 2.56, floor, floor + .54);
   }
-  const lights = downlights(root, batch, m.hardware);
-  for (const dx of [-1.55, 1.55]) for (const dz of [-1.06, 1.06]) {
-    lights.place(shelterX + dx, floor + 2.77, shelterZ + dz, floor + .08, "roof", { radius: .175, intensity: 26, range: 4.9 });
-  }
+  trayCeiling(root,batch,{x:shelterX,z:shelterZ,y:floor+2.81,width:6.55,depth:3.9,
+    circuit:"roof",drop:.16,output:6.8,range:4.9});
   // Recessed toe-kick lights lead from the landing to the seating bay.
   const pathLens = m.glow.clone();
   const pathLit = pathLens.color.clone().setRGB(2.15, 1.29, .61);
@@ -117,11 +115,11 @@ export function buildRoof(root: THREE.Group, { batch, block, box, materials: m }
   const marker = m.glow.clone();
   housePower.listen(() => marker.color.setHex(housePower.on("roof") ? 0xe7b982 : 0x3d3430));
   const housing = boxG(.15, .32, .24);
-  const lens = cylG(.066, .066, .025, 12);
+  const lens = boxG(.025,.075,.13);
   for (const edge of [x1 + .18, x2 - .18]) for (const pz of [-6, -.8, 4.5, 10, 15]) {
     const px = edge + Math.sign(x - edge) * .12;
     batch.add(housing, roofMetal, [edge, floor + .61, pz]);
-    batch.add(lens, marker, [px, floor + .52, pz], [0, 0, Math.PI / 2]);
+    batch.add(lens, marker, [px, floor + .52, pz]);
     const light = bakeFixture(new THREE.PointLight(0xffd8a6, 13, 4.2), "fixed");
     light.position.set(px, floor + .51, pz);
     root.add(light);

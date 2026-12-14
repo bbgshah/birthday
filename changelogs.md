@@ -1,5 +1,11 @@
 # Changelog
 
+## Recessed ceiling coves and cinema breakers
+
+- Replace the round ceiling fixtures, old optical effects and wall sconces with stepped plaster trays and recessed light strips.
+- Give hall lighting, screen and hall audio, studio supply, studio lighting and electrical-room lights dedicated breakers. Keep the two studio lighting rockers in sync with the panel.
+- Rebake directional lighting and the four reflection captures.
+
 ## Roof, interior lighting and display optics
 
 - Light the roof walkways and seating with shielded bronze bollards, recessed path markers and bench accents. Add limestone surface relief.

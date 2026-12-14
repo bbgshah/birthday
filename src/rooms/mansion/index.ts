@@ -36,7 +36,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
 
   const furniture = new Batch();
   const interiors = buildKit(furniture, m, blocks);
-  const { animate, bedroomLighting } = dressMansion(root, interiors, interact, sit);
+  const { animate } = dressMansion(root, interiors, interact, sit);
   buildKitchen(interiors);
   buildBathroom(root, interiors, interact);
   const billiards = buildBilliards(root, interiors, interact);
@@ -62,7 +62,6 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
     materials: m,
     bakeOccluders: blocks,
     bedroomLighting(strength: number) {
-      bedroomLighting(strength);
       bedroomPanels(strength);
     },
     updateGarden,

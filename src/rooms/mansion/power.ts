@@ -9,8 +9,9 @@ const circuits = {
   westLounge: "West lounge", bath: "Bathroom", eastGames: "Table tennis", eastLounge: "East lounge",
   gallery: "Upper gallery and front balcony", L2: "L2 · Garden suite", L3: "L3 · Silk suite",
   L4: "L4 · West guest suite", L5: "L5 · East guest suite", roof: "Roof terrace", grounds: "Garden and veranda",
-  L1: "L1 · Legacy bedroom and birthday balcony", auditorium: "Auditorium and foyer",
-  studio: "Right control room · A/V studio", powerRoom: "Left control room · Electrical panel",
+  L1: "L1 · Legacy bedroom and birthday balcony", auditorium: "Auditorium ceiling and aisle lights", cinemaAV: "Cinema screen and hall audio",
+  studio: "Right control room · Studio supply",
+  studioCeiling: "Studio · Ceiling tray", studioStrip: "Studio · Console and rack wash", powerRoom: "Left control room · Electrical panel",
   lift: "Lift, shaft and landing controls",
 } as const;
 export type Circuit = keyof typeof circuits;
@@ -23,8 +24,13 @@ export const legacyView = uniform(0);
 const callbacks = new Set<() => void>();
 const state = Object.fromEntries(breakers.map(key => [key, true])) as Record<Breaker, boolean>;
 
+function isPowered(circuit: Breaker) {
+  const studioLighting = circuit === "studioCeiling" || circuit === "studioStrip";
+  return state.master && state[circuit] && (!studioLighting || state.studio);
+}
+
 function refreshSupply() {
-  for (const key of breakers) levels[key].value = Number(state.master && state[key]);
+  for (const key of breakers) levels[key].value = Number(isPowered(key));
   branchTrips.value = Number(state.master && breakers.some(key => !state[key]));
   for (const update of callbacks) update();
 }
@@ -49,7 +55,7 @@ export function shareHousePower() {
 
 export const housePower = {
   state,
-  on(circuit: Breaker | null) { return circuit !== null && state.master && state[circuit]; },
+  on(circuit: Breaker | null) { return circuit !== null && isPowered(circuit); },
   level(circuit: Breaker) { return levels[circuit]; },
   set(breaker: Breaker, on: boolean) {
     if (state[breaker] === on) return;
@@ -75,7 +81,7 @@ const regions = [
   region("lift", LIFT, BASEMENT_Y - .3, ROOF_Y + 3.5),
   hallRegion("studio", CONTROL_ROOMS[0], 3.3),
   hallRegion("powerRoom", CONTROL_ROOMS[1], 3.3),
-  hallRegion("auditorium", { x1: AUDITORIUM.x1 - 3, x2: AUDITORIUM.x2 + 1, z1: AUDITORIUM.z1 - .5, z2: AUDITORIUM.z2 + .5 }, 11),
+  hallRegion("auditorium", { x1: AUDITORIUM.x1 - 3, x2: AUDITORIUM.x2 + 1, z1: AUDITORIUM.z1 - .5, z2: AUDITORIUM.z2 + .5 }, AUDITORIUM.height+.15),
   region("L1", ORIGINAL_ROOM, -.2, 3.55), region("L1", ORIGINAL_BALCONY, -.2, 3.55),
   region("L1", ORIGINAL_LANDING, -.2, 3.1),
   region("roof", edge(CORE.x1 - .6, CORE.x2 + .6, CORE.z1 - .6, CORE.z2 + .6), ROOF_Y - .05, ROOF_Y + 3.5),

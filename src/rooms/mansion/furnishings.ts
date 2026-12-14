@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { Batch, cylG, rboxG } from "../auditorium/prop";
 import { EYE, SUITES, UPPER } from "./layout";
 import { createContactShadows } from "./contact-shadows";
-import { chandelier } from "./stairs";
 import type { Interact, Kit, Seating } from "./kit";
 
 export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, sit?: (spot: Seating) => void) {
@@ -90,7 +89,6 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     block(x, z, .52, .52, 0, 1);
     sitAt("Sit at dining table", x, 0, z, .49, yaw, .67);
   }
-  const bedroomFixtures: ((strength: number) => void)[] = [];
   for (const suite of SUITES) {
     const x = (suite.x1 + suite.x2) / 2;
     const rear = suite.z1 === -10;
@@ -152,10 +150,8 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     }
     block(cabinetX, cabinetZ, .54, 1.74, UPPER, UPPER + 1);
     table(onWest ? x - 1.85 : x + 1.85, rear ? -5.15 : 11.75, UPPER, .82, .8, .48);
-    bedroomFixtures.push(chandelier(parent, kit, x, (suite.z1 + suite.z2) / 2, UPPER + 3.4, .55));
   }
   return {
     animate: (dt: number) => updates.forEach(update => update(dt)),
-    bedroomLighting: (strength: number) => bedroomFixtures.forEach(update => update(strength)),
   };
 }

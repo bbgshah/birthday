@@ -1,7 +1,6 @@
-import { bakeFixture } from "../../mansion/light-fixtures";
 import * as THREE from "three";
 import { Batch } from "../prop";
-import { downlights } from "../../mansion/downlights";
+import { trayCeiling } from "../../mansion/tray-ceiling";
 import { housePower } from "../../mansion/power";
 
 // Control room finish: floating false ceiling, perimeter light strips and fabric acoustic panels.
@@ -14,59 +13,41 @@ export const STUDIO_CEILING_Y = 2.96;
 export function buildAcoustics(group: THREE.Group, width: number, depth: number, opts?: LightOpts) {
   const tile = new THREE.MeshStandardMaterial({ color: 0x25272d, roughness: .95 });
   const felt = [0x3b4250, 0x6b3f36].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
-  const GLOW = 0xffd9a8, OFF = 0x2a2622;
-  const glow = new THREE.MeshBasicMaterial({ color: GLOW });
-  const ringMat = new THREE.MeshStandardMaterial({ color: 0xcfd1d6, roughness: .3, metalness: .9 });
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); group.add(mesh);
   };
-  const hx = width / 2, hz = depth / 2, Y = STUDIO_CEILING_Y + .04, cw = width - .6, cd = depth - .6;
-
-  // Keep the strip and downlights on the side opposite the equipment racks.
-  add(cw, .08, cd, 0, Y, 0, tile);
-  const strip = new THREE.PointLight(GLOW, 3.4, 3.8, 2);
-  strip.position.set(0, Y - .1, cd / 2 - .12);
-  group.add(bakeFixture(strip, "studioStrip"));
-  // The opposite cove also washes the faces of the racks without a fixture above them.
-  const bounce = [-1.45, 1.45].map(x => {
-    const light = bakeFixture(new THREE.PointLight(GLOW, 3.8, 5.2), "studioStrip");
-    light.position.set(x, Y - .35, -.1);
-    group.add(light);
-    return light;
-  });
-  add(cw, .03, .06, 0, Y - .055, cd / 2 - .03, glow);
+  const hx = width / 2, hz = depth / 2, Y = STUDIO_CEILING_Y + .04;
+  add(width - .6, .08, depth - .6, 0, Y, 0, tile);
   const batch = new Batch();
-  const optical = downlights(group, batch, ringMat);
-  const fixtures: THREE.SpotLight[] = [];
-  for (const s of [-1, 1]) {
-    fixtures.push(optical.place(s * 1.2, Y - .03, 1.3, .14, "studio",
-      { radius: .145, intensity: 29, angle: .72, range: 5.5, beam: false, layer: "studioCeiling" }));
-  }
-  batch.flush(group, "Studio optical downlights");
-  let stripRequested = true;
-  const syncStrip = () => glow.color.set(stripRequested && housePower.on("studio") ? GLOW : OFF);
-  housePower.listen(syncStrip);
+  trayCeiling(group,batch,{x:0,z:.92,y:STUDIO_CEILING_Y,width:4.94,depth:2.94,
+    circuit:"studioCeiling",layer:"studioCeiling",drop:.19,output:4.6,range:5.1});
+  trayCeiling(group,batch,{x:0,z:-1.18,y:STUDIO_CEILING_Y,width:4.87,depth:.85,
+    circuit:"studioStrip",layer:"studioStrip",drop:.13,output:3.6,range:5.4});
+  batch.flush(group,"Studio acoustic ceiling coves");
 
-  // Wall switches beside the door: ceiling downlights and edge strips.
+  // Both lighting rockers use the same circuit state as the electrical panel.
   if (opts) {
     const o = group.position, sx = opts.doorX, x0 = sx + (sx > 0 ? -1 : 1) * .95, zw = hz - .05;
     const plate = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: .5 });
     const rocker = new THREE.MeshStandardMaterial({ color: 0x9a9690, roughness: .4 });
-    const mk = (y: number, label: string, set: (on: boolean) => void) => {
-      let on = true;
+    const mk = (y: number, label: string, circuit: "studioCeiling" | "studioStrip") => {
       add(.1, .16, .014, x0, y, zw, plate);
       const knob = new THREE.Mesh(new THREE.BoxGeometry(.04, .07, .02), rocker); knob.position.set(x0, y + .025, zw - .01); group.add(knob);
+      const update = () => { knob.position.y = y + (housePower.state[circuit] ? .025 : -.025); };
+      update();
+      housePower.listen(update);
       opts.interact([.2, .24, .2], { x: o.x + x0, y, z: o.z + zw }, label, 2.6, opts.inRoom, () => {
-        on = !on; set(on); knob.position.y = y + (on ? .025 : -.025);
+        housePower.set(circuit, !housePower.state[circuit]);
       });
     };
-    mk(1.35, "Ceiling lights", on => { for (const light of fixtures) light.intensity = on ? 29 : 0; optical.setStrength("studio", Number(on)); });
+    mk(1.35, "Studio ceiling tray", "studioCeiling");
     // Main power: a round push button that trips the power sequencer breaker; it glows orange while the room is powered.
     const cap = new THREE.MeshBasicMaterial({ color: 0x4a2a1a });
     add(.12, .12, .014, x0, .72, zw, plate);
     const btn = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .02, 24), cap); btn.rotation.x = Math.PI / 2; btn.position.set(x0, .72, zw - .016); group.add(btn);
-    opts.interact([.2, .2, .2], { x: o.x + x0, y: .72, z: o.z + zw }, "Main power", 2.6, opts.inRoom, () => cap.color.set(housePower.on("studio") && opts.power() ? 0xd69d2c : 0x4a2a1a));
-    mk(1.05, "Edge strip light", on => { stripRequested = on; syncStrip(); strip.intensity = on ? 3.4 : 0; for (const light of bounce) light.intensity = on ? 3.8 : 0; });
+    housePower.listen(() => { if (!housePower.on("studio")) cap.color.setHex(0x4a2a1a); });
+    opts.interact([.2, .2, .2], { x: o.x + x0, y: .72, z: o.z + zw }, "Rack sequencer", 2.6, p => housePower.on("studio") && opts.inRoom(p), () => cap.color.set(housePower.on("studio") && opts.power() ? 0xd69d2c : 0x4a2a1a));
+    mk(1.05, "Studio console and rack wash", "studioStrip");
   }
 
   // Panels: a run of `n` between a and b along a wall. `at` is the wall face, `alongX` the run direction.

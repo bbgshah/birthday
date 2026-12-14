@@ -28,7 +28,9 @@ class ProbeLightNode extends AmbientLightNode {
     const energy = probe.a.mul(probe.a).mul(RANGE);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
-    context.irradiance.addAssign(colorNode.mul(facing.mul(energy).mul(bakedSupply)));
+    const studioLayer = volume.layer === "studioCeiling" || volume.layer === "studioStrip";
+    const supply = studioLayer ? housePower.level(volume.layer as "studioCeiling" | "studioStrip").mul(bakedSupply) : bakedSupply;
+    context.irradiance.addAssign(colorNode.mul(facing.mul(energy).mul(supply)));
     return null;
   }
 }

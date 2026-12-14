@@ -134,7 +134,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const mkPlane = (t: THREE.CanvasTexture, p: Pl, flat: boolean, glass = false) => {
     const g = new THREE.PlaneGeometry(p.w, p.h);
     if (flat) { g.rotateX(-PI2); g.rotateY(PI2); }
-    const m = new THREE.Mesh(g, glass ? displayGlass({ map: t }, "studio", "studio", .14) : plateMat(t)); m.position.set(p.x, p.y, p.z); if (flat) m.rotation.z = -slope; else m.rotation.y = p.ry; contents.add(m); return m;
+    const m = new THREE.Mesh(g, glass ? displayGlass({ map: t }, "studio", "studio", .065) : plateMat(t)); m.position.set(p.x, p.y, p.z); if (flat) m.rotation.z = -slope; else m.rotation.y = p.ry; contents.add(m); return m;
   };
   const scopes = RX.slice(0,3).map(x => {
     const screen = tex(420,160);

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import rugUrl from "../../../assets/original-room-rug.png";
 import { Batch, boxG, cylG, rboxG } from "../../auditorium/prop";
 import { paint, rng } from "../../auditorium/tex";
-import { downlights } from "../downlights";
+import { trayCeiling } from "../tray-ceiling";
 import { createContactShadows } from "../contact-shadows";
 import { buildKit, type Block, type Finish, type Interact, type Seating } from "../kit";
 import { EYE } from "../layout";
@@ -198,19 +198,13 @@ export function buildLegacyRoom(m: Finish, interact: Interact, sit?: (spot: Seat
 
   const wire = grey(0x3f3540), bulb = new THREE.MeshBasicMaterial({ color: 0xffe7ba, toneMapped: false });
   const warm = new THREE.SphereGeometry(.035, 8, 6);
-  const lights = downlights(root, batch, m.hardware);
-  lights.place(cx - 2.55, HEIGHT - .014, cz - 1.25, .1, "L1", { radius: .16, beam: true, visualOnly: true });
-  lights.place(cx + 2.4, HEIGHT - .014, cz + .4, .1, "L1", { radius: .16, beam: false, visualOnly: true });
+  const dimTray = trayCeiling(root,batch,{x:cx,z:cz,y:HEIGHT-.014,width:6.66,depth:6.66,circuit:"L1", visualOnly:true});
   const ceilingLight = new THREE.PointLight(0xffdfc5, 21, 8);
   ceilingLight.position.set(cx, 2.54, cz);
   const balconyLight = new THREE.PointLight(0xffe1d0, 8, 6);
   balconyLight.position.set(cx + 5.9, 2.28, cz - 2.1);
   const fill = new THREE.HemisphereLight(0xffe3eb, 0xdfacba, 1.35);
   root.add(fill, ceilingLight, balconyLight);
-  frame.rod([0, HEIGHT, 0], [0, 2.72, 0], .012, wire);
-  frame.add(new THREE.ConeGeometry(.28, .22, 20, 1, true), trim, [0, 2.65, 0]);
-  const pendantBulb = bulb.clone();
-  frame.add(warm, pendantBulb, [0, 2.57, 0]);
   for (const edge of [-1, 1]) {
     frame.rod([-3.9, 3.03, edge * 3.9], [3.9, 3.03, edge * 3.9], .014, wire);
     frame.rod([edge * 3.9, 3.03, -3.9], [edge * 3.9, 3.03, 3.9], .014, wire);
@@ -246,7 +240,7 @@ export function buildLegacyRoom(m: Finish, interact: Interact, sit?: (spot: Seat
       }
     },
     bedroomLighting(strength: number, powered: boolean) {
-      lights.setStrength("L1", strength);
+      dimTray(strength);
       bulb.color.setHex(powered ? 0xffe7ba : 0x50473f);
       fill.intensity = powered ? 1.35 : .04;
       balconyLight.intensity = powered ? 8 : 0;
@@ -254,7 +248,6 @@ export function buildLegacyRoom(m: Finish, interact: Interact, sit?: (spot: Seat
       if (previousStrength === strength) return;
       previousStrength = strength;
       ceilingLight.intensity = 21 * strength;
-      pendantBulb.color.setHex(0xffe7ba).multiplyScalar(.06 + .94 * strength);
     },
   };
 }

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { downlights } from "../mansion/downlights";
+import { trayCeiling } from "../mansion/tray-ceiling";
 import { housePower } from "../mansion/power";
 import { populateAuditorium } from "./contents";
 import { buildControlRoom } from "./control";
@@ -72,24 +72,22 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   const cinema = buildScreen(kit);
   interact([.6, SCREEN.panelHeight, SCREEN.panelWidth],
     { x: SCREEN.apex + .5, y: SCREEN.bottom + SCREEN.panelHeight / 2, z: SCREEN.z },
-    "Cinema controls", 24, p => housePower.on("auditorium") && inRoom(p) && p.x > SCREEN.apex + 1, cinema.open);
+    "Cinema controls", 24, p => housePower.on("cinemaAV") && inRoom(p) && p.x > SCREEN.apex + 1, cinema.open);
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
   for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
   buildPowerPanel(parent, interact, m);
   const electrical = CONTROL_ROOMS[1];
   const electricalBatch = new Batch();
-  const electricalLights = downlights(parent, electricalBatch, m.silver);
-  for (const offset of [-1.15, 1.15]) {
-    electricalLights.place((electrical.x1 + electrical.x2) / 2 + offset, 2.99,
-      (electrical.z1 + electrical.z2) / 2, .1, "powerRoom", { radius: .18, intensity: 26, range: 4.4 });
-  }
-  electricalBatch.flush(parent, "Electrical control room downlights");
+  trayCeiling(parent,electricalBatch,{x:(electrical.x1+electrical.x2)/2,
+    z:(electrical.z1+electrical.z2)/2,y:3.19,width:4.75,depth:electrical.z2-electrical.z1-1.15,
+    circuit:"powerRoom",output:5.9,range:4.4});
+  electricalBatch.flush(parent,"Electrical room ceiling cove");
   housePower.listen(() => {
     const on = housePower.on("auditorium");
     m.lamp.color.setHex(on ? 0xffedc6 : 0x38352e);
     m.glow.color.setHex(on ? 0xffe2ad : 0x393025);
-    if (!on) { cinema.pause(); cinema.feed(null); }
+    if (!housePower.on("cinemaAV")) { cinema.clearTransmission(); cinema.feed(null); }
   });
 
   // The global optimiser skips the cinema root. Merge opaque architectural pieces

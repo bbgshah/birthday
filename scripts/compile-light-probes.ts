@@ -69,7 +69,10 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           }
           const cutoff = 1 - (distance / radius) ** 4;
           const falloff = cutoff ** 2 / (distance ** 2 + .46);
-          const focused = power * falloff * cone ** 2 * (3 - 2 * cone);
+          // The plaster lip blocks direct view of the tape above the diffuser.
+          // Leave a softer upward wash while retaining the broad downward light pool.
+          const cove = fixture.userData.recessedCove ? .74 - .57 * Math.max(0, -delta.y) : 1;
+          const focused = power * falloff * cone ** 2 * (3 - 2 * cone) * cove;
           const direct = focused * mask;
           // Diffuse bounce fills the softer part of the shadow as the direct ray is blocked.
           const bounce = focused * .14;

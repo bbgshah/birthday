@@ -1,3 +1,4 @@
+import { housePower } from "../mansion/power";
 import { displayGlass } from "../mansion/display-glass";
 import * as THREE from "three";
 import { SCREEN } from "./layout";
@@ -52,6 +53,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   const preview = controls.querySelector<HTMLButtonElement>("[data-preview-mode]")!;
   const transmit = controls.querySelector<HTMLButtonElement>("[data-transmit]")!;
   function setOutput(on: boolean) {
+    on = on && housePower.on("cinemaAV");
     transmitting = on;
     preview.setAttribute("aria-pressed", String(!on));
     transmit.setAttribute("aria-pressed", String(on));
@@ -183,7 +185,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       const arc = SCREEN.panelWidth / SCREEN.radius, radius = SCREEN.radius - .02;
       feedMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(radius, radius, SCREEN.panelHeight, 40, 1, true, -Math.PI / 2 - arc / 2, arc),
-        displayGlass({ map: feedTex, side: THREE.BackSide }, "cinema", "auditorium", .035),
+        displayGlass({ map: feedTex, side: THREE.BackSide }, "cinema", "cinemaAV", .035),
       );
       feedMesh.name = "Studio feed";
       panel.add(feedMesh);
@@ -214,6 +216,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     media,
     get title() { return label; },
     togglePlayback,
+    clearTransmission: () => setOutput(false),
     isAudio,
     signal,
     get transmitting() { return transmitting; },

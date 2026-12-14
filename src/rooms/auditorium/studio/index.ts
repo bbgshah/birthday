@@ -38,8 +38,6 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       e.stopTests();
       e.set(server, "play", 0);
       e.set(power, "main", 0);
-    }
-    if (!housePower.on("studio") || !housePower.on("auditorium")) {
       os.pause();
       os.feed(null);
     }
@@ -92,7 +90,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
 
   return {
     update(camera: THREE.Camera, zone: string) {
-      const heard = zone === "auditorium" && housePower.on("studio") && housePower.on("auditorium");
+      const heard = zone === "auditorium" && housePower.on("studio");
       if (e.ctx && heard !== audible) {
         audible = heard;
         if (!heard) {
@@ -110,7 +108,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
         lastFrame = Math.max(now, lastFrame) + 1000 / 30 - 1;
         const next = os.transmitting ? e.screen() : os.signal() ?? (os.isAudio() ? server.def.video?.(server, e, "hdmi") ?? null : null);
         const changed = paint(next);
-        const target = power.st.main ? (os.transmitting && next ? feed : standby) : null;
+        const target = power.st.main && housePower.on("cinemaAV") ? (os.transmitting && next ? feed : standby) : null;
         if (target !== output || (target === feed && changed)) {
           output = target;
           os.feed(target);

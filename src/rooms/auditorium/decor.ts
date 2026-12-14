@@ -1,14 +1,14 @@
 import { Batch } from "./prop";
-import { downlights } from "../mansion/downlights";
+import { trayCeiling } from "../mansion/tray-ceiling";
 import { bakeFixture } from "../mansion/light-fixtures";
 import { PointLight } from "three";
 import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM } from "./layout";
 import type { Kit } from "./kit";
 
 // Cinema dressing: slat backdrop curved around the screen, acoustic wall panels,
-// concentric light rings and speaker grills on the ceiling, sconces and exit sign.
+// stepped coves and speaker grilles on the ceiling, sconces and exit sign.
 // All static, with a few shared materials, so the house batches them into a handful of draws.
-export function buildDecor({ box, rbox, ring, band, disc, parent, mats: m }: Kit) {
+export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
   const a = AUDITORIUM, H = a.height, C = CENTER;
   const controlX = CONTROL_ROOMS[0].x1 - WALL - .2; // side-wall dressing stops at the control rooms
 
@@ -92,29 +92,14 @@ export function buildDecor({ box, rbox, ring, band, disc, parent, mats: m }: Kit
   const zHalf = (a.z2 - a.z1) / 2 - .5, xMin = WALL_FROM + .3, xMax = a.x2 - .4, west = BACKDROP.radius - .7;
   const inside = (x: number, z: number, pad = 0) =>
     Math.abs(z - C.z) <= zHalf - pad && x >= xMin + pad && x <= xMax - pad && (x >= C.x || Math.hypot(x - C.x, z - C.z) <= west - pad);
-  for (const r of [4, 8, 12]) {
-    let start = -1;
-    for (let d = 0; d <= 360; d++) {
-      const t = (d * Math.PI) / 180, ok = d < 360 && inside(C.x + r * Math.cos(t), C.z + r * Math.sin(t));
-      if (ok && start < 0) start = d;
-      if (!ok && start >= 0) {
-        const angle = start * Math.PI / 180, arc = (d - start) * Math.PI / 180;
-        ring(C, r - .29, r + .29, H - .02, angle, arc, m.brass, true);
-        ring(C, r - .16, r + .16, H - .03, angle, arc, m.wood, true);
-        ring(C, r - .06, r + .06, H - .04, angle, arc, m.lamp, true);
-        start = -1;
-      }
-    }
+  const trays = new Batch();
+  trayCeiling(parent,trays,{x:(WALL_FROM+a.x2)/2+.5,z:a.z,y:H-.03,width:a.x2-WALL_FROM-2.2,
+    depth:10.9,circuit:"auditorium",drop:.52,output:22,range:13.4});
+  for (const side of [-1,1]) {
+    trayCeiling(parent,trays,{x:(WALL_FROM+a.x2)/2+.75,z:a.z+side*7.15,y:H-.025,width:a.x2-WALL_FROM-2.7,
+      depth:1.86,circuit:"auditorium",drop:.19,output:8.5,range:9.4});
   }
-  const lightBatch = new Batch();
-  const ceilingLights = downlights(parent, lightBatch, m.silver);
-  for (const dx of [-8, -4, 4, 8]) {
-    const x = C.x + dx;
-    if (!inside(x, C.z)) continue;
-    ceilingLights.place(x, H - .025, C.z, DECK_Y + .35, "auditorium",
-      { radius: .29, intensity: 157, angle: .68, range: 15, beam: dx > 0 });
-  }
-  lightBatch.flush(parent, "Auditorium optical downlights");
+  trays.flush(parent,"Auditorium ceiling coves");
   for (const r of [6, 10, 14]) {
     const n = Math.round((2 * Math.PI * r) / 4.6), t0 = r * .37;
     for (let k = 0; k < n; k++) {
@@ -122,22 +107,6 @@ export function buildDecor({ box, rbox, ring, band, disc, parent, mats: m }: Kit
       if (inside(x, z, .6)) disc(x, H - .055, z, .42, m.grill);
     }
   }
-
-  // Suspended concentric chandelier, high above the sightline of the rear tier.
-  for (const radius of [1.1, 1.85, 2.6]) {
-    const count = Math.round(radius * 19), y = H - 2.3 + radius * .59;
-    ring(C, radius - .095, radius + .095, y, 0, Math.PI * 2, m.brass, true);
-    for (let i = 0; i < count; i++) {
-      const t = i * Math.PI * 2 / count;
-      const x = C.x + radius * Math.cos(t), z = C.z + radius * Math.sin(t);
-      const h = .42 + .22 * Math.cos(6 * t);
-      box(.08, h, .08, x, y - h / 2, z, m.lamp).rotation.y = -t;
-      box(.09, .08, .09, x, y - h, z, m.brass).rotation.y = -t;
-      if (i % 7 === 0) box(.02, H - y, .02, x, (H + y) / 2, z, m.brass);
-    }
-  }
-  wash(C.x, H - 2.3, C.z, 27, 8);
-  for (const dx of [-6, 6]) for (const dz of [-3, 3]) wash(C.x + dx, H - 2.4, C.z + dz, 17, 7);
 
   // Overlapping pools on the entrance floor, lower aisle and rear tier.
   for (const side of [-1, 1]) {
