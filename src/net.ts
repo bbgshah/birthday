@@ -6,13 +6,18 @@ import { createAvatar, disposeAvatar, moveAvatar, stepAvatar, type Pose } from '
 // Load PeerJS asynchronously so signaling never blocks the mansion.
 type DataConnection = any;
 let Peer: any;
-const loadPeer = () => new Promise<void>((ok, fail) => {
-  const el = document.createElement('script');
-  el.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-  el.onload = () => { Peer = (window as any).Peer; ok(); };
-  el.onerror = () => { el.remove(); fail(new Error('PeerJS could not load')); };
-  document.head.append(el);
-});
+const loadPeer = async () => {
+  Peer = (await import('peerjs')).Peer;
+};
+// Metered TURN relay for players whose networks block a direct link. These values are public in the built game.
+const relay = (urls: string) => ({ urls, username: '98cdae8fc4fd091f69a29636', credential: 'pPKLqCVy/W4qa+sJ' });
+const PEER_OPTIONS = { config: { iceServers: [
+  { urls: 'stun:stun.relay.metered.ca:80' },
+  relay('turn:global.relay.metered.ca:80'),
+  relay('turn:global.relay.metered.ca:80?transport=tcp'),
+  relay('turn:global.relay.metered.ca:443'),
+  relay('turns:global.relay.metered.ca:443?transport=tcp'),
+] } };
 type Cine = { demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
 type Msg = UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
@@ -259,7 +264,7 @@ async function connect() {
 
 function open(asHost: boolean) {
   hosting = asHost;
-  const p = peer = asHost ? new Peer(ROOM) : new Peer();
+  const p = peer = asHost ? new Peer(ROOM, PEER_OPTIONS) : new Peer(PEER_OPTIONS);
   p.on('open', () => {
     if (p !== peer) return;
     if (asHost) status(`Friends 1/${MAX}`);
