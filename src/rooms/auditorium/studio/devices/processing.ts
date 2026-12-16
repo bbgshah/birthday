@@ -146,6 +146,9 @@ export const AVP: DevDef = {
         // Upmix centre: L-R only (no filters, so no phase delay). Centre-panned vocal cancels; wide instruments and ambience remain.
         const dl = G(c, .46, 1), dr = G(c, -.46, 1);
         n.vc = G(c, 0); sp.connect(dl, 0); sp.connect(dr, 1); dl.connect(n.vc); dr.connect(n.vc); n.vc.connect(mi);
+        // Centre-panned percussion and air above the vocal band (hats, cymbals, snare crack); filter sits too high to shift sync.
+        const hm = G(c, .3, 1), f1 = F(c, "highpass", 5000), f2 = F(c, "highpass", 5000);
+        sp.connect(hm, 0); sp.connect(hm, 1); hm.connect(f1); f1.connect(f2); f2.connect(n.vc);
       }
       if (i < 2) {
         for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
