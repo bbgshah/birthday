@@ -45,7 +45,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       .aud-console [data-channel]{display:grid;grid-template-columns:5ch 1fr;align-items:center;gap:10px}
       .aud-console [data-channel] meter{width:100%;height:14px}
     </style>
-    <header><strong></strong><button data-power type="button"></button><button data-close type="button">Back</button></header>
+    <header><strong></strong><button data-power type="button"></button><button data-close type="button" aria-label="Close">✕ Close</button></header>
     <article>
       <div><canvas data-preview width="480" height="270"></canvas><label data-matrix-preview hidden>Preview output <select aria-label="Preview matrix output"><option value="oa">Output A</option><option value="ob">Output B</option></select></label><div data-movie></div></div>
       <div><select aria-label="Equipment"></select><div data-equipment></div></div>

@@ -1,5 +1,10 @@
 # Changelog
 
+## Studio monitor on phones
+
+- Keep the zoomed right monitor rotated to landscape on portrait phones, using the Home Hub roll, so its sides are no longer cut off.
+- Label the monitor's exit button **Close**.
+
 ## Foyer ceiling cove
 
 - Give the recessed tray a softer warm-white glow and a separate baked lighting layer.
