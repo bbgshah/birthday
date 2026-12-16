@@ -1,9 +1,10 @@
 import { ColorManagement } from 'three';
+import type { DisplayFormat } from './av-onboarding';
 
 // Existing scene colors were authored as linear values.
 ColorManagement.enabled = false;
 
-export async function startGame(name: string, save: { mode: number; resume: unknown }) {
+export async function startGame(name: string, save: { st: { a: { k: string }; d: { k: DisplayFormat } }; resume: unknown }) {
   // Preferences must exist before the room module loads.
   await import('./prefs');
   const { startWakeUp } = await import('./rooms/runtime');
@@ -18,5 +19,5 @@ export async function startGame(name: string, save: { mode: number; resume: unkn
 
   startParty(name);
   document.querySelector<HTMLElement>('#wake')!.style.display = 'block';
-  await startWakeUp(save);
+  await startWakeUp({ ...save, mode: Number(save.st.d.k !== 'sdr') });
 }

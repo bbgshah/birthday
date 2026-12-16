@@ -1,5 +1,6 @@
 import type { Dev, Engine } from "./engine";
 import type { Ctl } from "./types";
+import { MIN_HALL_VOLUME } from "./spatial";
 import { face, hbar, knobArt, led, rr, txt } from "./gfx";
 
 // The physical faceplates: every control is drawn on the machine and operated by tapping it.
@@ -36,7 +37,9 @@ function layout(d: Dev, w: number, h: number): Rect[] {
     groups.forEach((g, i) => { const col = list.filter(c => (c.grp ?? "") === g); col.forEach((c, j) => out.push({ c, x: o.w + i * cw, y: o.h + j * H / col.length, w: cw, h: H / col.length })); });
     return out;
   }
-  const cols = Math.min(list.length, Math.max(1, Math.ceil(Math.sqrt(list.length * W / H * .7)))), rows = Math.ceil(list.length / cols);
+  const cols = d.def.id === "hall-volume" ? list.length
+    : Math.min(list.length, Math.max(1, Math.ceil(Math.sqrt(list.length * W / H * .7))));
+  const rows = Math.ceil(list.length / cols);
   return list.map((c, i) => ({ c, x: o.w + (i % cols) * W / cols, y: o.h + Math.floor(i / cols) * H / rows, w: W / cols, h: H / rows }));
 }
 
@@ -53,6 +56,11 @@ function control(c: C, d: Dev, r: Rect) {
   else if (k.k === "toggle") { rr(c, cx - R, cy - R * .7, R * 2, R * 1.4, 3); c.fillStyle = v === 1 ? "#eeaf31" : "#3a3e46"; c.fill(); }
   else if (k.k === "select") { rr(c, r.x + 3, cy - size, r.w - 6, size * 2, 3); c.fillStyle = "#06100b"; c.fill(); txt(c, (k.opts[v] ?? "").slice(0, Math.floor(r.w / size * 1.6)), cx, cy, size, "#8dffb8", "center", "500"); }
   else { rr(c, cx - R, cy - R * .6, R * 2, R * 1.2, 4); c.fillStyle = "#4a4f59"; c.fill(); }
+  if (d.def.id === "hall-volume") {
+    txt(c, k.name, cx, r.y + r.h * .73, size, "#aeb4be", "center", "600");
+    txt(c, v === MIN_HALL_VOLUME ? "MUTE" : `${v > 0 ? "+" : ""}${v} dB`, cx, r.y + r.h * .9, size * .85, "#8dffb8", "center", "500");
+    return;
+  }
   const num = k.k === "knob" ? " " + Math.round(v * 100) / 100 : "";
   txt(c, (k.name + num).slice(0, Math.floor(r.w / size * 1.7)), cx, r.y + r.h - size * .7, size, "#aeb4be", "center", "600");
 }
@@ -73,7 +81,7 @@ export function drawPanel(d: Dev, e: Engine, c: C, w: number, h: number) {
     const o = head(w, h), tall = h > 400;
     const accent: Record<string,string> = {
       mx: "#42d9fb", lim: "#f05767", ms: "#8de8c8", dac: "#41adff", sg: "#fbc14d",
-      pow: "#e29442", ph: "#f2d59b", tpg: "#f4a654", vmx: "#8568f8", vsc: "#60abea", dpx: "#63d9be",
+      "hall-volume": "#7ee4c3", pow: "#e29442", ph: "#f2d59b", tpg: "#f4a654", vmx: "#8568f8", vsc: "#60abea", dpx: "#63d9be",
     };
     const color = accent[d.def.id] ?? "#a9cbe5";
     c.fillStyle = color;

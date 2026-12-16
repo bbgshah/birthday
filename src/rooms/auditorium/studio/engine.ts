@@ -157,7 +157,7 @@ export class Engine {
     if (d.def.id === "ms" && id === "play" && v && !d.n.el) return;
     const control = d.def.ctls.find(item => item.id === id);
     if (control?.k === "select" && (!Number.isInteger(v) || v < 0 || v >= control.opts.length)) return;
-    d.st[id] = v;
+    d.st[id] = control?.k === "knob" ? Math.min(control.max, Math.max(control.min, v)) : v;
     if (d.def.id === "ms" && d.st.play && id === "play") this.stopTests();
     if (d.def.id === "pow" && id === "main") this.seq(v === 1);
     else this.refresh(d, id);

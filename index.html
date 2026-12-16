@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap"><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/home-hub.css"><script data-goatcounter="https://subhajit.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script></head><body>
 <div id="cur" role="status" aria-label="Loading the mansion">
- <img class="bw" src="%BASE_URL%img/ui/bow.png" alt="">
+ <div class="bw"><img src="%BASE_URL%img/ui/bow.png" alt=""></div>
 </div>
 <main id="party-gate" hidden>
  <div class="pin-panel">
@@ -33,19 +33,23 @@
  <section class="scr" id="s2"><div id="peekw"><img id="peek" alt=""><h1>Please choose your preferences..</h1></div></section>
  <section class="scr" id="s3"><h1>Audio Format</h1><div class="sub">Choose how sound is delivered on this device.</div>
   <div class="row">
-   <div class="card" id="cSt" role="button" tabindex="0"><h3>Stereo</h3><p class="ll">Lossless <svg viewBox="0 0 28 16" fill="#86868b"><rect x="0" y="6" width="2" height="4" rx="1"/><rect x="4" y="3" width="2" height="10" rx="1"/><rect x="8" y="0" width="2" height="16" rx="1"/><rect x="12" y="4" width="2" height="8" rx="1"/><rect x="16" y="1" width="2" height="14" rx="1"/><rect x="20" y="4" width="2" height="8" rx="1"/><rect x="24" y="6" width="2" height="4" rx="1"/></svg> 2 Channel • 24bit / 48kHz</p></div>
+   <button type="button" class="card" id="cSt" aria-pressed="false"><strong>Stereo</strong><span class="ll">Lossless <svg viewBox="0 0 28 16" fill="#86868b"><rect x="0" y="6" width="2" height="4" rx="1"/><rect x="4" y="3" width="2" height="10" rx="1"/><rect x="8" y="0" width="2" height="16" rx="1"/><rect x="12" y="4" width="2" height="8" rx="1"/><rect x="16" y="1" width="2" height="14" rx="1"/><rect x="20" y="4" width="2" height="8" rx="1"/><rect x="24" y="6" width="2" height="4" rx="1"/></svg> 2 Channel • 24bit / 48kHz</span></button>
    <div class="card hid" id="cDo"><span class="pill">Recommended</span><h3 class="dh"><img id="dlogo" alt="Dolby"></h3><p id="dsub">Click to select format.</p><select id="selA" aria-label="Dolby audio format"></select></div>
   </div></section>
  <section class="scr" id="s4"><div class="split"><div class="l"><h1>Display Format</h1><div class="sub" style="margin-left:0;margin-top:.6dvh">Choose how visuals are rendered.</div>
   <div class="row">
-   <button type="button" class="card" id="cSd"><strong>Standard (SDR)</strong><span>Standard dynamic range</span></button>
-   <button type="button" class="card" id="cHd"><strong>HDR</strong><span>Extended highlights on supported displays</span></button>
-  </div></div>
-  <div id="pv"><canvas id="cv" width="640" height="640"></canvas><canvas id="fb" class="hid" width="600" height="600"></canvas><div id="cap"></div></div></div></section>
+   <button type="button" class="card" id="cSd" aria-pressed="false"><strong>Standard (SDR)</strong><span>Standard dynamic range</span></button>
+   <div class="card" id="cHd"><h3>HDR</h3><p id="hsub">Select HDR format</p><img id="hdr-logo" alt="" hidden>
+    <select id="selH" aria-label="HDR display format">
+     <option value="" disabled selected hidden>Select HDR format</option>
+     <option value="hdr10">HDR10</option>
+     <option value="dv">Dolby Vision</option>
+    </select>
+   </div>
+  </div><p class="display-note">HDR10 and Dolby Vision are preview presets. The game uses the browser’s HDR output when supported.</p></div>
+  <div id="pv"><canvas id="cv" class="display-bow" width="640" height="640" hidden></canvas><img id="fb" class="display-bow" width="640" height="640" alt=""><div id="cap" role="status"></div></div></div></section>
 <div id="brand"><img id="blogo" alt=""><p>Audio format availability depends on your browser.</p></div>
-<button id="next">Next</button>
-
-<canvas id="fx" aria-hidden="true"></canvas>
+<button id="next" disabled>Next</button>
 </main>
 <dialog class="party-dialog" aria-labelledby="party-heading">
  <h2 id="party-heading">Watch party</h2>

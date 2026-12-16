@@ -23,6 +23,7 @@ First-person glass mansion with a garden, roof terrace, five bedrooms including 
 | Cue or play to the hall | **Preview** on the right monitor cues stereo at the desk. **Transmit** sends the feed to the curved screen and eight positional channels. **Screen + audio** must be on. The left monitor shows equipment, meters and patch settings. **Back** or Esc closes either monitor. |
 | Choose the mix | On the **Maestro X7**, choose **Mode → Upmix** for stereo expansion or **Direct** for discrete channels. Headphones make the Web Audio binaural positioning easier to hear. |
 | Read the top panels | Stereo HDMI input, then **FL / FR / C / LFE** above **SL / SR / BL / BR**, then six seconds of RMS history. Teal means signal, blue means stronger signal, and red marks peaks above −1 dBFS. |
+| Adjust hall volume | Use **Hall Volume** above the disc transport in the first rack, or select **Hall Volume** on the left monitor. **Master** adjusts the hall, and **FL / FR / C / LFE / SL / SR / BL / BR** trim individual speakers. At −60 dB the selected output is muted. Studio Preview keeps its own level. |
 | Read the fourth rack | Speaker positions, estimated coverage at seated ear height, and eight peak/RMS meters. Coverage uses speaker signals and distance and is active in Transmit. Below it are track name, play/pause and tap-to-seek. |
 | Check missing audio | Check the rack startup, selected input, amplifier mute and speaker patch. Highlights on the input panel can appear while the hall is silent in Preview. **NO SIGNAL** means the powered screen is waiting for a feed. |
 
@@ -53,7 +54,7 @@ The **House power** panel in the left auditorium control room controls the mains
 - Bedroom TV YouTube shares playback state. For local cinema playback, everyone opens the same file. Position and transport sync. Local files stay on each device.
 - **Lighting** · Baked directional probes light the rooms, stairs, roof and cinema. The entrance has a recessed tray and a crystal-style candle chandelier with a glass-like chain. Both curved stair borders match the upstairs wall panels. Room and studio breakers still control their lighting.
 - **Graphics** · WebGPU with WebGL 2 fallback. The graphics menu controls quality, dynamic resolution and reflections. Mobile uses four baked reflection captures. On desktop, Live and High can refresh reflections while you stand still. High also enables bloom.
-- **HDR** · Select HDR during setup. Extended highlights require WebGPU, an HDR display and an extended-range browser canvas. Other setups use SDR. The game does not encode HDR10 or Dolby Vision output.
+- **HDR** · Choose SDR, HDR10 or Dolby Vision during setup. HDR10 and Dolby Vision are preview presets. The game uses browser HDR when WebGPU, the display and the canvas support extended range. Other setups use SDR.
 
 ## Development
 
