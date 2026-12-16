@@ -1,7 +1,8 @@
 import type { DevDef } from "../types";
+import { MIN_HALL_VOLUME } from "../spatial";
 import { DB, G, sat } from "../util";
 import { face, hbar, ladder, led, rr, txt } from "../gfx";
-import { I, O, tog, knob, range, PRE, S, power, cabled } from "./shared";
+import { I, O, tog, knob, range, CH8, PRE, S, power, cabled } from "./shared";
 
 // ---- Power amplifier ----
 export const PA: DevDef = {
@@ -40,6 +41,19 @@ export const SPK: DevDef = {
     PRE.forEach((s, i) => { const x = 200 + i * 52; txt(c, s, x + 18, 26, 13, "#cfd3da", "center", "700"); hbar(c, x, 46, 36, 8, m[i]?.v ?? -90, -50); led(c, x + 18, 80, 5, (m[i]?.v ?? -90) > -50, "#38e07b"); });
   },
 };
+// Fixed speaker trims follow the hall positions even when the amplifier patch changes.
+export const HALL_VOLUME: DevDef = {
+  id: "hall-volume", model: "Hall Volume", name: "7.1 Output Controller", U: 1, stage: 0, ports: [],
+  ctls: [
+    knob("master", "Master", MIN_HALL_VOLUME, 6, 0, "dB", { step: 1, grp: "Hall output" }),
+    ...CH8.map(channel => knob(channel, channel, MIN_HALL_VOLUME, 6, 0, "dB", { step: 1, grp: "Speaker trims" })),
+  ],
+  apply(d, e) {
+    e.sp.setHallLevels(d.st.master, CH8.map(channel => d.st[channel]));
+  },
+  info: () => ["Hall master and eight speaker trims. −60 dB mutes the output."],
+};
+
 // near-field monitors
 export const NF = (id: string, lr: number): DevDef => ({
   id, model: "Genelec 8341A " + "LR"[lr], name: "Active near-field monitor " + "LR"[lr], stage: 2, ports: [I("in", "XLR IN", "xlr", "line")], ctls: [knob("lv", "Level", -40, 6, 0, "dB", { step: .5 })],

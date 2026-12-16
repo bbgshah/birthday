@@ -2,7 +2,7 @@ import { AUDITORIUM as room, DECK_Y, SEATS } from "../layout";
 import type { createCinemaPlayer } from "../movie";
 import { CH8 } from "./devices/shared";
 import type { Engine } from "./engine";
-import { HALL } from "./spatial";
+import { HALL, hallVolumeGain } from "./spatial";
 
 type Player = ReturnType<typeof createCinemaPlayer>;
 const teal = "#60f6cc", white = "#e8eff8", amber = "#ffbb60", muted = "#91a9be";
@@ -42,7 +42,12 @@ export function fieldDisplay(e: Engine, player: Player) {
   const energy = new Float32Array(64 * 48);
   function coverage() {
     // Convert smoothed dB levels to relative power before summing, then compress for display.
-    for (let j = 0; j < 8; j++) power[j] = levels[j] < .01 ? 0 : 10 ** ((levels[j]*66 - 72)/10);
+    const volume = e.dev("hall-volume").st;
+    const master = hallVolumeGain(volume.master);
+    for (let j = 0; j < 8; j++) {
+      const gain = master * hallVolumeGain(volume[CH8[j]]);
+      power[j] = levels[j] < .01 ? 0 : 10 ** ((levels[j] * 66 - 72) / 10) * gain ** 2;
+    }
     let max = 0;
     for (let i = 0; i < energy.length; i++) {
       let v = 0;

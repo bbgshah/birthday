@@ -1,9 +1,12 @@
+import type { DisplayFormat } from './av-onboarding';
+
 const PARTY_KEY = 'birthday-party';
 const SAVE_KEY = 'birthday-save1';
 // The PIN gates the public site's entry screen.
 const PIN_HASH = '184fb349ba346443919db20ea9b26701bbf38fe6dd7ef9673e0d312bc1a1bc0c';
 
 const splash = document.querySelector<HTMLElement>('#cur')!;
+const loadingBow = splash.querySelector<HTMLElement>('.bw')!;
 const gate = document.querySelector<HTMLElement>('#party-gate')!;
 const pin = gate.querySelector<HTMLInputElement>('#party-pin')!;
 const slots = gate.querySelectorAll<HTMLElement>('.pin-slot');
@@ -38,21 +41,50 @@ async function savedName() {
 }
 
 function loadGameSave() {
-  const defaults = { v: 1, avConfigured: false, mode: 0, st: { a: { k: 'stereo' }, d: { k: 'sdr' } }, room: null };
+  const defaults = { v: 1, avConfigured: false, st: { a: { k: 'stereo' }, d: { k: 'sdr' as DisplayFormat } }, room: null };
   try {
     const save = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
     if (save?.v === 1) {
-      const mode = save.st?.d?.k !== 'hlg' && save.mode > 0 ? 1 : 0;
-      const display = mode ? { k: 'hdr' } : defaults.st.d;
+      const oldDisplay = save.st?.d?.k;
+      const display: DisplayFormat = oldDisplay === 'dv' || oldDisplay === 'hdr10' ? oldDisplay
+        : oldDisplay === 'hdr' || (oldDisplay !== 'hlg' && save.mode > 0) ? 'hdr10' : 'sdr';
       const format = save.st?.a?.k;
-      const audio = format === 'ddp' ? { k: 'atmos' } : format && format !== 'pcm' ? save.st.a : defaults.st.a;
+      const audio = format === 'ddp' ? 'atmos' : format && format !== 'pcm' ? format : 'stereo';
       const avConfigured = save.avConfigured === true || Boolean(
-        (save.st?.a && save.st?.d && (save.st.a.n || save.st.d.n)) || (format && format !== 'stereo') || mode
+        (save.st?.a && save.st?.d && (save.st.a.n || save.st.d.n)) || (format && format !== 'stereo') || display !== 'sdr'
       );
-      return { ...defaults, avConfigured, mode, st: { a: audio, d: display }, room: save.room };
+      return { ...defaults, avConfigured, st: { a: { k: audio }, d: { k: display } }, room: save.room };
     }
   } catch { /* storage may be unavailable */ }
   return defaults;
+}
+
+function showSplash() {
+  splash.classList.remove('open');
+  splash.hidden = false;
+}
+
+async function hideSplash() {
+  if (splash.hidden) return;
+  splash.classList.add('open');
+  await Promise.allSettled(splash.getAnimations({ subtree: true }).map(animation => animation.finished));
+  splash.hidden = true;
+}
+
+function carryDisplayBow(bow: HTMLElement) {
+  const from = bow.getBoundingClientRect();
+  loadingBow.replaceChildren(bow);
+  splash.classList.add('preview');
+  showSplash();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+
+  const to = bow.getBoundingClientRect();
+  const x = from.left + from.width / 2 - to.left - to.width / 2;
+  const y = from.top + from.height / 2 - to.top - to.height / 2;
+  return bow.animate([
+    { transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` },
+    { transform: 'none' },
+  ], { duration: 1700, easing: 'cubic-bezier(.65,0,.35,1)' }).finished.then(() => undefined);
 }
 
 async function finishSetup(name: string, firstVisit = false) {
@@ -62,34 +94,34 @@ async function finishSetup(name: string, firstVisit = false) {
   } catch { /* storage may be unavailable */ }
 
   const save = loadGameSave();
+  let disposePreview: (() => void) | undefined;
   try {
     if (firstVisit) {
-      // Play the bow in and out once before the format screens.
-      splash.classList.remove('open');
-      splash.hidden = false;
+      showSplash();
       await pause(1600);
-      splash.classList.add('open');
-      await pause(950);
-      splash.hidden = true;
-    }
-    if (!save.avConfigured) {
-      splash.hidden = true;
-      const { chooseFormats } = await import('./av-onboarding');
-      const selected = await chooseFormats();
-      save.st = selected.st;
-      save.mode = selected.mode;
+      await hideSplash();
     }
 
-    splash.classList.remove('open');
-    splash.hidden = false;
+    let loading = Promise.resolve();
+    if (save.avConfigured) {
+      showSplash();
+    } else {
+      splash.hidden = true;
+      const { chooseFormats } = await import('./av-onboarding');
+      const selected = await chooseFormats(carryDisplayBow);
+      save.st = selected.st;
+      loading = selected.loading;
+      disposePreview = selected.dispose;
+    }
+
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, avConfigured: true }));
     } catch { /* storage may be unavailable */ }
 
-    // Give the bow a frame before importing and building the mansion.
+    // Paint the loading bow before importing and building the mansion.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     const { startGame } = await import('./main');
-    await startGame(name, { mode: save.mode, resume: save.room });
+    await Promise.all([startGame(name, { st: save.st, resume: save.room }), loading]);
   } catch (error) {
     document.querySelector<HTMLElement>('#av-setup')!.hidden = true;
     console.error('Game startup failed', error);
@@ -98,8 +130,8 @@ async function finishSetup(name: string, firstVisit = false) {
     if (!hint.textContent) hint.textContent = 'The mansion could not load. Reload to try again.';
     hint.style.opacity = '1';
   } finally {
-    splash.classList.add('open');
-    window.setTimeout(() => { splash.hidden = true; }, 950);
+    await hideSplash();
+    disposePreview?.();
   }
 }
 
