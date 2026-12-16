@@ -118,7 +118,6 @@ export const LIM: DevDef = {
 // ---- AV processor ----
 const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.1 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
-const AMBIENCE_DELAY = [0, 0, 0, 0, .008, .011, .017, .021];
 const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
@@ -177,7 +176,7 @@ export const AVP: DevDef = {
     const act = tt === 9 ? (n.cs ?? 0) : tt - 1, I8 = new Array(8).fill(0), L8 = new Array(8).fill(0), R8 = new Array(8).fill(0), mode = s.mode;
     if (mode === 0) I8.fill(1); else { I8[0] = 1; I8[1] = 1; }
     if (mode === 2) {
-      // Anchor shared stereo content up front. Send only stereo differences to the surrounds.
+      // Surrounds get only the stereo difference.
       L8[4] = R8[5] = .27; R8[4] = L8[5] = -.27;
       L8[6] = R8[7] = .19; R8[6] = L8[7] = -.19;
     }
@@ -197,9 +196,8 @@ export const AVP: DevDef = {
         S(e, n.lpG[i].gain, full ? 0 : bassSend);
       }
       S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 ? s.sub : 0)));
-      // Stagger side and rear arrivals only for synthesized ambience.
-      const spread = mode === 2 && tt === 0 ? AMBIENCE_DELAY[i] : 0;
-      S(e, n.dl[i].delayTime, Math.min(.06, (maxD - s["ds" + i]) / 343 + spread));
+      // Distance compensation only: every channel stays time-aligned, so centre and surrounds never echo each other.
+      S(e, n.dl[i].delayTime, Math.min(.06, (maxD - s["ds" + i]) / 343));
       S(e, n.vg[i].gain, v); S(e, n.tg[i].gain, tt > 0 && i === act ? 1 : 0);
     }
     n.hp.concat(n.lp).forEach((f: BiquadFilterNode) => S(e, f.frequency, s.xo));
