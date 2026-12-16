@@ -143,9 +143,9 @@ export const AVP: DevDef = {
       sp.connect(gI, i); gI.connect(mi); sp.connect(gL, 0); gL.connect(mi); sp.connect(gR, 1); gR.connect(mi);
       n.gI.push(gI); n.gL.push(gL); n.gR.push(gR);
       if (i === 2) {
-        // Upmix centre: voice-band mid (L+R) through zero-delay IIR filters, gated by mode.
-        const vm = G(c, .46, 1), h1 = F(c, "highpass", 150), h2 = F(c, "highpass", 150), l1 = F(c, "lowpass", 4000), l2 = F(c, "lowpass", 4000);
-        n.vc = G(c, 0); sp.connect(vm, 0); sp.connect(vm, 1); vm.connect(h1); h1.connect(h2); h2.connect(l1); l1.connect(l2); l2.connect(n.vc); n.vc.connect(mi);
+        // Upmix centre: L-R only (no filters, so no phase delay). Centre-panned vocal cancels; wide instruments and ambience remain.
+        const dl = G(c, .46, 1), dr = G(c, -.46, 1);
+        n.vc = G(c, 0); sp.connect(dl, 0); sp.connect(dr, 1); dl.connect(n.vc); dr.connect(n.vc); n.vc.connect(mi);
       }
       if (i < 2) {
         for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
