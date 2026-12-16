@@ -118,6 +118,12 @@ export const LIM: DevDef = {
 // ---- AV processor ----
 const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.1 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
+// Routes `from` through a series of biquads [type, Hz, Q, dB] into `to`.
+const chain = (from: AudioNode, to: AudioNode, bands: [BiquadFilterType, number, number, number][]) => {
+  let node = from;
+  for (const [type, f, q, g] of bands) { const b = from.context.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = g; node.connect(b); node = b; }
+  node.connect(to);
+};
 const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
@@ -142,17 +148,14 @@ export const AVP: DevDef = {
       sp.connect(gI, i); gI.connect(mi); sp.connect(gL, 0); gL.connect(mi); sp.connect(gR, 1); gR.connect(mi);
       n.gI.push(gI); n.gL.push(gL); n.gR.push(gR);
       if (i === 2) {
-        // Upmix centre: L-R only (no filters, so no phase delay). Centre-panned vocal cancels; wide instruments and ambience remain.
-        const dl = G(c, .46, 1), dr = G(c, -.46, 1);
-        n.vc = G(c, 0); sp.connect(dl, 0); sp.connect(dr, 1); dl.connect(n.vc); dr.connect(n.vc);
-        // Soften the top so snares and kicks sound rounder: same content, less edge (high-frequency filters only, so sync is unaffected).
-        const sh = c.createBiquadFilter(), pk = c.createBiquadFilter();
-        sh.type = "highshelf"; sh.frequency.value = 5500; sh.gain.value = -5;
-        pk.type = "peaking"; pk.frequency.value = 3500; pk.Q.value = 1; pk.gain.value = -2;
-        n.vc.connect(sh); sh.connect(pk); pk.connect(mi);
-        // Centre-panned percussion and air above the vocal band (hats, cymbals, snare crack); filter sits too high to shift sync.
-        const hm = G(c, .3, 1), f1 = F(c, "highpass", 5000), f2 = F(c, "highpass", 5000);
-        sp.connect(hm, 0); sp.connect(hm, 1); hm.connect(f1); f1.connect(f2); f2.connect(n.vc);
+        // Upmix centre: L-R (centre-panned vocal cancels) plus centre-panned highs above 5 kHz (hats, cymbals, snare crack).
+        // Filter-free below that, so no phase delay against the other channels.
+        const dl = G(c, .46, 1), dr = G(c, -.46, 1), hm = G(c, .3, 1), hf1 = F(c, "highpass", 5000), hf2 = F(c, "highpass", 5000);
+        n.vc = G(c, 0);
+        sp.connect(dl, 0); sp.connect(dr, 1); sp.connect(hm, 0); sp.connect(hm, 1);
+        dl.connect(n.vc); dr.connect(n.vc); hm.connect(hf1); hf1.connect(hf2); hf2.connect(n.vc);
+        // Round off snares and kicks: high-frequency cuts only, so sync is unaffected.
+        chain(n.vc, mi, [["highshelf", 5500, 1, -5], ["peaking", 3500, 1, -2]]);
       }
       if (i < 2) {
         for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
@@ -163,15 +166,10 @@ export const AVP: DevDef = {
         }
       }
       if (i === 3) {
-        // LFE voicing: lift the punch region, dip the boom region. Peaking filters only, so overall bass level is kept.
+        // LFE voicing: lift the punch region, dip the boom region (level-neutral peaking filters).
         const lf = G(c, 1, 1); mi.connect(lf); sub.connect(lf);
-        let node: AudioNode = lf;
-        for (const [f, q, g] of [[55, 1, 2.5], [110, 1.4, -3.5], [170, 1, -2]]) {
-          const b = c.createBiquadFilter(); b.type = "peaking"; b.frequency.value = f; b.Q.value = q; b.gain.value = g; node.connect(b); node = b;
-        }
-        node.connect(pre);
-      }
-      else {
+        chain(lf, pre, [["peaking", 55, 1, 2.5], ["peaking", 110, 1.4, -3.5], ["peaking", 170, 1, -2]]);
+      } else {
         const dir = G(c, 0), hp1 = F(c, "highpass", 80), hp2 = F(c, "highpass", 80), hpG = G(c, 1), lp1 = F(c, "lowpass", 80), lp2 = F(c, "lowpass", 80), lpG = G(c, 1);
         mi.connect(dir); dir.connect(pre); mi.connect(hp1); hp1.connect(hp2); hp2.connect(hpG); hpG.connect(pre); mi.connect(lp1); lp1.connect(lp2); lp2.connect(lpG); lpG.connect(sub);
         n.dir[i] = dir; n.hpG[i] = hpG; n.lpG[i] = lpG; n.hp.push(hp1, hp2); n.lp.push(lp1, lp2);
@@ -200,16 +198,16 @@ export const AVP: DevDef = {
     for (let i = 0; i < 8; i++) {
       S(e, n.gI[i].gain, I8[i]); S(e, n.gL[i].gain, i > 1 ? L8[i] : 0); S(e, n.gR[i].gain, i > 1 ? R8[i] : 0);
       if (i !== 3) {
-        // Front L/R and the upmix centre never run full range: always high-passed at the crossover. Front bass goes to the sub, centre bass is dropped.
+        // Front L/R and the upmix centre are always high-passed at the crossover: front bass goes to the sub, centre bass is dropped.
         const noBass = i < 2 || (mode === 2 && i === 2), full = large && !noBass;
         S(e, n.dir[i].gain, full ? 1 : 0);
         S(e, n.hpG[i].gain, full ? 0 : 1);
-        // Derive stereo bass from the original pair once. Direct also redirects discrete speakers.
+        // Stereo bass comes from the front pair; Direct also redirects the discrete speakers.
         const bassSend = mode === 0 ? DIRECT_BASS_SEND[i] : i < 2 ? .65 : 0;
         S(e, n.lpG[i].gain, full ? 0 : bassSend);
       }
       S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 ? s.sub : 0)));
-      // Distance compensation only: every channel stays time-aligned, so centre and surrounds never echo each other.
+      // Distance compensation only, so every channel stays time-aligned.
       S(e, n.dl[i].delayTime, Math.min(.06, (maxD - s["ds" + i]) / 343));
       S(e, n.vg[i].gain, v); S(e, n.tg[i].gain, tt > 0 && i === act ? 1 : 0);
     }
