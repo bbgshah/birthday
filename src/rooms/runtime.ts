@@ -478,7 +478,7 @@ function fitStudioMonitor(){
   var vertical=portrait ? height/camera.aspect : height;
   var fov=2*Math.atan(vertical/(2*1.26))*180/Math.PI;
   var pixels=(portrait ? innerWidth : LVH())/height;
-  view.screen.style.transform="translate(-50%,-50%) rotate("+(portrait?90:0)+"deg) scale("+(1.18*pixels/960)+")";
+  if(!view.embedded)view.screen.style.transform="translate(-50%,-50%) rotate("+(portrait?90:0)+"deg) scale("+(1.18*pixels/960)+")";
   var normal=view.mesh.getWorldDirection(new THREE.Vector3());
   var eye=view.mesh.getWorldPosition(new THREE.Vector3()).addScaledVector(normal,1.26);
   return {x:eye.x,y:eye.y,z:eye.z,yaw:Math.atan2(normal.x,normal.z),pitch:0,rz:portrait?Math.PI/2:0,fz:fov/fovBase};

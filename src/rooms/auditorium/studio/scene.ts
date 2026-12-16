@@ -172,7 +172,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const dashboard = tex(960, 540);
   const consoleUI = createConsole(e, dashboard.cv, api.movie, api.feed);
   const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false, true);
-  api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, () => consoleUI.open(left, false));
+  api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, () => consoleUI.open(left));
+  let monitor: ReturnType<typeof createConsole> | undefined, monitorMesh: THREE.Mesh | undefined;
   const rackPl = (d: Dev, rear: boolean): Pl | undefined => {
     const r = RACKS.findIndex(list => list.includes(d.def.id)); if (r < 0) return;
     let y = BASE;
@@ -276,7 +277,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     }
     plates.push(pl);
     if (d.def.id === "mon") {
-      api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 - .62 }, "Audi Screen 1", 3, api.inRoom, () => consoleUI.open(front!, true));
+      api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 - .62 }, "Audi Screen 1", 3, api.inRoom, () => monitor!.open(front!));
+      monitorMesh = front!;
+      monitor = createConsole(e, dashboard.cv, api.movie, api.feed, front!);
     } else if (front) touch(d, fp!, flat, front, false);
     touch(d, rp, false, back, true);
   }
@@ -387,6 +390,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       consoleUI.draw();
       dashboard.t.needsUpdate = true;
     }
+    if (monitor!.active()) monitor!.draw();
     for (const p of plates) {
       if (!all && (!p.mesh || !frustum.intersectsObject(p.mesh))) continue;
       // Full mixer and status screens are large. Prioritize analogue needles and scopes.
@@ -445,8 +449,10 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   return {
     update(cam: THREE.Camera, zone: string) {
       if (zone !== "auditorium") return;
+      monitor!.pin(monitorMesh!, cam, contents.parent, api.inRoom(cam.position) &&
+        Math.hypot(cam.position.x - cx0 + 2.43, cam.position.z - cz0 + .62) < 4);
       const now = performance.now();
-      if (!dirty && (!e.dev("pow").st.main && !consoleUI.active())) return;
+      if (!dirty && (!e.dev("pow").st.main && !consoleUI.active() && !monitor!.active())) return;
       if (!dirty && ((now < next && now < nextField) || !api.inRoom(cam.position))) return;
       if (Math.hypot(cam.position.x - cx0, cam.position.z - cz0) > 7) return;
       if (dirty) {
