@@ -118,60 +118,6 @@ export const LIM: DevDef = {
 // ---- AV processor ----
 const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.1 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
-const VOCAL_WORKLET = `
-const N = 1024, H = 256, M = N / 2;
-const win = new Float32Array(N), cs = new Float32Array(N), sn = new Float32Array(N), rev = new Uint16Array(N);
-for (let i = 0; i < N; i++) {
-  win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N); cs[i] = Math.cos(2 * Math.PI * i / N); sn[i] = Math.sin(2 * Math.PI * i / N);
-  let r = 0; for (let b = 0, x = i; b < 10; b++, x >>= 1) r = (r << 1) | (x & 1); rev[i] = r;
-}
-function fft(re, im, inv) {
-  for (let i = 0; i < N; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
-  for (let len = 2; len <= N; len <<= 1) {
-    const half = len >> 1, st = N / len;
-    for (let i = 0; i < N; i += len) for (let j = 0; j < half; j++) {
-      const wr = cs[j * st], wi = inv ? sn[j * st] : -sn[j * st], a = i + j, b = a + half;
-      const tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
-      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
-    }
-  }
-}
-class VocalCenter extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.bl = new Float32Array(N); this.br = new Float32Array(N); this.o = new Float32Array(N);
-    this.lr = new Float32Array(N); this.li = new Float32Array(N); this.rr = new Float32Array(N); this.ri = new Float32Array(N);
-    this.pm = new Float32Array(M + 1); this.w = 0; this.rp = 0; this.c = 0;
-  }
-  frame() {
-    const { bl, br, lr, li, rr, ri, pm } = this, hz = sampleRate / N;
-    for (let i = 0; i < N; i++) { const x = (this.w + i) % N; lr[i] = bl[x] * win[i]; rr[i] = br[x] * win[i]; li[i] = 0; ri[i] = 0; }
-    fft(lr, li, false); fft(rr, ri, false);
-    for (let k = 0; k <= M; k++) {
-      const a = lr[k], b = li[k], c = rr[k], d = ri[k];
-      // Phase and level similarity of L and R: 1 for a centre-panned source, near 0 for wide or out-of-phase content.
-      let s = 2 * (a * c + b * d) / (a * a + b * b + c * c + d * d + 1e-9); if (s < 0) s = 0;
-      const s2 = s * s, f = k * hz;
-      let m = s2 * s2 * (f < 100 ? 0 : f < 220 ? (f - 100) / 120 : f < 6500 ? 1 : f < 10000 ? 1 - .7 * (f - 6500) / 3500 : .3);
-      m = pm[k] + (m - pm[k]) * (m > pm[k] ? .7 : .35); pm[k] = m;
-      const g = .7 * m, yr = (a + c) * g, yi = (b + d) * g;
-      lr[k] = yr; li[k] = yi; if (k > 0 && k < M) { lr[N - k] = yr; li[N - k] = -yi; }
-    }
-    fft(lr, li, true);
-    for (let j = 0; j < N; j++) this.o[(this.rp + j) % N] += lr[j] / N * win[j] * (2 / 3);
-  }
-  process(inputs, outputs) {
-    const out = outputs[0][0], inp = inputs[0], l = inp && inp[0], r = inp && inp[1];
-    for (let k = 0; k < out.length; k++) {
-      this.bl[this.w] = l ? l[k] : 0; this.br[this.w] = r ? r[k] : 0; this.w = (this.w + 1) % N;
-      if (++this.c === H) { this.c = 0; this.frame(); }
-      out[k] = this.o[this.rp]; this.o[this.rp] = 0; this.rp = (this.rp + 1) % N;
-    }
-    return true;
-  }
-}
-registerProcessor("vocal-center", VocalCenter);
-`;
 const AMBIENCE_DELAY = [0, 0, 0, 0, .008, .011, .017, .021];
 const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
@@ -197,13 +143,9 @@ export const AVP: DevDef = {
       sp.connect(gI, i); gI.connect(mi); sp.connect(gL, 0); gL.connect(mi); sp.connect(gR, 1); gR.connect(mi);
       n.gI.push(gI); n.gL.push(gL); n.gR.push(gR);
       if (i === 2) {
-        // Upmix centre: spectral centre extraction (voice band) in an AudioWorklet, gated by mode.
-        n.vc = G(c, 0); n.vc.connect(mi); n.lat = (1024 - 1) / c.sampleRate;
-        const ld = ((c as any).__vc ??= c.audioWorklet.addModule(URL.createObjectURL(new Blob([VOCAL_WORKLET], { type: "text/javascript" }))));
-        ld.then(() => {
-          const m = c.createChannelMerger(2), w = new AudioWorkletNode(c, "vocal-center", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete" });
-          sp.connect(m, 0, 0); sp.connect(m, 1, 1); m.connect(w); w.connect(n.vc);
-        }).catch((err: unknown) => console.warn("vocal-center worklet failed", err));
+        // Upmix centre: voice-band mid (L+R) through zero-delay IIR filters, gated by mode.
+        const vm = G(c, .46, 1), h1 = F(c, "highpass", 150), h2 = F(c, "highpass", 150), l1 = F(c, "lowpass", 4000), l2 = F(c, "lowpass", 4000);
+        n.vc = G(c, 0); sp.connect(vm, 0); sp.connect(vm, 1); vm.connect(h1); h1.connect(h2); h2.connect(l1); l1.connect(l2); l2.connect(n.vc); n.vc.connect(mi);
       }
       if (i < 2) {
         for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
@@ -219,7 +161,7 @@ export const AVP: DevDef = {
         mi.connect(dir); dir.connect(pre); mi.connect(hp1); hp1.connect(hp2); hp2.connect(hpG); hpG.connect(pre); mi.connect(lp1); lp1.connect(lp2); lp2.connect(lpG); lpG.connect(sub);
         n.dir[i] = dir; n.hpG[i] = hpG; n.lpG[i] = lpG; n.hp.push(hp1, hp2); n.lp.push(lp1, lp2);
       }
-      const tg = G(c, 0), tr = G(c, 1), dl = c.createDelay(.1), vg = G(c, 0.03); ng.connect(tg); tg.connect(pre); pre.connect(tr); tr.connect(dl); dl.connect(vg); vg.connect(P("p" + (i + 1)).node);
+      const tg = G(c, 0), tr = G(c, 1), dl = c.createDelay(.06), vg = G(c, 0.03); ng.connect(tg); tg.connect(pre); pre.connect(tr); tr.connect(dl); dl.connect(vg); vg.connect(P("p" + (i + 1)).node);
       n.tg.push(tg); n.tr.push(tr); n.dl.push(dl); n.vg.push(vg);
     }
   },
@@ -251,8 +193,8 @@ export const AVP: DevDef = {
       }
       S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 ? s.sub : 0)));
       // Stagger side and rear arrivals only for synthesized ambience.
-      const spread = mode === 2 ? (tt === 0 ? AMBIENCE_DELAY[i] : 0) + (i === 2 ? 0 : n.lat) : 0; // other speakers wait for the extractor latency
-      S(e, n.dl[i].delayTime, Math.min(.1, (maxD - s["ds" + i]) / 343 + spread));
+      const spread = mode === 2 && tt === 0 ? AMBIENCE_DELAY[i] : 0;
+      S(e, n.dl[i].delayTime, Math.min(.06, (maxD - s["ds" + i]) / 343 + spread));
       S(e, n.vg[i].gain, v); S(e, n.tg[i].gain, tt > 0 && i === act ? 1 : 0);
     }
     n.hp.concat(n.lp).forEach((f: BiquadFilterNode) => S(e, f.frequency, s.xo));
