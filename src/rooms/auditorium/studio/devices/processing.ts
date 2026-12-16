@@ -142,6 +142,12 @@ export const AVP: DevDef = {
       const mi = G(c, 1, 1), gI = G(c, 0), gL = G(c, 0), gR = G(c, 0), pre = G(c, 1, 1);
       sp.connect(gI, i); gI.connect(mi); sp.connect(gL, 0); gL.connect(mi); sp.connect(gR, 1); gR.connect(mi);
       n.gI.push(gI); n.gL.push(gL); n.gR.push(gR);
+      if (i === 2) {
+        // Upmixed centre carries only the voice band of the stereo centre (L+R), not the full track.
+        const vm = G(c, 1, 1), h1 = F(c, "highpass", 250), h2 = F(c, "highpass", 250), l1 = F(c, "lowpass", 3800), l2 = F(c, "lowpass", 3800);
+        n.vL = G(c, 0); n.vR = G(c, 0); sp.connect(n.vL, 0); sp.connect(n.vR, 1); n.vL.connect(vm); n.vR.connect(vm);
+        vm.connect(h1); h1.connect(h2); h2.connect(l1); l1.connect(l2); l2.connect(mi);
+      }
       if (i < 2) {
         for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
           const tap = G(c, 0, 1);
@@ -170,10 +176,11 @@ export const AVP: DevDef = {
     if (mode === 0) I8.fill(1); else { I8[0] = 1; I8[1] = 1; }
     if (mode === 2) {
       // Anchor shared stereo content up front. Send only stereo differences to the surrounds.
-      L8[2] = R8[2] = .46;
+      L8[2] = R8[2] = 0; // centre fed by the voice-band path below
       L8[4] = R8[5] = .27; R8[4] = L8[5] = -.27;
       L8[6] = R8[7] = .19; R8[6] = L8[7] = -.19;
     }
+    S(e, n.vL.gain, mode === 2 ? .46 : 0); S(e, n.vR.gain, mode === 2 ? .46 : 0);
     for (const { tap, weight } of n.downmix) S(e, tap.gain, mode === 1 ? weight : 0);
     if (mode === 3) { L8[2] = R8[2] = .707; L8[4] = 1; L8[6] = 1; R8[5] = 1; R8[7] = 1; }
     const maxD = Math.max(...range(8, i => s["ds" + i])), large = s.sp === 1, v = s.mu ? 0 : DB(s.vol);
