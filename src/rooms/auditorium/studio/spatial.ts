@@ -15,13 +15,12 @@ export const HALL = [   // FL FR C LFE SL SR BL BR, matching the line arrays and
   { x: A.x - 1.2, y: 8, z: A.z + 9.3 }, { x: A.x - 1.2, y: 8, z: A.z - 9.3 },
   { x: A.x + 4.55, y: 8, z: A.z + 9.3 }, { x: A.x + 4.55, y: 8, z: A.z - 9.3 },
 ];
-// Per-speaker room ambience [seconds, decay, pre-delay, wet]: slight on the front pair, a touch on the centre, heavy on the sides, heaviest on the rears.
-// The reverb is added on top of the dry feed (no delay on the direct sound), keeps bass dry, and plays from the speaker's own position.
-const SPACE: Record<number, [number, number, number, number]> = {
-  0: [.22, 6, .012, .08], 1: [.22, 6, .012, .08], 2: [.15, 7, .01, .04],
-  4: [.6, 4, .02, .55], 5: [.6, 4, .02, .55], 6: [1.1, 3.2, .035, .9], 7: [1.1, 3.2, .035, .9],
-};
-function space(c: AudioContext, [len, decay, pre, wet]: [number, number, number, number], from: AudioNode, to: AudioNode) {
+// Room ambience per speaker, as [tail seconds, decay, pre-delay, wet level]. It is added on top of the dry feed, so the direct sound is not delayed.
+// The bass is kept dry and the ambience plays from the speaker's own position.
+type Space = [number, number, number, number];
+const FRONT: Space = [.22, 6, .012, .08], CENTRE: Space = [.15, 7, .01, .04], SIDE: Space = [.6, 4, .02, .55], REAR: Space = [1.1, 3.2, .035, .9];
+const SPACE: (Space | undefined)[] = [FRONT, FRONT, CENTRE, undefined, SIDE, SIDE, REAR, REAR];   // FL FR C LFE SL SR BL BR
+function space(c: AudioContext, [len, decay, pre, wet]: Space, from: AudioNode, to: AudioNode) {
   const size = Math.round(c.sampleRate * len), buf = c.createBuffer(1, size, c.sampleRate), d = buf.getChannelData(0), conv = c.createConvolver();
   for (let i = Math.round(c.sampleRate * pre); i < size; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-decay * i / size);
   conv.buffer = buf;
@@ -68,9 +67,11 @@ export class Spatial {
       if (subwoofer) {
         trim.connect(F(c, "highpass", 34)).connect(F(c, "lowpass", 85))
           .connect(F(c, "peaking", 54, 1.1, 2.5)).connect(n);
-      } else if (index === 2) trim.connect(F(c, "highshelf", 9000, .707, 2)).connect(n); // a little air on the centre
-      else trim.connect(n);
-      if (SPACE[index]) space(c, SPACE[index], trim, n);
+      } else if (index === 2) {
+        trim.connect(F(c, "highshelf", 9000, .707, 2)).connect(n);   // a little air on the centre
+      } else trim.connect(n);
+      const ambience = SPACE[index];
+      if (ambience) space(c, ambience, trim, n);
       n.connect(G(c, SPEAKER_GAINS[index])).connect(this.hallGain);
       return trim;
     });
