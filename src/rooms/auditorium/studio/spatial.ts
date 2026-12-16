@@ -18,8 +18,8 @@ export const HALL = [   // FL FR C LFE SL SR BL BR, matching the line arrays and
 // Room ambience per speaker, as [tail seconds, decay, pre-delay, wet level]. It is added on top of the dry feed, so the direct sound is not delayed.
 // The bass is kept dry and the ambience plays from the speaker's own position.
 type Space = [number, number, number, number];
-const FRONT: Space = [.22, 6, .012, .08], CENTRE: Space = [.15, 7, .01, .04], SIDE: Space = [.6, 4, .02, .55], REAR: Space = [1.1, 3.2, .035, .9];
-const SPACE: (Space | undefined)[] = [FRONT, FRONT, CENTRE, undefined, SIDE, SIDE, REAR, REAR];   // FL FR C LFE SL SR BL BR
+const FRONT: Space = [.22, 6, .012, .08], CENTRE: Space = [.15, 7, .01, .04], SURROUND: Space = [.6, 4, .02, .55];
+const SPACE: (Space | undefined)[] = [FRONT, FRONT, CENTRE, undefined, SURROUND, SURROUND, SURROUND, SURROUND];   // FL FR C LFE SL SR BL BR
 function space(c: AudioContext, [len, decay, pre, wet]: Space, from: AudioNode, to: AudioNode) {
   const size = Math.round(c.sampleRate * len), buf = c.createBuffer(1, size, c.sampleRate), d = buf.getChannelData(0), conv = c.createConvolver();
   for (let i = Math.round(c.sampleRate * pre); i < size; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-decay * i / size);
