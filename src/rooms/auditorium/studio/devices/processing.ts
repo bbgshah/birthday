@@ -118,12 +118,6 @@ export const LIM: DevDef = {
 // ---- AV processor ----
 const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.1 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
-// Routes `from` through a series of biquads [type, Hz, Q, dB] into `to`.
-const chain = (from: AudioNode, to: AudioNode, bands: [BiquadFilterType, number, number, number][]) => {
-  let node = from;
-  for (const [type, f, q, g] of bands) { const b = from.context.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = g; node.connect(b); node = b; }
-  node.connect(to);
-};
 const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
@@ -155,7 +149,10 @@ export const AVP: DevDef = {
         sp.connect(dl, 0); sp.connect(dr, 1); sp.connect(hm, 0); sp.connect(hm, 1);
         dl.connect(n.vc); dr.connect(n.vc); hm.connect(hf1); hf1.connect(hf2); hf2.connect(n.vc);
         // Round off snares and kicks: high-frequency cuts only, so sync is unaffected.
-        chain(n.vc, mi, [["highshelf", 5500, 1, -5], ["peaking", 3500, 1, -2]]);
+        const sh = c.createBiquadFilter(), pk = c.createBiquadFilter();
+        sh.type = "highshelf"; sh.frequency.value = 5500; sh.gain.value = -5;
+        pk.type = "peaking"; pk.frequency.value = 3500; pk.Q.value = 1; pk.gain.value = -2;
+        n.vc.connect(sh); sh.connect(pk); pk.connect(mi);
       }
       if (i < 2) {
         for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
@@ -165,11 +162,8 @@ export const AVP: DevDef = {
           n.downmix.push({ tap, weight });
         }
       }
-      if (i === 3) {
-        // LFE voicing: lift the punch region, dip the boom region (level-neutral peaking filters).
-        const lf = G(c, 1, 1); mi.connect(lf); sub.connect(lf);
-        chain(lf, pre, [["peaking", 55, 1, 2.5], ["peaking", 110, 1.4, -3.5], ["peaking", 170, 1, -2]]);
-      } else {
+      if (i === 3) { mi.connect(pre); sub.connect(pre); }
+      else {
         const dir = G(c, 0), hp1 = F(c, "highpass", 80), hp2 = F(c, "highpass", 80), hpG = G(c, 1), lp1 = F(c, "lowpass", 80), lp2 = F(c, "lowpass", 80), lpG = G(c, 1);
         mi.connect(dir); dir.connect(pre); mi.connect(hp1); hp1.connect(hp2); hp2.connect(hpG); hpG.connect(pre); mi.connect(lp1); lp1.connect(lp2); lp2.connect(lpG); lpG.connect(sub);
         n.dir[i] = dir; n.hpG[i] = hpG; n.lpG[i] = lpG; n.hp.push(hp1, hp2); n.lp.push(lp1, lp2);
