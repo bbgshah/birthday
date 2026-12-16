@@ -5,7 +5,7 @@ import { DB, F, G } from "./util";
 
 // The eight amplifier channels drive the front arrays, center, subwoofer and side/rear speaker pairs.
 const A = AUDITORIUM, Z = A.z;
-const HALL_GAIN = DB(6);
+const HALL_GAIN = DB(12);
 const LFE_GAIN = 1.45 * DB(-4);
 export const MIN_HALL_VOLUME = -60;
 export const hallVolumeGain = (db: number) => db <= MIN_HALL_VOLUME ? 0 : DB(db);
