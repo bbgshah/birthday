@@ -118,34 +118,6 @@ export const LIM: DevDef = {
 // ---- AV processor ----
 const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.1 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
-// Upmix centre: transient gate on the stereo centre. Runs sample by sample inside the audio thread, so it adds no delay.
-const DRUM_GATE = `
-class DrumGate extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    const k = (s) => 1 - Math.exp(-1 / (s * sampleRate));
-    this.fa = k(.0005); this.fr = k(.02); this.sa = k(.05); this.sr = k(.3); this.gr = k(.05);
-    this.hpA = Math.exp(-2 * Math.PI * 200 / sampleRate);
-    this.px = 0; this.hy = 0; this.f = 0; this.s = 0; this.g = 0;
-  }
-  process(inputs, outputs) {
-    const out = outputs[0][0], l = inputs[0][0], r = inputs[0][1];
-    if (!l) { out.fill(0); return true; }
-    for (let i = 0; i < out.length; i++) {
-      const m = (l[i] + (r ? r[i] : l[i])) * .5;
-      // Detect on the mid above 200 Hz: a hit is a fast envelope well above the slow one.
-      const y = this.hpA * (this.hy + m - this.px), a = Math.abs(y); this.px = m; this.hy = y;
-      this.f += (a > this.f ? this.fa : this.fr) * (a - this.f);
-      this.s += (a > this.s ? this.sa : this.sr) * (a - this.s);
-      const t = this.f > this.s * 2.5 + 1e-4 ? 1 : 0;
-      this.g += (t > this.g ? .3 : this.gr) * (t - this.g);
-      out[i] = m * this.g;
-    }
-    return true;
-  }
-}
-registerProcessor("drum-gate", DrumGate);
-`;
 const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
@@ -170,15 +142,14 @@ export const AVP: DevDef = {
       sp.connect(gI, i); gI.connect(mi); sp.connect(gL, 0); gL.connect(mi); sp.connect(gR, 1); gR.connect(mi);
       n.gI.push(gI); n.gL.push(gL); n.gR.push(gR);
       if (i === 2) {
-        // Upmix centre: drum hits only. The gate keeps sharp transients of the stereo centre (kick, snare, hats) and mutes sustained
-        // sound (vocals, background), then the top end is softened. No filters below that, so it stays in sync.
+        // Upmix centre: L-R (centre-panned vocal cancels) plus centre-panned highs above 5 kHz, softened by a shelf and a dip.
+        // Nothing filters the low and mid range, so there is no phase delay against the other channels.
+        const diffL = G(c, .46, 1), diffR = G(c, -.46, 1), highs = G(c, .3, 1), hf1 = F(c, "highpass", 5000), hf2 = F(c, "highpass", 5000);
         const shelf = F(c, "highshelf", 5500, .707, -5), dip = F(c, "peaking", 3500, 1, -2);
-        n.vc = G(c, 0); n.vc.connect(shelf); shelf.connect(dip); dip.connect(mi);
-        const ld = ((c as any).__dg ??= c.audioWorklet.addModule(URL.createObjectURL(new Blob([DRUM_GATE], { type: "text/javascript" }))));
-        ld.then(() => {
-          const m = c.createChannelMerger(2), w = new AudioWorkletNode(c, "drum-gate", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete" });
-          sp.connect(m, 0, 0); sp.connect(m, 1, 1); m.connect(w); w.connect(n.vc);
-        }).catch((err: unknown) => console.warn("drum-gate worklet failed", err));
+        n.vc = G(c, 0);
+        sp.connect(diffL, 0); sp.connect(diffR, 1); sp.connect(highs, 0); sp.connect(highs, 1);
+        diffL.connect(n.vc); diffR.connect(n.vc); highs.connect(hf1); hf1.connect(hf2); hf2.connect(n.vc);
+        n.vc.connect(shelf); shelf.connect(dip); dip.connect(mi);
       }
       if (i < 2) {
         for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
