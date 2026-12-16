@@ -119,6 +119,7 @@ export const LIM: DevDef = {
 const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.1 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
 const AMBIENCE_DELAY = [0, 0, 0, 0, .008, .011, .017, .021];
+const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
   id: "avp", model: "AudioControl Maestro X7", name: "7.1 AV Processor", U: 3, stage: 2, anim: true,
@@ -168,11 +169,10 @@ export const AVP: DevDef = {
     const act = tt === 9 ? (n.cs ?? 0) : tt - 1, I8 = new Array(8).fill(0), L8 = new Array(8).fill(0), R8 = new Array(8).fill(0), mode = s.mode;
     if (mode === 0) I8.fill(1); else { I8[0] = 1; I8[1] = 1; }
     if (mode === 2) {
-      // Keep mono dialogue centered. Steer stereo differences outward with a
-      // little same-side ambience, avoiding perfectly inverted surround pairs.
-      L8[2] = R8[2] = .6;
-      L8[4] = R8[5] = .6; R8[4] = L8[5] = -.48;
-      L8[6] = R8[7] = .44; R8[6] = L8[7] = -.35;
+      // Anchor shared stereo content up front. Send only stereo differences to the surrounds.
+      L8[2] = R8[2] = .46;
+      L8[4] = R8[5] = .27; R8[4] = L8[5] = -.27;
+      L8[6] = R8[7] = .19; R8[6] = L8[7] = -.19;
     }
     for (const { tap, weight } of n.downmix) S(e, tap.gain, mode === 1 ? weight : 0);
     if (mode === 3) { L8[2] = R8[2] = .707; L8[4] = 1; L8[6] = 1; R8[5] = 1; R8[7] = 1; }
@@ -182,8 +182,8 @@ export const AVP: DevDef = {
       if (i !== 3) {
         S(e, n.dir[i].gain, large ? 1 : 0);
         S(e, n.hpG[i].gain, large ? 0 : 1);
-        // Restore the front bass in stereo upmix. Skip the difference-only surround sends.
-        const bassSend = i < 2 || (mode === 2 && i === 2) ? 1 : mode === 0 ? .45 : 0;
+        // Derive stereo bass from the original pair once. Direct also redirects discrete speakers.
+        const bassSend = mode === 0 ? DIRECT_BASS_SEND[i] : i < 2 ? .65 : 0;
         S(e, n.lpG[i].gain, large ? 0 : bassSend);
       }
       S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 ? s.sub : 0)));

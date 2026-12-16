@@ -6,7 +6,7 @@ import { DB, F, G } from "./util";
 // The eight amplifier channels drive the front arrays, center, subwoofer and side/rear speaker pairs.
 const A = AUDITORIUM, Z = A.z;
 const HALL_GAIN = DB(12);
-const LFE_GAIN = 1.45 * DB(-4);
+export const SPEAKER_GAINS = [2, 2, 6, -3, -2, -2, -3, -3].map(DB);
 export const MIN_HALL_VOLUME = -60;
 export const hallVolumeGain = (db: number) => db <= MIN_HALL_VOLUME ? 0 : DB(db);
 export const HALL = [   // FL FR C LFE SL SR BL BR, matching the line arrays and wall surrounds in speakers.ts (left = +z facing the screen)
@@ -15,9 +15,9 @@ export const HALL = [   // FL FR C LFE SL SR BL BR, matching the line arrays and
   { x: A.x - 1.2, y: 8, z: A.z + 9.3 }, { x: A.x - 1.2, y: 8, z: A.z - 9.3 },
   { x: A.x + 4.55, y: 8, z: A.z + 9.3 }, { x: A.x + 4.55, y: 8, z: A.z - 9.3 },
 ];
-function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: number) {
+function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: number, binaural: boolean) {
   const n = c.createPanner();
-  n.panningModel = "HRTF"; n.distanceModel = "inverse"; n.refDistance = ref; n.rolloffFactor = .9; n.maxDistance = 200;
+  n.panningModel = binaural ? "HRTF" : "equalpower"; n.distanceModel = "inverse"; n.refDistance = ref; n.rolloffFactor = .9; n.maxDistance = 200;
   if (n.positionX) { n.positionX.value = p.x; n.positionY.value = p.y; n.positionZ.value = p.z; } else n.setPosition(p.x, p.y, p.z);
   return n;
 }
@@ -40,37 +40,39 @@ export class Spatial {
     this.windowFilter = F(c, "lowpass", 20000);
     // Shape the programme only. The cue bus and measurement taps remain dry.
     const clarity = this.hallGain
-      .connect(F(c, "highpass", 23))
-      .connect(F(c, "peaking", 76, 1.05, 2.5))
-      .connect(F(c, "peaking", 240, .85, -2.5))
-      .connect(F(c, "peaking", 2800, .85, 2.2))
-      .connect(F(c, "highshelf", 8200, .707, 1.65));
+      .connect(F(c, "highpass", 25))
+      .connect(F(c, "peaking", 230, .85, -.8))
+      .connect(F(c, "peaking", 3500, .9, -2.3))
+      .connect(F(c, "highshelf", 7500, .707, -2.5));
     this.hallVolume = G(c, HALL_GAIN);
     clarity.connect(this.windowFilter).connect(this.hallVolume).connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
     this.hall = HALL.map((p, index) => {
-      const n = panner(c, p, index === 3 ? 6 : 4);
+      const subwoofer = index === 3;
+      // Keep the front stage free of HRTF coloration and retain binaural cues behind it.
+      const n = panner(c, p, subwoofer ? 6 : 4, index >= 4);
       const trim = G(c, 1, 1);
-      if (index === 3) trim.connect(F(c, "lowpass", 110)).connect(n);
-      else trim.connect(n);
-      const level = index === 3 ? LFE_GAIN : index === 2 ? 1.15 : index >= 4 ? .9 : 1;
-      n.connect(G(c, level)).connect(this.hallGain);
+      if (subwoofer) {
+        trim.connect(F(c, "highpass", 34)).connect(F(c, "lowpass", 85))
+          .connect(F(c, "peaking", 54, 1.1, 2.5)).connect(n);
+      } else trim.connect(n);
+      n.connect(G(c, SPEAKER_GAINS[index])).connect(this.hallGain);
       return trim;
     });
 
     // Short reflections for a sense of space, with the low mids and bass kept dry.
-    const room = c.createConvolver(), size = Math.round(c.sampleRate * .38);
+    const room = c.createConvolver(), size = Math.round(c.sampleRate * .18);
     const impulse = c.createBuffer(2, size, c.sampleRate);
     for (let channel = 0; channel < 2; channel++) {
       const samples = impulse.getChannelData(channel);
-      for (let i = Math.round(c.sampleRate * .024); i < size; i++) {
+      for (let i = Math.round(c.sampleRate * .018); i < size; i++) {
         samples[i] = (Math.random() * 2 - 1) * Math.exp(-7 * i / size);
       }
     }
     room.buffer = impulse;
-    clarity.connect(F(c, "highpass", 320)).connect(room).connect(F(c, "lowpass", 6500))
-      .connect(G(c, .078)).connect(this.windowFilter);
+    clarity.connect(F(c, "highpass", 450)).connect(room).connect(F(c, "lowpass", 5300))
+      .connect(G(c, .045)).connect(this.windowFilter);
   }
 
   setHallLevels(master: number, channels: number[]) {

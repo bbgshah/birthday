@@ -2,7 +2,7 @@ import { AUDITORIUM as room, DECK_Y, SEATS } from "../layout";
 import type { createCinemaPlayer } from "../movie";
 import { CH8 } from "./devices/shared";
 import type { Engine } from "./engine";
-import { HALL, hallVolumeGain } from "./spatial";
+import { HALL, SPEAKER_GAINS, hallVolumeGain } from "./spatial";
 
 type Player = ReturnType<typeof createCinemaPlayer>;
 const teal = "#60f6cc", white = "#e8eff8", amber = "#ffbb60", muted = "#91a9be";
@@ -11,7 +11,7 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const width = room.x2 - room.x1, depth = room.z2 - room.z1;
 
 // Passive taps after the patch panel. Approximate energy at ear height on the
-// seating deck using the same distance attenuation as the eight HRTF panners.
+// seating deck using the same distance attenuation as the eight positional panners.
 export function fieldDisplay(e: Engine, player: Player) {
   let c: CanvasRenderingContext2D;
   const channels = e.dev("spk").ports;
@@ -45,7 +45,7 @@ export function fieldDisplay(e: Engine, player: Player) {
     const volume = e.dev("hall-volume").st;
     const master = hallVolumeGain(volume.master);
     for (let j = 0; j < 8; j++) {
-      const gain = master * hallVolumeGain(volume[CH8[j]]);
+      const gain = master * SPEAKER_GAINS[j] * hallVolumeGain(volume[CH8[j]]);
       power[j] = levels[j] < .01 ? 0 : 10 ** ((levels[j] * 66 - 72) / 10) * gain ** 2;
     }
     let max = 0;
