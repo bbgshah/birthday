@@ -188,13 +188,13 @@ export const AVP: DevDef = {
     for (let i = 0; i < 8; i++) {
       S(e, n.gI[i].gain, I8[i]); S(e, n.gL[i].gain, i > 1 ? L8[i] : 0); S(e, n.gR[i].gain, i > 1 ? R8[i] : 0);
       if (i !== 3) {
-        // Upmix centre never runs full range: always high-passed at the crossover, never sent to the sub.
-        const full = large && !(mode === 2 && i === 2);
+        // Front L/R and the upmix centre never run full range: always high-passed at the crossover. Front bass goes to the sub, centre bass is dropped.
+        const noBass = i < 2 || (mode === 2 && i === 2), full = large && !noBass;
         S(e, n.dir[i].gain, full ? 1 : 0);
         S(e, n.hpG[i].gain, full ? 0 : 1);
         // Derive stereo bass from the original pair once. Direct also redirects discrete speakers.
         const bassSend = mode === 0 ? DIRECT_BASS_SEND[i] : i < 2 ? .65 : 0;
-        S(e, n.lpG[i].gain, large ? 0 : bassSend);
+        S(e, n.lpG[i].gain, full ? 0 : bassSend);
       }
       S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 ? s.sub : 0)));
       // Stagger side and rear arrivals only for synthesized ambience.
