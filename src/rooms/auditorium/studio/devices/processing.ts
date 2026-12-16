@@ -118,8 +118,36 @@ export const LIM: DevDef = {
 // ---- AV processor ----
 const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.1 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
+// Drums mode: transient gate on the stereo centre. Runs sample by sample inside the audio thread, so it adds no delay.
+const DRUM_GATE = `
+class DrumGate extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    const k = (s) => 1 - Math.exp(-1 / (s * sampleRate));
+    this.fa = k(.0005); this.fr = k(.02); this.sa = k(.05); this.sr = k(.3); this.gr = k(.05);
+    this.hpA = Math.exp(-2 * Math.PI * 200 / sampleRate);
+    this.px = 0; this.hy = 0; this.f = 0; this.s = 0; this.g = 0;
+  }
+  process(inputs, outputs) {
+    const out = outputs[0][0], l = inputs[0][0], r = inputs[0][1];
+    if (!l) { out.fill(0); return true; }
+    for (let i = 0; i < out.length; i++) {
+      const m = (l[i] + (r ? r[i] : l[i])) * .5;
+      // Detect on the mid above 200 Hz: a hit is a fast envelope well above the slow one.
+      const y = this.hpA * (this.hy + m - this.px), a = Math.abs(y); this.px = m; this.hy = y;
+      this.f += (a > this.f ? this.fa : this.fr) * (a - this.f);
+      this.s += (a > this.s ? this.sa : this.sr) * (a - this.s);
+      const t = this.f > this.s * 2.5 + 1e-4 ? 1 : 0;
+      this.g += (t > this.g ? .3 : this.gr) * (t - this.g);
+      out[i] = m * this.g;
+    }
+    return true;
+  }
+}
+registerProcessor("drum-gate", DrumGate);
+`;
 const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3];
-const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
+const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo", "Drums"];
 export const AVP: DevDef = {
   id: "avp", model: "AudioControl Maestro X7", name: "7.1 AV Processor", U: 3, stage: 2, anim: true,
   ports: [...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)), I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
@@ -150,6 +178,13 @@ export const AVP: DevDef = {
         sp.connect(diffL, 0); sp.connect(diffR, 1); sp.connect(highs, 0); sp.connect(highs, 1);
         diffL.connect(n.vc); diffR.connect(n.vc); highs.connect(hf1); hf1.connect(hf2); hf2.connect(n.vc);
         n.vc.connect(shelf); shelf.connect(dip); dip.connect(mi);
+        // Drums mode: transient-gated centre through the same softening.
+        n.dg = G(c, 0); n.dg.connect(shelf);
+        const ld = ((c as any).__dg ??= c.audioWorklet.addModule(URL.createObjectURL(new Blob([DRUM_GATE], { type: "text/javascript" }))));
+        ld.then(() => {
+          const m = c.createChannelMerger(2), w = new AudioWorkletNode(c, "drum-gate", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete" });
+          sp.connect(m, 0, 0); sp.connect(m, 1, 1); m.connect(w); w.connect(n.dg);
+        }).catch((err: unknown) => console.warn("drum-gate worklet failed", err));
       }
       if (i < 2) {
         for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
@@ -176,12 +211,12 @@ export const AVP: DevDef = {
     if (tt !== 9 && n.cyc) { clearInterval(n.cyc); n.cyc = 0; }
     const act = tt === 9 ? (n.cs ?? 0) : tt - 1, I8 = new Array(8).fill(0), L8 = new Array(8).fill(0), R8 = new Array(8).fill(0), mode = s.mode;
     if (mode === 0) I8.fill(1); else { I8[0] = 1; I8[1] = 1; }
-    if (mode === 2) {
+    if (mode === 2 || mode === 4) {
       // Surrounds get only the stereo difference.
       L8[4] = R8[5] = .27; R8[4] = L8[5] = -.27;
       L8[6] = R8[7] = .19; R8[6] = L8[7] = -.19;
     }
-    S(e, n.vc.gain, mode === 2 ? 1 : 0);
+    S(e, n.vc.gain, mode === 2 ? 1 : 0); S(e, n.dg.gain, mode === 4 ? 1 : 0);
     for (const { tap, weight } of n.downmix) S(e, tap.gain, mode === 1 ? weight : 0);
     if (mode === 3) { L8[2] = R8[2] = .707; L8[4] = 1; L8[6] = 1; R8[5] = 1; R8[7] = 1; }
     const maxD = Math.max(...range(8, i => s["ds" + i])), large = s.sp === 1, v = s.mu ? 0 : DB(s.vol);
@@ -189,7 +224,7 @@ export const AVP: DevDef = {
       S(e, n.gI[i].gain, I8[i]); S(e, n.gL[i].gain, i > 1 ? L8[i] : 0); S(e, n.gR[i].gain, i > 1 ? R8[i] : 0);
       if (i !== 3) {
         // Front L/R and the upmix centre are always high-passed at the crossover: front bass goes to the sub, centre bass is dropped.
-        const noBass = i < 2 || (mode === 2 && i === 2), full = large && !noBass;
+        const noBass = i < 2 || ((mode === 2 || mode === 4) && i === 2), full = large && !noBass;
         S(e, n.dir[i].gain, full ? 1 : 0);
         S(e, n.hpG[i].gain, full ? 0 : 1);
         // Stereo bass comes from the front pair; Direct also redirects the discrete speakers.
