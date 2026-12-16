@@ -142,17 +142,14 @@ export const AVP: DevDef = {
       sp.connect(gI, i); gI.connect(mi); sp.connect(gL, 0); gL.connect(mi); sp.connect(gR, 1); gR.connect(mi);
       n.gI.push(gI); n.gL.push(gL); n.gR.push(gR);
       if (i === 2) {
-        // Upmix centre: L-R (centre-panned vocal cancels) plus centre-panned highs above 5 kHz (hats, cymbals, snare crack).
-        // Filter-free below that, so no phase delay against the other channels.
-        const dl = G(c, .46, 1), dr = G(c, -.46, 1), hm = G(c, .3, 1), hf1 = F(c, "highpass", 5000), hf2 = F(c, "highpass", 5000);
+        // Upmix centre: L-R (centre-panned vocal cancels) plus centre-panned highs above 5 kHz, softened by a shelf and a dip.
+        // Nothing filters the low and mid range, so there is no phase delay against the other channels.
+        const diffL = G(c, .46, 1), diffR = G(c, -.46, 1), highs = G(c, .3, 1), hf1 = F(c, "highpass", 5000), hf2 = F(c, "highpass", 5000);
+        const shelf = F(c, "highshelf", 5500, .707, -5), dip = F(c, "peaking", 3500, 1, -2);
         n.vc = G(c, 0);
-        sp.connect(dl, 0); sp.connect(dr, 1); sp.connect(hm, 0); sp.connect(hm, 1);
-        dl.connect(n.vc); dr.connect(n.vc); hm.connect(hf1); hf1.connect(hf2); hf2.connect(n.vc);
-        // Round off snares and kicks: high-frequency cuts only, so sync is unaffected.
-        const sh = c.createBiquadFilter(), pk = c.createBiquadFilter();
-        sh.type = "highshelf"; sh.frequency.value = 5500; sh.gain.value = -5;
-        pk.type = "peaking"; pk.frequency.value = 3500; pk.Q.value = 1; pk.gain.value = -2;
-        n.vc.connect(sh); sh.connect(pk); pk.connect(mi);
+        sp.connect(diffL, 0); sp.connect(diffR, 1); sp.connect(highs, 0); sp.connect(highs, 1);
+        diffL.connect(n.vc); diffR.connect(n.vc); highs.connect(hf1); hf1.connect(hf2); hf2.connect(n.vc);
+        n.vc.connect(shelf); shelf.connect(dip); dip.connect(mi);
       }
       if (i < 2) {
         for (const [channel, weight] of [[2, .707], [4 + i, .707], [6 + i, .5]]) {
@@ -162,8 +159,7 @@ export const AVP: DevDef = {
           n.downmix.push({ tap, weight });
         }
       }
-      if (i === 3) { mi.connect(pre); sub.connect(pre); }
-      else {
+      if (i === 3) { mi.connect(pre); sub.connect(pre); } else {
         const dir = G(c, 0), hp1 = F(c, "highpass", 80), hp2 = F(c, "highpass", 80), hpG = G(c, 1), lp1 = F(c, "lowpass", 80), lp2 = F(c, "lowpass", 80), lpG = G(c, 1);
         mi.connect(dir); dir.connect(pre); mi.connect(hp1); hp1.connect(hp2); hp2.connect(hpG); hpG.connect(pre); mi.connect(lp1); lp1.connect(lp2); lp2.connect(lpG); lpG.connect(sub);
         n.dir[i] = dir; n.hpG[i] = hpG; n.lpG[i] = lpG; n.hp.push(hp1, hp2); n.lp.push(lp1, lp2);
