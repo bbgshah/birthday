@@ -162,7 +162,15 @@ export const AVP: DevDef = {
           n.downmix.push({ tap, weight });
         }
       }
-      if (i === 3) { mi.connect(pre); sub.connect(pre); }
+      if (i === 3) {
+        // LFE voicing: lift the punch region, dip the boom region. Peaking filters only, so overall bass level is kept.
+        const lf = G(c, 1, 1); mi.connect(lf); sub.connect(lf);
+        let node: AudioNode = lf;
+        for (const [f, q, g] of [[55, 1, 2.5], [110, 1.4, -3.5], [170, 1, -2]]) {
+          const b = c.createBiquadFilter(); b.type = "peaking"; b.frequency.value = f; b.Q.value = q; b.gain.value = g; node.connect(b); node = b;
+        }
+        node.connect(pre);
+      }
       else {
         const dir = G(c, 0), hp1 = F(c, "highpass", 80), hp2 = F(c, "highpass", 80), hpG = G(c, 1), lp1 = F(c, "lowpass", 80), lp2 = F(c, "lowpass", 80), lpG = G(c, 1);
         mi.connect(dir); dir.connect(pre); mi.connect(hp1); hp1.connect(hp2); hp2.connect(hpG); hpG.connect(pre); mi.connect(lp1); lp1.connect(lp2); lp2.connect(lpG); lpG.connect(sub);
