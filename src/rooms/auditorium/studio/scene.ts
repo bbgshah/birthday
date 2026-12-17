@@ -45,7 +45,7 @@ function speaker(z: number) {
 
 function tex(w: number, h: number) {
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 1;
   return { cv, cx: cv.getContext("2d")!, t };
 }
 // Unlit, so the faceplates and meters stay visible whatever the room lighting or tracing does.
@@ -246,7 +246,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     let fp: Pl | undefined, rp: Pl, flat = false;
     if (desk) { fp = desk.f; rp = desk.r; flat = !!desk.flat; } else { fp = rackPl(d, false); if (!fp) continue; rp = rackPl(d, true)!; }
     const pl: Plate = { d, rp, r: tex(rearSize(d).w, rearSize(d).h) };
-    if (fp) { const s = frontSize(d); pl.f = tex(s.w, s.h); }
+    if (fp) { const s = frontSize(d), k = d.def.id === "avp" || d.def.id === "pa" ? .75 : 1; pl.f = tex(Math.round(s.w * k), Math.round(s.h * k)); if (k < 1) pl.f.cx.scale(k, k); }
     const front = fp && mkPlane(pl.f!.t, fp, flat, d.def.id === "mon"), back = mkPlane(pl.r.t, rp, false);
     pl.mesh = front;
     if (fp && !desk) {
@@ -396,6 +396,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       // Full mixer and status screens are large. Prioritize analogue needles and scopes.
       const id = p.d.def.id;
       if (!all && (id === "mx" || id === "ms" || id === "pow") && now - (p.last ?? 0) < 95) continue;
+      if (!all && distant && now - (p.last ?? 0) < 140) continue;
       p.last = now;
       if (id === "mon" && p.f) {
         const { cx, t } = p.f;
