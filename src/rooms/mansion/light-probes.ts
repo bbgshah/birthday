@@ -26,7 +26,7 @@ class ProbeLightNode extends AmbientLightNode {
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
     const { layer } = volume;
     // The screen volume follows the cinema feed, not the house lights, and is tinted by the picture.
-    const supply = layer === "screen" ? housePower.level("cinemaAV").mul(screenTint).mul(BAKED_SCREEN_GAIN)
+    const supply = layer === "screen" ? housePower.level("cinemaAV")
       : layer === "studioCeiling" || layer === "studioStrip" || layer === "foyerCove"
       ? housePower.level(layer).mul(bakedSupply) : bakedSupply;
     const illuminate = () => {
@@ -35,7 +35,8 @@ class ProbeLightNode extends AmbientLightNode {
       // The nondirectional term preserves bounced light in recesses and between fixtures.
       const facing = normalWorld.dot(direction).mul(.43).add(.62).clamp(.19, 1.05);
       const irradiance = facing.mul(probe.a.mul(probe.a).mul(RANGE));
-      context.irradiance.addAssign(colorNode.mul(irradiance.mul(supply)));
+      const light = colorNode.mul(irradiance.mul(supply));
+      context.irradiance.addAssign(layer === "screen" ? light.mul(screenTint).mul(BAKED_SCREEN_GAIN) : light);
     };
     if (layer === "foyerCove") {
       // Skip the extra texture fetch where the cove has no contribution.
