@@ -138,20 +138,20 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   };
   const scopes = RX.slice(0,3).map(x => {
     const screen = tex(420,160);
-    const mesh = mkPlane(screen.t,{x,y:2.018,z:FZ+.035,w:.746,h:.284,ry:0},false,true);
-    mount(x,2.018,.31);
-    trim.add(boxG(.777,.31,.062),black,[x,2.018,FZ]);
+    const mesh = mkPlane(screen.t,{x,y:2.318,z:FZ+.035,w:.746,h:.284,ry:0},false,true);
+    mount(x,2.318,.31);
+    trim.add(boxG(.777,.31,.062),black,[x,2.318,FZ]);
     for (const side of [-1,1]) {
       const px = x + side * .378;
-      trim.rod([px,1.925,FZ+.065],[px,2.111,FZ+.065],.008,nickel);
-      for (const y of [1.925,2.111]) trim.rod([px,y,FZ],[px,y,FZ+.065],.009,nickel);
+      trim.rod([px,2.225,FZ+.065],[px,2.411,FZ+.065],.008,nickel);
+      for (const y of [2.225,2.411]) trim.rod([px,y,FZ],[px,y,FZ+.065],.009,nickel);
     }
     return {screen,mesh};
   });
   const drawScopes = createScopes(e,scopes.map(s=>s.screen.cx));
   // Recessed louver panels and cable strain reliefs under the bridge displays.
   for (const i of [0,2]) {
-    const y = i === 0 ? 1.73 : 1.78;
+    const y = i === 0 ? 2.03 : 2.08;
     for (let j=0;j<6;j++) trim.add(boxG(.67,.006,.027),metal,[RX[i],y+j*.016-.044,FZ+.015]);
   }
   for (const [top,h] of [[8,315],[335,356],[704,152],[870,145]])
@@ -445,9 +445,13 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   }
   paintField(performance.now());
   paint(true, performance.now());
-  let next = 0;
+  let next = 0, failed = false;
   return {
+    // A drawing error must never take the whole house loop down with it.
     update(cam: THREE.Camera, zone: string) {
+      try { this.step(cam, zone); } catch (err) { if (!failed) { failed = true; console.error("Control room update failed", err); } }
+    },
+    step(cam: THREE.Camera, zone: string) {
       if (zone !== "auditorium") return;
       monitor!.pin(monitorMesh!, cam, contents.parent, api.inRoom(cam.position) &&
         Math.hypot(cam.position.x - cx0 + 2.43, cam.position.z - cz0 + .62) < 4);

@@ -180,7 +180,7 @@ export class Engine {
       try {
         const s: Record<string, Record<string, number>> = {};
         this.devs.forEach(d => { s[d.def.id] = d.st; });
-        localStorage.setItem(KEY, JSON.stringify({ wired: true, cinemaPatch: 3, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
+        localStorage.setItem(KEY, JSON.stringify({ wired: true, cinemaPatch: 4, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
       } catch { /* storage unavailable */ }
     }, 400);
   }
@@ -213,7 +213,7 @@ export class Engine {
         ["dac.xl", "mx.c1"], ["dac.xr", "mx.c2"], ["ph.ol", "mx.tl"], ["ph.or", "mx.tr"],
         ["dcp.o9", "height.il"], ["dcp.o10", "height.ir"],
       ];
-      for (let i = 1; i <= 12; i++) {
+      for (let i = 1; i <= 13; i++) {
         patch.push(["avp.p" + i, "pa.i" + i], ["pa.o" + i, "spk.s" + i]);
         if (i > 2 && i <= 8) patch.push(["sg.o" + i, "mx.c" + i]);
       }
@@ -228,8 +228,9 @@ export class Engine {
       const programmeInputs = new Set(["vmx.i1", "dcp.h1", "avp.h1", "vsc.i", "dpx.in", "mon.in"]);
       const cinemaPatch = patch.filter(([a, b]) => a.startsWith("pa.o") || b.startsWith("pa.i") || programmeInputs.has(b));
       // Saves from before the height channels only gain the four new amplifier and speaker lines.
-      const heights = patch.filter(pair => pair.some(k => /^(avp\.p|pa\.[io]|spk\.s)(9|1[0-2])$/.test(k)));
-      const defaults = saved.wired ? (saved.cinemaPatch === 3 ? [] : saved.cinemaPatch === 2 ? heights : cinemaPatch) : patch;
+      const heights = patch.filter(pair => pair.some(k => /^(avp\.p|pa\.[io]|spk\.s)(9|1[0-3])$/.test(k)));
+      const second = heights.filter(pair => pair.some(k => /13$/.test(k)));
+      const defaults = saved.wired ? (saved.cinemaPatch === 4 ? [] : saved.cinemaPatch === 3 ? second : saved.cinemaPatch === 2 ? heights : cinemaPatch) : patch;
       for (const pair of [...cables, ...defaults]) {
         if (!Array.isArray(pair) || pair.length !== 2) continue;
         const a = find(pair[0]), b = find(pair[1]);
