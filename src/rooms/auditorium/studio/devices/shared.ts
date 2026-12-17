@@ -13,10 +13,11 @@ export const knob = (id: string, name: string, min: number, max: number, def: nu
 export const range = (n: number, f: (i: number) => any) => Array.from({ length: n }, (_, i) => f(i));
 
 export const CH8 = ["FL", "FR", "C", "LFE", "SL", "SR", "BL", "BR"];
-// 7.1 source channels, plus four ceiling heights for the 7.2.4 output.
+// 7.1 source channels, plus the extra outputs of the 9.4.6 layout.
 export const HT = ["TFL", "TFR", "TRL", "TRR"];
-export const OUT = [...CH8, ...HT, "LFE2"];   // LFE2 is appended so channels 1-12 keep their numbers
-export const PRE = ["FL", "FR", "C", "SUB", "SL", "SR", "BL", "BR", ...HT, "SUB2"];
+export const OUT = [...CH8, ...HT, "LFE2", "LW", "RW", "TSL", "TSR", "LFE3", "LFE4"];   // appended so older channels keep their numbers
+export const PRE = ["FL", "FR", "C", "SUB", "SL", "SR", "BL", "BR", ...HT, "SUB2", "LW", "RW", "TSL", "TSR", "SUB3", "SUB4"];
+export const isSub = (i: number) => i === 3 || i === 12 || i >= 17;
 export const NOUT = OUT.length;
 export const S = (e: Engine, p: AudioParam, v: number) => p.setTargetAtTime(v, e.ctx!.currentTime, .02);
 export const power = (e: Engine, d: Dev) => (d.def.stage ? (d.st.pwr !== 1 ? "STANDBY (switch off)" : e.mains[d.def.stage] ? "ON" : "no mains: power the sequencer") : "ON");

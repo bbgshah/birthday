@@ -1,4 +1,4 @@
-import { AUDITORIUM, SCREEN, SUBS } from "./layout";
+import { AUDITORIUM, SCREEN, SUBS, REAR_SUBS } from "./layout";
 import { Batch, cylG, pm, rboxG } from "./prop";
 import { buildChandelier } from "../mansion/chandelier";
 
@@ -29,6 +29,11 @@ export function buildSpeakers(b: Batch) {
       f.add(cylG(.41, .41, .036, 32), m.black, [.23, y, 0], flat);
       f.add(cylG(.13, .13, .08, 24), m.brass, [.24, y, 0], flat);
     }
+  }
+  for (const s of REAR_SUBS) {                                                         // rear subwoofers
+    const x = s.x - AUDITORIUM.x, z = s.z - AUDITORIUM.z, face = z > 0 ? -1 : 1;
+    b.add(rboxG(.9, .9, .4, .06), m.walnut, [x, s.y, z]);
+    b.add(cylG(.33, .33, .04, 32), m.black, [x, s.y, z + face * .21], [Math.PI / 2, 0, 0]);
   }
   for (const side of [-1, 1]) for (const x of [-2.7, .3, 3.3, 5.8]) {              // surrounds on the side walls
     const f = b.frame(x, 8, side * 9.3, side > 0 ? Math.PI : 0);          // walnut cabinet, cream grille, brass trim

@@ -37,6 +37,10 @@ export const WALL_FROM = AUDITORIUM.x1 + 4.6;
 
 // Four ceiling height speakers (TFL TFR TRL TRR), about 45 degrees up ahead of and behind the seats. Left = +z facing the screen.
 export const HEIGHT_SPEAKERS = [[-5.5, 6], [-5.5, -6], [5.5, 6], [5.5, -6]].map(([dx, dz]) => ({ x: CENTER.x - .4 + dx, y: 11.9, z: AUDITORIUM.z + dz }));
+// 9.4.6 additions: middle ceiling pair (TSL TSR), front wides (LW RW) and two rear subwoofers (SUB3 SUB4).
+export const TOP_SIDES = [6, -6].map(dz => ({ x: CENTER.x - .4, y: 11.9, z: AUDITORIUM.z + dz }));
+export const WIDES = [1, -1].map(side => ({ x: AUDITORIUM.x - 2.7, y: 8, z: AUDITORIUM.z + side * 9.3 }));
+export const REAR_SUBS = [1, -1].map(side => ({ x: AUDITORIUM.x + 4.55, y: 6, z: AUDITORIUM.z + side * 9.3 }));
 
 // The screen floats (bottom 3.6 m). Under it a curved wall (same arc as the screen, 0.8 m closer to the seats) forms a closed landing. A fan of stairs, rotated around CENTER like the screen, runs from the deck down to it.
 export const UNDER = {

@@ -2,7 +2,7 @@ import type { Ctl, DevDef } from "../types";
 import { DB, F, G, rmsPk } from "../util";
 import { face, knobArt, ladder, lcd, led, rr, txt } from "../gfx";
 import { pinkBuf } from "../audio";
-import { I, O, tog, sel, btn, knob, range, OUT, HT, PRE, NOUT, S, power, cabled, plain, BANDS, bandLabel } from "./shared";
+import { I, O, tog, sel, btn, knob, range, OUT, HT, PRE, NOUT, S, isSub, power, cabled, plain, BANDS, bandLabel } from "./shared";
 
 // ---- Console ----
 const strip = (i: number): Ctl[] => { const g = "CH " + i; return [
@@ -116,16 +116,20 @@ export const LIM: DevDef = {
 };
 
 // ---- AV processor ----
-const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.2.4 ANALOG", "STEREO"];
+const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "9.4.6 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
-const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3, 0, 0, 0, 0, 0];
+const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+// New speakers each get their own blend of two programme channels in their own band: [a, weight a, b, weight b, Hz].
+const EXTRA: Record<number, number[]> = { 13: [0, 1, 1, -.5, 700], 14: [1, 1, 0, -.5, 1100], 15: [0, .8, 1, -.8, 2800], 16: [1, .8, 0, -.8, 4500] };
+// One bass note per tower (E1, G1, B1, D2), fed more from its own side: [Hz, programme side].
+const NOTE: Record<number, number[]> = { 3: [41, 0], 12: [49, 1], 17: [62, 0], 18: [73, 1] };
 // Test tone list: Off, the eight 7.1 speakers, Cycle (kept at index 9 for saved settings), then the four heights.
-const TT = ["Off", ...PRE.slice(0, 8), "Cycle", ...HT];
+const TT = ["Off", ...PRE.slice(0, 8), "Cycle", ...HT, ...PRE.slice(12)];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
-  id: "avp", model: "AudioControl Maestro X7", name: "7.2.4 AV Processor", U: 5, stage: 2, anim: true,
+  id: "avp", model: "AudioControl Maestro X7", name: "9.4.6 AV Processor", U: 5, stage: 2, anim: true,
   ports: [...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)), I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
-    ...range(NOUT, i => I("a" + (i + 1), "7.2.4 IN " + OUT[i], "rca", "line")), I("sl", "STEREO IN L", "rca", "line"), I("sr", "STEREO IN R", "rca", "line"),
+    ...range(NOUT, i => I("a" + (i + 1), "9.4.6 IN " + OUT[i], "rca", "line")), I("sl", "STEREO IN L", "rca", "line"), I("sr", "STEREO IN R", "rca", "line"),
     O("ho", "HDMI OUT", "hdmi", "hdmi", 8), ...range(NOUT, i => O("p" + (i + 1), "PRE OUT " + PRE[i], "xlr", "line"))],
   ctls: [sel("in", "Input", AVIN, 0), knob("vol", "Volume", -80, 10, -30, "dB", { step: .5 }), tog("mu", "Mute", 0), sel("mode", "Mode", AVMODE, 2), sel("sp", "Speakers", ["Small", "Large"], 0),
     knob("xo", "Crossover", 40, 150, 80, "Hz", { step: 5 }), knob("sub", "Sub trim", -12, 12, 0, "dB", { step: .5 }), sel("tt", "Test tone", TT, 0),
@@ -138,7 +142,7 @@ export const AVP: DevDef = {
     { const m = c.createChannelMerger(2); P("sl").node.connect(m, 0, 0); P("sr").node.connect(m, 0, 1); add(m); }
     n.prog = G(c, 1, NOUT); bus.connect(n.prog); bus.connect(P("ho").node); const sp = c.createChannelSplitter(NOUT); n.prog.connect(sp);
     const sub = G(c, 1, 1), ns = c.createBufferSource(), ng = G(c, .6); ns.buffer = pinkBuf(c, 4); ns.loop = true; ns.start(); ns.connect(ng);
-    n.gI = []; n.gS = []; n.gL = []; n.gR = []; n.downmix = []; n.dir = []; n.hpG = []; n.lpG = []; n.hp = []; n.lp = []; n.tr = []; n.dl = []; n.vg = []; n.tg = []; n.an = [];
+    n.gI = []; n.gS = []; n.gL = []; n.gR = []; n.downmix = []; n.dir = []; n.hpG = []; n.lpG = []; n.hp = []; n.lp = []; n.tr = []; n.dl = []; n.vg = []; n.tg = []; n.an = []; n.ex = [];
     for (let i = 0; i < NOUT; i++) {
       const mi = G(c, 1, 1), gI = G(c, 0), gL = G(c, 0), gR = G(c, 0), pre = G(c, 1, 1);
       sp.connect(gI, i); gI.connect(mi); sp.connect(gL, 0); gL.connect(mi); sp.connect(gR, 1); gR.connect(mi);
@@ -165,8 +169,19 @@ export const AVP: DevDef = {
           n.downmix.push({ tap, weight });
         }
       }
-      // LFE2 repeats the finished sub feed, so both subs share polarity and timing.
-      if (i === 3) { mi.connect(pre); sub.connect(pre); n.lfe = pre; } else if (i === 12) n.lfe.connect(pre); else {
+      if (EXTRA[i]) {
+        const [a, wa, b, wb, hz] = EXTRA[i], band = F(c, "bandpass", hz, 1), on = G(c, 0);
+        for (const [ch, w] of [[a, wa], [b, wb]]) { const g = G(c, w, 1); sp.connect(g, ch); g.connect(band); }
+        band.connect(on); on.connect(mi); n.ex[i] = on;
+      }
+      if (i === 3) { mi.connect(n.lfe = G(c, 1, 1)); sub.connect(n.lfe); }
+      if (NOTE[i]) {
+        // Shared bass (LFE + redirected) plus this side's low end, emphasised around the tower's note.
+        const [hz, ch] = NOTE[i], mix = G(c, 1, 1), side = G(c, .5, 1), band = F(c, "bandpass", hz, 2.5);
+        if (i !== 3) { n.lfe.connect(mix); mi.connect(mix); } else n.lfe.connect(mix);
+        sp.connect(side, ch); side.connect(F(c, "lowpass", 80)).connect(mix);
+        mix.connect(G(c, .35)).connect(pre); mix.connect(band).connect(G(c, 1.2)).connect(pre);
+      } else {
         const dir = G(c, 0), hp1 = F(c, "highpass", 80), hp2 = F(c, "highpass", 80), hpG = G(c, 1), lp1 = F(c, "lowpass", 80), lp2 = F(c, "lowpass", 80), lpG = G(c, 1);
         mi.connect(dir); dir.connect(pre); mi.connect(hp1); hp1.connect(hp2); hp2.connect(hpG); hpG.connect(pre); mi.connect(lp1); lp1.connect(lp2); lp2.connect(lpG); lpG.connect(sub);
         n.dir[i] = dir; n.hpG[i] = hpG; n.lpG[i] = lpG; n.hp.push(hp1, hp2); n.lp.push(lp1, lp2);
@@ -198,7 +213,8 @@ export const AVP: DevDef = {
     for (let i = 0; i < NOUT; i++) {
       if (i >= 8 && i < 12) S(e, n.gS[i].gain, mode === 0 ? .3 : 0);
       S(e, n.gI[i].gain, I8[i]); S(e, n.gL[i].gain, i > 1 ? L8[i] : 0); S(e, n.gR[i].gain, i > 1 ? R8[i] : 0);
-      if (i !== 3 && i !== 12) {
+      if (n.ex[i]) S(e, n.ex[i].gain, mode === 1 ? 0 : .7);
+      if (!isSub(i)) {
         // Front L/R and the upmix centre are always high-passed at the crossover: front bass goes to the sub, centre bass is dropped.
         const noBass = i < 2 || i >= 8 || (mode === 2 && i === 2), full = large && !noBass;
         S(e, n.dir[i].gain, full ? 1 : 0);
@@ -207,7 +223,7 @@ export const AVP: DevDef = {
         const bassSend = mode === 0 ? DIRECT_BASS_SEND[i] : i < 2 ? .65 : 0;
         S(e, n.lpG[i].gain, full ? 0 : bassSend);
       }
-      S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 || i === 12 ? s.sub : 0)));
+      S(e, n.tr[i].gain, DB(s["tr" + i] + (isSub(i) ? s.sub : 0)));
       // Distance compensation only, so every channel stays time-aligned.
       S(e, n.dl[i].delayTime, Math.min(.06, (maxD - s["ds" + i]) / 343));
       S(e, n.vg[i].gain, v); S(e, n.tg[i].gain, tt > 0 && i === act ? 1 : 0);
@@ -223,10 +239,10 @@ export const AVP: DevDef = {
   info: (d, e) => { const k = d.st.in, p = e.port(d, AVPORT[k]); return [power(e, d), `Input ${AVIN[k]}: ` + (p.cables.length ? "source patched" : "NOTHING PATCHED"), d.st.mu ? "MUTED" : `Volume ${d.st.vol} dB`,
     `${cabled(d, range(NOUT, i => "p" + (i + 1)))}/${NOUT} pre-outs patched to amplifier`, d.st.tt ? "Test tone active: programme is muted." : ""].filter(Boolean); },
   art(d, e, c, w, h) {
-    face(c, w, h); txt(c, "Maestro X7", 38, 30, 26, "#f2f4f8", "left", "800"); txt(c, "7.2.4 AV PROCESSOR", 38, 58, 11, "#8b919b", "left", "500"); led(c, 232, 30, 5, e.pwr(d));
+    face(c, w, h); txt(c, "Maestro X7", 38, 30, 26, "#f2f4f8", "left", "800"); txt(c, "9.4.6 AV PROCESSOR", 38, 58, 11, "#8b919b", "left", "500"); led(c, 232, 30, 5, e.pwr(d));
     const o = e.pwr(d); lcd(c, 270, 14, 200, h - 28, o ? [AVIN[d.st.in], d.st.mu ? "MUTE" : `${d.st.vol.toFixed(1)} dB`, AVMODE[d.st.mode]] : ["", "", ""]);
     const m = o && d.n.vg ? (d.def.meters!(d, e) as { v: number }[]) : [];
-    PRE.forEach((s, i) => { const x = 484 + i * 11.5; ladder(c, x, 18, 8, h - 56, m[i]?.v ?? -90, -90, 12); txt(c, s, x + 4, h - 18, 6, "#8b919b", "center"); });
+    PRE.forEach((s, i) => { const x = 484 + i * 8; ladder(c, x, 18, 6, h - 56, m[i]?.v ?? -90, -90, 12); txt(c, s, x + 3, h - (i % 2 ? 10 : 18), 5, "#8b919b", "center"); });
     knobArt(c, 140, h - 36, 14, (d.st.vol + 80) / 90); txt(c, "VOLUME", 140, h - 12, 9, "#9aa0aa", "center");
   },
 };

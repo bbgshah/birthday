@@ -25,7 +25,7 @@ export function fieldDisplay(e: Engine, player: Player) {
     const x = room.x1 + (i % 64 + .5) * width / 64;
     const z = room.z2 - (Math.floor(i / 64) + .5) * depth / 48;
     HALL.forEach((p, j) => {
-      const r = j === 3 || j === 12 ? 6 : 4;
+      const r = j === 3 || j === 12 || j >= 17 ? 6 : 4;
       const d = Math.max(r, Math.hypot(x - p.x, z - p.z, DECK_Y + 1.2 - p.y));
       weights[N * i + j] = (r / (r + .9 * (d - r))) ** 2;
     });
@@ -97,7 +97,7 @@ export function fieldDisplay(e: Engine, player: Player) {
       box(7, y, 498, h, "#36404c"); box(9, y+2, 494, h-4, "#070f19");
       for (const x of [17, 495]) for (const yy of [y+12, y+h-12]) dot(x, yy, 3, "#758491");
     }
-    label("RTW  TM9    /    7.2.4  FIELD", 32, 40, 19, white);
+    label("RTW  TM9    /    9.4.6  FIELD", 32, 40, 19, white);
     label("SPEAKER TAPS", 353, 40, 14, on ? teal : muted);
     label("EST. COVERAGE   /   DECK", 32, 369, 19, white);
     label("RELATIVE", 368, 369);
@@ -134,7 +134,7 @@ export function fieldDisplay(e: Engine, player: Player) {
         line(center, p, levels[j] > .04 ? "#39897f" : "#213344");
         dot(p[0], p[1], 5 + levels[j] * 17, "#63ffd43d");
         dot(p[0], p[1], 3 + levels[j] * 7, levels[j] > .04 ? teal : muted);
-        const side = j % 2 ? 1 : -1;
+        const side = j < 13 ? (j % 2 ? 1 : -1) : z > room.z ? -1 : 1;
         const dx = j < 2 ? -14 : j < 4 ? -10 : 26*side-10;
         label(OUT[j], p[0]+dx, p[1]+(j <= 2 ? -19 : j === 3 ? 24 : 4), 14, white);
       });
@@ -147,11 +147,11 @@ export function fieldDisplay(e: Engine, player: Player) {
       }
       if (player.transmitting) { label("SCREEN", 68, 679, 13); label("REAR", 404, 679, 13); }
       channels.forEach((_, i) => {
-        const x = 34 + i * 36;
-        box(x, 755, 22, 65, "#1f3343");
-        box(x, 820 - levels[i]*65, 22, levels[i]*65, peaks[i] > .97 ? "#ff6859" : teal);
-        box(x, 820 - peaks[i]*65, 22, 2, amber);
-        label(OUT[i], x - 2, 841, 12);
+        const x = 30 + i * 24.4;
+        box(x, 755, 17, 65, "#1f3343");
+        box(x, 820 - levels[i]*65, 17, levels[i]*65, peaks[i] > .97 ? "#ff6859" : teal);
+        box(x, 820 - peaks[i]*65, 17, 2, amber);
+        label(OUT[i], x - 1, i % 2 ? 852 : 839, 11, muted, 24);
       });
     }
     label(!on ? "STANDBY" : player.transmitting ? "TRANSMIT" : "PREVIEW", 377, 901, 15, on ? teal : muted);

@@ -180,7 +180,7 @@ export class Engine {
       try {
         const s: Record<string, Record<string, number>> = {};
         this.devs.forEach(d => { s[d.def.id] = d.st; });
-        localStorage.setItem(KEY, JSON.stringify({ wired: true, cinemaPatch: 4, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
+        localStorage.setItem(KEY, JSON.stringify({ wired: true, cinemaPatch: 5, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
       } catch { /* storage unavailable */ }
     }, 400);
   }
@@ -213,7 +213,7 @@ export class Engine {
         ["dac.xl", "mx.c1"], ["dac.xr", "mx.c2"], ["ph.ol", "mx.tl"], ["ph.or", "mx.tr"],
         ["dcp.o9", "height.il"], ["dcp.o10", "height.ir"],
       ];
-      for (let i = 1; i <= 13; i++) {
+      for (let i = 1; i <= 19; i++) {
         patch.push(["avp.p" + i, "pa.i" + i], ["pa.o" + i, "spk.s" + i]);
         if (i > 2 && i <= 8) patch.push(["sg.o" + i, "mx.c" + i]);
       }
@@ -230,7 +230,8 @@ export class Engine {
       // Saves from before the height channels only gain the four new amplifier and speaker lines.
       const heights = patch.filter(pair => pair.some(k => /^(avp\.p|pa\.[io]|spk\.s)(9|1[0-3])$/.test(k)));
       const second = heights.filter(pair => pair.some(k => /13$/.test(k)));
-      const defaults = saved.wired ? (saved.cinemaPatch === 4 ? [] : saved.cinemaPatch === 3 ? second : saved.cinemaPatch === 2 ? heights : cinemaPatch) : patch;
+      const wide = patch.filter(pair => pair.some(k => /^(avp\.p|pa\.[io]|spk\.s)1[4-9]$/.test(k)));
+      const defaults = saved.wired ? (saved.cinemaPatch === 5 ? [] : saved.cinemaPatch === 4 ? wide : saved.cinemaPatch === 3 ? [...second, ...wide] : saved.cinemaPatch === 2 ? [...heights, ...wide] : cinemaPatch) : patch;
       for (const pair of [...cables, ...defaults]) {
         if (!Array.isArray(pair) || pair.length !== 2) continue;
         const a = find(pair[0]), b = find(pair[1]);
