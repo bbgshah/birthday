@@ -1,10 +1,10 @@
 import { bakeFixture } from "../mansion/light-fixtures";
 import { PointLight } from "three";
-import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM, HEIGHT_SPEAKERS, TOP_SIDES } from "./layout";
+import { AUDITORIUM, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM, HEIGHT_SPEAKERS, TOP_SIDES } from "./layout";
 import type { Kit } from "./kit";
 
 // Cinema dressing: slat backdrop curved around the screen, acoustic wall panels,
-// ceiling rings, sconces and exit sign.
+// ceiling rings, sconces.
 // All static, with a few shared materials, so the house batches them into a handful of draws.
 export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
   const a = AUDITORIUM, H = a.height, C = CENTER;
@@ -101,7 +101,4 @@ export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
     wash(TIER_X - .65, TIER_Y + 1.35, a.z + side * 3.75, 7, 5.1);
     wash(C.x - 2.2, DECK_Y + 1.15, a.z + side * 6.55, 6, 4.7);
   }
-
-  // Exit sign over the entrance door
-  box(.03, .22, .8, AUDITORIUM_DOOR.x - WALL / 2 - .02, AUDITORIUM_DOOR.height + .35, AUDITORIUM_DOOR.z, m.exit);
 }

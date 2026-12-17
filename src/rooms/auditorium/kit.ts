@@ -100,7 +100,6 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     silverBoth: new THREE.MeshStandardMaterial({ color: 0xd0d1d4, roughness: .32, metalness: .9, side: THREE.DoubleSide }),
     // Unlit emissive-looking materials: free to render, no real lights.
     lamp: new THREE.MeshBasicMaterial({ color: 0xffedc6 }),
-    exit: new THREE.MeshBasicMaterial({ color: 0x2bd96a }),
     glow: new THREE.MeshBasicMaterial({ color: 0xffe2ad, side: THREE.BackSide }),
   };
 

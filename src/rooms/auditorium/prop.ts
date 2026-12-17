@@ -134,7 +134,7 @@ function build() {
     bucket: new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: .7 }),
     harp: new THREE.MeshStandardMaterial({ map: harpTexture(), roughness: .35, metalness: .6, side: THREE.DoubleSide }),
     keys: new THREE.MeshStandardMaterial({ map: keysTexture(), roughness: .35 }),
-    step: basic(0xb97a35), lens: basic(0xfff2d0), exitSign: basic(0x2bd96a),
+    step: basic(0xb97a35), lens: basic(0xfff2d0),
   };
   out.leatherBlack.bumpMap = leatherTexture(); out.leatherBlack.bumpScale = .025;
   out.walnut.map = woodTexture();

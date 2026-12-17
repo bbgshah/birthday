@@ -130,9 +130,8 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     for (const side of [-1, 1]) {
       piece(shaft, (WIDTH - opening) / 2, HEIGHT, .23, center + side * (WIDTH + opening) / 4, floor + HEIGHT / 2, z2, m.polishedSteel);
     }
-    piece(shaft, WIDTH, .15, .18, center, floor + 2.79, z2, m.polishedSteel);
+    piece(shaft, WIDTH, .15, .24, center, floor + 2.79, z2, m.polishedSteel);
     piece(shaft, WIDTH, .16, .42, center, floor - .09, z2 + .18, m.marble);
-    shaft.add(new THREE.PlaneGeometry(1.34, .22), sign(name), [center, floor + 2.99, z2 + .13]);
     piece(shaft, .22, .30, .09, center + 1.34, floor + 1.24, z2 + .16, m.polishedSteel);
     piece(shaft, .085, .085, .025, center + 1.34, floor + 1.24, z2 + .217, landingLamp);
     interact([.32, .42, .28], { x: center + 1.34, y: floor + 1.24, z: z2 + .20 }, `Call lift · ${name}`, 2.5,

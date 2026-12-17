@@ -34,8 +34,5 @@ export function populateAuditorium(contents: THREE.Group): void {
   bistroChair(b.frame(tx - OX, TIER_Y, tz + .9 - OZ, Math.PI));
   blockAt(tx, tz, .8, 2.2, TIER_Y - .1, 99);
 
-  // Terrace exit marker.
-  b.add(boxG(.03, .2, .6), m.exitSign, [-4.31 - OX, 9.4, 5.5 - OZ]);
-
   b.flush(contents.parent!, "hall props");
 }
