@@ -57,7 +57,8 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   rbox(.24, door.height, .08, door.x, door.height / 2, hi - .04, m.silver, .03);
   rbox(.24, .08, door.width, door.x, door.height - .04, door.z, m.silver, .03);
   const entrance = buildSlider(kit, {
-    name: "Auditorium doors", x: door.x, z: door.z, width: door.width, height: door.height, axis: "z", leaves: 2,
+    name: "Auditorium doors", x: door.x - .25, // in front of the lift landing doors, never intersecting them
+    z: door.z, width: door.width, height: door.height, axis: "z", leaves: 2,
     near: p => Math.abs(p.x - door.x) < 2.6 && Math.abs(p.z - door.z) < 1.6 && p.y < 3.2,
   });
   const silver = CONTROL_ROOMS.map(r => buildSlider(kit, {
