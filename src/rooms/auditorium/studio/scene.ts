@@ -155,7 +155,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const drawScopes = createScopes(e,scopes.map(s=>s.screen.cx));
   // Recessed louver panels and cable strain reliefs under the bridge displays.
   for (const i of [0,2]) {
-    const y = i === 0 ? 2.03 : 2.08;
+    const y = i === 0 ? 2.09 : 2.08;
     for (let j=0;j<6;j++) trim.add(boxG(.67,.006,.027),metal,[RX[i],y+j*.016-.044,FZ+.015]);
   }
   for (const [top,h] of [[8,315],[335,356],[704,152],[870,145]])

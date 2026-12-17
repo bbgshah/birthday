@@ -1,6 +1,7 @@
 import type { Dev, Engine } from "./engine";
 import type { Ctl } from "./types";
 import { MIN_HALL_VOLUME } from "./spatial";
+import { HALL_GROUPS } from "./devices/speakers";
 import { face, hbar, knobArt, led, rr, txt } from "./gfx";
 
 // The physical faceplates: every control is drawn on the machine and operated by tapping it.
@@ -31,14 +32,18 @@ function layout(d: Dev, w: number, h: number): Rect[] {
     return list.map((c,i) => ({ c, x: w * SIDE + i % 4 * w * (1-SIDE) / 4, y: Math.floor(i/4)*h/rows, w: w*(1-SIDE)/4, h:h/rows }));
   }
   if (DISPLAY.includes(d.def.id)) return list.map((c, i) => ({ c, x: w * SIDE, y: i * h / list.length, w: w * (1 - SIDE), h: h / list.length }));
+  if (d.def.id === "hall-volume") { // one row per group: mute button, then its trims
+    const cw = (w - 60) / 7, rh = h / HALL_GROUPS.length;
+    const at = (id: string, col: number, row: number) => ({ c: list.find(q => q.id === id)!, x: 30 + col * cw, y: row * rh, w: cw, h: rh });
+    return [...HALL_GROUPS.flatMap((g, row) => [at(g.id, 0, row), ...g.ch.map((ch, i) => at(ch, i + 1, row))]), at("master", 6, 1)];
+  }
   const o = head(w, h), W = w - o.w - 24, H = h - o.h;
   if (d.def.layout === "strips") { // one column per channel strip
     const groups = [...new Set(list.map(c => ("grp" in c ? c.grp : "") ?? ""))], cw = W / groups.length;
     groups.forEach((g, i) => { const col = list.filter(c => (c.grp ?? "") === g); col.forEach((c, j) => out.push({ c, x: o.w + i * cw, y: o.h + j * H / col.length, w: cw, h: H / col.length })); });
     return out;
   }
-  const cols = d.def.id === "hall-volume" ? 7
-    : Math.min(list.length, Math.max(1, Math.ceil(Math.sqrt(list.length * W / H * .7))));
+  const cols = Math.min(list.length, Math.max(1, Math.ceil(Math.sqrt(list.length * W / H * .7))));
   const rows = Math.ceil(list.length / cols);
   return list.map((c, i) => ({ c, x: o.w + (i % cols) * W / cols, y: o.h + Math.floor(i / cols) * H / rows, w: W / cols, h: H / rows }));
 }
@@ -48,6 +53,14 @@ const frac = (c: Ctl & { k: "knob" }, v: number) => (c.log ? Math.log(v / c.min)
 function control(c: C, d: Dev, r: Rect) {
   const k = r.c, v = d.st[k.id], cx = r.x + r.w / 2, size = Math.max(7, Math.min(13, r.h * .2, r.w * .17)), R = Math.max(5, Math.min(r.w * .3, r.h * .24, 22));
   const cy = r.y + r.h * .4;
+  const group = d.def.id === "hall-volume" && HALL_GROUPS.find(g => g.id === k.id);
+  if (group) {
+    const side = Math.min(r.w, r.h) * .58;
+    rr(c, cx - side / 2, r.y + 5, side, side, 3); c.fillStyle = v === 1 ? "#6b5200" : "#ffd21f"; c.fill();
+    if (v === 1) txt(c, "MUTED", cx, r.y + 5 + side / 2, 8, "#ffe680", "center", "700");
+    txt(c, group.name, cx, r.y + r.h * .86, 10, "#ffd21f", "center", "700");
+    return;
+  }
   if (k.k === "knob" && k.v) {
     const top = r.y + 3, len = r.h * .68;
     c.fillStyle = "#07080a"; c.fillRect(cx - 2, top, 4, len);

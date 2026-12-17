@@ -41,15 +41,26 @@ export const SPK: DevDef = {
     PRE.forEach((s, i) => { const step = (w - 210) / NOUT, x = 200 + i * step; txt(c, s, x + step / 2, 26, 9, "#cfd3da", "center", "700"); hbar(c, x, 46, step - 4, 8, m[i]?.v ?? -90, -50); led(c, x + step / 2, 80, 5, (m[i]?.v ?? -90) > -50, "#38e07b"); });
   },
 };
+// Trims are laid out by group, each with its own mute button.
+export const HALL_GROUPS = [
+  { id: "gl", name: "LEFT", ch: ["FL", "LW", "SL", "BL"] },
+  { id: "gc", name: "CENTRE", ch: ["C"] },
+  { id: "gr", name: "RIGHT", ch: ["FR", "RW", "SR", "BR"] },
+  { id: "gh", name: "HEIGHTS", ch: ["TFL", "TFR", "TSL", "TSR", "TRL", "TRR"] },
+  { id: "gs", name: "LFE", ch: ["LFE", "LFE2", "LFE3", "LFE4"] },
+];
+export const hallTrim = (st: Record<string, any>, channel: string) =>
+  HALL_GROUPS.some(g => st[g.id] === 1 && g.ch.includes(channel)) ? MIN_HALL_VOLUME : st[channel];
 // Fixed speaker trims follow the hall positions even when the amplifier patch changes.
 export const HALL_VOLUME: DevDef = {
-  id: "hall-volume", model: "Hall Volume", name: "9.4.6 Output Controller", U: 2, stage: 0, ports: [],
+  id: "hall-volume", model: "Hall Volume", name: "9.4.6 Output Controller", U: 5, stage: 0, ports: [],
   ctls: [
     knob("master", "Master", MIN_HALL_VOLUME, 6, 0, "dB", { step: 1, grp: "Hall output" }),
     ...OUT.map(channel => knob(channel, channel, MIN_HALL_VOLUME, 6, 0, "dB", { step: 1, grp: "Speaker trims" })),
+    ...HALL_GROUPS.map(g => tog(g.id, "Mute " + g.name, 0, "Group mutes")),
   ],
   apply(d, e) {
-    e.sp.setHallLevels(d.st.master, OUT.map(channel => d.st[channel]));
+    e.sp.setHallLevels(d.st.master, OUT.map(channel => hallTrim(d.st, channel)));
   },
   info: () => ["Hall master and nineteen speaker trims. −60 dB mutes the output."],
 };

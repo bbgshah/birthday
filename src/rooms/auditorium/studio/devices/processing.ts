@@ -127,7 +127,7 @@ const NOTE: Record<number, number[]> = { 3: [41, 0], 12: [49, 1], 17: [62, 0], 1
 const TT = ["Off", ...PRE.slice(0, 8), "Cycle", ...HT, ...PRE.slice(12)];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
-  id: "avp", model: "AudioControl Maestro X7", name: "9.4.6 AV Processor", U: 5, stage: 2, anim: true,
+  id: "avp", model: "AudioControl Maestro X7", name: "9.4.6 AV Processor", U: 6, stage: 2, anim: true,
   ports: [...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)), I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
     ...range(NOUT, i => I("a" + (i + 1), "9.4.6 IN " + OUT[i], "rca", "line")), I("sl", "STEREO IN L", "rca", "line"), I("sr", "STEREO IN R", "rca", "line"),
     O("ho", "HDMI OUT", "hdmi", "hdmi", 8), ...range(NOUT, i => O("p" + (i + 1), "PRE OUT " + PRE[i], "xlr", "line"))],

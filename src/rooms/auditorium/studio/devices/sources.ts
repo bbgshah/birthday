@@ -73,7 +73,7 @@ export const MS: DevDef = {
 
 // ---- Signal generator ----
 export const SG: DevDef = {
-  id: "sg", model: "NTi MR-PRO", name: "Audio Signal Generator", U: 1, stage: 1,
+  id: "sg", model: "NTi MR-PRO", name: "Audio Signal Generator", U: 2, stage: 1,
   ports: range(NOUT, i => O("o" + (i + 1), "OUT " + (i + 1), "xlr", "line")),
   ctls: [sel("mode", "Signal", ["Pink noise", "White noise", "Sine", "Sweep 20-20k", "Channel ID 1→12"], 0), knob("f", "Freq", 20, 20000, 1000, "Hz", { log: true }),
     knob("lv", "Level", -60, 0, -20, "dBFS", { step: 1 }), sel("outs", "Outputs", ["1-2", "All 12"], 1)],
