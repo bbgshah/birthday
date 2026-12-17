@@ -48,6 +48,10 @@ function tex(w: number, h: number) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
   return { cv, cx: cv.getContext("2d")!, t };
 }
+// iOS can reset a canvas's 2D state under memory pressure, so restore the logical scale before every repaint.
+function fit(cx: CanvasRenderingContext2D, w: number, h: number) {
+  cx.setTransform(cx.canvas.width / w, 0, 0, cx.canvas.height / h, 0, 0);
+}
 // Unlit, so the faceplates and meters stay visible whatever the room lighting or tracing does.
 const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xffffff, toneMapped: false });
 
@@ -424,7 +428,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         }
         t.needsUpdate = true;
         if (all) {
-          drawRear(p.d, p.r.cx, p.r.cv.width, p.r.cv.height);
+          const rs = rearSize(p.d); fit(p.r.cx, rs.w, rs.h); drawRear(p.d, p.r.cx, rs.w, rs.h);
           p.r.t.needsUpdate = true;
         }
         continue;
@@ -432,15 +436,17 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       if (p.f && (all || p.d.def.anim)) {
         const face = distant && p.small ? p.small : p.f;
         const size = frontSize(p.d);
+        fit(face.cx, size.w, size.h);
         drawPanel(p.d, e, face.cx, size.w, size.h);
         face.t.needsUpdate = true;
         (p.mesh!.material as THREE.MeshBasicMaterial).map = face.t;
       }
-      if (all) { const s = rearSize(p.d); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
+      if (all) { const s = rearSize(p.d); fit(p.r.cx, s.w, s.h); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
     }
   };
   function paintField(now: number) {
     const target = distant ? compactField : field;
+    fit(target.cx, 512, 1024);
     instruments.draw(now,target.cx);
     target.t.needsUpdate = true;
     surface.material.map = target.t;
