@@ -6,7 +6,7 @@ import { DB, F, G } from "./util";
 // The eight amplifier channels drive the front arrays, center, subwoofer and side/rear speaker pairs.
 const A = AUDITORIUM, Z = A.z;
 const HALL_GAIN = DB(12);
-export const SPEAKER_GAINS = [2, 2, 6, -3, -2, -2, -3, -3].map(DB);
+export const SPEAKER_GAINS = [2, 2, 6, -3, 0, 0, -1, -1].map(DB);
 export const MIN_HALL_VOLUME = -60;
 export const hallVolumeGain = (db: number) => db <= MIN_HALL_VOLUME ? 0 : DB(db);
 export const HALL = [   // FL FR C LFE SL SR BL BR, matching the line arrays and wall surrounds in speakers.ts (left = +z facing the screen)
@@ -52,7 +52,7 @@ export class Spatial {
     // Shape the programme only. The cue bus and measurement taps remain dry.
     const clarity = this.hallGain
       .connect(F(c, "highpass", 25))
-      .connect(F(c, "peaking", 230, .85, -.8))
+      .connect(F(c, "peaking", 230, .85, -.4))
       .connect(F(c, "peaking", 3500, .9, -2.3))
       .connect(F(c, "highshelf", 7500, .707, -2.5));
     this.hallVolume = G(c, HALL_GAIN);
@@ -62,13 +62,18 @@ export class Spatial {
     this.hall = HALL.map((p, index) => {
       const subwoofer = index === 3;
       // Keep the front stage free of HRTF coloration and retain binaural cues behind it.
-      const n = panner(c, p, subwoofer ? 6 : 4, index >= 4);
+      const n = panner(c, p, subwoofer || index >= 4 ? 6 : 4, index >= 4);
       const trim = G(c, 1, 1);
       if (subwoofer) {
         trim.connect(F(c, "highpass", 34)).connect(F(c, "lowpass", 85))
           .connect(F(c, "peaking", 54, 1.1, 2.5)).connect(n);
       } else if (index === 2) {
         trim.connect(F(c, "highshelf", 9000, .707, 2)).connect(n);   // a little air on the centre
+      } else if (index >= 4) {
+        // Surrounds: warmth so the HRTF positioning doesn't thin them. Rears add all-pass phase decorrelation (no echo) and a darker top so they differ from the sides.
+        const body = trim.connect(F(c, "lowshelf", 220, .707, 3));
+        if (index < 6) body.connect(n);
+        else (index % 2 ? [450, 1400, 4100] : [350, 1100, 3200]).reduce((a: AudioNode, f) => a.connect(F(c, "allpass", f, .8)), body).connect(F(c, "lowpass", 7500)).connect(n);
       } else trim.connect(n);
       const ambience = SPACE[index];
       if (ambience) space(c, ambience, trim, n);
