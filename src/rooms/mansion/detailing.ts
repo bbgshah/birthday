@@ -4,7 +4,7 @@ import { bakeFixture } from "./light-fixtures";
 import { trayCeiling } from "./tray-ceiling";
 import { type Circuit } from "./power";
 import { circuitGlow, type Kit } from "./kit";
-import { buildChandelier } from "./chandelier";
+import { buildChandelier, chandelierLights } from "./chandelier";
 import { CORE, STAIR, SUITES, UPPER } from "./layout";
 
 export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Group) {
@@ -18,7 +18,8 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
   }
   const bronze = new THREE.MeshStandardMaterial({ color: 0x665344, roughness: .42, metalness: .43 });
   trayCeiling(root, batch, { x: STAIR.x, z: STAIR.z, y: 8.69, width: 9.65, depth: 12.5 });
-  buildChandelier(root, interior);
+  buildChandelier(batch, m, { x: STAIR.x, y: 0, z: STAIR.z }, "foyer");
+  chandelierLights(root, STAIR.x, STAIR.z);
   // Soft baked room fills are separate from the decorative tray in the entrance.
   function fill(x: number, y: number, z: number, output: number, range: number, bedroom = false) {
     const light = bakeFixture(new THREE.PointLight(0xffdfbd,output,range),bedroom ? "bedroom" : "fixed");

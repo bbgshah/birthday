@@ -1,21 +1,24 @@
 import * as THREE from "three";
 import { cylG, type V3 } from "../auditorium/prop";
-import { STAIR } from "./layout";
-import { circuitGlow, type Kit } from "./kit";
 import { bakeFixture } from "./light-fixtures";
+import { circuitGlow, type Kit } from "./kit";
+import type { Circuit } from "./power";
 
-export function buildChandelier(root: THREE.Group, { batch, materials }: Kit) {
-  const frame = batch.frame(STAIR.x, 0, STAIR.z);
+type Finish = { hardware: THREE.Material; trim: THREE.Material; polishedSteel?: Kit["materials"]["polishedSteel"] };
+
+export function buildChandelier(batch: Kit["batch"], materials: Finish, at: V3 | { x: number; y: number; z: number }, circuit: Circuit) {
+  const p = Array.isArray(at) ? { x: at[0], y: at[1], z: at[2] } : at;
+  const frame = batch.frame(p.x, p.y, p.z);
   const silver = materials.hardware;
   // The crystal uses the baked room reflection to show facets without a refraction pass.
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0xdce7ef, roughness: .13, metalness: .78, clearcoat: 1,
     clearcoatRoughness: .09, transparent: true, opacity: .56, depthWrite: false,
-    envMap: materials.polishedSteel.envMap, envMapIntensity: 1.06,
+    envMap: materials.polishedSteel?.envMap ?? null, envMapIntensity: 1.06,
     userData: { estateReflection: "glass" },
   });
   const wax = materials.trim;
-  const flame = circuitGlow(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(3.3, 1.94, .80) }), "foyer");
+  const flame = circuitGlow(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(3.3, 1.94, .80) }), circuit);
   const pearl = new THREE.SphereGeometry(1, 10, 7);
   const drop = new THREE.LatheGeometry([
     new THREE.Vector2(0, -.9), new THREE.Vector2(.60, -.69), new THREE.Vector2(1, -.22),
@@ -68,14 +71,20 @@ export function buildChandelier(root: THREE.Group, { batch, materials }: Kit) {
     }
     pendant(dx * .63, 5.68, dz * .63, .17);
     pendant(dx * .23, 7.06, dz * .23, .18);
-    if (i % 2 === 0) {
-      const light = bakeFixture(new THREE.PointLight(0xffe2bd, 9, 9.6), "fixed");
-      light.position.set(STAIR.x + dx * .85, height + .24, STAIR.z + dz * .85);
-      root.add(light);
-    }
   }
-  const fill = bakeFixture(new THREE.PointLight(0xffdfb9, 14, 9.6), "fixed");
-  fill.position.set(STAIR.x, 5.62, STAIR.z);
-  root.add(fill);
   for (const geometry of [pearl, drop, bulb, ring, link]) geometry.dispose();
+}
+
+// Baked light sources for the foyer chandelier.
+export function chandelierLights(root: THREE.Group, x: number, z: number) {
+  const add = (power: number, color: number, px: number, py: number, pz: number) => {
+    const light = bakeFixture(new THREE.PointLight(color, power, 9.6), "fixed");
+    light.position.set(px, py, pz);
+    root.add(light);
+  };
+  for (let i = 0; i < 8; i += 2) {
+    const angle = i * Math.PI / 4;
+    add(9, 0xffe2bd, x + Math.cos(angle) * .85, 6.24, z + Math.sin(angle) * .85);
+  }
+  add(14, 0xffdfb9, x, 5.62, z);
 }

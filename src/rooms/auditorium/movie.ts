@@ -99,25 +99,10 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       if (error.name !== "AbortError" && !video.error && current === video) status.textContent = "Press Play to start the video.";
     });
   }
-  video.addEventListener("error", async () => {
-    if (current !== video) return;
-    if (!driveMovie) { status.textContent = "This video could not play. Try an H.264 MP4."; return; }
-    const movie = driveMovie, src = video.src, error = video.error;
-    const base = `Drive could not play this movie. Media error ${error?.code ?? "?"} ${error?.message ?? ""}`;
-    status.textContent = base + ". Asking Drive why…";
-    let detail: string;
-    try {
-      const stop = new AbortController();
-      const res = await fetch(src, { referrerPolicy: "strict-origin-when-cross-origin", signal: stop.signal });
-      if (res.ok) { detail = `Drive answered ${res.status} (${res.headers.get("content-type")}), so access works.`; stop.abort(); }
-      else {
-        const text = await res.text();
-        let reason = text.replace(/<[^>]*>/g, " ");
-        try { const e = JSON.parse(text).error; reason = `${e.errors?.[0]?.reason ?? ""} ${e.message}`; } catch { /* not JSON */ }
-        detail = `Drive answered ${res.status}: ${reason.replace(/\s+/g, " ").trim().slice(0, 240)}`;
-      }
-    } catch (e) { detail = `Request failed: ${e}`; }
-    if (driveMovie === movie && current === video) status.textContent = `${base}. ${detail}`;
+  video.addEventListener("error", () => {
+    if (current === video) status.textContent = driveMovie
+      ? "Drive could not play this movie. Check Viewer access and download permissions, or try an H.264 MP4 or MP3."
+      : "This video could not play. Try an H.264 MP4.";
   });
 
   function releaseImage() {
