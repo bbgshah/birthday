@@ -50,7 +50,7 @@ export function drawRear(d: Dev, c: CanvasRenderingContext2D, w: number, h: numb
   for (const p of d.ports) {
     const s = spots.get(p.def.id)!, cb = p.cables[0];
     connector(c, p, s, cb ? (cb.mode === "ok" ? cableColor(p) : "#ff5a5a") : null);
-    const nm = p.def.name.replace(/^(HDMI |XLR |RCA |PRE |7\.1 |STEREO |ANALOG |SPEAKER |→ )/, "").replace(" IN", "").replace(" OUT", "");
+    const nm = p.def.name.replace(/^(HDMI |XLR |RCA |PRE |7\.1\.4 |7\.1 |STEREO |ANALOG |SPEAKER |→ )/, "").replace(" IN", "").replace(" OUT", "");
     txt(c, nm.slice(0, 8), s.x, s.y + s.ch * .38, lab, p.def.dir === "in" ? "#8fd0ff" : "#ffcf8f", "center", "600");
   }
   if (d.def.stage > 0 && !FRONT[d.def.id]) {

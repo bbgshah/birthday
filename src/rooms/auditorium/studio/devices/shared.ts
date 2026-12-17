@@ -13,7 +13,11 @@ export const knob = (id: string, name: string, min: number, max: number, def: nu
 export const range = (n: number, f: (i: number) => any) => Array.from({ length: n }, (_, i) => f(i));
 
 export const CH8 = ["FL", "FR", "C", "LFE", "SL", "SR", "BL", "BR"];
-export const PRE = ["FL", "FR", "C", "SUB", "SL", "SR", "BL", "BR"];
+// 7.1 source channels, plus four ceiling heights for the 7.1.4 output.
+export const HT = ["TFL", "TFR", "TRL", "TRR"];
+export const OUT = [...CH8, ...HT];
+export const PRE = ["FL", "FR", "C", "SUB", "SL", "SR", "BL", "BR", ...HT];
+export const NOUT = OUT.length;
 export const S = (e: Engine, p: AudioParam, v: number) => p.setTargetAtTime(v, e.ctx!.currentTime, .02);
 export const power = (e: Engine, d: Dev) => (d.def.stage ? (d.st.pwr !== 1 ? "STANDBY (switch off)" : e.mains[d.def.stage] ? "ON" : "no mains: power the sequencer") : "ON");
 export const cabled = (d: Dev, ids: string[]) => ids.filter(i => d.by.get(i)!.cables.length).length;

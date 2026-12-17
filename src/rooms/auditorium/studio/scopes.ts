@@ -1,10 +1,10 @@
 import type { Engine } from "./engine";
-import { CH8 } from "./devices/shared";
+import { OUT } from "./devices/shared";
 
 const lamps = ["#233037","#38bba9","#73eaff","#ff5454"];
 const history = ["#102330","#194663","#197890","#2fbcb3","#81f0bf","#ffcd72","#ff7463"];
 const stereo = ["L","R"];
-const titles = ["01   HDMI   /   INPUT","02   7.1   /   OUTPUT","03   CHANNEL HISTORY   /   6 s"];
+const titles = ["01   HDMI   /   INPUT","02   7.1.4   /   OUTPUT","03   CHANNEL HISTORY   /   6 s"];
 
 export function createScopes(e: Engine, panels: CanvasRenderingContext2D[]) {
   const source = e.port(e.dev("ms"), "hdmi"), outputs = e.dev("spk").ports;
@@ -18,7 +18,7 @@ export function createScopes(e: Engine, panels: CanvasRenderingContext2D[]) {
       c.fillText(titles[k],19,28);
     };
     if (k < 2) {
-      const labels = k === 0 ? stereo : CH8;
+      const labels = k === 0 ? stereo : OUT;
       let key = 0;
       for (let i = 0; i < labels.length; i++) {
         const peak = !on ? -120 : k === 0 ? e.pk(source,i) : e.pk(outputs[i]);
@@ -27,9 +27,9 @@ export function createScopes(e: Engine, panels: CanvasRenderingContext2D[]) {
       if (cache[k] === key) return false;
       cache[k] = key;
       header();
-      const cols = k ? 4 : 2, step = 384 / cols;
+      const cols = k ? 6 : 2, step = 384 / cols;
       labels.forEach((label,i) => {
-        const x = 18 + (i % cols + .5) * step, y = k ? 39 + 58*Math.floor(i/4) : 47;
+        const x = 18 + (i % cols + .5) * step, y = k ? 39 + 58*Math.floor(i/6) : 47;
         c.fillStyle = "#030509"; c.fillRect(x-step*.42,y,step*.84,k ? 30 : 56);
         c.fillStyle = lamps[(key >> (2*i)) & 3];
         c.fillRect(x-step*.29,y+(k ? 10 : 23),step*.58,10);
@@ -41,8 +41,8 @@ export function createScopes(e: Engine, panels: CanvasRenderingContext2D[]) {
     const reset = running !== on || now - last >= 6000;
     if (reset) {
       header();
-      c.font = "bold 12px monospace";
-      CH8.forEach((label,i) => c.fillText(label,12,50+i*14));
+      c.font = "bold 9px monospace";
+      OUT.forEach((label,i) => c.fillText(label,12,47+i*9.3));
       last = now - 67;
       running = on;
     }
@@ -55,7 +55,7 @@ export function createScopes(e: Engine, panels: CanvasRenderingContext2D[]) {
     c.fillStyle = "#111419"; c.fillRect(408-dx,39,dx,112);
     outputs.forEach((port,i) => {
       const level = Math.max(0, Math.min(6, Math.ceil((e.lvl(port)+72)/12)));
-      c.fillStyle = history[level]; c.fillRect(404,39+i*14,4,12);
+      c.fillStyle = history[level]; c.fillRect(404,39+i*9.3,4,8);
     });
     return true;
   };

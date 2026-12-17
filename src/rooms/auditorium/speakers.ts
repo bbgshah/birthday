@@ -20,6 +20,10 @@ export function buildSpeakers(b: Batch) {
     b.add(cylG(.29, .29, .025, 24), m.chrome, [-4.26, .44, z], [0, 0, Math.PI / 2]);
     b.add(cylG(.24, .24, .028, 24), m.black, [-4.24, .44, z], [0, 0, Math.PI / 2]);
   }
+  for (const x of [-2.6, 3.4]) for (const z of [-4.2, 4.2]) {                         // ceiling height speakers
+    b.add(cylG(.26, .26, .12, 28), m.black, [x, 11.94, z]);
+    b.add(cylG(.19, .19, .02, 28), m.chrome, [x, 11.87, z]);
+  }
   for (const side of [-1, 1]) for (const x of [-2.7, .3, 3.3, 5.8]) {              // surrounds on the side walls
     const f = b.frame(x, 8, side * 9.3, side > 0 ? Math.PI : 0);
     f.add(rboxG(.5, .36, .3, .03), m.black, [0, 0, .15], [.2, 0, 0]);

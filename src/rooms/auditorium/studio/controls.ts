@@ -101,7 +101,7 @@ export function drawPanel(d: Dev, e: Engine, c: C, w: number, h: number) {
     if (d.def.stage) led(c, tall ? 188 : o.w - 14, tall ? 30 : h * .2, 5, e.pwr(d));
     const note = d.def.info?.(d, e)[0] ?? "";
     txt(c, note.slice(0, tall ? 84 : 19), tall ? 209 : 30, tall ? 30 : h * .5, tall ? 16 : 9, "#8dffb8", "left", "500");
-    if (e.ctx && d.def.meters) d.def.meters(d, e).slice(0, 8).forEach((m, i) => hbar(c, tall ? w - 420 + i * 48 : 30 + i * 13, tall ? 50 : h * .7, tall ? 42 : 11, tall ? 6 : h * .18, m.gr ? -60 - m.v : m.v));
+    if (e.ctx && d.def.meters) d.def.meters(d, e).slice(0, 12).forEach((m, i) => hbar(c, tall ? w - 420 + i * 32 : 30 + i * 13, tall ? 50 : h * .7, tall ? 28 : 11, tall ? 6 : h * .18, m.gr ? -60 - m.v : m.v));
   }
   for (const r of layout(d, w, h)) control(c, d, r);
 }

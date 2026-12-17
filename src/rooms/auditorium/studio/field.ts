@@ -1,6 +1,6 @@
 import { AUDITORIUM as room, DECK_Y, SEATS } from "../layout";
 import type { createCinemaPlayer } from "../movie";
-import { CH8 } from "./devices/shared";
+import { OUT } from "./devices/shared";
 import type { Engine } from "./engine";
 import { HALL, SPEAKER_GAINS, hallVolumeGain } from "./spatial";
 
@@ -8,26 +8,26 @@ type Player = ReturnType<typeof createCinemaPlayer>;
 const teal = "#60f6cc", white = "#e8eff8", amber = "#ffbb60", muted = "#91a9be";
 const clock = (t: number) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const width = room.x2 - room.x1, depth = room.z2 - room.z1;
+const width = room.x2 - room.x1, depth = room.z2 - room.z1, N = HALL.length;
 
 // Passive taps after the patch panel. Approximate energy at ear height on the
-// seating deck using the same distance attenuation as the eight positional panners.
+// seating deck using the same distance attenuation as the twelve positional panners.
 export function fieldDisplay(e: Engine, player: Player) {
   let c: CanvasRenderingContext2D;
   const channels = e.dev("spk").ports;
-  const levels = new Float32Array(8), peaks = new Float32Array(8);
-  const power = new Float32Array(8);
+  const levels = new Float32Array(N), peaks = new Float32Array(N);
+  const power = new Float32Array(N);
   const heat = document.createElement("canvas");
   heat.width = 64; heat.height = 48;
   const ctx = heat.getContext("2d")!, data = ctx.createImageData(64, 48);
-  const weights = new Float32Array(64 * 48 * 8);
+  const weights = new Float32Array(64 * 48 * N);
   for (let i = 0; i < 64 * 48; i++) {
     const x = room.x1 + (i % 64 + .5) * width / 64;
     const z = room.z2 - (Math.floor(i / 64) + .5) * depth / 48;
     HALL.forEach((p, j) => {
       const r = j === 3 ? 6 : 4;
       const d = Math.max(r, Math.hypot(x - p.x, z - p.z, DECK_Y + 1.2 - p.y));
-      weights[8 * i + j] = (r / (r + .9 * (d - r))) ** 2;
+      weights[N * i + j] = (r / (r + .9 * (d - r))) ** 2;
     });
   }
   const label = (s: string, x: number, y: number, size = 15, color = muted, max = 460) => {
@@ -44,14 +44,14 @@ export function fieldDisplay(e: Engine, player: Player) {
     // Convert smoothed dB levels to relative power before summing, then compress for display.
     const volume = e.dev("hall-volume").st;
     const master = hallVolumeGain(volume.master);
-    for (let j = 0; j < 8; j++) {
-      const gain = master * SPEAKER_GAINS[j] * hallVolumeGain(volume[CH8[j]]);
+    for (let j = 0; j < N; j++) {
+      const gain = master * SPEAKER_GAINS[j] * hallVolumeGain(volume[OUT[j]]);
       power[j] = levels[j] < .01 ? 0 : 10 ** ((levels[j] * 66 - 72) / 10) * gain ** 2;
     }
     let max = 0;
     for (let i = 0; i < energy.length; i++) {
       let v = 0;
-      for (let j = 0; j < 8; j++) v += weights[i * 8 + j] * power[j];
+      for (let j = 0; j < N; j++) v += weights[i * N + j] * power[j];
       energy[i] = v;
       max = Math.max(max,v);
     }
@@ -97,7 +97,7 @@ export function fieldDisplay(e: Engine, player: Player) {
       box(7, y, 498, h, "#36404c"); box(9, y+2, 494, h-4, "#070f19");
       for (const x of [17, 495]) for (const yy of [y+12, y+h-12]) dot(x, yy, 3, "#758491");
     }
-    label("RTW  TM9    /    7.1  FIELD", 32, 40, 19, white);
+    label("RTW  TM9    /    7.1.4  FIELD", 32, 40, 19, white);
     label("SPEAKER TAPS", 353, 40, 14, on ? teal : muted);
     label("EST. COVERAGE   /   DECK", 32, 369, 19, white);
     label("RELATIVE", 368, 369);
@@ -136,7 +136,7 @@ export function fieldDisplay(e: Engine, player: Player) {
         dot(p[0], p[1], 3 + levels[j] * 7, levels[j] > .04 ? teal : muted);
         const side = j % 2 ? 1 : -1;
         const dx = j < 2 ? -14 : j < 4 ? -10 : 26*side-10;
-        label(CH8[j], p[0]+dx, p[1]+(j <= 2 ? -19 : j === 3 ? 24 : 4), 14, white);
+        label(OUT[j], p[0]+dx, p[1]+(j <= 2 ? -19 : j === 3 ? 24 : 4), 14, white);
       });
       dot(center[0], center[1], 5, amber);
       if (player.transmitting && now - lastMap >= 66) { coverage(); lastMap = now; }
@@ -147,11 +147,11 @@ export function fieldDisplay(e: Engine, player: Player) {
       }
       if (player.transmitting) { label("SCREEN", 68, 679, 13); label("REAR", 404, 679, 13); }
       channels.forEach((_, i) => {
-        const x = 37 + i * 57;
-        box(x, 755, 31, 65, "#1f3343");
-        box(x, 820 - levels[i]*65, 31, levels[i]*65, peaks[i] > .97 ? "#ff6859" : teal);
-        box(x, 820 - peaks[i]*65, 31, 2, amber);
-        label(CH8[i], x, 841);
+        const x = 37 + i * 38;
+        box(x, 755, 22, 65, "#1f3343");
+        box(x, 820 - levels[i]*65, 22, levels[i]*65, peaks[i] > .97 ? "#ff6859" : teal);
+        box(x, 820 - peaks[i]*65, 22, 2, amber);
+        label(OUT[i], x - 2, 841, 12);
       });
     }
     label(!on ? "STANDBY" : player.transmitting ? "TRANSMIT" : "PREVIEW", 377, 901, 15, on ? teal : muted);

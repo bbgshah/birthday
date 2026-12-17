@@ -19,22 +19,22 @@ export function createMeterDisplay(e: Engine, canvas: HTMLCanvasElement) {
     ctx.fillRect(0, 0, 960, 540);
     ctx.font = "bold 24px monospace";
     ctx.fillStyle = "#bdeee9";
-    ctx.fillText("AUD-N  /  7.1     " + (main.st.main ? "ACTIVE" : "STANDBY"), 26, 40);
+    ctx.fillText("AUD-N  /  7.1.4     " + (main.st.main ? "ACTIVE" : "STANDBY"), 26, 40);
     ctx.font = "18px monospace";
     ctx.fillText("RMS                       PEAK dBFS     CHANNEL HISTORY", 26, 84);
     speakers.forEach((port, i) => {
-      const y = 104 + 40 * i;
+      const y = 104 + 28 * i;
       const pk = e.pk(port);
       ctx.fillStyle = "#dfebfa";
-      ctx.fillText(names[i], 26, y + 18);
-      ctx.fillText(pk < -89 ? "—" : pk.toFixed(1), 325, y + 18);
+      ctx.fillText(names[i], 26, y + 16);
+      ctx.fillText(pk < -89 ? "—" : pk.toFixed(1), 325, y + 16);
       ctx.fillStyle = "#223448";
-      ctx.fillRect(82, y, 224, 20);
+      ctx.fillRect(82, y, 224, 18);
       ctx.fillStyle = pk >= -1 ? "#ff695a" : "#57e0b3";
-      ctx.fillRect(82, y, Math.min(224, Math.max(0, rms[i] + 64) * 3.5), 20);
+      ctx.fillRect(82, y, Math.min(224, Math.max(0, rms[i] + 64) * 3.5), 18);
       history.forEach((sample, j) => {
         ctx.fillStyle = palette[sample.bands[i]];
-        ctx.fillRect(420 + (100 - history.length + j) * 5, y, 4, 23);
+        ctx.fillRect(420 + (100 - history.length + j) * 5, y, 4, 20);
       });
     });
     ctx.strokeStyle = "#ffc068";
