@@ -179,8 +179,8 @@ export const AVP: DevDef = {
     if (mode === 2) {
       // Side surrounds play the hard-panned left/right content with the centre mostly cancelled (SL = L - .73R, SR = R - .73L), at full body.
       L8[4] = R8[5] = .75; R8[4] = L8[5] = -.55;
-      // Rear surrounds get the stereo difference (ambience and wide material), voiced differently from the sides in spatial.ts.
-      L8[6] = R8[7] = .42; R8[6] = L8[7] = -.42;
+      // Rear surrounds get only the stereo difference (ambience and wide material).
+      L8[6] = R8[7] = .27; R8[6] = L8[7] = -.27;
     }
     S(e, n.vc.gain, mode === 2 ? 1 : 0);
     for (const { tap, weight } of n.downmix) S(e, tap.gain, mode === 1 ? weight : 0);
