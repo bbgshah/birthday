@@ -6,7 +6,7 @@ import { I, O, tog, knob, range, OUT, PRE, NOUT, S, power, cabled } from "./shar
 
 // ---- Power amplifier ----
 export const PA: DevDef = {
-  id: "pa", model: "QSC CX-Q 12K12", name: "13-channel Power Amplifier", U: 5, stage: 3, anim: true,
+  id: "pa", model: "QSC CX-Q 12K12", name: "12-channel Power Amplifier", U: 5, stage: 3, anim: true,
   ports: [...range(NOUT, i => I("i" + (i + 1), "INPUT " + (i + 1), "xlr", "line")), ...range(NOUT, i => O("o" + (i + 1), "SPEAKER " + (i + 1), "spk", "speaker"))],
   ctls: [...range(NOUT, i => knob("g" + (i + 1), "Gain " + (i + 1), -40, 0, 0, "dB", { step: .5, grp: "Input attenuators" })), ...range(NOUT, i => tog("m" + (i + 1), "Mute " + (i + 1), 0, "Channel mutes"))],
   init(d, e) {
@@ -23,7 +23,7 @@ export const PA: DevDef = {
   info: (d, e) => [power(e, d), e.pwr(d) && !d.n.ready ? "PROTECT relay: outputs live in a few seconds" : e.pwr(d) ? "Outputs live" : "", `${cabled(d, range(NOUT, i => "i" + (i + 1)))}/${NOUT} inputs and ${cabled(d, range(NOUT, i => "o" + (i + 1)))}/${NOUT} speaker outputs patched`,
     "Wire amplifier channel n to the speaker panel terminal of the speaker you want it to drive."].filter(Boolean),
   art(d, e, c, w, h) {
-    face(c, w, h); txt(c, "QSC CX-Q 12K12", 38, 36, 17, "#f2f4f8", "left", "800"); txt(c, "13-CHANNEL POWER AMPLIFIER", 38, 66, 11, "#8b919b", "left", "500"); led(c, 171, 36, 5, e.pwr(d));
+    face(c, w, h); txt(c, "QSC CX-Q 12K12", 38, 36, 17, "#f2f4f8", "left", "800"); txt(c, "12-CHANNEL POWER AMPLIFIER", 38, 66, 11, "#8b919b", "left", "500"); led(c, 171, 36, 5, e.pwr(d));
     led(c, 40, 100, 6, e.pwr(d) && !d.n.ready, "#eeaf31"); txt(c, "PROTECT", 56, 100, 10, "#9aa0aa"); led(c, 40, 124, 6, e.pwr(d) && !!d.n.ready, "#38e07b"); txt(c, "READY", 56, 124, 10, "#9aa0aa");
     const m = e.pwr(d) && d.n.g ? (d.def.meters!(d, e) as { v: number }[]) : [];
     range(NOUT, i => { const x = 190 + i * 36.5, v = m[i]?.v ?? -90; ladder(c, x, 20, 14, h - 64, v, e.ctx ? e.pk(e.port(d, "o" + (i + 1))) : -90, 18); led(c, x + 7, h - 32, 5, v > -3, "#ff4d4d"); txt(c, String(i + 1), x + 7, h - 12, 10, "#9aa0aa", "center"); });
@@ -43,7 +43,7 @@ export const SPK: DevDef = {
 };
 // Fixed speaker trims follow the hall positions even when the amplifier patch changes.
 export const HALL_VOLUME: DevDef = {
-  id: "hall-volume", model: "Hall Volume", name: "7.2.4 Output Controller", U: 1, stage: 0, ports: [],
+  id: "hall-volume", model: "Hall Volume", name: "7.1.4 Output Controller", U: 1, stage: 0, ports: [],
   ctls: [
     knob("master", "Master", MIN_HALL_VOLUME, 6, 0, "dB", { step: 1, grp: "Hall output" }),
     ...OUT.map(channel => knob(channel, channel, MIN_HALL_VOLUME, 6, 0, "dB", { step: 1, grp: "Speaker trims" })),
@@ -51,7 +51,7 @@ export const HALL_VOLUME: DevDef = {
   apply(d, e) {
     e.sp.setHallLevels(d.st.master, OUT.map(channel => d.st[channel]));
   },
-  info: () => ["Hall master and thirteen speaker trims. −60 dB mutes the output."],
+  info: () => ["Hall master and twelve speaker trims. −60 dB mutes the output."],
 };
 
 // near-field monitors

@@ -116,16 +116,16 @@ export const LIM: DevDef = {
 };
 
 // ---- AV processor ----
-const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.2.4 ANALOG", "STEREO"];
+const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "7.1.4 ANALOG", "STEREO"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
-const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3, 0, 0, 0, 0, 0];
+const DIRECT_BASS_SEND = [.7, .7, .55, 0, .3, .3, .3, .3, 0, 0, 0, 0];
 // Test tone list: Off, the eight 7.1 speakers, Cycle (kept at index 9 for saved settings), then the four heights.
 const TT = ["Off", ...PRE.slice(0, 8), "Cycle", ...HT];
 const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
-  id: "avp", model: "AudioControl Maestro X7", name: "7.2.4 AV Processor", U: 3, stage: 2, anim: true,
+  id: "avp", model: "AudioControl Maestro X7", name: "7.1.4 AV Processor", U: 3, stage: 2, anim: true,
   ports: [...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)), I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
-    ...range(NOUT, i => I("a" + (i + 1), "7.2.4 IN " + OUT[i], "rca", "line")), I("sl", "STEREO IN L", "rca", "line"), I("sr", "STEREO IN R", "rca", "line"),
+    ...range(NOUT, i => I("a" + (i + 1), "7.1.4 IN " + OUT[i], "rca", "line")), I("sl", "STEREO IN L", "rca", "line"), I("sr", "STEREO IN R", "rca", "line"),
     O("ho", "HDMI OUT", "hdmi", "hdmi", 8), ...range(NOUT, i => O("p" + (i + 1), "PRE OUT " + PRE[i], "xlr", "line"))],
   ctls: [sel("in", "Input", AVIN, 0), knob("vol", "Volume", -80, 10, -30, "dB", { step: .5 }), tog("mu", "Mute", 0), sel("mode", "Mode", AVMODE, 2), sel("sp", "Speakers", ["Small", "Large"], 0),
     knob("xo", "Crossover", 40, 150, 80, "Hz", { step: 5 }), knob("sub", "Sub trim", -12, 12, 0, "dB", { step: .5 }), sel("tt", "Test tone", TT, 0),
@@ -143,7 +143,7 @@ export const AVP: DevDef = {
       const mi = G(c, 1, 1), gI = G(c, 0), gL = G(c, 0), gR = G(c, 0), pre = G(c, 1, 1);
       sp.connect(gI, i); gI.connect(mi); sp.connect(gL, 0); gL.connect(mi); sp.connect(gR, 1); gR.connect(mi);
       n.gI.push(gI); n.gL.push(gL); n.gR.push(gR);
-      if (i >= 8 && i < 12) {
+      if (i >= 8) {
         // Height feed in Direct: the matching surround (side surrounds to front heights, rears to rear heights).
         const gS = G(c, 0); sp.connect(gS, i - 4); gS.connect(mi); n.gS[i] = gS;
       }
@@ -165,8 +165,7 @@ export const AVP: DevDef = {
           n.downmix.push({ tap, weight });
         }
       }
-      // LFE2 repeats the finished sub feed, so both subs share polarity and timing.
-      if (i === 3) { mi.connect(pre); sub.connect(pre); n.lfe = pre; } else if (i === 12) n.lfe.connect(pre); else {
+      if (i === 3) { mi.connect(pre); sub.connect(pre); } else {
         const dir = G(c, 0), hp1 = F(c, "highpass", 80), hp2 = F(c, "highpass", 80), hpG = G(c, 1), lp1 = F(c, "lowpass", 80), lp2 = F(c, "lowpass", 80), lpG = G(c, 1);
         mi.connect(dir); dir.connect(pre); mi.connect(hp1); hp1.connect(hp2); hp2.connect(hpG); hpG.connect(pre); mi.connect(lp1); lp1.connect(lp2); lp2.connect(lpG); lpG.connect(sub);
         n.dir[i] = dir; n.hpG[i] = hpG; n.lpG[i] = lpG; n.hp.push(hp1, hp2); n.lp.push(lp1, lp2);
@@ -196,9 +195,9 @@ export const AVP: DevDef = {
     if (mode === 3) { L8[2] = R8[2] = .707; L8[4] = 1; L8[6] = 1; R8[5] = 1; R8[7] = 1; }
     const maxD = Math.max(...range(NOUT, i => s["ds" + i])), large = s.sp === 1, v = s.mu ? 0 : DB(s.vol);
     for (let i = 0; i < NOUT; i++) {
-      if (i >= 8 && i < 12) S(e, n.gS[i].gain, mode === 0 ? .3 : 0);
+      if (i >= 8) S(e, n.gS[i].gain, mode === 0 ? .3 : 0);
       S(e, n.gI[i].gain, I8[i]); S(e, n.gL[i].gain, i > 1 ? L8[i] : 0); S(e, n.gR[i].gain, i > 1 ? R8[i] : 0);
-      if (i !== 3 && i !== 12) {
+      if (i !== 3) {
         // Front L/R and the upmix centre are always high-passed at the crossover: front bass goes to the sub, centre bass is dropped.
         const noBass = i < 2 || i >= 8 || (mode === 2 && i === 2), full = large && !noBass;
         S(e, n.dir[i].gain, full ? 1 : 0);
@@ -207,7 +206,7 @@ export const AVP: DevDef = {
         const bassSend = mode === 0 ? DIRECT_BASS_SEND[i] : i < 2 ? .65 : 0;
         S(e, n.lpG[i].gain, full ? 0 : bassSend);
       }
-      S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 || i === 12 ? s.sub : 0)));
+      S(e, n.tr[i].gain, DB(s["tr" + i] + (i === 3 ? s.sub : 0)));
       // Distance compensation only, so every channel stays time-aligned.
       S(e, n.dl[i].delayTime, Math.min(.06, (maxD - s["ds" + i]) / 343));
       S(e, n.vg[i].gain, v); S(e, n.tg[i].gain, tt > 0 && i === act ? 1 : 0);
@@ -223,7 +222,7 @@ export const AVP: DevDef = {
   info: (d, e) => { const k = d.st.in, p = e.port(d, AVPORT[k]); return [power(e, d), `Input ${AVIN[k]}: ` + (p.cables.length ? "source patched" : "NOTHING PATCHED"), d.st.mu ? "MUTED" : `Volume ${d.st.vol} dB`,
     `${cabled(d, range(NOUT, i => "p" + (i + 1)))}/${NOUT} pre-outs patched to amplifier`, d.st.tt ? "Test tone active: programme is muted." : ""].filter(Boolean); },
   art(d, e, c, w, h) {
-    face(c, w, h); txt(c, "Maestro X7", 38, 30, 26, "#f2f4f8", "left", "800"); txt(c, "7.2.4 AV PROCESSOR", 38, 58, 11, "#8b919b", "left", "500"); led(c, 232, 30, 5, e.pwr(d));
+    face(c, w, h); txt(c, "Maestro X7", 38, 30, 26, "#f2f4f8", "left", "800"); txt(c, "7.1.4 AV PROCESSOR", 38, 58, 11, "#8b919b", "left", "500"); led(c, 232, 30, 5, e.pwr(d));
     const o = e.pwr(d); lcd(c, 270, 14, 200, h - 28, o ? [AVIN[d.st.in], d.st.mu ? "MUTE" : `${d.st.vol.toFixed(1)} dB`, AVMODE[d.st.mode]] : ["", "", ""]);
     const m = o && d.n.vg ? (d.def.meters!(d, e) as { v: number }[]) : [];
     PRE.forEach((s, i) => { const x = 484 + i * 12.5; ladder(c, x, 18, 8, h - 56, m[i]?.v ?? -90, -90, 12); txt(c, s, x + 4, h - 18, 6, "#8b919b", "center"); });
@@ -309,7 +308,7 @@ export const DCP: DevDef = {
         txt(c, "OUTPUT LEVELS", 312, 72, 11, "#f2f4f8", "left", "700"); bars(312, 19.5, 85, 185, 14, true);
       } else {
         txt(c, "SETTINGS", 312, 72, 13, "#f2f4f8", "left", "700");
-        [["FORMAT", "7.2.4 + MATRIX"], ["FADER REFERENCE", "7.0"], ["SAMPLE RATE", e.ctx ? e.ctx.sampleRate / 1000 + " KHZ" : "—"], ["IP ADDRESS", DCP_IP], ["MODEL", "CP950A SIM"]].forEach(([a, b], i) => { txt(c, a, 312, 100 + i * 20, 8.5, "#8b919b", "left", "600"); txt(c, b, 545, 100 + i * 20, 9, "#f2f4f8", "right", "700"); });
+        [["FORMAT", "7.1.4 + MATRIX"], ["FADER REFERENCE", "7.0"], ["SAMPLE RATE", e.ctx ? e.ctx.sampleRate / 1000 + " KHZ" : "—"], ["IP ADDRESS", DCP_IP], ["MODEL", "CP950A SIM"]].forEach(([a, b], i) => { txt(c, a, 312, 100 + i * 20, 8.5, "#8b919b", "left", "600"); txt(c, b, 545, 100 + i * 20, 9, "#f2f4f8", "right", "700"); });
       }
     }
     // navigation

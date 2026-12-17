@@ -19,7 +19,7 @@ export function createMeterDisplay(e: Engine, canvas: HTMLCanvasElement) {
     ctx.fillRect(0, 0, 960, 540);
     ctx.font = "bold 24px monospace";
     ctx.fillStyle = "#bdeee9";
-    ctx.fillText("AUD-N  /  7.2.4     " + (main.st.main ? "ACTIVE" : "STANDBY"), 26, 40);
+    ctx.fillText("AUD-N  /  7.1.4     " + (main.st.main ? "ACTIVE" : "STANDBY"), 26, 40);
     ctx.font = "18px monospace";
     ctx.fillText("RMS                       PEAK dBFS     CHANNEL HISTORY", 26, 84);
     speakers.forEach((port, i) => {
