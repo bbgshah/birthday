@@ -65,7 +65,7 @@ export class Spatial {
     this.hall = HALL.map((p, index) => {
       const subwoofer = index === 3 || index === 12 || index >= 17;
       // Keep the front stage free of HRTF coloration and retain binaural cues behind it.
-      const n = panner(c, p, subwoofer ? 6 : 4, index >= 4 && index < 12);
+      const n = panner(c, p, subwoofer ? 6 : 4, index >= 4 && !subwoofer);
       const trim = G(c, 1, 1);
       if (subwoofer) {
         // Identical filters on both towers, so their polarity and timing match.
