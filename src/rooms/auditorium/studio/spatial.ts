@@ -21,7 +21,7 @@ export const HALL = [   // FL FR C LFE SL SR BL BR TFL TFR TRL TRR, matching the
 // Room ambience per speaker, as [tail seconds, decay, pre-delay, wet level]. It is added on top of the dry feed, so the direct sound is not delayed.
 // The bass is kept dry and the ambience plays from the speaker's own position.
 type Space = [number, number, number, number];
-const FRONT: Space = [.22, 6, .012, .08], CENTRE: Space = [.15, 7, .01, .04], SURROUND: Space = [.6, 4, .02, .55], HEIGHT: Space = [.4, 5, .015, .3];
+const FRONT: Space = [.22, 6, .012, .06], CENTRE: Space = [.15, 7, .01, .03], SURROUND: Space = [.6, 4, .02, .41], HEIGHT: Space = [.4, 5, .015, .22];
 const SPACE: (Space | undefined)[] = [FRONT, FRONT, CENTRE, undefined, SURROUND, SURROUND, SURROUND, SURROUND, HEIGHT, HEIGHT, HEIGHT, HEIGHT, undefined];   // FL FR C LFE SL SR BL BR TFL TFR TRL TRR
 function space(c: AudioContext, [len, decay, pre, wet]: Space, from: AudioNode, to: AudioNode) {
   const size = Math.round(c.sampleRate * len), buf = c.createBuffer(1, size, c.sampleRate), d = buf.getChannelData(0), conv = c.createConvolver();
@@ -91,7 +91,7 @@ export class Spatial {
     }
     room.buffer = impulse;
     clarity.connect(F(c, "highpass", 450)).connect(room).connect(F(c, "lowpass", 5300))
-      .connect(G(c, .045)).connect(this.windowFilter);
+      .connect(G(c, .034)).connect(this.windowFilter);
   }
 
   setHallLevels(master: number, channels: number[]) {
