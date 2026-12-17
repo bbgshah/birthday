@@ -34,6 +34,16 @@ export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
         for (const d of [.07, .17]) box(.055, h, .1, x + side * (pitch / 2 - d), y, z(.085), m.base);
         box(.027, h - .7, .02, x + side * (pitch / 2 - .36), y, z(.11), m.brass);
       }
+      // Tufted acoustic cushions beside each sconce, kept clear of the speakers.
+      const zones = [[bottom + .3, 5.4], [9.8, H - .75]];
+      for (const [from, to] of zones) {
+        const rows = Math.max(1, Math.round((to - from) / .8)), tile = (to - from) / rows;
+        for (let row = 0; row < rows; row++) for (const side of [-1, 1]) {
+          const cx = x + side * (pitch / 4), cy = from + tile * (row + .5);
+          rbox(pitch / 2 - .84, tile - .06, .12, cx, cy, z(.14), (row + i) % 2 ? m.fabric : m.leather, .055);
+          box(.055, .055, .03, cx, cy, z(.205), m.brass);
+        }
+      }
       // Stepped alabaster sconces on a narrow stone spine.
       const sy = i < 4 ? 6.05 : 8.55;
       box(.76, 4.7, .038, x, sy, z(.126), m.stone);
