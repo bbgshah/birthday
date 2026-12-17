@@ -177,8 +177,9 @@ export const AVP: DevDef = {
     const act = tt === 9 ? (n.cs ?? 0) : tt - 1, I8 = new Array(8).fill(0), L8 = new Array(8).fill(0), R8 = new Array(8).fill(0), mode = s.mode;
     if (mode === 0) I8.fill(1); else { I8[0] = 1; I8[1] = 1; }
     if (mode === 2) {
-      // Surrounds get only the stereo difference.
-      L8[4] = R8[5] = .27; R8[4] = L8[5] = -.27;
+      // Side surrounds play the hard-panned left/right content with the centre mostly cancelled (SL = L - .73R, SR = R - .73L), at full body.
+      // Rear surrounds get only the stereo difference.
+      L8[4] = R8[5] = .75; R8[4] = L8[5] = -.55;
       L8[6] = R8[7] = .19; R8[6] = L8[7] = -.19;
     }
     S(e, n.vc.gain, mode === 2 ? 1 : 0);
