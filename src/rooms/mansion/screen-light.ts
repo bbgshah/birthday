@@ -13,7 +13,7 @@ import { housePower } from "./power";
 // going pure black when the house lights are off.
 export const BAKED_SCREEN_GAIN = 7;
 const ANALYTIC_GAIN = 8;
-const DARK_FLOOR = [.018, .02, .028] as const;
+const DARK_FLOOR = [.105, .11, .13] as const;
 
 export const screenTint = uniform(new Color(0, 0, 0));
 const analytic = uniform(1);
@@ -24,8 +24,8 @@ housePower.listen(syncHall);
 syncHall();
 
 const corners = [
-  cinemaWorld({ x: AUDITORIUM.x1 - .2, y: 0, z: AUDITORIUM.z1 - .2 }),
-  cinemaWorld({ x: AUDITORIUM.x2 + .2, y: AUDITORIUM.height, z: AUDITORIUM.z2 + .2 }),
+  cinemaWorld({ x: AUDITORIUM.x1 - .8, y: -.4, z: AUDITORIUM.z1 - .8 }),
+  cinemaWorld({ x: AUDITORIUM.x2 + .8, y: AUDITORIUM.height + .4, z: AUDITORIUM.z2 + .8 }),
 ];
 const lo = vec3(...(["x", "y", "z"] as const).map(k => Math.min(corners[0][k], corners[1][k])) as [number, number, number]);
 const hi = vec3(...(["x", "y", "z"] as const).map(k => Math.max(corners[0][k], corners[1][k])) as [number, number, number]);
@@ -36,14 +36,15 @@ class ScreenGlowNode extends AmbientLightNode {
   override setup(builder: NodeBuilder) {
     const context = builder.context as { irradiance: ReturnType<typeof vec3>; radiance?: ReturnType<typeof vec3> };
     const inside = min(positionWorld.sub(lo), hi.sub(positionWorld));
-    const hall = smoothstep(0, .4, min(inside.x, min(inside.y, inside.z)));
+    const hall = smoothstep(0, .3, min(inside.x, min(inside.y, inside.z)));
     const toScreen = vec3(centre.x, centre.y, centre.z).sub(positionWorld);
     const distance = length(toScreen);
     const direction = toScreen.div(distance.max(.001));
     const reach = float(1).div(distance.div(9).pow(2).add(1));
     const wrap = normalWorld.dot(direction).mul(.55).add(.45).clamp(0, 1);
     const glow = screenTint.mul(wrap.mul(reach).mul(ANALYTIC_GAIN).mul(analytic));
-    const dark = vec3(...DARK_FLOOR).mul(float(1).sub(hallLights));
+    // Dim, slightly cool ambient with a touch of sky bias: albedo keeps its colour, just darker.
+    const dark = vec3(...DARK_FLOOR).mul(normalWorld.y.mul(.25).add(.85)).mul(float(1).sub(hallLights));
     context.irradiance.addAssign(glow.add(dark).mul(hall));
     // Glossy ceiling, silver and leather pick up the picture in their reflections.
     context.radiance?.addAssign(screenTint.mul(max(reflectVector.dot(direction), 0).pow(5).mul(reach).mul(.9).mul(hall)));
@@ -65,30 +66,36 @@ export function screenFixtures(parent: Object3D) {
   }
 }
 
-// Average colour of the live picture, eased so cuts and flashes do not strobe the room.
+// Average colour of the live picture. Sampled at up to 30 Hz, then eased every frame so the
+// room follows the picture smoothly without strobing on cuts.
 const probe = document.createElement("canvas");
 probe.width = 8; probe.height = 4;
 const pixels = probe.getContext("2d", { willReadFrequently: true })!;
 const target = new Color();
 let source: CanvasImageSource | null = null;
-let timer = 0;
+let running = false, last = 0, lastSample = 0;
 const linear = (v: number) => (v / 255) ** 2.2;
 function sample() {
   target.setRGB(0, 0, 0);
-  if (source) {
-    try {
-      pixels.drawImage(source, 0, 0, 8, 4);
-      const d = pixels.getImageData(0, 0, 8, 4).data;
-      let r = 0, g = 0, b = 0;
-      for (let i = 0; i < d.length; i += 4) { r += linear(d[i]); g += linear(d[i + 1]); b += linear(d[i + 2]); }
-      target.setRGB(r / 32, g / 32, b / 32);
-    } catch { /* tainted or unready source: treat as dark */ }
-  }
+  if (!source) return;
+  try {
+    pixels.drawImage(source, 0, 0, 8, 4);
+    const d = pixels.getImageData(0, 0, 8, 4).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += linear(d[i]); g += linear(d[i + 1]); b += linear(d[i + 2]); }
+    target.setRGB(r / 32, g / 32, b / 32);
+  } catch { /* tainted or unready source: treat as dark */ }
+}
+function tick(now: number) {
+  const dt = Math.min(.1, (now - last) / 1000 || .016);
+  last = now;
+  if (now - lastSample >= 33) { lastSample = now; sample(); }
   const tint = screenTint.value as Color;
-  tint.lerp(target, .35);
-  if (!source && tint.r + tint.g + tint.b < .002) { tint.setRGB(0, 0, 0); clearInterval(timer); timer = 0; }
+  tint.lerp(target, 1 - Math.exp(-dt * 18));
+  if (!source && tint.r + tint.g + tint.b < .002) { tint.setRGB(0, 0, 0); running = false; return; }
+  requestAnimationFrame(tick);
 }
 export function watchScreen(next: CanvasImageSource | null) {
   source = next;
-  if (!timer && next) timer = window.setInterval(sample, 100);
+  if (!running && next) { running = true; last = performance.now(); requestAnimationFrame(tick); }
 }
