@@ -18,7 +18,7 @@ import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
 interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number }
-interface Plate { small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
+interface Plate { idle?: string; small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
@@ -405,9 +405,13 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       p.last = now;
       if (id === "mon" && p.f) {
         const { cx, t } = p.f;
+        const signal = e.pwr(p.d) ? e.video(p.d.ports[0]) : null;
+        // A blank screen is static, so skip the repaint and texture upload until its state changes.
+        const idle = signal ? "" : `${!!p.d.st.pwr}:${!!e.dev("pow").st.main}`;
+        if (!all && idle && idle === p.idle) continue;
+        p.idle = idle;
         cx.fillStyle = "#040509";
         cx.fillRect(0, 0, 640, 360);
-        const signal = e.pwr(p.d) ? e.video(p.d.ports[0]) : null;
         if (signal) {
           cx.save();
           cx.translate(0, 38);
