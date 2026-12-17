@@ -77,7 +77,7 @@ export class Engine {
   ensure(): AudioContext {
     if (this.ctx) { if (this.ctx.state === "suspended") void this.ctx.resume(); return this.ctx; }
     const AC = window.AudioContext || (window as any).webkitAudioContext;
-    const c = this.ctx = new AC({ latencyHint: .08 });
+    const c = this.ctx = new AC({ latencyHint: .2 });
     this.sink = c.createGain(); this.sink.gain.value = 0; this.sink.connect(c.destination);
     this.sp = new Spatial(c);
     for (const d of this.devs) for (const p of d.ports) {
