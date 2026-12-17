@@ -3,6 +3,7 @@ import type { DriveMovie } from "./drive/source";
 import { driveMediaURL, mountDriveLibrary } from "./drive/library";
 import { housePower } from "../mansion/power";
 import { displayGlass } from "../mansion/display-glass";
+import { watchScreen } from "../mansion/screen-light";
 import * as THREE from "three";
 import { SCREEN } from "./layout";
 import type { VDesc } from "./studio/types";
@@ -223,6 +224,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   let feedMesh: THREE.Mesh | undefined, feedTex: THREE.CanvasTexture | undefined;
 
   function feed(source: HTMLCanvasElement | null) {
+    watchScreen(source);
     if (!source) { if (feedMesh) feedMesh.visible = false; return; }
     if (!feedMesh) {
       feedTex = new THREE.CanvasTexture(source);

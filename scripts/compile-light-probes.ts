@@ -9,7 +9,7 @@ import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansio
 const STEP = .8, RANGE = 24;
 const ORIGIN = new Vector3(-10, -15.2, -61.6);
 const NX = 78, NY = 38, NZ = 124;
-const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd };
+const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd, screen: 0xffffff };
 const smooth = MathUtils.smoothstep;
 
 function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {

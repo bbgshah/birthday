@@ -4,6 +4,7 @@ import { float, If, normalWorld, positionWorld, texture3D, vec3 } from "three/ts
 import lightingUrl from "../../assets/mansion-lighting.bin?url";
 import { bakedSupply, housePower } from "./power";
 import { LIGHT_LAYERS, type LightLayer } from "./light-fixtures";
+import { BAKED_SCREEN_GAIN, createScreenGlow, screenTint, setAnalyticScreenLight } from "./screen-light";
 
 // Each volume has its own extent so small studio and bedroom layers fit tightly.
 type Triple = [number, number, number];
@@ -24,7 +25,9 @@ class ProbeLightNode extends AmbientLightNode {
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
     const { layer } = volume;
-    const supply = layer === "studioCeiling" || layer === "studioStrip" || layer === "foyerCove"
+    // The screen volume follows the cinema feed, not the house lights, and is tinted by the picture.
+    const supply = layer === "screen" ? housePower.level("cinemaAV").mul(screenTint).mul(BAKED_SCREEN_GAIN)
+      : layer === "studioCeiling" || layer === "studioStrip" || layer === "foyerCove"
       ? housePower.level(layer).mul(bakedSupply) : bakedSupply;
     const illuminate = () => {
       const probe = texture3D(field, uv).level(float(0)).toVar();
@@ -70,9 +73,12 @@ export async function installLightProbes(scene: Scene, roots: Group[]) {
     if (object.userData.bakeLayer) object.visible = false;
   });
   let bedroom: ProbeLight | undefined;
+  scene.add(createScreenGlow());
   try {
     const probes = await loadProbes();
     scene.add(...probes);
+    // Until the lighting is rebaked there is no screen volume, so the analytic glow stays on.
+    setAnalyticScreenLight(!probes.some(light => light.volume.layer === "screen"));
     bedroom = probes.find(light => light.volume.layer === "bedroom");
   } catch (error) {
     console.warn("Using ambient lighting because the mansion probe data could not load", error);
