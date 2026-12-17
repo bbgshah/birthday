@@ -87,9 +87,6 @@ export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
 
   // Ceiling: light rings, concentric with the screen's curve. In front of the
   // backdrop only what fits inside it is drawn; behind the audience the rings run on to the walls.
-  const zHalf = (a.z2 - a.z1) / 2 - .5, xMin = WALL_FROM + .3, xMax = a.x2 - .4, west = BACKDROP.radius - .7;
-  const inside = (x: number, z: number, pad = 0) =>
-    Math.abs(z - C.z) <= zHalf - pad && x >= xMin + pad && x <= xMax - pad && (x >= C.x || Math.hypot(x - C.x, z - C.z) <= west - pad);
   // A quiet high fill keeps the acoustic fins visible without hanging fixtures.
   for (const x of [WALL_FROM+3,C.x,a.x2-3]) wash(x,H-2.3,a.z,20,10.8);
 

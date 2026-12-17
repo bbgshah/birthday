@@ -52,9 +52,8 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
     </article>`;
   document.body.append(screen);
   // The right monitor's interface lives on its glass; taps reach the room until zoomed in.
-  let zoomed = false, watchdog = 0;
+  let watchdog = 0;
   const zoom = (on: boolean) => {
-    zoomed = on;
     screen.style.pointerEvents = on ? "auto" : "none";
     screen.style.zIndex = on ? "2147483646" : "1";
     screen.querySelector<HTMLElement>("[data-close]")!.hidden = !on;

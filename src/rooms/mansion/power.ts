@@ -1,7 +1,7 @@
 import { Fn, If, positionWorld, uniform, vec3, float } from "three/tsl";
 import { CONTROL_ROOMS, AUDITORIUM } from "../auditorium/layout";
 import { BASEMENT_Y, cinemaWorld, LIFT } from "./basement";
-import { CORE, ROOF_Y, SUITES, UPPER, type Bounds, type Point } from "./layout";
+import { CORE, ROOF_Y, SUITES, UPPER, type Bounds } from "./layout";
 import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
 
 const circuits = {
@@ -104,10 +104,6 @@ const regions = [
   }),
   region("foyer", CORE, -.23, UPPER + .015),
 ];
-
-export function circuitAt({ x, y, z }: Point): Circuit {
-  return regions.find(r => x >= r.x1 && x <= r.x2 && y >= r.y1 && y < r.y2 && z >= r.z1 && z <= r.z2)?.circuit ?? "grounds";
-}
 
 const calculateBakedSupply = Fn(() => {
   const supply = float(levels.master).toVar();
