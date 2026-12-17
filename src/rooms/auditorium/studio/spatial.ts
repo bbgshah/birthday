@@ -64,16 +64,19 @@ export class Spatial {
       // Keep the front stage free of HRTF coloration and retain binaural cues behind it.
       const n = panner(c, p, subwoofer ? 6 : index >= 4 ? 5 : 4, index >= 4);
       const trim = G(c, 1, 1);
+      let src: AudioNode = trim;   // what feeds the ambience
       if (subwoofer) {
         trim.connect(F(c, "highpass", 34)).connect(F(c, "lowpass", 85))
           .connect(F(c, "peaking", 54, 1.1, 2.5)).connect(n);
       } else if (index === 2) {
         trim.connect(F(c, "highshelf", 9000, .707, 2)).connect(n);   // a little air on the centre
       } else if (index >= 4) {
-        trim.connect(F(c, "lowshelf", 220, .707, 2)).connect(n);   // surround warmth so the HRTF positioning doesn't thin them
+        // Dip the voice range to push leftover vocal back, then add warmth so the HRTF positioning doesn't thin the surrounds.
+        src = trim.connect(F(c, "peaking", 1800, .7, -3));
+        src.connect(F(c, "lowshelf", 220, .707, 2)).connect(n);
       } else trim.connect(n);
       const ambience = SPACE[index];
-      if (ambience) space(c, ambience, trim, n);
+      if (ambience) space(c, ambience, src, n);
       n.connect(G(c, SPEAKER_GAINS[index])).connect(this.hallGain);
       return trim;
     });
