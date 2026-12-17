@@ -4,7 +4,7 @@ import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, F
 import type { Kit } from "./kit";
 
 // Cinema dressing: slat backdrop curved around the screen, acoustic wall panels,
-// speaker grilles on the ceiling, sconces and exit sign.
+// ceiling rings, sconces and exit sign.
 // All static, with a few shared materials, so the house batches them into a handful of draws.
 export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
   const a = AUDITORIUM, H = a.height, C = CENTER;
@@ -85,20 +85,13 @@ export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
   }
   for (const dz of [-6, 0, 6]) wash(C.x - 8, 2.6, C.z + dz, 11, 6);
 
-  // Ceiling: light rings and round speaker grills, all concentric with the screen's curve. In front of the
+  // Ceiling: light rings, concentric with the screen's curve. In front of the
   // backdrop only what fits inside it is drawn; behind the audience the rings run on to the walls.
   const zHalf = (a.z2 - a.z1) / 2 - .5, xMin = WALL_FROM + .3, xMax = a.x2 - .4, west = BACKDROP.radius - .7;
   const inside = (x: number, z: number, pad = 0) =>
     Math.abs(z - C.z) <= zHalf - pad && x >= xMin + pad && x <= xMax - pad && (x >= C.x || Math.hypot(x - C.x, z - C.z) <= west - pad);
   // A quiet high fill keeps the acoustic fins visible without hanging fixtures.
   for (const x of [WALL_FROM+3,C.x,a.x2-3]) wash(x,H-2.3,a.z,20,10.8);
-  for (const r of [6, 10, 14]) {
-    const n = Math.round((2 * Math.PI * r) / 4.6), t0 = r * .37;
-    for (let k = 0; k < n; k++) {
-      const t = t0 + (2 * Math.PI * k) / n, x = C.x + r * Math.cos(t), z = C.z + r * Math.sin(t);
-      if (inside(x, z, .6)) disc(x, H - .055, z, .42, m.grill);
-    }
-  }
 
   // Overlapping pools on the entrance floor, lower aisle and rear tier.
   for (const side of [-1, 1]) {

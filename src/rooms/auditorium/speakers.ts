@@ -1,4 +1,5 @@
-import { AUDITORIUM, SCREEN } from "./layout";
+import * as THREE from "three";
+import { AUDITORIUM, CENTER, DECK_Y, HEIGHT_SPEAKERS, SCREEN } from "./layout";
 import { Batch, cylG, pm, rboxG } from "./prop";
 
 // Line arrays beside the screen and surround speakers on the side walls.
@@ -20,9 +21,16 @@ export function buildSpeakers(b: Batch) {
     b.add(cylG(.29, .29, .025, 24), m.chrome, [-4.26, .44, z], [0, 0, Math.PI / 2]);
     b.add(cylG(.24, .24, .028, 24), m.black, [-4.24, .44, z], [0, 0, Math.PI / 2]);
   }
-  for (const x of [-2.6, 3.4]) for (const z of [-4.2, 4.2]) {                         // ceiling height speakers
-    b.add(cylG(.26, .26, .12, 28), m.black, [x, 11.94, z]);
-    b.add(cylG(.19, .19, .02, 28), m.chrome, [x, 11.87, z]);
+  for (const h of HEIGHT_SPEAKERS) {                                                  // ceiling height speakers, aimed at the seats
+    const x = h.x - AUDITORIUM.x, z = h.z - AUDITORIUM.z;
+    const aim = new THREE.Vector3(CENTER.x - .4 - h.x, DECK_Y + 1.12 - h.y, -z).normalize();
+    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), aim));
+    const tilt: [number, number, number] = [e.x, e.y, e.z];
+    const at = (d: number): [number, number, number] => [x + aim.x * d, h.y + aim.y * d, z + aim.z * d];
+    b.rod([x, 12, z], [x, h.y, z], .03, m.steel);
+    b.add(cylG(.34, .28, .36, 28), m.black, at(0), tilt);
+    b.add(cylG(.25, .25, .02, 28), m.chrome, at(.19), tilt);
+    b.add(cylG(.09, .09, .03, 20), m.black, at(.2), tilt);
   }
   for (const side of [-1, 1]) for (const x of [-2.7, .3, 3.3, 5.8]) {              // surrounds on the side walls
     const f = b.frame(x, 8, side * 9.3, side > 0 ? Math.PI : 0);

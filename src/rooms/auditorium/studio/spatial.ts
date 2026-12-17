@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AUDITORIUM, SCREEN } from "../layout";
+import { AUDITORIUM, HEIGHT_SPEAKERS, SCREEN } from "../layout";
 import { DB, F, G } from "./util";
 
 // The eight amplifier channels drive the front arrays, center, subwoofer and side/rear speaker pairs.
@@ -14,8 +14,7 @@ export const HALL = [   // FL FR C LFE SL SR BL BR TFL TFR TRL TRR, matching the
   { x: A.x - 4.7, y: .45, z: Z },
   { x: A.x - 1.2, y: 8, z: A.z + 9.3 }, { x: A.x - 1.2, y: 8, z: A.z - 9.3 },
   { x: A.x + 4.55, y: 8, z: A.z + 9.3 }, { x: A.x + 4.55, y: 8, z: A.z - 9.3 },
-  { x: A.x - 2.6, y: 11.8, z: A.z + 4.2 }, { x: A.x - 2.6, y: 11.8, z: A.z - 4.2 },   // ceiling heights over the front and rear seating
-  { x: A.x + 3.4, y: 11.8, z: A.z + 4.2 }, { x: A.x + 3.4, y: 11.8, z: A.z - 4.2 },
+  ...HEIGHT_SPEAKERS,   // ceiling heights, shared with the cabinets drawn in speakers.ts
 ];
 // Room ambience per speaker, as [tail seconds, decay, pre-delay, wet level]. It is added on top of the dry feed, so the direct sound is not delayed.
 // The bass is kept dry and the ambience plays from the speaker's own position.
