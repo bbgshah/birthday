@@ -45,7 +45,7 @@ function speaker(z: number) {
 
 function tex(w: number, h: number) {
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 1;
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
   return { cv, cx: cv.getContext("2d")!, t };
 }
 // Unlit, so the faceplates and meters stay visible whatever the room lighting or tracing does.
@@ -245,7 +245,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const desk = DESK[d.def.id];
     let fp: Pl | undefined, rp: Pl, flat = false;
     if (desk) { fp = desk.f; rp = desk.r; flat = !!desk.flat; } else { fp = rackPl(d, false); if (!fp) continue; rp = rackPl(d, true)!; }
-    const pl: Plate = { d, rp, r: tex(rearSize(d).w, rearSize(d).h) };
+    const rk = d.def.id === "mon" ? 1 : .75, pl: Plate = { d, rp, r: tex(Math.round(rearSize(d).w * rk), Math.round(rearSize(d).h * rk)) };
+    if (rk < 1) pl.r.cx.scale(rk, rk);
     if (fp) { const s = frontSize(d), k = d.def.id === "avp" || d.def.id === "pa" ? .75 : 1; pl.f = tex(Math.round(s.w * k), Math.round(s.h * k)); if (k < 1) pl.f.cx.scale(k, k); }
     const front = fp && mkPlane(pl.f!.t, fp, flat, d.def.id === "mon"), back = mkPlane(pl.r.t, rp, false);
     pl.mesh = front;
