@@ -1,6 +1,6 @@
 import { bakeFixture } from "../mansion/light-fixtures";
 import { PointLight } from "three";
-import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM } from "./layout";
+import { AUDITORIUM, AUDITORIUM_DOOR, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM, HEIGHT_SPEAKERS } from "./layout";
 import type { Kit } from "./kit";
 
 // Cinema dressing: slat backdrop curved around the screen, acoustic wall panels,
@@ -92,6 +92,9 @@ export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
     Math.abs(z - C.z) <= zHalf - pad && x >= xMin + pad && x <= xMax - pad && (x >= C.x || Math.hypot(x - C.x, z - C.z) <= west - pad);
   // A quiet high fill keeps the acoustic fins visible without hanging fixtures.
   for (const x of [WALL_FROM+3,C.x,a.x2-3]) wash(x,H-2.3,a.z,20,10.8);
+
+  // The four height speakers: flush round ceiling grilles.
+  for (const h of HEIGHT_SPEAKERS) disc(h.x, H - .055, h.z, .5, m.grill);
 
   // Overlapping pools on the entrance floor, lower aisle and rear tier.
   for (const side of [-1, 1]) {

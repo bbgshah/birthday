@@ -36,7 +36,7 @@ export const BACKDROP = { radius: SCREEN_RADIUS + .6, half: (48 * Math.PI) / 180
 export const WALL_FROM = AUDITORIUM.x1 + 4.6;
 
 // Four ceiling height speakers (TFL TFR TRL TRR), about 45 degrees up ahead of and behind the seats. Left = +z facing the screen.
-export const HEIGHT_SPEAKERS = [[-5.5, 6], [-5.5, -6], [5.5, 6], [5.5, -6]].map(([dx, dz]) => ({ x: CENTER.x - .4 + dx, y: 11.55, z: AUDITORIUM.z + dz }));
+export const HEIGHT_SPEAKERS = [[-5.5, 6], [-5.5, -6], [5.5, 6], [5.5, -6]].map(([dx, dz]) => ({ x: CENTER.x - .4 + dx, y: 11.9, z: AUDITORIUM.z + dz }));
 
 // The screen floats (bottom 3.6 m). Under it a curved wall (same arc as the screen, 0.8 m closer to the seats) forms a closed landing. A fan of stairs, rotated around CENTER like the screen, runs from the deck down to it.
 export const UNDER = {
