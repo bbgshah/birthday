@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AUDITORIUM, HEIGHT_SPEAKERS, SCREEN } from "../layout";
+import { AUDITORIUM, HEIGHT_SPEAKERS, SCREEN, SUBS } from "../layout";
 import { DB, F, G } from "./util";
 
 // The eight amplifier channels drive the front arrays, center, subwoofer and side/rear speaker pairs.
@@ -11,7 +11,7 @@ export const MIN_HALL_VOLUME = -60;
 export const hallVolumeGain = (db: number) => db <= MIN_HALL_VOLUME ? 0 : DB(db);
 export const HALL = [   // FL FR C LFE SL SR BL BR TFL TFR TRL TRR, matching the line arrays and wall surrounds in speakers.ts (left = +z facing the screen)
   { x: A.x - 3.8, y: 8.3, z: A.z + 8.9 }, { x: A.x - 3.8, y: 8.3, z: A.z - 8.9 }, { x: SCREEN.apex + 1, y: SCREEN.bottom - .4, z: Z },
-  { x: A.x - 4.7, y: .45, z: Z },
+  { x: SUBS[0].x, y: SUBS[0].y, z: Z },   // LFE: midpoint of the two subwoofer towers
   { x: A.x - 1.2, y: 8, z: A.z + 9.3 }, { x: A.x - 1.2, y: 8, z: A.z - 9.3 },
   { x: A.x + 4.55, y: 8, z: A.z + 9.3 }, { x: A.x + 4.55, y: 8, z: A.z - 9.3 },
   ...HEIGHT_SPEAKERS,   // ceiling heights, shared with the cabinets drawn in speakers.ts
@@ -65,12 +65,15 @@ export class Spatial {
       // Keep the front stage free of HRTF coloration and retain binaural cues behind it.
       const n = panner(c, p, subwoofer ? 6 : 4, index >= 4);
       const trim = G(c, 1, 1);
+      let bass: AudioNode | undefined;
       if (subwoofer) {
-        trim.connect(F(c, "highpass", 34)).connect(F(c, "lowpass", 85))
-          .connect(F(c, "peaking", 54, 1.1, 2.5)).connect(n);
+        // Both towers share one filtered feed, so their polarity and timing are identical.
+        bass = trim.connect(F(c, "highpass", 34)).connect(F(c, "lowpass", 85))
+          .connect(F(c, "peaking", 54, 1.1, 2.5));
       } else if (index === 2) {
         trim.connect(F(c, "highshelf", 9000, .707, 2)).connect(n);   // a little air on the centre
       } else trim.connect(n);
+      if (subwoofer) for (const s of SUBS) bass!.connect(G(c, .75)).connect(panner(c, s, 6, false)).connect(G(c, SPEAKER_GAINS[index])).connect(this.hallGain);
       const ambience = SPACE[index];
       if (ambience) space(c, ambience, trim, n);
       n.connect(G(c, SPEAKER_GAINS[index])).connect(this.hallGain);

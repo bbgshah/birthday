@@ -48,6 +48,12 @@ export const FAN_W = UNDER.rTop * Math.sin(UNDER.half); // half-width of the fan
 // Point at radius r and angle phi (0 = straight toward the screen, + toward +z) around CENTER.
 export const polar = (r: number, phi: number) => ({ x: CENTER.x - r * Math.cos(phi), z: CENTER.z + r * Math.sin(phi) });
 
+// Two subwoofer towers cover the walnut strips either side of the screen. Mirrored, so the seats on the centre line hear them equally.
+export const SUBS = [1, -1].map(side => {
+  const phi = side * (UNDER.half + BACKDROP.half) / 2;
+  return { ...polar(BACKDROP.radius - .25, phi), y: 7.55, phi };
+});
+
 // Levels, from the entrance: ground foyer -> flight of stairs -> levitated deck (flush with the control-room roofs, with
 // the seats) -> long side stairs at both ends -> terrace tier against the east wall.
 export const DECK_Y = 3.4;
