@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { paint } from "../auditorium/tex";
+import { AUDITORIUM } from "../auditorium/layout";
 import { Batch, rboxG } from "../auditorium/prop";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL } from "./basement";
 import type { Finish, Interact } from "./kit";
@@ -36,7 +37,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   const glow = () => landingLamp.color.setHex(powered() ? 0xe7b982 : 0x3d3430);
   housePower.listen(glow);
   function glass(x: number, y: number, z: number, width: number, height: number, yaw = 0) {
-    shaft.add(new THREE.PlaneGeometry(width, height), m.visionGlass, [x, y, z], [0, yaw, 0]);
+    shaft.add(new THREE.PlaneGeometry(width, height), m.glass, [x, y, z], [0, yaw, 0]);
   }
   for (const x of [x1, x2]) {
     glass(x, (top + BASEMENT_Y) / 2, CENTRE_Z, DEPTH, top - BASEMENT_Y, Math.PI / 2);
@@ -51,7 +52,8 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   for (const side of [-1, 1]) {
     piece(shaft, (WIDTH - opening) / 2, HEIGHT, .20, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 - .1, m.limestone);
   }
-  const frontSpans = [[BASEMENT_Y + HEIGHT, 0], [HEIGHT, UPPER], [UPPER + HEIGHT, ROOF_Y]];
+  // Start above the auditorium: its east wall shares this plane and would z-fight.
+  const frontSpans = [[BASEMENT_Y + AUDITORIUM.height, 0], [HEIGHT, UPPER], [UPPER + HEIGHT, ROOF_Y]];
   for (const [bottom, end] of frontSpans) {
     glass(center, (end + bottom) / 2, z2 + .1, WIDTH, end - bottom);
   }
@@ -119,6 +121,9 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   doors(z1 - .055, "archive", root, 0);
   for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 + .06, m.polishedSteel);
   piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z1 + .06, m.polishedSteel);
+  // Close the front beside and above the doors, so passing floors stay hidden while moving.
+  for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z2 - .06, m.polishedSteel);
+  piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z2 - .06, m.polishedSteel);
 
   for (const { floor, name } of STOPS) {
     doors(LIFT_PORTAL + .055, floor, root, floor);
