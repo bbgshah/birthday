@@ -19,7 +19,7 @@ export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
     parent.add(bakeFixture(light, "fixed"));
   }
 
-  // Full-height fabric bays framed by fluted walnut and inset brass fillets.
+  // Full-height fluted walnut bays framed by walnut and inset brass fillets.
   const pitch = (controlX - WALL_FROM) / 4;
   for (const wall of [a.z1, a.z2]) {
     const toward = wall < a.z ? 1 : -1;
@@ -29,23 +29,15 @@ export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
       const bottom = i < 4 ? .05 : DECK_Y + .06; // clear both control rooms
       const h = H - bottom - .38, y = bottom + h / 2;
       box(pitch, h, .04, x, y, z(.02), m.wood);
-      rbox(pitch - .48, h - .52, .07, x, y, z(.07), m.fabric, .034);
+      const flute = (pitch - .8) / 16;
+      for (let k = 0; k < 16; k++) rbox(flute * .7, h - .52, .07, x + (k - 7.5) * flute, y, z(.07), m.base, .03);
       for (const side of [-1, 1]) {
         for (const d of [.07, .17]) box(.055, h, .1, x + side * (pitch / 2 - d), y, z(.085), m.base);
         box(.027, h - .7, .02, x + side * (pitch / 2 - .36), y, z(.11), m.brass);
       }
-      // Tufted acoustic cushions beside each sconce, kept clear of the speakers.
-      const zones = [[bottom + .3, 5.4], [9.8, H - .75]];
-      for (const [from, to] of zones) {
-        const rows = Math.max(1, Math.round((to - from) / .8)), tile = (to - from) / rows;
-        for (let row = 0; row < rows; row++) for (const side of [-1, 1]) {
-          const cx = x + side * (pitch / 4), cy = from + tile * (row + .5);
-          rbox(pitch / 2 - .84, tile - .06, .12, cx, cy, z(.14), (row + i) % 2 ? m.fabric : m.leather, .055);
-          box(.055, .055, .03, cx, cy, z(.205), m.brass);
-        }
-      }
       // Stepped alabaster sconces on a narrow stone spine.
       const sy = i < 4 ? 6.05 : 8.55;
+      if ([-2.7, .3, 3.3, 5.8].some(sx => Math.abs(a.x + sx - x) < .9)) continue;
       box(.76, 4.7, .038, x, sy, z(.126), m.stone);
       for (let k = -2; k <= 2; k++) {
         const length = 2.8 - Math.abs(k) * .62;

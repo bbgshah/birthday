@@ -32,16 +32,21 @@ export function buildSpeakers(b: Batch) {
       f.add(cylG(.13, .13, .08, 24), matte, [.24, y, 0], flat);
     }
   }
-  for (const s of REAR_SUBS) {                                                         // rear subwoofers
-    const x = s.x - AUDITORIUM.x, z = s.z - AUDITORIUM.z, face = z > 0 ? -1 : 1;
-    b.add(rboxG(.9, .9, .4, .06), matte, [x, s.y, z]);
-    b.add(cylG(.33, .33, .04, 32), matte, [x, s.y, z + face * .21], [Math.PI / 2, 0, 0]);
+  // Sleek grille: black baffle behind slim brass slats.
+  const grille = (f: ReturnType<Batch["frame"]>, w: number, h: number, y: number, z: number) => {
+    f.add(rboxG(w, h, .02, .008), matte, [0, y, z]);
+    for (let k = 0; k < 9; k++) f.add(rboxG(.012, h - .06, .014, .004), m.brass, [(k - 4) * (w - .08) / 8, y, z + .016]);
+  };
+  for (const s of REAR_SUBS) {                                                         // rear subwoofers in walnut
+    const x = s.x - AUDITORIUM.x, z = s.z - AUDITORIUM.z, f = b.frame(x, s.y, z, z > 0 ? Math.PI : 0);
+    f.add(rboxG(1.1, 1.1, .44, .05), m.walnut, [0, 0, 0]);
+    grille(f, .84, .84, 0, .23);
   }
-  for (const side of [-1, 1]) for (const x of [-2.7, .3, 3.3, 5.8]) {              // surrounds on the side walls
-    const f = b.frame(x, 8, side * 9.3, side > 0 ? Math.PI : 0);          // walnut cabinet, cream grille, brass trim
-    const tilt: [number, number, number] = [.2, 0, 0];
-    f.add(rboxG(.52, .68, .26, .07), m.walnut, [0, 0, .15], tilt);
-    f.add(rboxG(.44, .6, .02, .01), m.brass, [0, -.027, .283], tilt);
-    f.add(rboxG(.41, .57, .024, .01), m.paper, [0, -.028, .29], tilt);
+  const top = AUDITORIUM.height - .38;
+  for (const side of [-1, 1]) for (const x of [-2.7, .3, 3.3, 5.8]) {              // surrounds built into walnut columns
+    const f = b.frame(x, 8, side * 9.3, side > 0 ? Math.PI : 0);
+    f.add(rboxG(.8, top, .4, .04), m.walnut, [0, top / 2 - 8, 0]);
+    for (const edge of [-.36, .36]) f.add(rboxG(.022, top - .3, .02, .006), m.brass, [edge, top / 2 - 8, .205]);
+    grille(f, .56, 1.3, 0, .21);
   }
 }
