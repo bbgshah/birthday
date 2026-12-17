@@ -20,7 +20,7 @@ import {
 
 export { AUDITORIUM, TIER_Y, floorAt, isBlocked } from "./layout";
 
-// Cinema auditorium at the west end of the hall, entered through sliding silver doors. house.ts only wires up
+// Cinema auditorium at the west end of the hall, entered from the lift. house.ts only wires up
 // visibility, lighting, collision and the door animation.
 type Interact = (
   size: [number, number, number], pos: Point, label: string,
@@ -34,7 +34,7 @@ type Controls = {
 
 export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial) {
   const kit = createKit(parent, stone);
-  const { box, rbox, slab, mats: m } = kit;
+  const { box, slab, mats: m } = kit;
   const a = AUDITORIUM, door = AUDITORIUM_DOOR, H = a.height;
 
   slab(a, 0, m.carpet);
@@ -52,22 +52,14 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   wall(hi, zEnd, 0, H);
   wall(lo, hi, door.height, H);
 
-  // Silver frames (posts sit inside the openings so they never share a face with the wall ends).
-  rbox(.24, door.height, .08, door.x, door.height / 2, lo + .04, m.silver, .03);
-  rbox(.24, door.height, .08, door.x, door.height / 2, hi - .04, m.silver, .03);
-  rbox(.24, .08, door.width, door.x, door.height - .04, door.z, m.silver, .03);
-  const entrance = buildSlider(kit, {
-    name: "Auditorium doors", x: door.x - .25, // in front of the lift landing doors, never intersecting them
-    z: door.z, width: door.width, height: door.height, axis: "z", leaves: 2,
-    near: p => Math.abs(p.x - door.x) < 2.6 && Math.abs(p.z - door.z) < 1.6 && p.y < 3.2,
-  });
+  // The lift's landing doors close this opening.
   const silver = CONTROL_ROOMS.map(r => buildSlider(kit, {
     name: `${r.id} door`, x: r.doorX, z: controlDoorZ(r), width: CONTROL_DOOR.width, height: CONTROL_DOOR.height,
     axis: "x", leaves: 1, slide: -1,
     near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y < 3.2,
   }));
   buildUnder(kit);
-  const sliders = [entrance, ...silver];
+  const sliders = silver;
 
   buildDecor(kit);
   const cinema = buildScreen(kit);
@@ -120,7 +112,6 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
       studio = buildStudio(studioGroup, { interact, os: cinema });
     },
     door: {
-      open: entrance.open,
       update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); },
     },
   };

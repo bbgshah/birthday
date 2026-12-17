@@ -110,8 +110,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     const toCabin = within(LIFT, x, z);
     const fromArchive = groundArchive(previous.x, previous.z, feet);
     const land = liftLanding(feet);
-    const frontOpen = () => land !== undefined && lift.clearPortal(land, x, MARGIN) &&
-      (land !== BASEMENT_Y || aud.door.open() > .85);
+    const frontOpen = () => land !== undefined && lift.clearPortal(land, x, MARGIN);
     const rearOpen = () => land === 0 && lift.rearClear &&
       Math.abs(x - LIFT.center) < LIFT.opening / 2 - MARGIN;
     if (fromCabin || toCabin) {
