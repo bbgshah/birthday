@@ -60,11 +60,8 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     block(x, z, w, d, y, y + h + .08);
   }
 
-  // Double-height rear salon, dining room and two ground-floor sitting rooms.
+  // Games lounge, dining room and upper suites.
   const darkLinen = m.linen.clone(); darkLinen.color.setHex(0x9b9d99);
-  sofa(12.1, -.4, 0, 3.35, -Math.PI / 2, m.linen);
-  sofa(23.9, -.4, 0, 3.35, Math.PI / 2, darkLinen);
-  table(14.4, 1.8, 0, 2.1, 1.05, .49);
   sofa(6.1, 15.4, 0, 2.65, -Math.PI / 2, darkLinen);
   table(8.25, 15.6, 0, 1.42, .76, .48);
   // The west sitting room doubles as a quiet games lounge.
@@ -82,6 +79,17 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
 
   table(28.6, 15.7, 0, 2, 3.25, .76);
   for (const x of [27.25, 29.95]) for (const z of [14.7, 15.7, 16.7]) {
+    shadow(x,0,z,.76,.78);
+    // Individual dinner settings, with porcelain rims, folded linen and cutlery.
+    const plateX = 28.6 + (x < 28 ? -.61 : .61);
+    batch.add(cylG(.158,.119,.019,36),m.trim,[plateX,.808,z]);
+    batch.add(new THREE.TorusGeometry(.15,.005,5,36),m.brass,[plateX,.817,z],[-Math.PI/2,0,0]);
+    batch.add(rboxG(.17,.014,.078,.005),m.linen,[plateX,.827,z]);
+    for (const side of [-1,1]) {
+      const dz = z+side*.207;
+      batch.add(rboxG(.18,.007,.017,.003),m.hardware,[plateX,.804,dz]);
+      batch.add(rboxG(.063,.01,.028,.004),m.hardware,[plateX+(x<28?.09:-.09),.805,dz]);
+    }
     const yaw = x < 28 ? -Math.PI / 2 : Math.PI / 2;
     const f = batch.frame(x, 0, z, yaw);
     f.add(rboxG(.51, .14, .52, .058), m.linen, [0, .46, 0]);
@@ -111,6 +119,17 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
       if (side === (suite.x1 < 18 ? 1 : -1) * (rear ? -1 : 1)) continue;
       f.rod([side * 1.67, .6, .55], [side * 1.67, .95, .55], .026, m.brass);
       f.add(cylG(.13, .21, .27, 24), m.linen, [side * 1.67, 1.04, .55]);
+    }
+    // Quilted throw, rolled hem, nightstand aprons and drawer pulls.
+    for (const side of [-1,1]) {
+      f.add(rboxG(.556,.183,.026,.011),m.walnut,[side*1.67,.46,.263]);
+      f.add(cylG(.026,.022,.035,12),m.brass,[side*1.67,.464,.238],[Math.PI/2,0,0]);
+      f.add(rboxG(.634,.031,.575,.013),m.stone,[side*1.67,.614,.55]);
+      f.rod([side*1.06,.701,-1.075],[side*1.06,.701,.13],.009,m.linen);
+    }
+    f.add(rboxG(2.185,.078,.19,.037),color,[0,.725,.095]);
+    for (let i=-5;i<=5;i++) {
+      f.add(rboxG(.189,.024,.995,.011),color,[i*.193,.715,-.52]);
     }
     f.add(rboxG(2.19, .09, 1.3, .034), color, [0, .67, -.47]);
     block(x, z, 2.43, 2.35, UPPER, UPPER + 1.5);

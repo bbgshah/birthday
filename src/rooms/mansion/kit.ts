@@ -10,10 +10,10 @@ export type Interact = (size: V3, point: Point, label: string, range: number, av
 export type Seating = { k: string; n: string; x: number; y: number; z: number; yaw: number; pitch: number; out: { x: number; z: number; yaw: number } };
 
 export function finishes() {
-  const stone = paint(512, 512, (c, w, h) => {
+  const stone = paint(1024, 1024, (c, w, h) => {
     c.fillStyle = "#f2e8d8"; c.fillRect(0, 0, w, h);
     const random = rng(158);
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 30; i++) {
       const y = random() * h, phase = random() * Math.PI * 2;
       c.strokeStyle = i % 4 ? "rgba(96,86,81,.11)" : "rgba(160,130,97,.12)";
       c.lineWidth = .38 + random() * 1.65;
@@ -22,9 +22,12 @@ export function finishes() {
         const yy = y + x * .26 + Math.sin(x * .011 + phase) * 24 + Math.sin(x * .042 + phase) * (4 + i % 6);
         if (x === 0) c.moveTo(x, yy); else c.lineTo(x, yy);
       }
+      c.save();
+      c.shadowBlur = 9; c.shadowColor = "rgba(120,98,79,.45)";
       c.stroke();
+      c.restore();
     }
-    for (let i = 0; i < 4700; i++) {
+    for (let i = 0; i < 36500; i++) {
       c.fillStyle = i % 2 ? "rgba(71,61,52,.045)" : "rgba(255,255,244,.26)";
       c.fillRect(random() * w, random() * h, 1 + random() * 1.6, 1);
     }
@@ -88,6 +91,26 @@ export function finishes() {
   palette.walnut.roughnessMap = grain(22, (x, y) => 196 + 38 * Math.sin(.65 * x + .25 * Math.sin(y * .18)));
   palette.linen.roughnessMap = grain(23, (x, y) => 212 + 20 * ((x % 3 === 0 || y % 3 === 0) ? 1 : 0));
   palette.steel.roughnessMap = grain(24, (_x, y) => 177 + 57 * ((y % 5) / 5));
+  // Fine relief catches low-angle light without displacing the collision mesh.
+  const lime = grain(78, (x,y) => 136 + Math.sin(.55*x + Math.sin(y*.36))*4);
+  lime.wrapS = lime.wrapT = THREE.RepeatWrapping;
+  lime.repeat.set(9,6);
+  for (const surface of [palette.plaster,palette.limestone,palette.trim]) {
+    surface.bumpMap = lime;
+    surface.bumpScale = .014;
+  }
+  palette.walnut.bumpMap = palette.walnut.roughnessMap;
+  palette.walnut.bumpScale = .012;
+  palette.linen.bumpMap = palette.linen.roughnessMap;
+  palette.linen.bumpScale = .019;
+  palette.linen.sheen = .46;
+  palette.linen.sheenColor.setHex(0xd2bda1);
+  palette.linen.sheenRoughness = .86;
+  palette.polishedSteel.roughnessMap = palette.steel.roughnessMap;
+  palette.polishedSteel.roughness = .31;
+  palette.hardware.roughnessMap = palette.steel.roughnessMap;
+  palette.marble.clearcoat = .35;
+  palette.marble.clearcoatRoughness = .2;
   const reflection = bakedReflection("estate");
   const glazing = [palette.glass, palette.visionGlass, palette.privacyGlass];
   for (const surface of [palette.marble, palette.stone, palette.walnut, palette.brass, palette.steel, palette.polishedSteel, palette.iron, palette.hardware,

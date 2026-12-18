@@ -1,3 +1,4 @@
+import { serve } from "./ball-motion";
 import * as THREE from "three";
 import type { Interact, Kit } from "../kit";
 
@@ -11,19 +12,21 @@ export function buildTableTennis(root: THREE.Group,{box,block,materials:m}:Kit,i
     for(const end of [-1,1])box(.07,.69,.07,[x+side*.56,.36,z+end*1.04],m.iron,.012);
   }
   box(.014,.006,2.72,[x,.801,z],m.trim);
-  box(1.63,.16,.014,[x,.892,z],m.glass);
+  // Woven net, pedestal clamps and folding undercarriage.
+  for (let i=-47;i<=47;i++) box(.002,.16,.002,[x+i*.017,.892,z],m.iron);
+  for (let i=0;i<=9;i++) box(1.63,.002,.002,[x,.817+i*.017,z],m.iron);
+  for (const side of [-1,1]) {
+    box(.024,.237,.026,[x+side*.81,.853,z],m.steel);
+    box(.145,.036,.045,[x+side*.764,.726,z],m.iron);
+    box(.043,.078,2.61,[x+side*.685,.682,z],m.iron);
+    box(1.15,.044,.045,[x,.25,z+side*1.04],m.iron);
+  }
   box(1.63,.018,.02,[x,.978,z],m.trim);
   block(x,z,1.525,2.74,0,1);
   const ball=new THREE.Mesh(new THREE.SphereGeometry(.022,12,8),m.trim);
   root.add(ball);
   ball.position.set(x,.82,z+.88);
-  let time=-1;
-  interact([1.5,.23,2.65],{x,y:.84,z},"Serve table tennis ball",2.65,p=>p.y<2.1,()=>{time=0});
-  return (dt:number)=>{
-    if(time<0)return;
-    time+=dt;
-    const t=Math.min(time/1.05,1);
-    ball.position.set(x+.34*t,.824+.47*Math.sin(t*Math.PI),z+.98-2.24*t);
-    if(t===1)time=-1;
-  };
+  const motion=serve(ball.position,x,z);
+  interact([1.5,.23,2.65],{x,y:.84,z},"Serve table tennis ball",2.65,p=>p.y<2.1,motion.launch);
+  return motion.advance;
 }

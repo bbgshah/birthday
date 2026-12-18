@@ -89,6 +89,28 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
       }
     }
   }
+  // Gather low-frequency indirect illumination over the surrounding 1.6 m.
+  // Keep the directional lobe intact and avoid mixing through the upper slab.
+  if (layer === "fixed") {
+    const energy = samples.filter((_, i) => i % 4 === 3);
+    for (let z=2; z<NZ-2; z++) for (let y=2; y<NY-2; y++) {
+      const py = ORIGIN.y + (y+.5)*STEP;
+      if (py < -.4 || py > 8.9) continue;
+      for (let x=2; x<NX-2; x++) {
+        const px=ORIGIN.x+(x+.5)*STEP, pz=ORIGIN.z+(z+.5)*STEP;
+        if (!within(CORE,px,pz)) continue;
+        const i=x+NX*(y+NY*z);
+        let sum=0;
+        for (const stride of [1,NX*NY]) {
+          sum += Math.min(5,energy[i+stride])+Math.min(5,energy[i-stride]);
+          sum += .5*(Math.min(5,energy[i+2*stride])+Math.min(5,energy[i-2*stride]));
+        }
+        if ((py-4.1)*(py+STEP-4.1)>0) sum+=Math.min(5,energy[i+NX]);
+        if ((py-4.1)*(py-STEP-4.1)>0) sum+=Math.min(5,energy[i-NX]);
+        samples[4*i+3] += .022*sum;
+      }
+    }
+  }
   const min = [NX, NY, NZ], max = [0, 0, 0];
   for (let z = 1; z < NZ - 1; z++) for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) {
     const energy = 4 * (x + NX * (y + NY * z)) + 3;

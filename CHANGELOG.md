@@ -1,5 +1,12 @@
 # Changelog
 
+## House finishes and night lighting
+
+- Remove the curved cinema surround while keeping the projection surface and controls. Clear both sofas, the coffee table and their collisions from the lift approach. Remove both decorative posts at each landing.
+- Light the bridge and upper corridors with ceiling slots, downlights and reflected fill. Add suite and dining lights, update the probe gather and rebake directional lighting and reflection captures.
+- Detail the lift, glass partitions, bedroom textiles, dining settings, kitchen fittings, bath fixtures and planting. Refine marble, wood, plaster and metal surfaces.
+- Step billiards collisions and table tennis flight at 240 Hz with rolling resistance, energy loss and gravity. Check motion across frame rates and sample the upstairs night lighting in tests.
+
 ## Door and lift motion
 
 - Ease hinged doors, sliders, curtains and drawers into and out of motion. Brake on reversal and briefly hold automatic control-room doors open after departure.

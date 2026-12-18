@@ -60,6 +60,15 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   piece(shaft, WIDTH + .2, .17, DEPTH + .18, center, top + .07, CENTRE_Z, m.polishedSteel);
   piece(body, WIDTH - .06, .16, DEPTH - .04, center, -.08, CENTRE_Z, m.polishedSteel);
   piece(body, WIDTH - .06, .13, DEPTH - .04, center, HEIGHT, CENTRE_Z, m.polishedSteel);
+  // Flush cabin light tray, brushed panel reveals and a ribbed sliding threshold.
+  piece(body,WIDTH-.25,.055,DEPTH-.28,center,HEIGHT-.03,CENTRE_Z,m.iron);
+  for (const side of [-1,1]) {
+    piece(body,.065,.018,DEPTH-.67,center+side*1.19,HEIGHT-.065,CENTRE_Z,landingLamp);
+    for (let i=-2;i<=2;i++) piece(body,.012,2.64,.019,center+side*1.532,1.38,CENTRE_Z+i*.646,m.iron);
+    piece(body,.026,.098,DEPTH-.29,center+side*1.52,.052,CENTRE_Z,m.steel);
+    for (let i=0;i<4;i++) piece(body,opening,.009,.012,center,.005,CENTRE_Z+side*(DEPTH/2-.029-i*.029),m.steel);
+    for (let i=-1;i<=1;i++) body.rod([center+side*1.515,1.02,CENTRE_Z+i*1.24],[center+side*1.46,1.02,CENTRE_Z+i*1.24],.019,m.hardware);
+  }
   const warmLight = new THREE.PointLight(0xffedda, 7, 4.6, 2);
   warmLight.position.set(center, 2.61, CENTRE_Z);
   cab.add(warmLight);

@@ -101,6 +101,10 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   wall.map = wallpaper();
   const ceiling = grey(0x60505e, .92);
   const floor = new THREE.MeshPhysicalMaterial({ map: planks(), roughness: .33, clearcoat: .52, clearcoatRoughness: .26 });
+  floor.bumpMap = floor.map;
+  floor.bumpScale = .009;
+  lightPink.bumpMap = m.linen.bumpMap;
+  lightPink.bumpScale = .018;
   frame.add(new THREE.PlaneGeometry(8, 8), floor, [0, .004, 0], [-Math.PI / 2, 0, 0]);
   box(8, .18, 8, 0, -.09, 0, walnut);
   box(8, .23, 8, 0, HEIGHT + .115, 0, ceiling);
@@ -164,6 +168,10 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   box(1.56, .10, 1.76, 3.2, .55, 2.81, lightPink, .045);
   box(1.58, .98, .09, 3.2, .78, 3.95, walnut, .042);
   box(.74, .20, .44, 3.2, .66, 3.64, trim, .089);
+  for (let i=-3;i<=3;i++) box(.205,.022,1.26,3.2+i*.216,.603,2.67,lightPink,.01);
+  box(1.54,.062,.16,3.2,.619,3.32,trim,.03);
+  box(.49,.185,.035,2.06,.425,3.382,walnut,.014);
+  box(.125,.019,.028,2.06,.427,3.353,m.brass,.008);
   solid(3.2, 2.95, 1.6, 2.12, 1.27);
   shadow(cx + 3.2, 0, cz + 2.95, 1.85, 2.35);
   box(.56, .59, .54, 2.06, .295, 3.66, walnut, .05);

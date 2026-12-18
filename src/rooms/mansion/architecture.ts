@@ -16,13 +16,21 @@ function walls(kit: Kit) {
     function panels(start: number, width: number, bottom: number, height: number, material: THREE.Material) {
       const count = Math.ceil(width / 2.35);
       const panelWidth = width / count;
+      // Recess the glazing between stepped aluminium shoes and compression seals.
+      const center = start + width/2;
+      frame.add(new THREE.BoxGeometry(width,.075,.082),m.iron,[center,bottom+.038,0]);
+      frame.add(new THREE.BoxGeometry(width,.041,.088),m.polishedSteel,[center,bottom+.033,0]);
+      for (const x of [start+.018,start+width-.018]) {
+        frame.add(new THREE.BoxGeometry(.036,height,.067),m.iron,[x,bottom+height/2,0]);
+        frame.add(new THREE.BoxGeometry(.019,height-.024,.073),m.hardware,[x,bottom+height/2,0]);
+      }
       for (const y of bottom > 0 ? [bottom + .017, bottom + height - .021] : [bottom + height - .021]) {
         frame.add(new THREE.BoxGeometry(width, .034, .079), m.iron, [start + width / 2, y, 0]);
       }
       for (let i = 0; i < count; i++) {
         frame.add(new THREE.PlaneGeometry(panelWidth - .011, height - .025), material,
           [start + (i + .5) * panelWidth, bottom + height / 2, 0]);
-        if (i) frame.add(new THREE.BoxGeometry(.011, height - .035, .024), m.iron,
+        if (i) frame.add(new THREE.BoxGeometry(.02, height - .035, .045), m.iron,
           [start + i * panelWidth, bottom + height / 2, 0]);
       }
     }
@@ -56,7 +64,13 @@ function walls(kit: Kit) {
       if (o.glass) {
         collision(left, right, false);
         panels(left, o.width, o.bottom, o.height, o.glass === "frosted" ? m.privacyGlass : m.visionGlass);
-      } else if (!glazed) {
+      } else if (glazed) {
+        // Finished lintels and slender jambs around the doors in the glass partitions.
+        for (const x of [left-.026,right+.026])
+          frame.add(new THREE.BoxGeometry(.052,o.height,.15),m.polishedSteel,[x,o.height/2,0]);
+        frame.add(new THREE.BoxGeometry(o.width+.108,.095,.255),m.walnut,[o.center,o.height+.05,0]);
+        frame.add(new THREE.BoxGeometry(o.width+.108,.012,.262),m.brass,[o.center,o.height+.022,0]);
+      } else {
         const jambHeight = o.height - .076;
         for (const x of [left, right]) frame.add(rboxG(.14, jambHeight, .35, .035), m.trim, [x, o.bottom + jambHeight / 2, 0]);
         frame.add(rboxG(o.width + .24, .15, .35, .035), m.trim, [o.center, o.bottom + o.height, 0]);
