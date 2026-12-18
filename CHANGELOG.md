@@ -9,6 +9,7 @@
 - Remove per-speaker delay, crossover bleed, stereo fan-out and decorrelation. Route DryTransientBus exclusively to C, and apply a high-pass filter and dry-triggered ducking to the independent ReverbSendBus.
 - Reserve gain headroom and apply sample-peak soft limiting to the discrete outputs, including LFE, and the final listener mix. Guard malformed or short PCM blocks, invalid gain/channel indices and non-finite DSP values. Move analysis and telemetry away from the render worklet and cap their update rates.
 - Remove the old FFT upmixer, calibration-distance modes, speaker prefabs and legacy fold tables. Update the output, rack and transport displays for 64 channels and add geometry, routing, impulse, malformed WAV and peak-stress diagnostics.
+- Connect the field transport to the selected discrete programme. Reuse speaker/amp meter taps, skip redundant gain updates and stop calibration noise when it is idle. Exercise 32 seconds of peak and bounds stress.
 
 ## Auditorium glass guards, chandelier and wiring
 

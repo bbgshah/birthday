@@ -25,7 +25,7 @@ First-person glass mansion with a garden, five bedrooms including the original L
 | Play discrete stems | On the left console, select **Open WAV stems**, load a 48 kHz interleaved 64–66 channel PCM WAV, then press **Play stems**. The transport selects the matrix's **64 PCM stems** input and enables Transmit. |
 | Read the rack displays | Stereo HDMI input, peak indicators for all 64 speaker lines, six seconds of RMS history, and sample-clock status on the opposite wall. |
 | Adjust hall volume | Open **Hall Volume** above the disc transport or on the left monitor. **Master** adjusts hall level. The speaker groups have individual trims and group mutes. At −60 dB a speaker is muted. Studio Preview has its own level. |
-| Read the fourth rack | Speaker positions, estimated coverage at seated ear height and 64 peak/RMS meters. Coverage is active in Transmit. Below it are track name, play/pause and tap-to-seek. |
+| Read the fourth rack | Speaker positions, estimated coverage at seated ear height and 64 peak/RMS meters. Coverage is active in Transmit. Below it are the active programme name, play/pause and tap-to-seek controls for movie or discrete WAV playback. |
 | Check missing audio | Check the rack startup, selected input, amplifier mute and speaker patch. Highlights on the input panel can appear while the hall is silent in Preview. **NO SIGNAL** means the powered screen is waiting for a feed. |
 
 The auditorium uses **32.4.16.12** (EarLevel.LFE.Height.Top) for 64 discrete signals before the browser's positional listening mix.

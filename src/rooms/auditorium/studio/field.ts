@@ -1,5 +1,7 @@
 import { isSub, LAYOUT, LEFT_SIDE, TOP, BANK_WIDTH } from "./channels";
 import { AUDITORIUM as room, DECK_Y, SEATS } from "../layout";
+import type { createStemTransport } from "./stem-transport";
+import { STEM_INPUT } from "./devices/processing";
 import type { createCinemaPlayer } from "../movie";
 import { OUT } from "./devices/shared";
 import { hallTrim } from "./devices/speakers";
@@ -14,7 +16,7 @@ const width = room.x2 - room.x1, depth = room.z2 - room.z1, N = HALL.length;
 
 // Passive taps after the patch panel. Approximate energy at ear height on the
 // seating deck using the same distance attenuation as the positional panners.
-export function fieldDisplay(e: Engine, player: Player) {
+export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof createStemTransport>) {
   let c: CanvasRenderingContext2D;
   const channels = e.dev("spk").ports;
   const levels = new Float32Array(N), peaks = new Float32Array(N);
@@ -106,11 +108,13 @@ export function fieldDisplay(e: Engine, player: Player) {
     label("DORROUGH    /    PEAK + RMS", 31, 727, 16, white);
     label("TASCAM  CD-400U", 31, 901, 16, white);
   }
+  const discrete = () => e.dev("avp").st.in === STEM_INPUT ? stems.state() : undefined;
   function draw(now: number, target: CanvasRenderingContext2D) {
     const dt = Math.min(1, (now - last) / 1000); last = now;
     const on = !!e.dev("pow").st.main;
-    const media = player.media(), duration = media && Number.isFinite(media.duration) ? media.duration : 0;
-    const time = media?.currentTime || 0;
+    const stem = discrete(), media = player.media();
+    const duration = stem?.duration ?? (media && Number.isFinite(media.duration) ? media.duration : 0);
+    const time = stem?.time ?? media?.currentTime ?? 0;
     channels.forEach((port, i) => {
       const db = on ? e.lvl(port) : -90;
       const v = clamp((db + 72) / 66);
@@ -141,7 +145,7 @@ export function fieldDisplay(e: Engine, player: Player) {
         }
       });
       dot(center[0], center[1], 5, amber);
-      if (player.transmitting && now - lastMap >= 66) { coverage(); lastMap = now; }
+      if (player.transmitting && now - lastMap >= 166) { coverage(); lastMap = now; }
       if (player.transmitting) drawMap();
       else {
         label("HALL MUTED", 175, 504, 25, white);
@@ -157,15 +161,25 @@ export function fieldDisplay(e: Engine, player: Player) {
       });
     }
     label(!on ? "STANDBY" : player.transmitting ? "TRANSMIT" : "PREVIEW", 377, 901, 15, on ? teal : muted);
-    label(player.title || "Open media", 32, 935, 20, white, 442);
+    label(stem?.title || player.title || "Open media", 32, 935, 20, white, 442);
     box(30, 949, 82, 49, "#193f42");
-    label(!media ? "OPEN" : media.paused ? "PLAY" : "PAUSE", 43, 980, 18, teal);
+    const active = stem?.title ? stem.playing : media && !media.paused;
+    const loaded = stem?.title || media;
+    label(!loaded ? "OPEN" : active ? "PAUSE" : "PLAY", 43, 980, 18, teal);
     box(133, 959, 339, 10, "#273849");
     if (duration) box(133, 959, 339 * clamp(time / duration), 10, teal);
     label(clock(time) + "  /  " + clock(duration), 133, 993, 16, amber);
   }
   function touch(x: number, y: number) {
     if (y < 870) return;
+    const stem = discrete();
+    if (stem?.title) {
+      if (x < 125) {
+        if (stem.playing) stems.pause();
+        else { player.pause(); stems.play(); }
+      } else if (y > 941) stems.seek(clamp((x - 133) / 339) * stem.duration);
+      return;
+    }
     const m = player.media();
     if (!m) player.pick();
     else if (x < 125) player.togglePlayback();

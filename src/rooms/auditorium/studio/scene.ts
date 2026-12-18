@@ -173,7 +173,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   field.cx.scale(.75,.75);
   const compactField = tex(256,512);
   compactField.cx.scale(.5,.5);
-  const instruments = fieldDisplay(e, api.movie);
+  const instruments = fieldDisplay(e, api.movie, api.stems);
   const surface = mkPlane(field.t, { x: RX[3], y: 1.53, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
   surface.name = "Spatial monitor and transport";
   api.interact([W, 1.56, .014], { x: cx0 + RX[3], y: 1.53, z: cz0 + FZ + .014 },

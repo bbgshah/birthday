@@ -159,17 +159,16 @@ export const AVP: DevDef = {
     const line = [G(c, 0, 1), G(c, 0, 1)];
     P("sl").connect(line[0]); P("sr").connect(line[1]);
     route(line[0], 0, LEFT); route(line[1], 0, RIGHT);
-    const noise = c.createBufferSource();
-    noise.buffer = pinkBuf(c, 4); noise.loop = true;
+    const calibration = G(c, 1, 1);
     const test = range(NOUT, i => {
       const gain = G(c, 0, 1);
-      noise.connect(gain); route(gain, 0, i);
+      calibration.connect(gain); route(gain, 0, i);
       return gain;
     }) as GainNode[];
     const live = banks.map(bank => { const gain = G(c, 0, BANK_WIDTH); bank.connect(gain); return gain; });
     const dry = G(c, 0, 1), wet = G(c, 0, 1);
     P("dry").connect(dry); P("wet").connect(wet);
-    Object.assign(n, { selectors, stemGates, line, live, dry, wet, test, noise, workState: "Loading DSP" });
+    Object.assign(n, { selectors, stemGates, line, live, dry, wet, test, calibration, workState: "Loading DSP" });
     const fail = () => { n.dsp?.disconnect(); n.dsp = undefined; n.workState = "DSP unavailable · outputs silent"; e.emit(); };
     if (!c.audioWorklet) { fail(); return; }
     void c.audioWorklet.addModule(workletUrl).then(() => {
@@ -202,7 +201,15 @@ export const AVP: DevDef = {
     n.stemGates.forEach((g: GainNode) => S(e, g.gain, Number(s.in === STEM_INPUT && programme)));
     S(e, n.dry.gain, Number(programme && s.in === STEM_INPUT));
     S(e, n.wet.gain, Number(programme && s.in === STEM_INPUT));
-    if (on && s.tt && !n.noiseStarted) { n.noise.start(); n.noiseStarted = true; }
+    if (on && s.tt && !s.mu && !n.noise) {
+      const noise = n.noise = e.ctx.createBufferSource();
+      noise.buffer = pinkBuf(e.ctx, 4);
+      noise.loop = true;
+      noise.connect(n.calibration);
+      noise.start();
+    } else if ((!on || !s.tt || s.mu) && n.noise) {
+      n.noise.stop(); n.noise.disconnect(); n.noise = undefined;
+    }
     if (cycle && !n.cyc) n.cyc = setInterval(() => { n.cs = ((n.cs ?? 0) + 1) % NOUT; AVP.apply!(d, e); }, 1100);
     if (!cycle && n.cyc) { clearInterval(n.cyc); n.cyc = 0; n.cs = 0; }
     const active = on && !s.mu && s.tt ? (cycle ? n.cs ?? 0 : s.tt - 2) : -1;

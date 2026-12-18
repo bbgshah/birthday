@@ -72,7 +72,7 @@ test("peak and bounds stress has a soft knee and never leaks stale, non-finite o
   for (const val of [NaN, Infinity, -Infinity]) dsp.setGain(0, val);
   input.forEach(feed => { feed.fill(1e15); feed[1] = NaN; feed[2] = -Infinity; feed[3] = -1e15; });
   const out = banks(output), inBuses = banks(input);
-  for (let i = 0; i < 1280; i++) dsp.render(inBuses, out);
+  for (let i = 0; i < 12000; i++) dsp.render(inBuses, out); // 32 seconds at 48 kHz
   for (const feed of output) {
     assert.ok(feed.every(sample => Number.isFinite(sample) && Math.abs(sample) <= OUTPUT_CEILING));
     assert.ok(feed[0] > .8 && feed[3] < -.8 && feed[1] === 0 && feed[2] === 0);

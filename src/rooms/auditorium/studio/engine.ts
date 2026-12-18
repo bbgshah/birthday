@@ -2,6 +2,7 @@ import { BANKS, CHANNELS } from "./channels";
 import type { Conn, DevDef, PortDef, VDesc } from "./types";
 import { DEFS } from "./devices";
 import { Spatial } from "./spatial";
+import { S } from "./devices/shared";
 import { rmsPk } from "./util";
 
 const AN = (s: string) => s === "line" || s === "mic" || s === "phono";
@@ -165,7 +166,13 @@ export class Engine {
     return v && { ...v, br: v.br * d.st.br * [.88, 1, 1.12][d.st.lamp] };
   }
 
-  lvl(p: Port, ch = 0): number {
+  private meterSource(port: Port) {
+    const cable = port.cables[0];
+    return port.dev.def.id === "spk" && cable?.mode === "ok" ? cable.a : port;
+  }
+
+  lvl(port: Port, ch = 0): number {
+    const p = this.meterSource(port);
     if (!this.ctx || !Number.isInteger(ch) || ch < 0 || ch >= (p.def.ch ?? 1)) return -90;
     if (!p.an) {
       if (this.meterBudget <= 0) return -90;
@@ -180,7 +187,7 @@ export class Engine {
     if (t - l.t >= 75) { l.t = t; [l.rms, l.pk] = rmsPk(a); }
     return l.rms;
   }
-  pk(p: Port, ch = 0) { this.lvl(p, ch); return p.lv[ch]?.pk ?? -90; }
+  pk(p: Port, ch = 0) { this.lvl(p, ch); return this.meterSource(p).lv[ch]?.pk ?? -90; }
 
   set(d: Dev, id: string, v: number) {
     if (!Object.hasOwn(d.st, id) || !Number.isFinite(v)) return;
@@ -199,7 +206,7 @@ export class Engine {
     if (this.ctx) for (const d of this.devs) {
       d.def.apply?.(d, this, d === only ? id : undefined);
       const on = this.pwr(d) && (d.def.ready?.(d, this) ?? true);
-      for (const p of d.ports) if (p.def.dir === "out") p.node.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, .02);
+      for (const p of d.ports) if (p.def.dir === "out") S(this, p.node.gain, on ? 1 : 0);
     }
     this.emit();
   }

@@ -16,7 +16,14 @@ export const range = (n: number, f: (i: number) => any) => Array.from({ length: 
 export const CH8 = ["FL", "FR", "C", "LFE", "SL", "SR", "BL", "BR"];
 export const OUT = CHANNELS;
 export const NOUT = OUT.length;
-export const S = (e: Engine, p: AudioParam, v: number) => p.setTargetAtTime(v, e.ctx!.currentTime, .02);
+const targets = new WeakMap<AudioParam, number>();
+export const S = (e: Engine, p: AudioParam, v: number) => {
+  if (!Number.isFinite(v) || targets.get(p) === v) return;
+  targets.set(p, v);
+  const time = e.ctx!.currentTime;
+  p.cancelScheduledValues(time);
+  p.setTargetAtTime(v, time, .02);
+};
 export const power = (e: Engine, d: Dev) => (d.def.stage ? (d.st.pwr !== 1 ? "STANDBY (switch off)" : e.mains[d.def.stage] ? "ON" : "no mains: power the sequencer") : "ON");
 export const cabled = (d: Dev, ids: string[]) => ids.filter(i => d.by.get(i)!.cables.length).length;
 
