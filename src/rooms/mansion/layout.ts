@@ -8,8 +8,6 @@ export type Bounds = { x1: number; x2: number; z1: number; z2: number };
 export const CORE: Bounds = { x1: 4, x2: 32, z1: -10, z2: 20 };
 export const GROUNDS: Bounds = { x1: -21, x2: 57, z1: -38, z2: 42 };
 export const UPPER = 4.2;
-export const ROOF_Y = 9.23;
-export const ROOF: Bounds = { x1: 3.8, x2: 32.2, z1: -10.3, z2: 20.3 };
 export const EYE = 1.6;
 export const FRONT = { x: 18, z: CORE.z2, width: 3.4 };
 export const BALCONY = { x1: 11.5, x2: 24.5, z1: 19, z2: 23.1 };
@@ -35,7 +33,7 @@ export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 
 
 export const SUITES = [gardenSuite, silkSuite, westGuest, eastGuest] as const;
 type Suite = typeof SUITES[number];
-export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | "roof";
+export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds";
 export type Point = { x: number; y: number; z: number };
 
 export function within(b: Bounds, x: number, z: number, margin = 0) {
@@ -60,7 +58,6 @@ const inGallery = (x: number, z: number) =>
   !SUITES.some(room => within(room, x, z, .0001));
 
 export function estateFloor(x: number, z: number, previous: number) {
-  if (previous >= ROOF_Y - .3 && within(ROOF, x, z)) return ROOF_Y;
   if (previous >= UPPER - .28 && (within({ ...LIFT_WALK, z2: ROTUNDA.back }, x, z) || within(BALCONY, x, z) || inGallery(x, z) ||
       SUITES.some(room => within(room, x, z)))) return UPPER;
   const stair = stairHeight(x, z);
@@ -68,7 +65,6 @@ export function estateFloor(x: number, z: number, previous: number) {
 }
 
 export function estateZone(x: number, z: number, floor: number): EstateZone | null {
-  if (floor >= ROOF_Y - .3 && within(ROOF, x, z)) return "roof";
   if (floor >= UPPER - .28 && within(BALCONY, x, z)) return "gallery";
   if (within(CORE, x, z)) {
     if (floor > UPPER - .3) return SUITES.find(b => within(b, x, z))?.id ?? "gallery";

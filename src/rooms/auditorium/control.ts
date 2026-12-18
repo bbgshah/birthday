@@ -1,9 +1,8 @@
 import * as THREE from "three";
-import { CONTROL_DOOR, DECK_Y as H, WALL, controlDoorZ, type ControlRoom } from "./layout";
+import { CONTROL_DOOR, CONTROL_HEIGHT as H, WALL, controlDoorZ, type ControlRoom } from "./layout";
 import type { Kit } from "./kit";
 
-// One control room, free-standing on the roof terrace: floor, ceiling and flat roof, wood walls with a doorway (silver sliding door, see
-// door.ts) onto the lift landing, and a long window onto the terrace.
+// Upper tier control room with a side entrance and a window overlooking the hall.
 export function buildControlRoom({ box, rbox, slab, mats: m }: Kit, r: ControlRoom) {
   const door = CONTROL_DOOR;
   slab(r, .004, m.controlFloor);
@@ -29,7 +28,7 @@ export function buildControlRoom({ box, rbox, slab, mats: m }: Kit, r: ControlRo
   rbox(.07, .05, zB - zA, wx, y0 + .025, (zA + zB) / 2, m.silver, .02);
   rbox(.07, .05, zB - zA, wx, y1 - .025, (zA + zB) / 2, m.silver, .02);
 
-  // Outer end wall, east wall and a flat roof close the room (in the hall these were the hall's own walls).
+  // Outer walls and ceiling close the room.
   const zOut = r.side < 0 ? r.z1 - WALL / 2 : r.z2 + WALL / 2, zA2 = Math.min(zs, zOut - WALL / 2), zB2 = Math.max(ze, zOut + WALL / 2);
   box(r.x2 - x0 + WALL, H, WALL, (x0 + r.x2 + WALL) / 2, H / 2, zOut, m.wood);
   box(WALL, H, zB2 - zA2, r.x2 + WALL / 2, H / 2, (zA2 + zB2) / 2, m.wood);

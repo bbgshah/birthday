@@ -1,34 +1,14 @@
 import * as THREE from "three";
 
-import { AUDITORIUM, HEIGHT_SPEAKERS, SCREEN, SUBS, TOP_SIDES, WIDES, REAR_SUBS } from "../layout";
+import { HALL } from "../hall-speakers";
+import { isSub, LEFT_SIDE } from "./channels";
 import { DB, F, G } from "./util";
 
-// The eight amplifier channels drive the front arrays, center, subwoofer and side/rear speaker pairs.
-const A = AUDITORIUM, Z = A.z;
-const HALL_GAIN = DB(12);
-export const SPEAKER_GAINS = [2, 2, 6, -3, -2, -2, -3, -3, -3, -3, -3, -3, -3, -2, -2, -3, -3, -3, -3].map(DB);
+export { HALL };
+const HALL_GAIN = DB(8);
 export const MIN_HALL_VOLUME = -60;
 export const hallVolumeGain = (db: number) => db <= MIN_HALL_VOLUME ? 0 : DB(db);
-export const HALL = [   // FL FR C LFE SL SR BL BR TFL TFR TRL TRR, matching the line arrays and wall surrounds in speakers.ts (left = +z facing the screen)
-  { x: A.x - 3.8, y: 8.3, z: A.z + 8.9 }, { x: A.x - 3.8, y: 8.3, z: A.z - 8.9 }, { x: SCREEN.apex + 1, y: SCREEN.bottom - .4, z: Z },
-  SUBS[0],   // LFE: left tower
-  { x: A.x - 1.2, y: 8, z: A.z + 9.3 }, { x: A.x - 1.2, y: 8, z: A.z - 9.3 },
-  { x: A.x + 4.55, y: 8, z: A.z + 9.3 }, { x: A.x + 4.55, y: 8, z: A.z - 9.3 },
-  ...HEIGHT_SPEAKERS,   // ceiling heights, shared with the cabinets drawn in speakers.ts
-  SUBS[1],   // LFE2: right tower
-  ...WIDES, ...TOP_SIDES, ...REAR_SUBS,
-];
-// Room ambience per speaker, as [tail seconds, decay, pre-delay, wet level]. It is added on top of the dry feed, so the direct sound is not delayed.
-// The bass is kept dry and the ambience plays from the speaker's own position.
-type Space = [number, number, number, number];
-const FRONT: Space = [.22, 6, .012, .08], CENTRE: Space = [.15, 7, .01, .04], SURROUND: Space = [.6, 4, .02, .55], HEIGHT: Space = [.4, 5, .015, .3];
-const SPACE: (Space | undefined)[] = [FRONT, FRONT, CENTRE, undefined, SURROUND, SURROUND, SURROUND, SURROUND, HEIGHT, HEIGHT, HEIGHT, HEIGHT, undefined];   // FL FR C LFE SL SR BL BR TFL TFR TRL TRR
-function space(c: AudioContext, [len, decay, pre, wet]: Space, from: AudioNode, to: AudioNode) {
-  const size = Math.round(c.sampleRate * len), buf = c.createBuffer(1, size, c.sampleRate), d = buf.getChannelData(0), conv = c.createConvolver();
-  for (let i = Math.round(c.sampleRate * pre); i < size; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-decay * i / size);
-  conv.buffer = buf;
-  from.connect(F(c, "highpass", 300)).connect(conv).connect(F(c, "lowpass", 6500)).connect(G(c, wet)).connect(to);
-}
+
 function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: number, binaural: boolean) {
   const n = c.createPanner();
   n.panningModel = binaural ? "HRTF" : "equalpower"; n.distanceModel = "inverse"; n.refDistance = ref; n.rolloffFactor = .9; n.maxDistance = 200;
@@ -63,35 +43,12 @@ export class Spatial {
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
     this.hall = HALL.map((p, index) => {
-      const subwoofer = index === 3 || index === 12 || index >= 17;
-      // Keep the front stage free of HRTF coloration and retain binaural cues behind it.
-      const n = panner(c, p, subwoofer ? 6 : 4, index >= 4 && !subwoofer);
+      const subwoofer = isSub(index);
+      const n = panner(c, p, subwoofer ? 6 : 4, index >= LEFT_SIDE && !subwoofer);
       const trim = G(c, 1, 1);
-      if (subwoofer) {
-        // Identical filters on both towers, so their polarity and timing match.
-        trim.connect(F(c, "highpass", 34)).connect(F(c, "lowpass", 85))
-          .connect(F(c, "peaking", 54, 1.1, 2.5)).connect(G(c, .75)).connect(n);
-      } else if (index === 2) {
-        trim.connect(F(c, "highshelf", 9000, .707, 2)).connect(n);   // a little air on the centre
-      } else trim.connect(n);
-      const ambience = SPACE[index];
-      if (ambience) space(c, ambience, trim, n);
-      n.connect(G(c, SPEAKER_GAINS[index])).connect(this.hallGain);
+      trim.connect(n).connect(this.hallGain);
       return trim;
     });
-
-    // Short reflections for a sense of space, with the low mids and bass kept dry.
-    const room = c.createConvolver(), size = Math.round(c.sampleRate * .18);
-    const impulse = c.createBuffer(2, size, c.sampleRate);
-    for (let channel = 0; channel < 2; channel++) {
-      const samples = impulse.getChannelData(channel);
-      for (let i = Math.round(c.sampleRate * .018); i < size; i++) {
-        samples[i] = (Math.random() * 2 - 1) * Math.exp(-7 * i / size);
-      }
-    }
-    room.buffer = impulse;
-    clarity.connect(F(c, "highpass", 450)).connect(room).connect(F(c, "lowpass", 5300))
-      .connect(G(c, .045)).connect(this.windowFilter);
   }
 
   setHallLevels(master: number, channels: number[]) {

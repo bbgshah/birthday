@@ -14,14 +14,13 @@ type Interact = (
   range: number, available: (player: Point) => boolean, action: () => void,
 ) => void;
 
-// The two control rooms on the roof terrace, flanking the lift landing: the studio (AUD-N) and the power room with the breaker panel
-// (AUD-S). They keep the hall's local frame; house.ts places the group at roof level.
+// Studio and electrical room on either side of the upper auditorium landing.
 export function buildWing(parent: THREE.Group, { interact }: { interact: Interact }, stone: THREE.MeshStandardMaterial) {
   const kit = createKit(parent, stone);
   const sliders = CONTROL_ROOMS.map(r => buildSlider(kit, {
     name: `${r.id} door`, x: r.doorX, z: controlDoorZ(r), width: CONTROL_DOOR.width, height: CONTROL_DOOR.height,
     axis: "x", leaves: 1, slide: -1,
-    near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y < 3.2,
+    near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y > .5 && p.y < 3.2,
   }));
   for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
   buildPowerPanel(parent, interact, kit.mats);
@@ -38,7 +37,7 @@ export function buildWing(parent: THREE.Group, { interact }: { interact: Interac
   let studio: ReturnType<typeof buildStudio> | null = null;
 
   return {
-    update(camera: THREE.Camera, zone: string) { studio?.update(camera, zone); },
+    update(camera: THREE.Camera, zone: string, listener: THREE.Camera) { studio?.update(camera, zone, listener); },
     populate(os: ReturnType<typeof createCinemaPlayer>) { studio = buildStudio(studioGroup, { interact, os }); },
     door: {
       update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); },

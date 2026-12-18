@@ -1,5 +1,13 @@
 # Changelog
 
+## Auditorium control level and 20.4.12 sound
+
+- Move the studio and electrical room to the auditorium’s upper level. Extend the platforms and connect both rooms to the side stairs and rear walkway.
+- Remove the rooftop terrace, lift stop, breaker, fixtures and reflection capture. Rebuild the baked lighting and reflection atlas.
+- Replace the old speakers with 36 exposed cabinets. Add a real-time stereo upmixer, individually patchable speaker feeds, gain trims, meters and test tones.
+- Remove unused terrace furniture and collision code. Skip bass crossover transforms while the input history is silent.
+- Preserve existing speaker patches and calibration by translating their channel assignments. Wire the new speaker lines when a saved rack first loads.
+
 ## Studio monitor on phones
 
 - Keep the zoomed right monitor rotated to landscape on portrait phones, using the Home Hub roll, so its sides are no longer cut off.

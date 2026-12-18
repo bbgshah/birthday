@@ -1,9 +1,10 @@
+import { isSub, LEFT_SIDE, LEFT_TOP, SPLIT } from "./channels";
 import { AUDITORIUM as room, DECK_Y, SEATS } from "../layout";
 import type { createCinemaPlayer } from "../movie";
 import { OUT } from "./devices/shared";
 import { hallTrim } from "./devices/speakers";
 import type { Engine } from "./engine";
-import { HALL, SPEAKER_GAINS, hallVolumeGain } from "./spatial";
+import { HALL, hallVolumeGain } from "./spatial";
 
 type Player = ReturnType<typeof createCinemaPlayer>;
 const teal = "#60f6cc", white = "#e8eff8", amber = "#ffbb60", muted = "#91a9be";
@@ -12,7 +13,7 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const width = room.x2 - room.x1, depth = room.z2 - room.z1, N = HALL.length;
 
 // Passive taps after the patch panel. Approximate energy at ear height on the
-// seating deck using the same distance attenuation as the twelve positional panners.
+// seating deck using the same distance attenuation as the positional panners.
 export function fieldDisplay(e: Engine, player: Player) {
   let c: CanvasRenderingContext2D;
   const channels = e.dev("spk").ports;
@@ -26,7 +27,7 @@ export function fieldDisplay(e: Engine, player: Player) {
     const x = room.x1 + (i % 64 + .5) * width / 64;
     const z = room.z2 - (Math.floor(i / 64) + .5) * depth / 48;
     HALL.forEach((p, j) => {
-      const r = j === 3 || j === 12 || j >= 17 ? 6 : 4;
+      const r = isSub(j) ? 6 : 4;
       const d = Math.max(r, Math.hypot(x - p.x, z - p.z, DECK_Y + 1.2 - p.y));
       weights[N * i + j] = (r / (r + .9 * (d - r))) ** 2;
     });
@@ -46,7 +47,7 @@ export function fieldDisplay(e: Engine, player: Player) {
     const volume = e.dev("hall-volume").st;
     const master = hallVolumeGain(volume.master);
     for (let j = 0; j < N; j++) {
-      const gain = master * SPEAKER_GAINS[j] * hallVolumeGain(hallTrim(volume, OUT[j]));
+      const gain = master * hallVolumeGain(hallTrim(volume, OUT[j]));
       power[j] = levels[j] < .01 ? 0 : 10 ** ((levels[j] * 66 - 72) / 10) * gain ** 2;
     }
     let max = 0;
@@ -98,7 +99,7 @@ export function fieldDisplay(e: Engine, player: Player) {
       box(7, y, 498, h, "#36404c"); box(9, y+2, 494, h-4, "#070f19");
       for (const x of [17, 495]) for (const yy of [y+12, y+h-12]) dot(x, yy, 3, "#758491");
     }
-    label("RTW  TM9    /    9.4.6  FIELD", 32, 40, 19, white);
+    label("RTW  TM9    /    20.4.12  FIELD", 32, 40, 19, white);
     label("SPEAKER TAPS", 353, 40, 14, on ? teal : muted);
     label("EST. COVERAGE   /   DECK", 32, 369, 19, white);
     label("RELATIVE", 368, 369);
@@ -135,9 +136,9 @@ export function fieldDisplay(e: Engine, player: Player) {
         line(center, p, levels[j] > .04 ? "#39897f" : "#213344");
         dot(p[0], p[1], 5 + levels[j] * 17, "#63ffd43d");
         dot(p[0], p[1], 3 + levels[j] * 7, levels[j] > .04 ? teal : muted);
-        const side = j < 13 ? (j % 2 ? 1 : -1) : z > room.z ? -1 : 1;
-        const dx = j < 2 ? -14 : j < 4 ? -10 : 26*side-10;
-        label(OUT[j], p[0]+dx, p[1]+(j <= 2 ? -19 : j === 3 ? 24 : 4), 14, white);
+        if (j < LEFT_SIDE || j >= LEFT_TOP || isSub(j)) {
+          label(OUT[j], p[0] - 11, p[1] + (j >= LEFT_TOP ? -9 : 16), 10, white);
+        }
       });
       dot(center[0], center[1], 5, amber);
       if (player.transmitting && now - lastMap >= 66) { coverage(); lastMap = now; }
@@ -148,11 +149,11 @@ export function fieldDisplay(e: Engine, player: Player) {
       }
       if (player.transmitting) { label("SCREEN", 68, 679, 13); label("REAR", 404, 679, 13); }
       channels.forEach((_, i) => {
-        const x = 30 + i * 24.4;
-        box(x, 755, 17, 65, "#1f3343");
-        box(x, 820 - levels[i]*65, 17, levels[i]*65, peaks[i] > .97 ? "#ff6859" : teal);
-        box(x, 820 - peaks[i]*65, 17, 2, amber);
-        label(OUT[i], x - 1, i % 2 ? 852 : 839, 11, muted, 24);
+        const x = 30 + (i % SPLIT) * 24.4, y = 731 + Math.floor(i / SPLIT) * 73;
+        box(x, y, 17, 45, "#1f3343");
+        box(x, y + 45 - levels[i] * 45, 17, levels[i] * 45, peaks[i] > .97 ? "#ff6859" : teal);
+        box(x, y + 45 - peaks[i] * 45, 17, 2, amber);
+        label(OUT[i], x - 2, y + 59, 9, muted, 24);
       });
     }
     label(!on ? "STANDBY" : player.transmitting ? "TRANSMIT" : "PREVIEW", 377, 901, 15, on ? teal : muted);

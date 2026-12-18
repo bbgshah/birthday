@@ -1,9 +1,8 @@
 import * as THREE from "three";
 
-import { bistroChair, cup } from "./furniture";
 import { DECK_Y, FLIGHT, FOYER, SIDE_STAIRS, STAIR_X, TIER_X, TIER_Y } from "./layout";
 import { buildPiano } from "./piano";
-import { Batch, OX, OZ, blockAt, boxG, cylG, pm } from "./prop";
+import { Batch, OX, OZ, boxG, pm } from "./prop";
 import { buildSpeakers } from "./speakers";
 
 // Auditorium hall dressing, positioned relative to the centre of the floor (y up). Static props are batched per material
@@ -22,17 +21,6 @@ export function populateAuditorium(contents: THREE.Group): void {
   for (const s of SIDE_STAIRS) for (let i = 0; i < n; i++) {
     b.add(boxG(.02, .035, s.z2 - s.z1 - .1), m.step, [STAIR_X + sRun * i - .012 - OX, DECK_Y + sRise * (i + 1) - .04, (s.z1 + s.z2) / 2 - OZ]);
   }
-
-  // Roof terrace: bistro table and chairs, lantern
-  const tx = -3, tz = 5.5, t = b.frame(tx - OX, TIER_Y, tz - OZ);
-  t.add(cylG(.38, .38, .03, 24), m.walnut, [0, .72, 0]);
-  t.rod([0, 0, 0], [0, .71, 0], .02, m.steel); t.add(cylG(.2, .2, .02, 20), m.steel, [0, .01, 0]);
-  t.add(cylG(.045, .045, .12, 12), m.lens, [0, .79, 0]);
-  t.add(cylG(.055, .055, .02, 12), m.black, [0, .86, 0]);
-  cup(t.frame(.2, .735, .15));
-  bistroChair(b.frame(tx - OX, TIER_Y, tz - .9 - OZ));
-  bistroChair(b.frame(tx - OX, TIER_Y, tz + .9 - OZ, Math.PI));
-  blockAt(tx, tz, .8, 2.2, TIER_Y - .1, 99);
 
   b.flush(contents.parent!, "hall props");
 }

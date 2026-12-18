@@ -1,12 +1,12 @@
 import { bakeFixture } from "../mansion/light-fixtures";
 import { PointLight } from "three";
-import { AUDITORIUM, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM, HEIGHT_SPEAKERS, TOP_SIDES } from "./layout";
+import { AUDITORIUM, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM } from "./layout";
 import type { Kit } from "./kit";
 
 // Cinema dressing: slat backdrop curved around the screen, acoustic wall panels,
 // ceiling rings, sconces.
 // All static, with a few shared materials, so the house batches them into a handful of draws.
-export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
+export function buildDecor({ box, rbox, band, parent, mats: m }: Kit) {
   const a = AUDITORIUM, H = a.height, C = CENTER;
   const controlX = CONTROL_ROOMS[0].x1 - WALL - .2; // side-wall dressing stops at the control rooms
 
@@ -93,7 +93,6 @@ export function buildDecor({ box, rbox, band, disc, parent, mats: m }: Kit) {
   for (const x of [WALL_FROM+3,C.x,a.x2-3]) wash(x,H-2.3,a.z,20,10.8);
 
   // The six height speakers: flush round ceiling grilles.
-  for (const h of [...HEIGHT_SPEAKERS, ...TOP_SIDES]) disc(h.x, H - .055, h.z, .5, m.grill);
 
   // Overlapping pools on the entrance floor, lower aisle and rear tier.
   for (const side of [-1, 1]) {

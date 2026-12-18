@@ -75,8 +75,8 @@ export const MS: DevDef = {
 export const SG: DevDef = {
   id: "sg", model: "NTi MR-PRO", name: "Audio Signal Generator", U: 2, stage: 1,
   ports: range(NOUT, i => O("o" + (i + 1), "OUT " + (i + 1), "xlr", "line")),
-  ctls: [sel("mode", "Signal", ["Pink noise", "White noise", "Sine", "Sweep 20-20k", "Channel ID 1→12"], 0), knob("f", "Freq", 20, 20000, 1000, "Hz", { log: true }),
-    knob("lv", "Level", -60, 0, -20, "dBFS", { step: 1 }), sel("outs", "Outputs", ["1-2", "All 12"], 1)],
+  ctls: [sel("mode", "Signal", ["Pink noise", "White noise", "Sine", "Sweep 20-20k", "Channel ID 1→36"], 0), knob("f", "Freq", 20, 20000, 1000, "Hz", { log: true }),
+    knob("lv", "Level", -60, 0, -20, "dBFS", { step: 1 }), sel("outs", "Outputs", ["1-2", "All 36"], 1)],
   init(d, e) {
     const c = e.ctx!, n = d.n; n.lvl = G(c, DB(-20)); n.gates = range(NOUT, i => { const g = G(c, 0); n.lvl.connect(g); g.connect(e.port(d, "o" + (i + 1)).node); return g; });
     n.pink = pinkBuf(c, 4);
@@ -99,7 +99,7 @@ export const SG: DevDef = {
     if (n.osc && m === 2) S(e, n.osc.frequency, d.st.f);
     n.gates.forEach((g: GainNode, i: number) => S(e, g.gain, m === 4 ? (i === n.k ? 1 : 0) : d.st.outs === 1 || i < 2 ? 1 : 0));
   },
-  info: (d, e) => [power(e, d), `${cabled(d, range(NOUT, i => "o" + (i + 1)))}/${NOUT} outputs patched`, d.st.mode === 4 ? "Channel ID: a 1 kHz tone steps through outputs 1 to 12 once a second - ideal for proving every cable is on the right channel." : "Use a test signal to check each link before playing programme."],
+  info: (d, e) => [power(e, d), `${cabled(d, range(NOUT, i => "o" + (i + 1)))}/${NOUT} outputs patched`, d.st.mode === 4 ? "Channel ID: a 1 kHz tone steps through outputs 1 to 36 once a second - ideal for proving every cable is on the right channel." : "Use a test signal to check each link before playing programme."],
   art: (d, e, c, w, h) => plain(d, e, c, w, h),
 };
 

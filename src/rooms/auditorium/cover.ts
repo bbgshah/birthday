@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
 import { bakeFixture } from "../mansion/light-fixtures";
-import { CONTROL_ROOMS, COVERS, DECK_Y as H } from "./layout";
+import { LOWER_BAYS, COVERS, DECK_Y as H } from "./layout";
 import type { Kit } from "./kit";
 
-// Glass covers over the vacated control-room voids and the gallery that leads to the piano: panes in the mansion's vision glass
+// Glass covers over the lower bays and the gallery that leads to the piano: panes in the mansion's vision glass
 // (the suite walls) between slim silver posts and rails, dark floors and soffits, and a few warm lights.
 export function buildCovers({ parent, box, rbox, slab, mats: m }: Kit, glass: THREE.Material) {
   const height = H - .22, base = .06, thick = .045;
@@ -20,13 +20,13 @@ export function buildCovers({ parent, box, rbox, slab, mats: m }: Kit, glass: TH
     }
   }
   const soffit = new THREE.MeshStandardMaterial({ color: 0x1f1e24, roughness: .96 });
-  for (const r of CONTROL_ROOMS) {
+  for (const r of LOWER_BAYS) {
     slab(r, .004, m.controlFloor);
     slab(r, H, soffit, false);
   }
   const lights: [number, number, number][] = [
-    [(CONTROL_ROOMS[0].x1 + CONTROL_ROOMS[0].x2) / 2, 2.6, (CONTROL_ROOMS[0].z1 + CONTROL_ROOMS[0].z2) / 2],
-    [(CONTROL_ROOMS[1].x1 + CONTROL_ROOMS[1].x2) / 2, 2.6, (CONTROL_ROOMS[1].z1 + CONTROL_ROOMS[1].z2) / 2],
+    [(LOWER_BAYS[0].x1 + LOWER_BAYS[0].x2) / 2, 2.6, (LOWER_BAYS[0].z1 + LOWER_BAYS[0].z2) / 2],
+    [(LOWER_BAYS[1].x1 + LOWER_BAYS[1].x2) / 2, 2.6, (LOWER_BAYS[1].z1 + LOWER_BAYS[1].z2) / 2],
     [-13.5, 2.5, 6.2], [-20.2, 1.9, 6.6],
   ];
   for (const [x, y, z] of lights) {

@@ -1,14 +1,6 @@
 import * as THREE from "three";
 
-import { Batch, cylG, geo, pm, rboxG, rng } from "./prop";
-
-export function bistroChair(f: Batch) {
-  const m = pm();
-  f.add(rboxG(.4, .03, .4, .01), m.steel, [0, .46, 0]);
-  for (const x of [-.17, .17]) for (const z of [-.17, .17]) f.rod([x, 0, z], [x, .45, z], .01, m.steel);
-  f.add(rboxG(.4, .2, .02, .008), m.steel, [0, .78, -.19]);
-  for (const x of [-.17, .17]) f.rod([x, .47, -.19], [x, .88, -.19], .01, m.steel);
-}
+import { Batch, cylG, geo, pm, rng } from "./prop";
 
 export function cup(f: Batch) {
   const m = pm();
