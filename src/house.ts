@@ -106,7 +106,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       localCamera.updateMatrixWorld(true);
       wing.update(localCamera, zone);
     } else {
-      wing.update(camera, zone);
+      wing.update(camera, zone ?? "");
     }
     if (!inCinema && zone !== "roof") aud.cinema.pause();
     daylight.intensity = (day?.strength ?? 1) * .48;
