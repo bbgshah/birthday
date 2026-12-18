@@ -1,5 +1,10 @@
 # Changelog
 
+## Auditorium surround transmission
+
+- Make Transmit start paused media and wait for the amplifier startup sequence when needed.
+- Add a switchable 64-speaker surround mix for transmitted stereo MP3 and MP4. Keep the authored WAV stems, dry transient bus and original HDMI channel mapping available independently.
+
 ## Auditorium media playback
 
 - Send MP3 and MP4 opened from the hall screen to the hall by default. Keep studio Preview available and wait for the rack before starting playback.

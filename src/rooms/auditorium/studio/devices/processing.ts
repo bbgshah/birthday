@@ -2,6 +2,7 @@ import workletUrl from "../discrete-worklet.ts?worker&url";
 import { BANKS, BANK_WIDTH, HDMI_CHANNELS, LAYOUT, channelGroup, isSub } from "../channels";
 import type { Ctl, DevDef } from "../types";
 import { safeSample } from "../discrete";
+import { connectMediaSurround } from "../media-surround";
 import { DB, F, G, rmsPk } from "../util";
 import { face, knobArt, ladder, lcd, led, rr, txt } from "../gfx";
 import { pinkBuf } from "../audio";
@@ -135,7 +136,7 @@ export const AVP: DevDef = {
     ...range(BANKS, bank => O("p" + bank, "PCM OUT " + (bank + 1), "pcm", "digital", BANK_WIDTH)),
   ],
   ctls: [sel("in", "Input", AVIN, 0), knob("vol", "Volume", -80, 10, -30, "dB", { step: .5 }),
-    tog("mu", "Mute"), knob("sub", "LFE trim", -12, 12, 0, "dB", { step: .5 }), sel("tt", "Test tone", TT),
+    tog("mu", "Mute"), tog("surround", "Media surround", 1), knob("sub", "LFE trim", -12, 12, 0, "dB", { step: .5 }), sel("tt", "Test tone", TT),
     ...range(NOUT, i => knob("tr" + i, "Trim " + OUT[i], -12, 12, 0, "dB", { step: .5, grp: channelGroup(i) }))],
   init(d, e) {
     const c = e.ctx!, n = d.n, P = (i: string) => e.port(d, i).node;
@@ -156,29 +157,32 @@ export const AVP: DevDef = {
     digital.connect(videoSplit);
     // HDMI picture and sound always follow the same upstream media element.
     digital.connect(P("ho"));
-    // Standard media needs only its native input lanes. Keep it on the
-    // rack's PCM outputs even if the 64-stem worklet cannot initialise.
-    const mediaBanks = new Map<number, ChannelMergerNode>();
+    // Native Web Audio keeps the media matrix working even when the
+    // independent stem worklet is unavailable.
     const curve = new Float32Array(4097);
     const limiterRange = 32;
     for (let i = 0; i < curve.length; i++) curve[i] = safeSample(limiterRange * (2 * i / (curve.length - 1) - 1));
-    const media = HDMI_CHANNELS.map((channel, source) => {
-      const bank = Math.floor(channel / BANK_WIDTH);
-      let merger = mediaBanks.get(bank);
-      if (!merger) {
-        merger = c.createChannelMerger(BANK_WIDTH);
-        merger.connect(P("p" + bank));
-        mediaBanks.set(bank, merger);
-      }
-      const trim = G(c, 0, 1), limit = c.createWaveShaper();
+    const mediaBanks = range(BANKS, bank => {
+      const merger = c.createChannelMerger(BANK_WIDTH), limit = c.createWaveShaper();
       limit.curve = curve;
-      videoSplit.connect(trim, source);
-      trim.connect(limit).connect(merger, 0, channel % BANK_WIDTH);
-      return { channel, trim };
-    });
+      merger.connect(limit).connect(P("p" + bank));
+      return merger;
+    }) as ChannelMergerNode[];
+    const media = range(NOUT, channel => {
+      const trim = G(c, 0, 1);
+      trim.connect(mediaBanks[Math.floor(channel / BANK_WIDTH)], 0, channel % BANK_WIDTH);
+      return trim;
+    }) as GainNode[];
+    const stereo = [G(c, 1, 1), G(c, 1, 1)] as const;
     const line = [G(c, 0, 1), G(c, 0, 1)];
     P("sl").connect(line[0]); P("sr").connect(line[1]);
-    line.forEach((gain, i) => gain.connect(media[i].trim));
+    stereo.forEach((gain, i) => {
+      videoSplit.connect(gain, i);
+      line[i].connect(gain);
+      gain.connect(media[HDMI_CHANNELS[i]]);
+    });
+    for (let i = 2; i < HDMI_CHANNELS.length; i++) videoSplit.connect(media[HDMI_CHANNELS[i]], i);
+    const surround = connectMediaSurround(c, stereo, media);
     const calibration = G(c, 1, 1);
     const test = range(NOUT, i => {
       const gain = G(c, 0, 1);
@@ -188,7 +192,7 @@ export const AVP: DevDef = {
     const live = banks.map(bank => { const gain = G(c, 0, BANK_WIDTH); bank.connect(gain); return gain; });
     const dry = G(c, 0, 1), wet = G(c, 0, 1);
     P("dry").connect(dry); P("wet").connect(wet);
-    Object.assign(n, { selectors, stemGates, line, media, live, dry, wet, test, calibration, workState: "Loading DSP" });
+    Object.assign(n, { selectors, stemGates, line, media, surround, live, dry, wet, test, calibration, workState: "Loading DSP" });
     const fail = () => { n.dsp?.disconnect(); n.dsp = undefined; n.workState = "Stem DSP unavailable · media ready"; e.emit(); };
     if (!c.audioWorklet) { fail(); return; }
     void c.audioWorklet.addModule(workletUrl).then(() => {
@@ -220,7 +224,9 @@ export const AVP: DevDef = {
     n.live.forEach((g: GainNode) => S(e, g.gain, Number(on && !s.mu && s.tt > 0)));
     // The processor's reference volume is -30 dB. At reference, peak
     // media enters the virtual hall at -6 dB before speaker attenuation.
-    for (const { channel, trim } of n.media) {
+    for (const gate of n.surround) S(e, gate.gain, Number(programme && s.in !== STEM_INPUT && s.surround && n.transmitting));
+    for (let channel = 0; channel < NOUT; channel++) {
+      const trim = n.media[channel] as GainNode;
       const gain = DB(s.vol + 24 + s["tr" + channel] + (isSub(channel) ? s.sub : 0));
       S(e, trim.gain, programme && s.in !== STEM_INPUT ? Math.min(32, gain) / 32 : 0);
     }
@@ -258,6 +264,7 @@ export const AVP: DevDef = {
   },
   meters: (d, e) => range(NOUT, i => ({ n: OUT[i], v: e.lvl(e.port(d, "p" + Math.floor(i / BANK_WIDTH)), i % BANK_WIDTH) })),
   info: (d, e) => [power(e, d), AVIN[d.st.in], d.n.workState ?? "DSP on standby",
+    d.st.in !== STEM_INPUT && d.st.surround && d.n.transmitting ? "Media surround · 64 speaker feeds" : "",
     `${cabled(d, range(BANKS, i => "p" + i))}/${BANKS} PCM trunks patched`, d.st.tt ? "Test tone active" : ""].filter(Boolean),
   art(d, e, c, w, h) {
     face(c, w, h);

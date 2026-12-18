@@ -76,12 +76,18 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
     prepare,
     playbackBlock: transmitting => {
       if (!housePower.on("studio")) return "Turn on Studio supply to play media.";
-      if (!e.mains[1] || (transmitting && !e.dev("pa").n.ready)) return "Rack is starting. Press Play when ready.";
+      if (transmitting && !e.dev("pa").st.pwr) return "Switch on the amplifier bank to transmit.";
+      if (!e.mains[1] || (transmitting && !e.dev("pa").n.ready)) return "Rack is starting.";
     },
     output: on => {
       if (on) prepare();
       else stems.pause();
       e.sp?.setTransmitting(on);
+      const matrix = e.dev("avp");
+      if (matrix.n.transmitting !== on) {
+        matrix.n.transmitting = on;
+        matrix.def.apply?.(matrix, e);
+      }
     },
     setPlaying: on => { if (on) prepareMedia(); e.set(server, "play", Number(on)); },
     setLoop: on => e.set(server, "loop", Number(on)),

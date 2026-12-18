@@ -27,6 +27,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   let imageURL: string | undefined, videoURL: string | undefined;
   let label = "", transmitting = false, selection = 0, waitingForRack = false;
   let transport: AudioTransport | undefined;
+  let queuedTransmit: HTMLMediaElement | undefined;
   let driveMovie: DriveMovie | undefined, remoteDrive = false;
   let driveAudioCard: ReturnType<typeof createDriveAudioCard> | undefined;
 
@@ -62,13 +63,25 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     on = on && housePower.on("cinemaAV");
     const changed = transmitting !== on;
     transmitting = on;
+    if (!on) queuedTransmit = undefined;
     preview.setAttribute("aria-pressed", String(!on));
     transmit.setAttribute("aria-pressed", String(on));
     transport?.output(on);
     if (changed && driveMovie && !remoteDrive) controls.dispatchEvent(new Event("cinema-drive-state"));
   }
   preview.onclick = () => setOutput(false);
-  transmit.onclick = () => setOutput(true);
+  transmit.onclick = () => {
+    setOutput(true);
+    if (!transmitting) {
+      status.textContent = "Turn on Screen + audio to transmit.";
+      return;
+    }
+    const el = media();
+    if (label && el?.paused && !el.error) {
+      queuedTransmit = el;
+      start();
+    }
+  };
   dialog.addEventListener("keydown", event => event.stopPropagation());
   const pick = () => {
     transport?.prepare();
@@ -82,8 +95,13 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     const el = media();
     if (waitingForRack && el && !el.error) {
       const block = transport?.playbackBlock(transmitting);
-      status.textContent = block ?? "Rack ready. Press Play.";
-      if (!block) waitingForRack = false;
+      if (block) status.textContent = block;
+      else {
+        waitingForRack = false;
+        if (queuedTransmit === el && transmitting) {
+          queueMicrotask(() => { if (queuedTransmit === el && media() === el && transmitting) start(); });
+        } else status.textContent = "Rack ready. Press Play.";
+      }
     }
     const audio = isAudio();
     play.dataset.play = current === video ? "video" : audio ? "audio" : "image";
@@ -110,6 +128,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       status.textContent = block;
       return;
     }
+    queuedTransmit = undefined;
     waitingForRack = false;
     status.textContent = label;
     if (current instanceof HTMLAudioElement) {
@@ -195,6 +214,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     if (!selected) return;
     const attempt = ++selection;
     const playToHall = dialog.open || transmitting;
+    queuedTransmit = undefined;
     waitingForRack = false;
     transport?.cancel();
     status.textContent = "Opening " + selected.name + "…";

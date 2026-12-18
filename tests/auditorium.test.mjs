@@ -119,3 +119,16 @@ test("interleaved WAV preserves all 64 slots plus the two optional bus lanes", a
   await assert.rejects(readPCM(new Blob([raw.buffer.slice(0, -1)]), RATE), /complete/);
   await assert.rejects(readPCM(new Blob([wave(63, 1).buffer]), RATE), /64, 65 or 66/);
 });
+
+test("media surround has bounded sends to every derived feed across the 64-speaker layout", async () => {
+  const { mediaSends } = await import("../src/rooms/auditorium/studio/media-surround.ts");
+  for (let i = 0; i < CHANNEL_COUNT; i++) {
+    const sends = mediaSends(i);
+    if (i === 0 || i === 4) assert.deepEqual(sends, []);
+    else assert.ok(sends.length && sends.reduce((sum, [, gain]) => sum + Math.abs(gain), 0) <= .55);
+  }
+  for (let i = 32; i < 36; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("bass")));
+  for (let i = 36; i < 64; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("high")));
+  assert.deepEqual(mediaSends(-1), []);
+  assert.deepEqual(mediaSends(64), []);
+});
