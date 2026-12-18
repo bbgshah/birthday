@@ -10,6 +10,8 @@ type C = CanvasRenderingContext2D;
 // Devices whose own art is a display: it keeps the left of the plate, controls sit in a column on the right.
 const DISPLAY = ["pa", "avp", "vu", "cue", "height", "fosi", "rta", "nfl", "nfr"], SIDE = .78;
 
+const deviceDisplayWidth = (d: Dev) => d.def.id === "pa" ? .57 : d.def.id === "avp" ? .72 : SIDE;
+
 const ctls = (d: Dev): Ctl[] => (d.def.stage ? [{ k: "toggle", id: "pwr", name: "POWER" } as Ctl, ...d.def.ctls] : d.def.ctls);
 const head = (w: number, h: number) => (h > 400 ? { w: 0, h: 60 } : { w: Math.min(150, w * .24), h: 0 });
 
@@ -28,14 +30,16 @@ function layout(d: Dev, w: number, h: number): Rect[] {
     return { c, x: 36 + ((i - 5) % 31) * (w - 72) / 31, y: i < 36 ? 36 : 106, w: (w - 72) / 31, h: 70 };
   });
   if (d.def.id === "pa" || d.def.id === "avp") {
-    const rows = Math.ceil(list.length / 4);
-    return list.map((c,i) => ({ c, x: w * SIDE + i % 4 * w * (1-SIDE) / 4, y: Math.floor(i/4)*h/rows, w: w*(1-SIDE)/4, h:h/rows }));
+    const knobs = d.def.id === "avp" ? list.filter(c => !c.grp) : list;
+    const cols = d.def.id === "pa" ? 6 : 2, side = deviceDisplayWidth(d), rows = Math.ceil(knobs.length / cols);
+    return knobs.map((c, i) => ({ c, x: w * side + i % cols * w * (1 - side) / cols,
+      y: Math.floor(i / cols) * h / rows, w: w * (1 - side) / cols, h: h / rows }));
   }
   if (DISPLAY.includes(d.def.id)) return list.map((c, i) => ({ c, x: w * SIDE, y: i * h / list.length, w: w * (1 - SIDE), h: h / list.length }));
   if (d.def.id === "hall-volume") { // one row per group: mute button, then its trims
-    const cw = (w - 60) / 7, rh = h / HALL_GROUPS.length;
+    const cw = (w - 60) / 7, rh = h / (HALL_GROUPS.length + 1);
     const at = (id: string, col: number, row: number) => ({ c: list.find(q => q.id === id)!, x: 30 + col * cw, y: row * rh, w: cw, h: rh });
-    return [...HALL_GROUPS.flatMap((g, row) => [at(g.id, 0, row), ...g.ch.map((ch, i) => at(ch, i + 1, row))]), at("master", 6, 1)];
+    return [...HALL_GROUPS.flatMap((g, row) => [at(g.id, 0, row), ...g.ch.map((ch, i) => at(ch, i + 1, row))]), at("master", 0, HALL_GROUPS.length)];
   }
   const o = head(w, h), W = w - o.w - 24, H = h - o.h;
   if (d.def.layout === "strips") { // one column per channel strip
@@ -88,7 +92,7 @@ export function drawPanel(d: Dev, e: Engine, c: C, w: number, h: number) {
   if (d.def.id === "spk") { d.def.art!(d,e,c,w,h); return; }
   if (d.def.id === "dcp") { d.def.art!(d, e, c, w, h); return; }
   if (DISPLAY.includes(d.def.id) && d.def.art) {
-    face(c, w, h); c.save(); c.scale(SIDE, 1); d.def.art(d, e, c, w, h, true); c.restore();
+    face(c, w, h); c.save(); c.scale(deviceDisplayWidth(d), 1); d.def.art(d, e, c, w, h, true); c.restore();
   } else {
     face(c, w, h);
     const o = head(w, h), tall = h > 400;

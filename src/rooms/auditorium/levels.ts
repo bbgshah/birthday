@@ -5,7 +5,7 @@ import { fence } from "./fence";
 import type { Kit } from "./kit";
 
 // Everything above the ground floor: the flight of stairs from the foyer, the levitated deck with its open front edge and
-// the wide steps down from it, the side stairs, the terrace tier and the roof terrace. Static boxes on a few shared materials; fences in fence.ts.
+// the wide steps down from it, the side stairs, the upper control level. Static boxes on a few shared materials; fences in fence.ts.
 export function buildLevels(kit: Kit) {
   const { box, rbox, slab, mats: m } = kit;
   // Deck: one slab with a straight front edge, closed below beside the fan of stairs (see under.ts) that leads down from it.
@@ -14,13 +14,13 @@ export function buildLevels(kit: Kit) {
   for (const [z1, z2] of [[a.z1, a.z - FAN_W], [a.z + FAN_W, a.z2]]) rbox(.1, DECK_Y - .24, z2 - z1, FRONT_X, (DECK_Y - .24) / 2, (z1 + z2) / 2, m.base, .035);
   for (const p of POCKETS) slab(p, DECK_Y, m.deck);
 
-  // Terrace tier: slab, carpet and a lit lip under its front edge. Closed fascia where it floats over the control-room roofs.
+  // Upper tier slab, carpet and lit front edge.
   const zN = a.z1 + (SIDE_STAIRS[0].z2 - SIDE_STAIRS[0].z1), zS = a.z2 - (SIDE_STAIRS[1].z2 - SIDE_STAIRS[1].z1);
   const tier = { x1: TIER_X, x2: a.x2, z1: a.z1, z2: a.z2 };
   rbox(tier.x2 - tier.x1, .2, a.z2 - a.z1, (tier.x1 + tier.x2) / 2, TIER_Y - .1, a.z, m.deck, .06);
   slab(tier, TIER_Y + .004, m.aisle);
   box(.04, .04, zS - zN, TIER_X - .01, TIER_Y - .22, (zN + zS) / 2, m.glow);
-  // Closed fascia from the control-room roofs up to the tier, so nothing shows underneath it.
+  // Closed fascia from the deck up to the tier.
   for (const [z1, z2] of [[zN, FOYER.z1 - .2], [FOYER.z2 + .2, zS]]) rbox(.1, TIER_Y - DECK_Y, z2 - z1, TIER_X, (TIER_Y + DECK_Y) / 2, (z1 + z2) / 2, m.base, .035);
 
   // Flight from the foyer up to the deck.
@@ -46,5 +46,4 @@ export function buildLevels(kit: Kit) {
     fence(kit, x1, z1, y, x2, z2, y);
   }
 
-  // Roof terrace behind the glass door.
 }

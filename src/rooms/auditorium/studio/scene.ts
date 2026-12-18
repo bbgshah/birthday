@@ -9,7 +9,7 @@ import { vuAngle, vuDial } from "./gfx";
 import { createScopes } from "./scopes";
 import { STUDIO_CEILING_Y } from "./acoustics";
 import { fieldDisplay } from "./field";
-import { DECK_Y, wingSolid } from "../layout";
+import { controlSolid } from "../layout";
 import type { Dev, Engine, Port } from "./engine";
 import { cableColor, cableRadius, drawRear, frontSize, layoutRear, rearSize } from "./panel";
 import { drawPanel, press } from "./controls";
@@ -23,7 +23,7 @@ interface Plate { idle?: string; small?: ReturnType<typeof tex>; last?: number; 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
 // Each rack, bottom to top.
-const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta", "cue"], ["pa", "spk", "dcp", "fosi", "height"]];
+const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta", "cue"], ["pa", "spk", "fosi", "height"], ["dcp"]];
 const PI2 = Math.PI / 2;
 // Desk equipment: front/rear plate placement (room-local metres), hit box.
 const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {
@@ -117,7 +117,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       trim.add(boxG(W + .04, .055, .37), black, [x,y,BZ - .185]);
     }
   }
-  wingSolid({ x1: cx0 + RX[0] - W / 2 - .04, x2: cx0 + RX[3] + W / 2 + .04, z1: cz0 + BZ, z2: cz0 + FZ }, 0, DECK_Y - .1);
+  controlSolid({ x1: cx0 + RX[0] - W / 2 - .04, x2: cx0 + RX[3] + W / 2 + .04, z1: cz0 + BZ, z2: cz0 + FZ });
 
   // desk, monitor arm and near-field stands
   add(1.15, .84, 2.7, -1.9, .42, 0, wood);
@@ -130,7 +130,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     add(.34, .04, .34, -2.3, .02, z, metal);
     add(.37, .54, .34, -2.3, 1.25, z, dark).rotation.y = speaker(z).f.ry;
   }
-  wingSolid({ x1: cx0 - 2.48, x2: cx0 - 1.32, z1: cz0 - 1.85, z2: cz0 + 1.85 }, 0, DECK_Y - .1);
+  controlSolid({ x1: cx0 - 2.48, x2: cx0 - 1.32, z1: cz0 - 1.85, z2: cz0 + 1.85 });
 
   const slope = .185;
   add(1.09, .016, 2.6, -1.9, .941, 0, metal).rotation.z = -slope;
@@ -464,7 +464,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       try { this.step(cam, zone); } catch (err) { if (!failed) { failed = true; console.error("Control room update failed", err); } }
     },
     step(cam: THREE.Camera, zone: string) {
-      if (zone !== "auditorium" && zone !== "roof") return;
+      if (zone !== "auditorium") return;
       monitor!.pin(monitorMesh!, cam, contents.parent, api.inRoom(cam.position) &&
         Math.hypot(cam.position.x - cx0 + 2.43, cam.position.z - cz0 + .62) < 4);
       const now = performance.now();

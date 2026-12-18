@@ -1,7 +1,7 @@
 import { LIFT } from "./basement";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
-import { BALCONY, BALCONY_DOOR, CORE, EYE, FRONT, ROOF, ROOF_Y, SUITES, UPPER, type Point } from "./layout";
+import { BALCONY, BALCONY_DOOR, CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
 import type { Interact, Kit } from "./kit";
 
 type Axis = "x" | "z";
@@ -128,17 +128,9 @@ export function mansionShell(kit: Kit) {
     column(x, 21.4, 0, 3.85, .33);
     column(x, -10.9, 0, 4.1, .28);
   }
-  const roofSlabs = [
-    [ROOF.x1, LIFT.x1, ROOF.z1, ROOF.z2],
-    [LIFT.x2, ROOF.x2, ROOF.z1, ROOF.z2],
-    [LIFT.x1, LIFT.x2, ROOF.z1, LIFT.z1],
-    [LIFT.x1, LIFT.x2, LIFT.z2, ROOF.z2],
-  ];
-  for (const [left, right, back, front] of roofSlabs) {
-    const center: [number, number, number] = [(left + right) / 2, 8.8, (back + front) / 2];
-    box(right - left, .2, front - back, center, m.plaster);
-    box(right - left, .401, front - back, [center[0], ROOF_Y - .201, center[2]], m.iron);
-  }
+  // Close the upper storey and the former shaft opening with a continuous ceiling.
+  box(CORE.x2 - CORE.x1, .2, CORE.z2 - CORE.z1,
+    [(CORE.x1 + CORE.x2) / 2, 8.8, (CORE.z1 + CORE.z2) / 2], m.plaster);
 }
 
 export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, axis: Axis, at: number,

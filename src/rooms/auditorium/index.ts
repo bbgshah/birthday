@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { housePower } from "../mansion/power";
 import { populateAuditorium } from "./contents";
+import { buildWing } from "./wing";
 import { buildCovers } from "./cover";
 import { buildDecor } from "./decor";
 import { buildSlider } from "./door";
@@ -12,11 +13,10 @@ import { buildScreen } from "./screen";
 import { Batch } from "./prop";
 import { buildSeats } from "./seats";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, CONTROL_ROOMS, SCREEN, WALL, controlDoorZ, type Point, type SeatSpot,
+  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, LOWER_BAYS, TIER_Y, SCREEN, WALL, controlDoorZ, type Point, type SeatSpot,
 } from "./layout";
 
-export { AUDITORIUM, TIER_Y, floorAt, isBlocked, wingBlocked } from "./layout";
-export { buildWing } from "./wing";
+export { AUDITORIUM, TIER_Y, floorAt, isBlocked } from "./layout";
 
 // Cinema auditorium at the west end of the hall, entered from the lift. house.ts only wires up
 // visibility, lighting, collision and the door animation.
@@ -51,7 +51,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   wall(lo, hi, door.height, H);
 
   // The only door in the old control-room covers: the north void, which leads to the piano gallery.
-  const silver = CONTROL_ROOMS.slice(0, 1).map(r => buildSlider(kit, {
+  const silver = LOWER_BAYS.slice(0, 1).map(r => buildSlider(kit, {
     name: "Piano gallery door", x: r.doorX, z: controlDoorZ(r), width: CONTROL_DOOR.width, height: CONTROL_DOOR.height,
     axis: "x", leaves: 1, slide: -1,
     near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y < 3.2,
@@ -90,11 +90,29 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   contents.position.set(a.x, 0, a.z);
   parent.add(contents);
 
+  const controlLevel = new THREE.Group();
+  controlLevel.name = "Auditorium upper control level";
+  controlLevel.position.y = TIER_Y;
+  parent.add(controlLevel);
+  const wing = buildWing(controlLevel, {
+    interact: (size, p, label, range, allowed, action) =>
+      interact(size, { ...p, y: p.y + TIER_Y }, label, range,
+        player => player.y > TIER_Y + .5 && allowed({ ...player, y: player.y - TIER_Y }), action),
+  }, stone);
+  const studioCamera = new THREE.PerspectiveCamera();
   return {
     cinema,
-    populate() { populateAuditorium(contents); },
+    populate() { populateAuditorium(contents); wing.populate(cinema); },
+    update(camera: THREE.Camera, zone: string) {
+      studioCamera.projectionMatrix.copy(camera.projectionMatrix);
+      studioCamera.position.copy(camera.position);
+      studioCamera.position.y -= TIER_Y;
+      studioCamera.quaternion.copy(camera.quaternion);
+      studioCamera.updateMatrixWorld(true);
+      wing.update(studioCamera, zone, camera);
+    },
     door: {
-      update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); },
+      update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },
     },
   };
 }

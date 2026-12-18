@@ -6,6 +6,7 @@ import { AU } from "../audio";
 import { mountRoomHaptics } from "../haptics";
 import { ROOM_IDS } from "./index";
 import { createHouse, cinemaSurface, floorHeight, houseZone } from "../house";
+import { UPPER } from "./mansion/layout";
 import { housePower } from "./mansion/power";
 import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
@@ -467,7 +468,7 @@ stage.addEventListener("pointerdown",function(e){acceptedHapticTap=false;if("mou
   }})});var last=performance.now();function surface(){
   var p=camera.position,zone=houseZone(p.x,p.z);
   if(zone==="grounds")return "gravel";
-  if(zone==="roof"||zone==="archive"||zone==="gallery")return "tile";
+  if(zone==="archive"||zone==="gallery")return "tile";
   return zone==="auditorium"?"rug":zone==="foyer"?"tile":"wood";
 }
 var studioFocus = null;
@@ -571,7 +572,7 @@ wasLegacy=inLegacy;
 if(!tw&&!sitting&&!echoOpen&&!PHN.held&&!cupBusy)deviceRooms.anchor(inLegacy&&!home.legacyReady?null:zone);
 var day=daySample(now);
 
-spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk&&roomPowered?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds"||zone==="roof",dt,zone==="auditorium");echoOpen&&AU.keep();camera.updateMatrixWorld();nbStep();window.PHN&&PHN.step();window.DRW&&DRW.step();window.LAPF&&window.LAPF();hubStep();
+spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk&&roomPowered?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds",dt,zone==="auditorium");echoOpen&&AU.keep();camera.updateMatrixWorld();nbStep();window.PHN&&PHN.step();window.DRW&&DRW.step();window.LAPF&&window.LAPF();hubStep();
 if(videoBudget)resolution.clearSamples();
 if(output.lost)recoverRenderer();
 var gpuAge=output.backlog.oldestAge(now);
@@ -700,7 +701,7 @@ function resumeRoom(r){
     rx=relocated.x;rz=relocated.z;yaw+=Math.PI;
   }
   if(r.version===3&&savedFloor<-.05){rx-=4.8;rz-=3.5;}
-  if(!r.version||!Number.isFinite(rx)||!Number.isFinite(rz)||savedFloor<-.05&&
+  if(!r.version||savedFloor>UPPER+.5||!Number.isFinite(rx)||!Number.isFinite(rz)||savedFloor<-.05&&
       (r.version<3&&Number(r.z)>-33||!cinemaSurface(rx,rz,savedFloor))){
     rx=18;rz=18.25;savedFloor=0;yaw=0;
   }

@@ -1,3 +1,4 @@
+import { CHANNELS, LEGACY } from "./channels";
 import type { Conn, DevDef, PortDef, VDesc } from "./types";
 import { DEFS } from "./devices";
 import { Spatial } from "./spatial";
@@ -5,6 +6,28 @@ import { rmsPk } from "./util";
 
 const AN = (s: string) => s === "line" || s === "mic" || s === "phono";
 const KEY = "birthday-studio1";
+const PATCH_VERSION = 6;
+const formerNames = ["FL", "FR", "C", "LFE", "SL", "SR", "BL", "BR", "TFL", "TFR", "TRL", "TRR",
+  "LFE2", "LW", "RW", "TSL", "TSR", "LFE3", "LFE4"];
+const formerIndices = LEGACY.map(name => CHANNELS.indexOf(name));
+
+function migrateSettings(device: string, key: string) {
+  if (device === "hall-volume") {
+    const i = formerNames.indexOf(key);
+    return i >= 0 ? LEGACY[i] : key;
+  }
+  const match = (device === "avp" ? /^(tr|ds)(\d+)$/ : device === "pa" ? /^(g|m)(\d+)$/ : /^$/).exec(key);
+  if (!match || !match[1]) return key;
+  const offset = device === "avp" ? 0 : 1, index = formerIndices[Number(match[2]) - offset];
+  return index === undefined ? "" : match[1] + (index + offset);
+}
+
+function migratePort(key: string) {
+  const numbered = /^(avp\.[ap]|pa\.[io]|spk\.s)(\d+)$/.exec(key);
+  if (!numbered) return key;
+  const index = formerIndices[Number(numbered[2]) - 1];
+  return index === undefined ? "" : numbered[1] + (index + 1);
+}
 
 export class Port {
   node!: GainNode;
@@ -180,7 +203,7 @@ export class Engine {
       try {
         const s: Record<string, Record<string, number>> = {};
         this.devs.forEach(d => { s[d.def.id] = d.st; });
-        localStorage.setItem(KEY, JSON.stringify({ wired: true, cinemaPatch: 5, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
+        localStorage.setItem(KEY, JSON.stringify({ wired: true, cinemaPatch: PATCH_VERSION, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
       } catch { /* storage unavailable */ }
     }, 400);
   }
@@ -192,10 +215,12 @@ export class Engine {
         Object.assign(this.dev("mx").st, { pn1: -1, pn2: 1, f1: 0, f2: 0 });
       }
       const saved = j ?? {};
+      const old = saved.cinemaPatch < PATCH_VERSION || !saved.cinemaPatch;
       for (const d of this.devs) {
         const state = saved.s?.[d.def.id];
         if (!state || typeof state !== "object") continue;
-        for (const [id, value] of Object.entries(state)) {
+        for (const [key, value] of Object.entries(state)) {
+          const id = old ? migrateSettings(d.def.id, key) : key;
           if (!Object.hasOwn(d.st, id) || typeof value !== "number" || !Number.isFinite(value)) continue;
           const control = d.def.ctls.find(item => item.id === id);
           if (control?.k === "select" && (!Number.isInteger(value) || value < 0 || value >= control.opts.length)) continue;
@@ -203,6 +228,9 @@ export class Engine {
             ? Math.min(control.max, Math.max(control.min, value))
             : id === "pwr" || control?.k === "toggle" ? Number(value === 1) : value;
         }
+      }
+      if (old && saved.s?.["hall-volume"]?.gh === 1) {
+        this.dev("hall-volume").st.ghl = this.dev("hall-volume").st.ghr = 1;
       }
       if (!(saved.cinemaPatch >= 2) && this.dev("avp").st.mode === 0) this.dev("avp").st.mode = 2;
       const find = (k: string) => { const [di, pi] = String(k).split("."); return this.by.get(di)?.by.get(pi); };
@@ -213,7 +241,7 @@ export class Engine {
         ["dac.xl", "mx.c1"], ["dac.xr", "mx.c2"], ["ph.ol", "mx.tl"], ["ph.or", "mx.tr"],
         ["dcp.o9", "height.il"], ["dcp.o10", "height.ir"],
       ];
-      for (let i = 1; i <= 19; i++) {
+      for (let i = 1; i <= CHANNELS.length; i++) {
         patch.push(["avp.p" + i, "pa.i" + i], ["pa.o" + i, "spk.s" + i]);
         if (i > 2 && i <= 8) patch.push(["sg.o" + i, "mx.c" + i]);
       }
@@ -223,17 +251,20 @@ export class Engine {
           ["rta.t" + side, "fosi.i" + side], ["fosi.t" + side, "nf" + side + ".in"],
           ["mx.c" + side, "cue.i" + side]);
       }
-      // Fill unused inputs once. Subsequent intentional unplugs survive reloads.
-      const cables = Array.isArray(saved.c) ? saved.c : [];
+      const cables = Array.isArray(saved.c) ? saved.c.filter((pair: unknown): pair is string[] =>
+        Array.isArray(pair) && pair.length === 2 && pair.every(port => typeof port === "string")) : [];
+      const migrated = old ? cables.map((pair: string[]) => pair.map(migratePort)) : cables;
       const programmeInputs = new Set(["vmx.i1", "dcp.h1", "avp.h1", "vsc.i", "dpx.in", "mon.in"]);
-      const cinemaPatch = patch.filter(([a, b]) => a.startsWith("pa.o") || b.startsWith("pa.i") || programmeInputs.has(b));
-      // Saves from before the height channels only gain the four new amplifier and speaker lines.
-      const heights = patch.filter(pair => pair.some(k => /^(avp\.p|pa\.[io]|spk\.s)(9|1[0-3])$/.test(k)));
-      const second = heights.filter(pair => pair.some(k => /13$/.test(k)));
-      const wide = patch.filter(pair => pair.some(k => /^(avp\.p|pa\.[io]|spk\.s)1[4-9]$/.test(k)));
-      const defaults = saved.wired ? (saved.cinemaPatch === 5 ? [] : saved.cinemaPatch === 4 ? wide : saved.cinemaPatch === 3 ? [...second, ...wide] : saved.cinemaPatch === 2 ? [...heights, ...wide] : cinemaPatch) : patch;
-      for (const pair of [...cables, ...defaults]) {
-        if (!Array.isArray(pair) || pair.length !== 2) continue;
+      const previousCount = saved.cinemaPatch >= 5 ? 19 : saved.cinemaPatch === 4 ? 13 : saved.cinemaPatch === 3 ? 12 : 8;
+      const unchanged = new Set(formerIndices.slice(0, previousCount).map(i => i + 1));
+      const defaults = !saved.wired ? patch : !old ? [] : patch.filter(([a, b]) => {
+        if (saved.cinemaPatch < 2 || !saved.cinemaPatch) {
+          return a.startsWith("pa.o") || b.startsWith("pa.i") || programmeInputs.has(b);
+        }
+        const output = /^(?:pa\.i|spk\.s)(\d+)$/.exec(b);
+        return output !== null && !unchanged.has(Number(output[1]));
+      });
+      for (const pair of [...migrated, ...defaults]) {
         const a = find(pair[0]), b = find(pair[1]);
         if (!a || !b) continue;
         const r = this.check(a, b);
@@ -241,6 +272,7 @@ export class Engine {
         const cb = new Cable(this.nid++, r.o!, r.i!, r.mode!);
         this.cables.push(cb); cb.a.cables.push(cb); cb.b.cables.push(cb);
       }
+      if (saved.wired && old) this.save();
     } catch { /* ignore corrupt save */ }
   }
 }

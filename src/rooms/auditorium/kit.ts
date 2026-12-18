@@ -6,16 +6,6 @@ import { carpetTexture, fabricTexture, leatherTexture, paint, plasterTexture, wo
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
-// Round perforated speaker grill cream to match the ceiling.
-const grillTexture = () => paint(256, 256, c => {
-  c.fillStyle = "#f3e6d4"; c.fillRect(0, 0, 256, 256);
-  const dot = (r: number, col: string, x = 128, y = 128) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
-  dot(127, "#d9c9b0"); dot(117, "#f0e3cf");
-  for (let y = -104; y <= 104; y += 12) {
-    for (let x = -104 + ((y / 12) & 1) * 6; x <= 104; x += 12) if (x * x + y * y <= 104 * 104) dot(3.4, "#a8977e", 128 + x, 128 + y);
-  }
-  dot(20, "#e6d7bf"); dot(15, "#f3e6d4");
-});
 // Two walnut slat tones with dark gaps; repeated around the backdrop.
 const slatTexture = () => {
   const t = paint(128, 64, c => {
@@ -93,7 +83,6 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
       color: 0xc6dce5, transparent: true, opacity: .24, roughness: .13, depthWrite: false, side: THREE.DoubleSide,
     }),
     slats: new THREE.MeshStandardMaterial({ map: slatTexture(), roughness: .85, side: THREE.BackSide }),
-    grill: new THREE.MeshStandardMaterial({ map: grillTexture(), roughness: .5, metalness: .05 }),
     // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).
     solid: new THREE.MeshStandardMaterial({ color: 0xac8874, roughness: .65, side: THREE.DoubleSide }),
     underWall: new THREE.MeshStandardMaterial({ color: 0x80543a, roughness: .8, side: THREE.DoubleSide }),
@@ -162,12 +151,6 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
   function band(c: { x: number; z: number }, r: number, h: number, y: number, t0: number, len: number, m: THREE.Material) {
     return add(new THREE.CylinderGeometry(r, r, h, segs(len, r), 1, true, t0, len), m, c.x, y, c.z);
   }
-  // Round plate facing down (ceiling speaker grills).
-  function disc(x: number, y: number, z: number, r: number, m: THREE.Material) {
-    const g = new THREE.CircleGeometry(r, 24);
-    g.rotateX(Math.PI / 2);
-    return add(g, m, x, y, z);
-  }
-  return { parent, mats, box, rbox, slab, add, ring, band, disc };
+  return { parent, mats, box, rbox, slab, add, ring, band };
 }
 export type Kit = ReturnType<typeof createKit>;

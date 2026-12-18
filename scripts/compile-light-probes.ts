@@ -1,8 +1,8 @@
 import { Color, ColorManagement, MathUtils, Scene, Vector3, Box3, Ray, type Group } from "three";
 import { createHouse } from "../src/house";
-import { AUDITORIUM, CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
+import { AUDITORIUM, CONTROL_HEIGHT, CONTROL_ROOMS, TIER_Y } from "../src/rooms/auditorium/layout";
 import { BASEMENT_Y, cinemaLocal } from "../src/rooms/mansion/basement";
-import { CORE, ROOF_Y, ROTUNDA, STAIR, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
+import { CORE, ROTUNDA, STAIR, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
 import type { Block } from "../src/rooms/mansion/kit";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansion/light-fixtures";
 
@@ -40,8 +40,8 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           if (basement) {
             if (sample.y > BASEMENT_Y + AUDITORIUM.height + .35) continue;
             const local = cinemaLocal(sample);
-            if (studio !== (local.y < 3.25 && within(CONTROL_ROOMS[0], local.x, local.z, -.12))) continue;
-          } else if (sample.y < -.4 || (pos.y >= ROOF_Y - .02 ? sample.y < ROOF_Y - STEP * .65 : sample.y > ROOF_Y - .02)) {
+            if (studio !== (local.y >= TIER_Y && local.y < TIER_Y + CONTROL_HEIGHT && within(CONTROL_ROOMS[0], local.x, local.z, -.12))) continue;
+          } else if (sample.y < -.4 || sample.y > 8.9) {
             continue;
           }
           delta.subVectors(pos, sample);

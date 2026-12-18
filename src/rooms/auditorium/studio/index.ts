@@ -17,7 +17,7 @@ export interface StudioApi { interact: Interact; os: ReturnType<typeof createCin
 export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) {
   const r = CONTROL_ROOMS[0], e = new Engine();
   const power = e.dev("pow"), server = e.dev("ms");
-  const inRoom = (p: Point) => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2 && p.y < 3.2;
+  const inRoom = (p: Point) => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2 && p.y > .5 && p.y < 3.2;
   buildAcoustics(contents, r.x2 - r.x1, r.z2 - r.z1, {
     doorX: r.doorX - (r.x1 + r.x2) / 2,
     toggleRack: () => { e.ensure(); e.set(power, "main", Number(!power.st.main)); },
@@ -95,10 +95,9 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   }
 
   return {
-    update(camera: THREE.Camera, zone: string) {
-      // In the hall you hear the hall system; on the roof only inside the control room, at the desk monitors.
-      const inside = zone === "roof" && inRoom(camera.position);
-      const heard = (zone === "auditorium" || inside) && housePower.on("studio");
+    update(camera: THREE.Camera, zone: string, listener: THREE.Camera) {
+      const inside = zone === "auditorium" && inRoom(camera.position);
+      const heard = (zone === "auditorium") && housePower.on("studio");
       if (e.ctx && heard !== audible) {
         audible = heard;
         if (!heard) {
@@ -108,7 +107,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
         }
         void (heard ? e.ctx.resume() : e.ctx.suspend()).catch(() => {});
       }
-      if (heard) e.sp?.update(camera, inside);
+      if (heard) e.sp?.update(listener, inside);
       if (!heard) { output = null; return; }
 
       const now = performance.now();

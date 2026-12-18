@@ -5,7 +5,7 @@ import { Batch, rboxG } from "../auditorium/prop";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL } from "./basement";
 import type { Finish, Interact } from "./kit";
 import { housePower } from "./power";
-import { EYE, ROOF_Y, UPPER, within, type Point } from "./layout";
+import { EYE, UPPER, within, type Point } from "./layout";
 
 const WIDTH = LIFT.x2 - LIFT.x1;
 const DEPTH = LIFT.z2 - LIFT.z1;
@@ -13,7 +13,6 @@ const CENTRE_Z = (LIFT.z1 + LIFT.z2) / 2;
 const HEIGHT = 2.85;
 export const REAR_KEYPAD = { x: LIFT.center + 1.30, y: 1.23, z: LIFT.z1 + .185 };
 const STOPS = [
-  { floor: ROOF_Y, name: "Roof terrace", label: "R" },
   { floor: UPPER, name: "Upper gallery", label: "1" },
   { floor: 0, name: "Ground floor", label: "G" },
   { floor: BASEMENT_Y, name: "Auditorium", label: "B" },
@@ -31,7 +30,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   const piece = (batch: Batch, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) =>
     batch.add(rboxG(w, h, d, .016), mat, [x, y, z]);
   const { x1, x2, z1, z2, center, opening } = LIFT;
-  const top = ROOF_Y + HEIGHT;
+  const top = UPPER + HEIGHT;
   const landingLamp = m.glow.clone();
   const powered = () => housePower.on("lift");
   const glow = () => landingLamp.color.setHex(powered() ? 0xe7b982 : 0x3d3430);
@@ -53,7 +52,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     piece(shaft, (WIDTH - opening) / 2, HEIGHT, .20, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 - .1, m.limestone);
   }
   // Start above the auditorium: its east wall shares this plane and would z-fight.
-  const frontSpans = [[BASEMENT_Y + AUDITORIUM.height, 0], [HEIGHT, UPPER], [UPPER + HEIGHT, ROOF_Y]];
+  const frontSpans = [[BASEMENT_Y + AUDITORIUM.height, 0], [HEIGHT, UPPER]];
   for (const [bottom, end] of frontSpans) {
     glass(center, (end + bottom) / 2, z2 + .1, WIDTH, end - bottom);
   }

@@ -1,7 +1,7 @@
 import { CubeTexture, SRGBColorSpace } from "three";
 import atlasUrl from "../../assets/mansion-reflections.png?url";
 
-const directions = ["estate", "cinema", "roof", "studio"] as const;
+const directions = ["estate", "cinema", "studio"] as const;
 type Environment = typeof directions[number];
 export type ReflectionRoom = Environment;
 let maps: Record<Environment, CubeTexture> | undefined;
@@ -25,7 +25,7 @@ export function bakedReflection(environment: Environment) {
       map.needsUpdate = true;
       return map;
     };
-    const textures = maps = { estate: blank(), cinema: blank(), roof: blank(), studio: blank() };
+    const textures = maps = { estate: blank(), cinema: blank(), studio: blank() };
     const image = new Image();
     image.src = atlasUrl;
     atlasReady = image.decode().then(() => {

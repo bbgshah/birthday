@@ -1,14 +1,14 @@
 import { Fn, If, positionWorld, uniform, vec3, float } from "three/tsl";
-import { CONTROL_ROOMS, AUDITORIUM } from "../auditorium/layout";
+import { CONTROL_ROOMS, AUDITORIUM, CONTROL_HEIGHT, TIER_Y } from "../auditorium/layout";
 import { BASEMENT_Y, cinemaWorld, LIFT } from "./basement";
-import { CORE, ROOF_Y, SUITES, UPPER, type Bounds } from "./layout";
+import { CORE, SUITES, UPPER, type Bounds } from "./layout";
 import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
 
 const circuits = {
   foyer: "Foyer, stairs and rear salon", foyerCove: "Foyer ceiling cove", westGames: "Billiards", kitchen: "Kitchen and dining",
   westLounge: "West lounge", bath: "Bathroom", eastGames: "Table tennis", eastLounge: "East lounge",
   gallery: "Upper gallery and front balcony", L2: "L2 · Garden suite", L3: "L3 · Silk suite",
-  L4: "L4 · West guest suite", L5: "L5 · East guest suite", roof: "Roof terrace", grounds: "Garden and veranda",
+  L4: "L4 · West guest suite", L5: "L5 · East guest suite", grounds: "Garden and veranda",
   L1: "L1 · Legacy bedroom and birthday balcony", auditorium: "Auditorium room and aisle lights", cinemaAV: "Cinema screen and hall audio",
   studio: "Right control room · Studio supply",
   studioCeiling: "Studio · Room lighting", studioStrip: "Studio · Console and rack wash", powerRoom: "Left control room · Electrical panel",
@@ -86,22 +86,19 @@ const hallRegion = (circuit: Circuit, b: Bounds, ceiling: number) => {
   const z = cinemaWorld({ x: b.x2, y: ceiling, z: b.z2 });
   return region(circuit, { x1: a.x, x2: z.x, z1: z.z, z2: a.z }, a.y - .3, z.y);
 };
-// The control rooms stand on the roof terrace, in the old hall footprint lifted to roof level.
-const wingRegion = (circuit: Circuit, b: Bounds, ceiling: number) => {
-  const a = cinemaWorld({ x: b.x1, y: 0, z: b.z1 });
-  const z = cinemaWorld({ x: b.x2, y: ceiling, z: b.z2 });
-  return region(circuit, { x1: a.x, x2: z.x, z1: z.z, z2: a.z }, ROOF_Y - .3, ROOF_Y + ceiling);
+const controlRegion = (circuit: Circuit, b: Bounds) => {
+  const { x1, x2, z1, z2 } = hallRegion(circuit, b, AUDITORIUM.height);
+  return region(circuit, { x1, x2, z1, z2 }, BASEMENT_Y + TIER_Y - .05, BASEMENT_Y + TIER_Y + CONTROL_HEIGHT);
 };
 const edge = (x1: number, x2: number, z1: number, z2: number): Bounds => ({ x1, x2, z1, z2 });
 // Specific rooms precede the floors and the grounds so both the shader and device logic agree.
 const regions = [
-  region("lift", LIFT, BASEMENT_Y - .3, ROOF_Y + 3.5),
-  wingRegion("studio", CONTROL_ROOMS[0], 3.3),
-  wingRegion("powerRoom", CONTROL_ROOMS[1], 3.3),
+  region("lift", LIFT, BASEMENT_Y - .3, UPPER + 3.5),
+  controlRegion("studio", CONTROL_ROOMS[0]),
+  controlRegion("powerRoom", CONTROL_ROOMS[1]),
   hallRegion("auditorium", { x1: AUDITORIUM.x1 - 3, x2: AUDITORIUM.x2 + 1, z1: AUDITORIUM.z1 - .5, z2: AUDITORIUM.z2 + .5 }, AUDITORIUM.height+.15),
   region("L1", ORIGINAL_ROOM, -.2, 3.55), region("L1", ORIGINAL_BALCONY, -.2, 3.55),
   region("L1", ORIGINAL_LANDING, -.2, 3.1),
-  region("roof", edge(CORE.x1 - .6, CORE.x2 + .6, CORE.z1 - .6, CORE.z2 + .6), ROOF_Y - .05, ROOF_Y + 3.5),
   ...SUITES.map(suite => region(suite.id, suite, UPPER + .015, 8.84)),
   region("gallery", edge(CORE.x1, CORE.x2, CORE.z1, 23.2), UPPER + .015, 8.84),
   ...(["kitchen", "westGames", "westLounge", "bath", "eastGames", "eastLounge"] as const).map((circuit, i) => {
