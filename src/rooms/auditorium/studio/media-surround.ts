@@ -59,7 +59,7 @@ export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNod
   const curve = new Float32Array(1025);
   for (let i = 0; i < curve.length; i++) {
     const magnitude = Math.max(0, 2 * i / (curve.length - 1) - 1);
-    curve[i] = -.86 * magnitude / (magnitude + .025);
+    curve[i] = -.6 * magnitude / (magnitude + .03);
   }
   duck.curve = curve;
   onset.connect(duck);
@@ -72,19 +72,22 @@ export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNod
   const frontBass = (edge: AudioNode) => band(mix(mid, .72, edge, .28), 23, 57);
   const rearBass = (edge: AudioNode) => band(mix(mid, .44, edge, .56), 43, 94)
     .connect(F(c, "peaking", 68, .9, 2));
+  // Every feed is wide-band so no speaker sounds like a narrow, radio-like
+  // slice. Body and Air feeds of one speaker share a sign, so they sum into a
+  // full-range signal whose tilt differs by position.
   const feeds: Record<Feed, AudioNode> = {
-    centre: band(mid, 105, 5800),
-    screenSide: band(ambience, 160, 4800),
-    sideBody: band(ambience, 145, 2100),
-    sideDetail: band(ambience, 760, 6800),
-    rearBody: band(ambience, 235, 1550),
-    rearAir: band(ambience, 1060, 4400),
-    room: band(room, 330, 1750),
-    heightBody: band(ambience, 320, 2200),
-    heightAir: band(ambience, 1220, 5200),
-    topBody: band(ambience, 520, 2850),
-    topAir: band(ambience, 1980, 6900),
-    upperRoom: band(room, 630, 2450),
+    centre: band(mid, 80, 18000),
+    screenSide: band(ambience, 100, 16000),
+    sideBody: band(ambience, 90, 14000),
+    sideDetail: band(ambience, 700, 18000),
+    rearBody: band(ambience, 110, 12000),
+    rearAir: band(ambience, 900, 17000),
+    room: band(room, 150, 12000),
+    heightBody: band(ambience, 130, 13000),
+    heightAir: band(ambience, 1000, 18000),
+    topBody: band(ambience, 160, 13000),
+    topAir: band(ambience, 1200, 18000),
+    upperRoom: band(room, 200, 12000),
     bassFrontL: frontBass(left), bassFrontR: frontBass(right),
     bassRearL: rearBass(left), bassRearR: rearBass(right),
   };
