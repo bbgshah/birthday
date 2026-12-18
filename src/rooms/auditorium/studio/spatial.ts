@@ -27,6 +27,37 @@ function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: nu
   return n;
 }
 
+
+// Procedural auditorium impulse response: discrete early reflections, then a
+// dense tail with frequency-dependent decay (long lows, damped highs).
+function hallImpulse(c: AudioContext, seconds = 2.8) {
+  const rate = c.sampleRate, len = Math.floor(rate * seconds);
+  const ir = c.createBuffer(2, len, rate);
+  const taps = [.011, .017, .023, .031, .041, .053, .067, .083];
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    let s = 0x9e3779b9 ^ (ch * 0x85ebca6b);
+    const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) / 4294967296) * 2 - 1; };
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / rate;
+      const a = .5 + .5 * Math.exp(-t * 1.6);
+      lp += a * .35 * (rnd() - lp);
+      const damp = .08 + .62 * Math.exp(-t * 2.4);
+      d[i] = (lp * (1 - damp) + rnd() * damp * .5) * Math.exp(-6.9 * t / 2.2) * Math.min(1, Math.max(0, (t - .045) / .05));
+    }
+    taps.forEach((tp, k) => {
+      const at = Math.floor((tp + ch * .0023 * (k % 3 + 1)) * rate);
+      if (at < len) d[at] += (k % 2 ? -1 : 1) * .9 * Math.exp(-k * .32);
+    });
+  }
+  let e = 0;
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) e += d[i] * d[i]; }
+  const norm = 1 / Math.sqrt(e / 2);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] *= norm; }
+  return ir;
+}
+
 export class Spatial {
   readonly hall: GainNode[];
   readonly preview: GainNode;
@@ -46,7 +77,17 @@ export class Spatial {
     master.connect(ceiling).connect(c.destination);
     this.hallGain = G(c, 0, 2);
     this.hallVolume = G(c, HALL_GAIN * hallVolumeGain(DEFAULT_HALL_VOLUME), 2);
-    this.hallGain.connect(this.hallVolume).connect(master);
+    // Room: low-shelf for hall bass weight, plus a convolution reverb send so
+    // the 64 feeds sit in an auditorium volume instead of a dry head-space.
+    const bass = c.createBiquadFilter();
+    bass.type = "lowshelf"; bass.frequency.value = 120; bass.gain.value = 5;
+    this.hallGain.connect(bass).connect(this.hallVolume);
+    const preDelay = c.createDelay(.1); preDelay.delayTime.value = .022;
+    const wetHP = c.createBiquadFilter(); wetHP.type = "highpass"; wetHP.frequency.value = 90;
+    const reverb = c.createConvolver(); reverb.normalize = false; reverb.buffer = hallImpulse(c);
+    const wet = G(c, .55, 2);
+    this.hallGain.connect(preDelay).connect(wetHP).connect(reverb).connect(wet).connect(this.hallVolume);
+    this.hallVolume.connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
     // Keep the 64 patch feeds and trims independent. Eight overhead sectors
