@@ -16,7 +16,7 @@ export function hallDistanceGain(channel: number, distance: number) {
   return ref / (ref + rolloff * Math.max(0, distance - ref));
 }
 export const MIN_HALL_VOLUME = -60;
-export const DEFAULT_HALL_VOLUME = 2;
+export const DEFAULT_HALL_VOLUME = 8;
 export const hallVolumeGain = (db: number) => !Number.isFinite(db) || db <= MIN_HALL_VOLUME ? 0 : DB(db);
 
 function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: number, model: PanningModelType = "equalpower", rolloff = .9) {
