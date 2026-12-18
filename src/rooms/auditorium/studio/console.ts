@@ -5,14 +5,14 @@ import { mountEquipmentControls } from "./console/equipment";
 import { createMeterDisplay } from "./console/meters";
 import type { createCinemaPlayer } from "../movie";
 import type { Engine } from "./engine";
-import { Matrix4, Vector3, type Camera, type Mesh, type Object3D } from "three";
+import type { Mesh } from "three";
 
 const videoDevices = new Set(["ms", "tpg", "vmx", "vsc", "dpx", "mon"]);
 const audioPreviews = new Set(["avp", "dcp", "dac", "rta", "vu", "cue", "fosi"]);
 
 export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   movie: ReturnType<typeof createCinemaPlayer>, feed: HTMLCanvasElement, stems: ReturnType<typeof createStemTransport>,
-  embedded?: Mesh) {
+  monitorFrame?: HTMLCanvasElement) {
   const screen = document.createElement("div");
   screen.hidden = true;
   screen.tabIndex = -1;
@@ -56,18 +56,6 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       <div><select aria-label="Equipment"></select><div data-equipment></div></div>
     </article>`;
   document.body.append(screen);
-  // The right monitor's interface lives on its glass; taps reach the room until zoomed in.
-  let watchdog = 0;
-  const zoom = (on: boolean) => {
-    screen.style.pointerEvents = on ? "auto" : "none";
-    screen.style.zIndex = on ? "2147483646" : "1";
-    screen.querySelector<HTMLElement>("[data-close]")!.hidden = !on;
-  };
-  if (embedded) {
-    Object.assign(screen.style, { left: "0", top: "0", transformOrigin: "0 0" });
-    screen.onfocus = () => zoom(true);
-  }
-
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => screen.querySelector<T>(selector)!;
   const select = get<HTMLSelectElement>('[aria-label="Equipment"]');
   const matrixPreview = get<HTMLSelectElement>("[data-matrix-preview] select");
@@ -79,7 +67,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   get("[data-close]").onclick = leave;
   get("[data-power]").onclick = () => { e.ensure(); e.set(main, "main", Number(!main.st.main)); };
   screen.onkeydown = event => { event.stopPropagation(); if (event.key === "Escape") leave(); };
-  let right = !!embedded;
+  const right = !!monitorFrame;
   let selection: ReturnType<typeof mountEquipmentControls> | undefined;
   const remembered = { audio: "mx", video: "ms" };
 
@@ -100,7 +88,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   const stemPanel = get("[data-stems]"), stemFile = stemPanel.querySelector<HTMLInputElement>('[type="file"]')!;
   const stemPlay = get<HTMLButtonElement>("[data-stem-play]"), stemSeek = get<HTMLInputElement>("[data-stem-seek]");
   const stemStatus = get("[data-stem-status]");
-  stemPanel.hidden = !!embedded;
+  stemPanel.hidden = right;
   get("[data-stem-open]").onclick = () => stemFile.click();
   stemFile.onchange = () => {
     const file = stemFile.files?.[0];
@@ -123,20 +111,19 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
     const line = title && title !== status ? title + " · " + status : status;
     if (stemStatus.textContent !== line) stemStatus.textContent = line;
   }
-  const drawMeters = embedded ? () => {} : createMeterDisplay(e, canvas);
+  const drawMeters = right ? () => {} : createMeterDisplay(e, canvas);
 
   function draw() {
     drawMeters();
     if (screen.hidden) return;
-    if (!embedded) updateStems();
+    if (!right) updateStems();
     const d = e.dev(select.value);
     const output = right && d !== e.dev("ms") && d !== e.dev("mon")
       ? (d.def.id === "vmx" ? e.port(d, matrixPreview.value) : d.ports.find(port => port.def.dir === "out" && port.def.sig === "hdmi")) : undefined;
-    if (right && (output || d.def.id === "mon")) {
-      const monitorSignal = d.def.id === "mon" ? e.video(e.port(d, "in")) : null;
-      const signal = !e.pwr(d) ? null : output
-        ? d.def.video?.(d, e, output.def.id) ?? null
-        : monitorSignal && { ...monitorSignal, br: monitorSignal.br * d.st.br };
+    if (monitorFrame && d.def.id === "mon") {
+      preview.drawImage(monitorFrame, 0, 0, preview.canvas.width, preview.canvas.height);
+    } else if (output) {
+      const signal = e.pwr(d) ? d.def.video?.(d, e, output.def.id) ?? null : null;
       paintVideo(preview, preview.canvas.width, preview.canvas.height, signal);
     } else if (!right && audioPreviews.has(d.def.id) && d.def.art) {
       const { w, h } = frontSize(d);
@@ -171,40 +158,11 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
 
   function open(mesh: Mesh, close: () => void = () => movie.mount()) {
     e.ensure();
-    if (!embedded) setup();
+    setup();
     window.dispatchEvent(new CustomEvent("studio:focus", {
-      detail: { mesh, screen, embedded: !!embedded, close: embedded ? () => zoom(false) : close },
+      detail: { mesh, screen, close },
     }));
   }
 
-  // Map the 960x537 page onto the monitor's four projected corners.
-  function pin(mesh: Mesh, camera: Camera, frame: Object3D | null, visible: boolean) {
-    clearTimeout(watchdog);
-    const view = document.documentElement, W = innerWidth, H = view.querySelector("canvas")?.clientHeight || innerHeight;
-    camera.updateMatrixWorld();
-    mesh.updateWorldMatrix(true, false);
-    const q = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
-      const v = new Vector3(.59 * x, .33 * y, 0).applyMatrix4(mesh.matrixWorld);
-      if (frame) v.applyMatrix4(inverse.copy(frame.matrixWorld).invert());
-      const depth = v.clone().applyMatrix4(camera.matrixWorldInverse).z;
-      v.project(camera);
-      return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, depth];
-    });
-    const [p0, p1, p2, p3] = q;
-    const facing = (p1[0] - p0[0]) * (p3[1] - p0[1]) - (p1[1] - p0[1]) * (p3[0] - p0[0]) > 0;
-    screen.hidden = !(visible && facing && q.every(p => p[2] < -.1));
-    if (screen.hidden) return;
-    // Off screen if frames stop arriving (left the room, or rendering paused).
-    watchdog = window.setTimeout(() => (screen.hidden = true), 300);
-    const slot = get("[data-movie]");
-    if (!slot.childElementCount && !document.querySelector("dialog[open], .aud-console [data-movie]:not(:empty)")) movie.mount(slot);
-    const dx1 = p1[0] - p2[0], dx2 = p3[0] - p2[0], dx3 = p0[0] - p1[0] + p2[0] - p3[0],
-      dy1 = p1[1] - p2[1], dy2 = p3[1] - p2[1], dy3 = p0[1] - p1[1] + p2[1] - p3[1],
-      den = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / den, h = (dx1 * dy3 - dx3 * dy1) / den;
-    screen.style.transform = `matrix3d(${[(p1[0] - p0[0] + g * p1[0]) / 960, (p1[1] - p0[1] + g * p1[1]) / 960, 0, g / 960,
-      (p3[0] - p0[0] + h * p3[0]) / 537, (p3[1] - p0[1] + h * p3[1]) / 537, 0, h / 537, 0, 0, 1, 0, p0[0], p0[1], 0, 1].join(",")})`;
-  }
-  const inverse = new Matrix4();
-  if (embedded) { setup(); zoom(false); }
-  return { draw, open, pin, active: () => !screen.hidden };
+  return { draw, open, active: () => !screen.hidden };
 }

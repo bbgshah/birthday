@@ -1,5 +1,11 @@
 # Changelog
 
+## Studio playback re-entry
+
+- Keep the control-room monitor on its 3D screen until it is opened, and reuse the rendered hall picture for the default monitor patch.
+- Stagger preview, meter and field-screen updates on entry. Keep the last good hall frame when a generated video source fails temporarily.
+- Keep seated taps steady after turning around. Ignore finger jitter and constrain intentional swipes relative to the chair direction.
+
 ## Auditorium chairs
 
 - Restore the six reclining seats and their sit hook. The side tables, popcorn, cups and wood strip stay removed.

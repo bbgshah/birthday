@@ -58,7 +58,7 @@ function fit(cx: CanvasRenderingContext2D, w: number, h: number) {
 const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xffffff, toneMapped: false });
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
-export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
+export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; programmeFrame: () => HTMLCanvasElement | null; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
   const cx0 = contents.position.x, cz0 = contents.position.z;
   const dark = new THREE.MeshStandardMaterial({ color: 0x22272e, emissive: 0x070b12, roughness: .7, metalness: .3 });
   const wood = new THREE.MeshStandardMaterial({ color: 0x503127, emissive: 0x1f120d, roughness: .6 });
@@ -186,7 +186,10 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const consoleUI = createConsole(e, dashboard.cv, api.movie, api.feed, api.stems);
   const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false, true);
   api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, () => consoleUI.open(left));
-  let monitor: ReturnType<typeof createConsole> | undefined, monitorMesh: THREE.Mesh | undefined;
+  let monitor: ReturnType<typeof createConsole> | undefined;
+  const monitorFrame = document.createElement("canvas");
+  monitorFrame.width = 480; monitorFrame.height = 213;
+  const monitorPixels = monitorFrame.getContext("2d")!;
   const rackPl = (d: Dev, rear: boolean): Pl | undefined => {
     const aux = AUX.devices.includes(d.def.id);
     const r = RACKS.findIndex(list => list.includes(d.def.id)); if (!aux && r < 0) return;
@@ -295,8 +298,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     plates.push(pl);
     if (d.def.id === "mon") {
       api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 - .62 }, "Audi Screen 1", 3, api.inRoom, () => monitor!.open(front!));
-      monitorMesh = front!;
-      monitor = createConsole(e, dashboard.cv, api.movie, api.feed, api.stems, front!);
+      monitor = createConsole(e, dashboard.cv, api.movie, api.feed, api.stems, monitorFrame);
     } else if (front) touch(d, fp!, flat, front, false);
     touch(d, rp, false, back, true);
   }
@@ -397,7 +399,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   }
 
   const frustum = new THREE.Frustum(), projection = new THREE.Matrix4(), inverse = new THREE.Matrix4();
-  let distant = false, nextField = 0, nextConsole = 0, nextScopes = 0;
+  let distant = false, nextField = 0, nextConsole = 0, nextScopes = 0, nextMonitor = 0;
   const paint = (all: boolean, now: number) => {
     if (all) syncFaders();
     moveNeedles(now,all);
@@ -411,7 +413,6 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       consoleUI.draw();
       dashboard.t.needsUpdate = true;
     }
-    if (monitor!.active()) monitor!.draw();
     for (const p of plates) {
       if (!all && (!p.mesh || !frustum.intersectsObject(p.mesh))) continue;
       // Full mixer and status screens are large. Prioritize analogue needles and scopes.
@@ -421,8 +422,15 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       if (!all && distant && now - (p.last ?? 0) < 140) continue;
       p.last = now;
       if (id === "mon" && p.f) {
+        if (all) {
+          const rs = rearSize(p.d); fit(p.r.cx, rs.w, rs.h); drawRear(p.d, p.r.cx, rs.w, rs.h);
+          p.r.t.needsUpdate = true;
+        }
+        if (now < nextMonitor) continue;
+        nextMonitor = now + 84;
         const { cx, t } = p.f;
-        const signal = e.pwr(p.d) ? e.video(p.d.ports[0]) : null;
+        const input = p.d.ports[0];
+        const signal = e.pwr(p.d) ? e.video(input) : null;
         // A blank screen is static, so skip the repaint and texture upload until its state changes.
         const idle = signal ? "" : `${!!p.d.st.pwr}:${!!e.dev("pow").st.main}`;
         if (!all && idle && idle === p.idle) continue;
@@ -435,15 +443,14 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         cx.fillStyle = "#040509";
         cx.fillRect(0, 0, 640, 360);
         if (signal) {
-          cx.save();
-          cx.translate(0, 38);
-          // Paint the patched source, including its scaler and the monitor brightness.
-          const preview = p.d.n.facePreview ??= document.createElement("canvas");
-          if (preview.width !== 640) { preview.width = 640; preview.height = 284; }
-          paintVideo(preview.getContext("2d")!, 640, 284, { ...signal, br: signal.br * p.d.st.br });
-          cx.drawImage(preview, 0, 0);
-          cx.restore();
-        }
+          const programme = e.dest(input) === e.port(e.dev("dpx"), "out") ? api.programmeFrame() : null;
+          if (programme) {
+            monitorPixels.filter = p.d.st.br === 1 ? "none" : `brightness(${p.d.st.br})`;
+            try { monitorPixels.drawImage(programme, 0, 0, monitorFrame.width, monitorFrame.height); }
+            finally { monitorPixels.filter = "none"; }
+          } else paintVideo(monitorPixels, monitorFrame.width, monitorFrame.height, { ...signal, br: signal.br * p.d.st.br });
+          cx.drawImage(monitorFrame, 0, 38, 640, 284);
+        } else paintNoSignal(monitorPixels, monitorFrame.width, monitorFrame.height);
         if (!signal && p.d.st.pwr && e.dev("pow").st.main) paintNoSignal(cx, 640, 360);
         if (signal || (p.d.st.pwr && e.dev("pow").st.main)) {
           cx.font = "bold 16px system-ui";
@@ -453,10 +460,6 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
           cx.fillText(signal ? api.movie.title || signal.name : "No HDMI signal", 16, 346, 605);
         }
         t.needsUpdate = true;
-        if (all) {
-          const rs = rearSize(p.d); fit(p.r.cx, rs.w, rs.h); drawRear(p.d, p.r.cx, rs.w, rs.h);
-          p.r.t.needsUpdate = true;
-        }
         continue;
       }
       if (p.f && (all || p.d.def.anim)) {
@@ -479,41 +482,55 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   }
   paintField(performance.now());
   paint(true, performance.now());
-  let next = 0, failed = false;
+  let next = 0, nextOverlay = 0, present = false, failed = false;
   return {
     // A drawing error must never take the whole house loop down with it.
     update(cam: THREE.Camera, zone: string) {
       try { this.step(cam, zone); } catch (err) { if (!failed) { failed = true; console.error("Control room update failed", err); } }
     },
     step(cam: THREE.Camera, zone: string) {
-      if (zone !== "auditorium") return;
-      monitor!.pin(monitorMesh!, cam, contents.parent, api.inRoom(cam.position) &&
-        Math.hypot(cam.position.x - cx0 + 2.43, cam.position.z - cz0 + .62) < 4);
-      const now = performance.now();
-      if (!dirty && (!e.dev("pow").st.main && !consoleUI.active() && !monitor!.active())) return;
-      if (!dirty && ((now < next && now < nextField) || !api.inRoom(cam.position))) return;
-      if (Math.hypot(cam.position.x - cx0, cam.position.z - cz0) > 7) return;
-      if (dirty) {
-        const signature = e.cables.map(c => c.id).join(",");
-        if (signature !== sig) { sig = signature; rebuild(); }
+      if (zone !== "auditorium" || !api.inRoom(cam.position)) {
+        present = false;
+        return;
       }
+      const now = performance.now();
+      if (!present) {
+        present = true;
+        next = now + 50;
+        nextField = now + 180;
+        nextConsole = now + 100;
+        nextMonitor = now + 95;
+        nextOverlay = now + 125;
+        return;
+      }
+      if (!dirty && (!e.dev("pow").st.main && !consoleUI.active() && !monitor!.active())) return;
+      if ((now < next && now < nextField && (!monitor!.active() || now < nextOverlay)) ||
+          Math.hypot(cam.position.x - cx0, cam.position.z - cz0) > 7) return;
       // House supplies a cinema-local camera. Mesh matrices include the basement transform.
       projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       if (contents.parent) projection.multiply(inverse.copy(contents.parent.matrixWorld).invert());
       frustum.setFromProjectionMatrix(projection);
       // Hysteresis prevents rapid texture swaps while standing near the threshold.
       distant = cam.position.z - cz0 - FZ > (distant ? 1.35 : 1.55);
-      // Offset the large field upload from the animated faces at 60 fps.
-      const period = 1000/30, fieldPeriod = 1000/12;
-      if (dirty || now >= nextField) {
-        if (dirty || frustum.intersectsObject(surface)) paintField(now);
-        nextField = dirty ? now+period*.48 : Math.max(now+fieldPeriod*.75,nextField+fieldPeriod);
+      // Service the oldest deadline first so slower devices still update
+      // the field and the open console without stacking uploads on entry.
+      const period = 1000 / 30, fieldPeriod = 1000 / 12;
+      const overlay = monitor!.active() ? nextOverlay : Infinity;
+      if (now >= nextField && nextField <= Math.min(next, overlay)) {
+        if (frustum.intersectsObject(surface)) paintField(now);
+        nextField = Math.max(now + fieldPeriod * .75, nextField + fieldPeriod);
+      } else if (now >= overlay && overlay <= next) {
+        monitor!.draw();
+        nextOverlay = now + 100;
+      } else if (now >= next) {
+        if (dirty) {
+          const signature = e.cables.map(c => c.id).join(",");
+          if (signature !== sig) { sig = signature; rebuild(); }
+        }
+        paint(dirty, now);
+        next = Math.max(now + period * .75, next + period);
+        dirty = false;
       }
-      if (dirty || now >= next) {
-        paint(dirty,now);
-        next = dirty ? now+period-1 : Math.max(now+period*.75,next+period);
-      }
-      dirty = false;
     },
   };
 }

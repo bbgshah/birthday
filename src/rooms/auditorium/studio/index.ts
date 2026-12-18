@@ -33,10 +33,11 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   paintNoSignal(standby.getContext("2d")!, standby.width, standby.height);
   const fx = feed.getContext("2d")!;
   paintNoSignal(fx, feed.width, feed.height);
+  let output: HTMLCanvasElement | null = null;
   const scene = buildScene(contents, e, {
     interact: (size, pos, label, range, available, action) =>
       interact(size, pos, label, range, p => housePower.on("studio") && available(p), action),
-    inRoom, feed, movie: os, stems,
+    inRoom, feed, programmeFrame: () => output === feed ? feed : null, movie: os, stems,
   });
   let studioLive = housePower.on("studio");
   housePower.listen(() => {
@@ -104,7 +105,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   });
   (window as any).Studio = { engine: e };
 
-  let picture: VDesc | null = null, output: HTMLCanvasElement | null = null;
+  let picture: VDesc | null = null;
   let decodedFrame = -1;
   if (video.requestVideoFrameCallback) {
     const nextFrame: VideoFrameRequestCallback = (_now, metadata) => {
@@ -119,10 +120,9 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
     const changed = picture?.el !== next?.el || picture?.fit !== next?.fit || picture?.br !== next?.br ||
       picture?.ct !== next?.ct || picture?.sat !== next?.sat || picture?.rasterHeight !== next?.rasterHeight ||
       picture?.osd.join("\n") !== next?.osd.join("\n") || time !== seenVideoTime || Boolean(next?.render);
-    if (!changed) return false;
+    if (!changed || !paintVideo(fx, feed.width, feed.height, next)) return false;
     picture = next;
     seenVideoTime = time;
-    paintVideo(fx, feed.width, feed.height, next);
     return true;
   }
 
@@ -141,7 +141,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
         void (heard ? e.ctx.resume() : e.ctx.suspend()).catch(() => {});
       }
       if (heard) e.sp?.update(listener, inside);
-      if (!heard) { output = null; return; }
+      if (!heard) { output = null; scene.update(camera, ""); return; }
 
       const now = performance.now();
       if (now >= lastFrame) {

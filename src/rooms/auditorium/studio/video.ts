@@ -1,5 +1,5 @@
 import type { VDesc } from "./types";
-import { rr, txt } from "./gfx";
+import { rr, txt } from "./gfx.ts";
 
 type C = CanvasRenderingContext2D;
 const rasters = new WeakMap<C, HTMLCanvasElement>();
@@ -42,10 +42,12 @@ export function paintNoSignal(c: C, w: number, h: number) {
 
 // Paint a video signal into `c` (W x H), applying the scaler's aspect mode and picture controls, then any on-screen display.
 export function paintVideo(c: C, W: number, H: number, v: VDesc | null) {
-  if (!v) { paintNoSignal(c, W, H); return; }
+  if (!v) { paintNoSignal(c, W, H); return true; }
+  // A generated source may temporarily lose its backing canvas. Keep the
+  // previous frame and let the room and audio updates continue.
+  try { v.render?.(); } catch { return false; }
   c.setTransform(1, 0, 0, 1, 0, 0); c.filter = "none";
   c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
-  v.render?.();
   const el = v.el as unknown as { videoWidth?: number; width?: number; height?: number; videoHeight?: number; readyState?: number };
   const sw = el.videoWidth || el.width || v.w, sh = el.videoHeight || el.height || v.h;
   if (sw && sh && !(el.readyState !== undefined && el.readyState < 2)) {
@@ -74,4 +76,5 @@ export function paintVideo(c: C, W: number, H: number, v: VDesc | null) {
     c.fillStyle = "rgba(0,0,0,.62)"; rr(c, H * .05, H * .05, bw, fs * 1.25 * v.osd.length + fs * .6, fs * .4); c.fill();
     v.osd.forEach((s, i) => txt(c, s, H * .05 + fs * .5, H * .05 + fs * .5 + fs * 1.25 * (i + .5), fs, i ? "#fff" : "#8dffb8"));
   }
+  return true;
 }

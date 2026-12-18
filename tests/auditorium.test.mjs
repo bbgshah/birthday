@@ -139,3 +139,30 @@ test("media surround has bounded sends to every derived feed across the 42-speak
   assert.deepEqual(mediaSends(-1), []);
   assert.deepEqual(mediaSends(CHANNEL_COUNT), []);
 });
+
+test("seated taps and swipes stay relative to the chair across full turns", async () => {
+  const { seatedYaw, isLookDrag } = await import("../src/rooms/seated-look.ts");
+  assert.equal(isLookDrag(6, -8), false);
+  assert.equal(isLookDrag(12, 0), true);
+  for (const centre of [-3.14, 0, 3.14]) {
+    for (const turns of [-3, -1, 0, 1, 4]) {
+      for (const delta of [-2, -.02, 0, .02, 2]) {
+        const result = seatedYaw(centre + turns * 2 * Math.PI + delta, centre);
+        assert.ok(Math.abs(result - centre - Math.max(-1.3, Math.min(1.3, delta))) < 1e-12);
+      }
+    }
+  }
+});
+
+test("temporary video generation failure preserves the picture and retries", async () => {
+  const { paintVideo } = await import("../src/rooms/auditorium/studio/video.ts");
+  const calls = [];
+  const ctx = { setTransform() {}, fillRect() { calls.push("clear"); }, drawImage() { calls.push("draw"); } };
+  const source = { el: {width:16, height:9}, fit:0, br:1, ct:1, sat:1, osd:[],
+    render() { throw new Error("frame unavailable"); } };
+  assert.equal(paintVideo(ctx, 16, 9, source), false);
+  assert.deepEqual(calls, []);
+  delete source.render;
+  assert.equal(paintVideo(ctx, 16, 9, source), true);
+  assert.deepEqual(calls, ["clear", "draw"]);
+});
