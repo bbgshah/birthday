@@ -1,4 +1,4 @@
-import { isSub, LAYOUT, LEFT_SIDE, TOP, BANK_WIDTH } from "./channels";
+import { isSub, LAYOUT, LEFT_SIDE, BANK_WIDTH } from "./channels";
 import { AUDITORIUM as room, DECK_Y, SEATS } from "../layout";
 import type { createStemTransport } from "./stem-transport";
 import { STEM_INPUT } from "./devices/processing";
@@ -140,7 +140,7 @@ export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof
         dot(p[0], p[1], 5 + levels[j] * 17, "#63ffd43d");
         dot(p[0], p[1], 3 + levels[j] * 7, levels[j] > .04 ? teal : muted);
         if (j < LEFT_SIDE || isSub(j)) {
-          label(OUT[j], p[0] - 11, p[1] + (j >= TOP ? -9 : 16), 10, white);
+          label(OUT[j], p[0] - 11, p[1] + 16, 10, white);
         }
       });
       dot(center[0], center[1], 5, amber);

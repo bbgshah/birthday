@@ -3,7 +3,7 @@ import test from "node:test";
 import { AUDITORIUM, CENTER } from "../src/rooms/auditorium/layout.ts";
 import { EAR_Y, HALL } from "../src/rooms/auditorium/hall-speakers.ts";
 import {
-  BANKS, BANK_WIDTH, CENTRE, CHANNEL_COUNT, HEIGHT, SPEAKERS, TOP,
+  BANKS, BANK_WIDTH, CENTRE, CHANNEL_COUNT, HEIGHT, LFE, SPEAKERS,
 } from "../src/rooms/auditorium/studio/channels.ts";
 import { DiscreteMixer, OUTPUT_CEILING, safeSample } from "../src/rooms/auditorium/studio/discrete.ts";
 import { readPCM, unpackPCM } from "../src/rooms/auditorium/studio/pcm.ts";
@@ -12,27 +12,26 @@ const RATE = 48000;
 const planes = (frames = 128) => Array.from({ length: CHANNEL_COUNT }, () => new Float32Array(frames));
 const banks = channels => Array.from({ length: BANKS }, (_, i) => channels.slice(i * BANK_WIDTH, (i + 1) * BANK_WIDTH));
 
-test("64 unique speaker anchors match the tagged layout and reference-seat elevations", () => {
-  assert.equal(HALL.length, 64);
-  assert.equal(new Set(HALL.map(p => p.id)).size, 64);
-  assert.deepEqual(["X", "Y", "Z", "W"].map(layer => SPEAKERS.filter(p => p.layer === layer).length), [32, 4, 16, 12]);
+test("42 unique speaker anchors match the tagged layout and reference-seat elevations", () => {
+  assert.equal(HALL.length, 42);
+  assert.equal(new Set(HALL.map(p => p.id)).size, 42);
+  assert.deepEqual(["X", "Y", "Z"].map(layer => SPEAKERS.filter(p => p.layer === layer).length), [22, 4, 16]);
   assert.deepEqual(SPEAKERS.filter(p => p.zone === "Screen").map(p => p.id), ["L", "LC", "C", "RC", "R"]);
   for (const [i, p] of HALL.entries()) {
     assert.ok(p.x >= AUDITORIUM.x1 && p.x <= AUDITORIUM.x2);
     assert.ok(p.z >= AUDITORIUM.z1 && p.z <= AUDITORIUM.z2);
     const elevation = Math.atan2(p.y - EAR_Y, Math.hypot(p.x - (CENTER.x - .4), p.z - AUDITORIUM.z)) * 180 / Math.PI;
-    if (i < 32) assert.equal(elevation, 0);
-    if (i >= HEIGHT && i < TOP) assert.ok(elevation >= 30 && elevation <= 45);
-    if (i >= TOP) assert.ok(elevation >= 65 && elevation <= 90 && p.y === AUDITORIUM.height);
+    if (i < LFE) assert.equal(elevation, 0);
+    if (i >= HEIGHT) assert.ok(elevation >= 30 && elevation <= 45);
   }
 });
 
-test("64 independent stems retain their samples and do not share output buffers", () => {
+test("42 independent stems retain their samples and do not share output buffers", () => {
   const source = planes(), output = planes();
-  source.forEach((feed, i) => { feed[i] = .25 + i / 1024; feed[i + 64] = -.125; });
+  source.forEach((feed, i) => { feed[i] = .25 + i / 1024; feed[i + CHANNEL_COUNT] = -.125; });
   new DiscreteMixer(RATE).render(banks(source), banks(output));
   assert.deepEqual(output, source);
-  assert.equal(new Set(output.map(feed => feed.buffer)).size, 64);
+  assert.equal(new Set(output.map(feed => feed.buffer)).size, CHANNEL_COUNT);
 });
 
 test("dry impulse stays at C at exactly the input sample, with no duplicates above −40 dB", () => {
@@ -67,8 +66,8 @@ test("the independent height send rejects DC and ducks under dry transients", ()
 
 test("peak and bounds stress has a soft knee and never leaks stale, non-finite or unaddressed samples", () => {
   const dsp = new DiscreteMixer(NaN), input = planes(), output = planes();
-  for (let i = 0; i < 64; i++) dsp.setGain(i, 1e30);
-  for (const id of [-1, 64, 99999, NaN, 2.5]) dsp.setGain(id, 0);
+  for (let i = 0; i < CHANNEL_COUNT; i++) dsp.setGain(i, 1e30);
+  for (const id of [-1, CHANNEL_COUNT, 99999, NaN, 2.5]) dsp.setGain(id, 0);
   for (const val of [NaN, Infinity, -Infinity]) dsp.setGain(0, val);
   input.forEach(feed => { feed.fill(1e15); feed[1] = NaN; feed[2] = -Infinity; feed[3] = -1e15; });
   const out = banks(output), inBuses = banks(input);
@@ -106,35 +105,34 @@ function wave(channels, frames) {
   return data;
 }
 
-test("interleaved WAV preserves all 64 slots plus the two optional bus lanes", async () => {
-  const raw = wave(66, 3);
-  for (let i = 0; i < 66; i++) raw.setFloat32(44 + (i + 66) * 4, i / 128, true);
-  raw.setFloat32(44 + (65 + 132) * 4, Infinity, true);
+test("interleaved WAV preserves all 42 slots plus the two optional bus lanes", async () => {
+  const lanes = CHANNEL_COUNT + 2, raw = wave(lanes, 3);
+  for (let i = 0; i < lanes; i++) raw.setFloat32(44 + (i + lanes) * 4, i / 128, true);
+  raw.setFloat32(44 + (lanes - 1 + 2 * lanes) * 4, Infinity, true);
   const format = await readPCM(new Blob([raw.buffer]), RATE);
   assert.equal(format.frames, 3);
-  const output = Array.from({ length: 66 }, () => new Float32Array(6).fill(1));
+  const output = Array.from({ length: lanes }, () => new Float32Array(6).fill(1));
   unpackPCM(format, new DataView(raw.buffer, 44), output, 6);
   output.forEach((feed, i) => assert.deepEqual([...feed], [0, i / 128, 0, 0, 0, 0]));
   await assert.rejects(readPCM(new Blob([raw.buffer]), 44100), /match the sample clock/);
   await assert.rejects(readPCM(new Blob([raw.buffer.slice(0, -1)]), RATE), /complete/);
-  await assert.rejects(readPCM(new Blob([wave(63, 1).buffer]), RATE), /64, 65 or 66/);
+  await assert.rejects(readPCM(new Blob([wave(CHANNEL_COUNT - 1, 1).buffer]), RATE), /42, 43 or 44/);
 });
 
-test("media surround has bounded sends to every derived feed across the 64-speaker layout", async () => {
+test("media surround has bounded sends to every derived feed across the 42-speaker layout", async () => {
   const { mediaSends } = await import("../src/rooms/auditorium/studio/media-surround.ts");
   for (let i = 0; i < CHANNEL_COUNT; i++) {
     const sends = mediaSends(i);
     if (i === 0 || i === 4) assert.deepEqual(sends, []);
     else assert.ok(sends.length && sends.reduce((sum, [, gain]) => sum + Math.abs(gain), 0) <= .55);
   }
-  for (let i = 32; i < 36; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("bass")));
-  for (let i = 36; i < 52; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("height") || feed === "upperRoom"));
-  for (let i = 52; i < 64; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("top") || feed === "upperRoom"));
-  const bass = Array.from({ length: 4 }, (_, i) => mediaSends(32 + i)[0][0]);
+  for (let i = LFE; i < HEIGHT; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("bass")));
+  for (let i = HEIGHT; i < CHANNEL_COUNT; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("height") || feed === "upperRoom"));
+  const bass = Array.from({ length: 4 }, (_, i) => mediaSends(LFE + i)[0][0]);
   assert.equal(new Set(bass).size, 4);
-  assert.notDeepEqual(mediaSends(5), mediaSends(14));
-  assert.notDeepEqual(mediaSends(5), mediaSends(15));
-  assert.notDeepEqual(mediaSends(36), mediaSends(52));
+  assert.notDeepEqual(mediaSends(5), mediaSends(9));
+  assert.notDeepEqual(mediaSends(5), mediaSends(10));
+  assert.notDeepEqual(mediaSends(HEIGHT), mediaSends(HEIGHT + 8));
   assert.deepEqual(mediaSends(-1), []);
-  assert.deepEqual(mediaSends(64), []);
+  assert.deepEqual(mediaSends(CHANNEL_COUNT), []);
 });

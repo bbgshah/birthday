@@ -39,7 +39,7 @@ export async function readPCM(file: Blob, rate: number): Promise<PCMFormat> {
       }
       const channels = fmt.getUint16(2, true), fileRate = fmt.getUint32(4, true);
       const stride = fmt.getUint16(12, true), bytesPerSample = fmt.getUint16(14, true) / 8;
-      if (channels < CHANNELS.length || channels > CHANNELS.length + 2) throw new Error("WAV must contain 64, 65 or 66 channels.");
+      if (channels < CHANNELS.length || channels > CHANNELS.length + 2) throw new Error(`WAV must contain ${CHANNELS.length}, ${CHANNELS.length + 1} or ${CHANNELS.length + 2} channels.`);
       if (fileRate !== rate) throw new Error(`Export the programme at ${rate} Hz to match the sample clock.`);
       if (stride !== channels * bytesPerSample ||
         !(encoding === 1 && (bytesPerSample === 2 || bytesPerSample === 3) || encoding === 3 && bytesPerSample === 4)) {

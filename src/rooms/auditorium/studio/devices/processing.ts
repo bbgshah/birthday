@@ -1,5 +1,5 @@
 import workletUrl from "../discrete-worklet.ts?worker&url";
-import { BANKS, BANK_WIDTH, HDMI_CHANNELS, LAYOUT, channelGroup, isSub } from "../channels";
+import { BANKS, BANK_WIDTH, CHANNEL_COUNT, HDMI_CHANNELS, LAYOUT, channelGroup, isSub } from "../channels";
 import type { Ctl, DevDef } from "../types";
 import { safeSample } from "../discrete";
 import { connectMediaSurround } from "../media-surround";
@@ -121,11 +121,11 @@ export const LIM: DevDef = {
 
 // Four discrete PCM banks keep every Web Audio bus below its channel-count limit.
 export const STEM_INPUT = 6;
-const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "64 PCM stems", "Stereo line"];
+const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", `${CHANNEL_COUNT} PCM stems`, "Stereo line"];
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt"];
 const TT = ["Off", "Cycle", ...OUT];
 export const AVP: DevDef = {
-  id: "avp", model: "Spatial DSP 64", name: LAYOUT + " A/V Processor", U: 8, stage: 2, anim: true,
+  id: "avp", model: "Spatial DSP " + CHANNEL_COUNT, name: LAYOUT + " A/V Processor", U: 8, stage: 2, anim: true,
   ports: [
     ...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)),
     I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
@@ -264,7 +264,7 @@ export const AVP: DevDef = {
   },
   meters: (d, e) => range(NOUT, i => ({ n: OUT[i], v: e.lvl(e.port(d, "p" + Math.floor(i / BANK_WIDTH)), i % BANK_WIDTH) })),
   info: (d, e) => [power(e, d), AVIN[d.st.in], d.n.workState ?? "DSP on standby",
-    d.st.in !== STEM_INPUT && d.st.surround && d.n.transmitting ? "Media surround · 64 speaker feeds" : "",
+    d.st.in !== STEM_INPUT && d.st.surround && d.n.transmitting ? `Media surround · ${CHANNEL_COUNT} speaker feeds` : "",
     `${cabled(d, range(BANKS, i => "p" + i))}/${BANKS} PCM trunks patched`, d.st.tt ? "Test tone active" : ""].filter(Boolean),
   art(d, e, c, w, h) {
     face(c, w, h);

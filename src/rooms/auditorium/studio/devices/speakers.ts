@@ -1,4 +1,4 @@
-import { BANKS, BANK_WIDTH, HEIGHT, LAYOUT, LEFT_SIDE, LFE, REAR, RIGHT_SIDE, TOP, channelGroup } from "../channels";
+import { BANKS, BANK_WIDTH, HEIGHT, LAYOUT, LEFT_SIDE, LFE, REAR, RIGHT_SIDE, channelGroup } from "../channels";
 import type { DevDef } from "../types";
 import { DEFAULT_HALL_VOLUME, MIN_HALL_VOLUME } from "../spatial";
 import { DB, G } from "../util";
@@ -7,7 +7,7 @@ import { I, O, tog, knob, range, OUT, NOUT, S, power, cabled } from "./shared";
 
 // ---- Power amplifier ----
 export const PA: DevDef = {
-  id: "pa", model: "64-channel Amp Rack", name: "64-channel Power Amplifier Bank", U: 8, stage: 3, anim: true,
+  id: "pa", model: `${NOUT}-channel Amp Rack`, name: `${NOUT}-channel Power Amplifier Bank`, U: 8, stage: 3, anim: true,
   ports: [...range(NOUT, i => I("i" + (i + 1), "IN " + OUT[i], "xlr", "line")), ...range(NOUT, i => O("o" + (i + 1), "OUT " + OUT[i], "spk", "speaker"))],
   ctls: [...range(NOUT, i => knob("g" + (i + 1), "Gain " + OUT[i], -40, 0, 0, "dB", { step: .5, grp: channelGroup(i) })), ...range(NOUT, i => tog("m" + (i + 1), "Mute " + OUT[i], 0, channelGroup(i)))],
   init(d, e) {
@@ -30,7 +30,7 @@ export const PA: DevDef = {
   info: (d, e) => [power(e, d), e.pwr(d) && !d.n.ready ? "PROTECT relay: outputs live in a few seconds" : e.pwr(d) ? "Outputs live" : "", `${cabled(d, range(NOUT, i => "i" + (i + 1)))}/${NOUT} inputs and ${cabled(d, range(NOUT, i => "o" + (i + 1)))}/${NOUT} speaker outputs patched`,
     "Wire amplifier channel n to the speaker panel terminal of the speaker you want it to drive."].filter(Boolean),
   art(d, e, c, w, h) {
-    face(c, w, h); txt(c, "64-channel Amp Rack", 38, 36, 17, "#f2f4f8", "left", "800"); txt(c, "64-CHANNEL AMPLIFIER BANK", 38, 66, 11, "#8b919b", "left", "500"); led(c, 171, 36, 5, e.pwr(d));
+    face(c, w, h); txt(c, `${NOUT}-channel Amp Rack`, 38, 36, 17, "#f2f4f8", "left", "800"); txt(c, `${NOUT}-CHANNEL AMPLIFIER BANK`, 38, 66, 11, "#8b919b", "left", "500"); led(c, 171, 36, 5, e.pwr(d));
     led(c, 302, 36, 5, e.pwr(d) && !d.n.ready, "#eeaf31"); txt(c, "PROTECT", 316, 36, 10, "#9aa0aa"); led(c, 302, 58, 5, e.pwr(d) && !!d.n.ready, "#38e07b"); txt(c, "READY", 316, 58, 10, "#9aa0aa");
     const m = e.pwr(d) && d.n.g ? (d.def.meters!(d, e) as { v: number }[]) : [];
     const step = (w - 48) / BANK_WIDTH, row = (h - 92) / BANKS;
@@ -67,9 +67,7 @@ export const HALL_GROUPS = [
   { id: "gb", name: "BACK SURR", ch: OUT.slice(REAR, LFE) },
   { id: "gs", name: "LFE", ch: OUT.slice(LFE, HEIGHT) },
   { id: "gzl", name: "HEIGHT L", ch: OUT.slice(HEIGHT, HEIGHT + 8) },
-  { id: "gzr", name: "HEIGHT R", ch: OUT.slice(HEIGHT + 8, TOP) },
-  { id: "ghl", name: "TOP R + C", ch: OUT.slice(TOP, TOP + 6) },
-  { id: "ghr", name: "TOP C + L", ch: OUT.slice(TOP + 6) },
+  { id: "gzr", name: "HEIGHT R", ch: OUT.slice(HEIGHT + 8) },
 ];
 export const hallTrim = (st: Record<string, any>, channel: string) =>
   HALL_GROUPS.some(g => st[g.id] === 1 && g.ch.some(id => id === channel)) ? MIN_HALL_VOLUME : st[channel];
@@ -84,7 +82,7 @@ export const HALL_VOLUME: DevDef = {
   apply(d, e) {
     e.sp.setHallLevels(d.st.master, OUT.map(channel => hallTrim(d.st, channel)));
   },
-  info: () => ["Hall master and 64 speaker trims. −60 dB mutes the output."],
+  info: () => [`Hall master and ${NOUT} speaker trims. −60 dB mutes the output.`],
 };
 
 // near-field monitors

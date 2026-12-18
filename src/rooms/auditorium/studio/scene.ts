@@ -25,7 +25,7 @@ interface Plate { idle?: string; vstamp?: string; small?: ReturnType<typeof tex>
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
 // Each rack, bottom to top.
 const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta"], ["pa", "spk", "fosi", "cue"], ["dcp"]];
-const AUX = { x: .08, front: 1.64, rear: 2.32, base: .29, devices: ["pdu", "stems", "io64", "clock"] };
+const AUX = { x: .08, front: 1.64, rear: 2.32, base: .29, devices: ["pdu", "stems", "io", "clock"] };
 const PI2 = Math.PI / 2;
 // Desk equipment: front/rear plate placement (room-local metres), hit box.
 const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {

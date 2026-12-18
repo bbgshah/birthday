@@ -7,7 +7,7 @@ import { rmsPk } from "./util";
 
 const AN = (s: string) => s === "line" || s === "mic" || s === "phono";
 const KEY = "birthday-studio1";
-const PATCH_VERSION = 7;
+const PATCH_VERSION = 8;
 const HALL_LEVEL_VERSION = 2;
 
 export class Port {
@@ -262,9 +262,9 @@ export class Engine {
         ["dac.xl", "mx.c1"], ["dac.xr", "mx.c2"], ["ph.ol", "mx.tl"], ["ph.or", "mx.tr"],
         ["stems.dry", "avp.dry"], ["stems.wet", "avp.wet"],
       ];
-      for (let bank = 0; bank < BANKS; bank++) patch.push(["stems.b" + bank, "avp.b" + bank], ["avp.p" + bank, "io64.b" + bank]);
+      for (let bank = 0; bank < BANKS; bank++) patch.push(["stems.b" + bank, "avp.b" + bank], ["avp.p" + bank, "io.b" + bank]);
       for (let i = 1; i <= CHANNELS.length; i++) {
-        patch.push(["io64.o" + i, "pa.i" + i], ["pa.o" + i, "spk.s" + i]);
+        patch.push(["io.o" + i, "pa.i" + i], ["pa.o" + i, "spk.s" + i]);
         if (i > 2 && i <= 8) patch.push(["sg.o" + i, "mx.c" + i]);
       }
       for (const side of ["l", "r"]) {

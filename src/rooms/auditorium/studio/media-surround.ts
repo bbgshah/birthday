@@ -1,8 +1,8 @@
-import { CHANNEL_COUNT, CENTRE, HEIGHT, LEFT, LEFT_SIDE, LFE, REAR, RIGHT, RIGHT_SIDE, TOP } from "./channels.ts";
+import { CHANNEL_COUNT, CENTRE, HEIGHT, LEFT, LEFT_SIDE, LFE, REAR, RIGHT, RIGHT_SIDE } from "./channels.ts";
 import { F, G } from "./util.ts";
 
 type Feed = "centre" | "screenSide" | "sideBody" | "sideDetail" | "rearBody" | "rearAir" | "room"
-  | "heightBody" | "heightAir" | "topBody" | "topAir" | "upperRoom"
+  | "heightBody" | "heightAir" | "upperRoom"
   | "bassFrontL" | "bassFrontR" | "bassRearL" | "bassRearR";
 type Send = readonly [feed: Feed, gain: number];
 const SUB_SENDS: readonly Send[] = [["bassFrontL", .38], ["bassFrontR", .38], ["bassRearL", .24], ["bassRearR", .24]];
@@ -14,21 +14,18 @@ export function mediaSends(channel: number): readonly Send[] {
   if (channel < RIGHT) return channel === CENTRE ? [["centre", .48]] : [["screenSide", channel < CENTRE ? .16 : -.16]];
   if (channel < REAR) {
     const right = channel >= RIGHT_SIDE;
-    const depth = (channel - (right ? RIGHT_SIDE : LEFT_SIDE)) / 9;
+    const depth = (channel - (right ? RIGHT_SIDE : LEFT_SIDE)) / 4;
     const sign = right ? -1 : 1;
-    return [["sideBody", sign * (.10 + .11 * depth)], ["sideDetail", sign * (.17 - .10 * depth)], ["room", .018]];
+    return [["sideBody", sign * (.11 + .12 * depth)], ["sideDetail", sign * (.19 - .11 * depth)], ["room", .024]];
   }
   if (channel < LFE) {
-    const pan = (28 - channel) / 3;
-    return [["rearBody", pan * .15], ["rearAir", pan * .06], ["room", .015 + (1 - Math.abs(pan)) * .026]];
+    const pan = (REAR + 3 - channel) / 3;
+    return [["rearBody", pan * .17], ["rearAir", pan * .07], ["room", .018 + (1 - Math.abs(pan)) * .03]];
   }
   if (channel < HEIGHT) return [SUB_SENDS[channel - LFE]];
-  if (channel < TOP) {
-    const wall = channel - HEIGHT, sign = wall < 8 ? 1 : -1, depth = (wall % 8) / 7;
-    return [["heightBody", sign * (.06 + .078 * depth)], ["heightAir", sign * (.13 - .075 * depth)], ["upperRoom", .012]];
-  }
-  const tile = channel - TOP, lateral = Math.floor(tile / 4) - 1, depth = (tile % 4) / 3;
-  return [["topBody", lateral * (.052 + .038 * depth)], ["topAir", lateral * (.092 - .036 * depth)], ["upperRoom", .013]];
+  // The heights also carry the overhead cues, so they take wider bands and a stronger room bed.
+  const wall = channel - HEIGHT, sign = wall < 8 ? 1 : -1, depth = (wall % 8) / 7;
+  return [["heightBody", sign * (.075 + .09 * depth)], ["heightAir", sign * (.16 - .08 * depth)], ["upperRoom", .022]];
 }
 
 export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNode, AudioNode], outputs: readonly AudioNode[]) {
@@ -86,11 +83,9 @@ export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNod
     rearBody: band(ambience, 110, 12000),
     rearAir: band(ambience, 900, 17000),
     room: band(room, 150, 12000),
-    heightBody: band(ambience, 130, 13000),
-    heightAir: band(ambience, 1000, 18000),
-    topBody: band(ambience, 160, 13000),
-    topAir: band(ambience, 1200, 18000),
-    upperRoom: band(room, 200, 12000),
+    heightBody: band(ambience, 120, 14000),
+    heightAir: band(ambience, 900, 18000),
+    upperRoom: band(room, 180, 13000),
     bassFrontL: frontBass(left), bassFrontR: frontBass(right),
     bassRearL: rearBass(left), bassRearR: rearBass(right),
   };

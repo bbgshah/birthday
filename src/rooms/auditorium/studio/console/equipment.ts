@@ -1,7 +1,7 @@
 import type { Dev, Engine } from "../engine";
 import type { Ctl } from "../types";
 
-const routing = new Set(["vmx", "dac", "dcp", "avp", "io64", "stems", "clock"]);
+const routing = new Set(["vmx", "dac", "dcp", "avp", "io", "stems", "clock"]);
 const displays = new Set(["mon", "dpx", "vsc", "tpg"]);
 const meterDevices = new Set(["rta", "vu", "cue", "spk", "pa", "avp"]);
 const playbackControls = new Set(["load", "play", "loop"]);

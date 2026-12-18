@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { HALL } from "../hall-speakers";
-import { HEIGHT, TOP, isSub } from "./channels";
+import { HEIGHT, isSub } from "./channels";
 import { safeSample } from "./discrete";
 import { DB, G } from "./util";
 
@@ -106,14 +106,9 @@ export class Spatial {
     this.hallVolume.connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
-    // Keep the 64 patch feeds and trims independent. Eight overhead sectors
-    // add binaural elevation at the listener without running 28 convolvers.
-    const elevationSector = (i: number) => {
-      if (i < TOP) return Math.floor((i - HEIGHT) / 4);
-      const tile = i - TOP, row = Math.floor(tile / 4);
-      const side = row === 1 ? tile % 2 : Number(row === 2);
-      return 4 + 2 * side + Number(tile % 4 >= 2);
-    };
+    // Keep the patch feeds and trims independent. Eight overhead sectors
+    // add binaural elevation at the listener without running a convolver per height.
+    const elevationSector = (i: number) => Math.floor((i - HEIGHT) / 2);
     const overhead = Array.from({ length: 8 }, (_, sector) => {
       const speakers = HALL.filter((_, i) => i >= HEIGHT && elevationSector(i) === sector);
       const mean = (axis: "x" | "y" | "z") => speakers.reduce((sum, speaker) => sum + speaker[axis], 0) / speakers.length;

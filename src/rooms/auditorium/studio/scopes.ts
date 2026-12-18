@@ -1,5 +1,5 @@
 import type { Engine } from "./engine";
-import { HEIGHT, LAYOUT, LFE, REAR, TOP } from "./channels";
+import { BANK_WIDTH, HEIGHT, LAYOUT, LFE, REAR } from "./channels";
 import { OUT } from "./devices/shared";
 
 const lamps = ["#233037","#38bba9","#73eaff","#ff5454"];
@@ -29,7 +29,7 @@ export function createScopes(e: Engine, panels: CanvasRenderingContext2D[]) {
       if (cache[k] === key) return false;
       cache[k] = key;
       header();
-      const cols = k ? 16 : 2, step = 384 / cols;
+      const cols = k ? BANK_WIDTH : 2, step = 384 / cols;
       labels.forEach((label,i) => {
         const x = 18 + (i % cols + .5) * step, y = k ? 34 + 30*Math.floor(i/cols) : 47;
         c.fillStyle = "#030509"; c.fillRect(x-step*.42,y,step*.84,k ? 13 : 56);
@@ -44,7 +44,7 @@ export function createScopes(e: Engine, panels: CanvasRenderingContext2D[]) {
     if (reset) {
       header();
       c.font = "bold 7px monospace";
-      for (const i of [0, REAR, LFE, HEIGHT, TOP]) c.fillText(OUT[i], 12, 43 + i * 112 / OUT.length);
+      for (const i of [0, REAR, LFE, HEIGHT]) c.fillText(OUT[i], 12, 43 + i * 112 / OUT.length);
       last = now - 67;
       running = on;
     }

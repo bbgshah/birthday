@@ -1,5 +1,11 @@
 # Changelog
 
+## Auditorium 22.4.16
+
+- Replace the 32.4.16.12 layout with 22.4.16: 22 ear-level, 4 LFE and 16 height speakers on three 14-channel PCM trunks. Remove the ceiling tops and five surround speakers per wall, with the old routing, groups and labels.
+- Respace the side surrounds (five per wall) and heights (30–45°) around the reference seat. Widen the media-surround sends so the remaining speakers carry the removed side and overhead content, and render heights in eight binaural sectors.
+- WAV stems now use 42 lanes plus the optional dry and reverb buses. Rack patch version 8 rebuilds saved speaker cabling.
+
 ## Auditorium spatial and bass tuning
 
 - Keep common stereo material anchored at the screen and shape the left/right difference into distinct side, rear, height and ceiling bands. Duck the ambience feeds on sharp attacks without added delay taps.

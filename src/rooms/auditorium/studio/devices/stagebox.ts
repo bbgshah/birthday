@@ -1,20 +1,20 @@
-import { BANKS, BANK_WIDTH, CHANNELS } from "../channels";
+import { BANKS, BANK_WIDTH, CHANNELS, CHANNEL_COUNT } from "../channels";
 import { lcd } from "../gfx";
 import type { DevDef } from "../types";
 import { I, O, cabled, plain, power, range, tog } from "./shared";
 
 export const PCM_SOURCE: DevDef = {
-  id: "stems", model: "PCM Transport", name: "64-stem Playback", U: 2, stage: 1,
+  id: "stems", model: "PCM Transport", name: `${CHANNEL_COUNT}-stem Playback`, U: 2, stage: 1,
   ports: [
     ...range(BANKS, i => O("b" + i, "PCM OUT " + (i + 1), "pcm", "digital", BANK_WIDTH)),
     O("dry", "DryTransientBus", "xlr", "line"), O("wet", "ReverbSendBus", "xlr", "line"),
   ],
   ctls: [],
-  info: (d, e) => [power(e, d), "Open a 64–66 channel PCM WAV on the left console"],
+  info: (d, e) => [power(e, d), `Open a ${CHANNEL_COUNT}–${CHANNEL_COUNT + 2} channel PCM WAV on the left console`],
 };
 
 export const STAGEBOX: DevDef = {
-  id: "io64", model: "Stagebox 64", name: "64-channel I/O and Patch Panel", U: 6, stage: 2,
+  id: "io", model: "Stagebox " + CHANNEL_COUNT, name: `${CHANNEL_COUNT}-channel I/O and Patch Panel`, U: 6, stage: 2,
   ports: [
     ...range(BANKS, i => I("b" + i, "PCM IN " + (i + 1), "pcm", "digital", BANK_WIDTH)),
     ...CHANNELS.map((name, i) => O("o" + (i + 1), "XLR " + name, "xlr", "line")),
@@ -32,7 +32,7 @@ export const STAGEBOX: DevDef = {
     }
   },
   info: (d, e) => [power(e, d), `${cabled(d, range(BANKS, i => "b" + i))}/${BANKS} PCM links`,
-    `${cabled(d, range(CHANNELS.length, i => "o" + (i + 1)))}/64 lines patched to the amplifier bank`],
+    `${cabled(d, range(CHANNELS.length, i => "o" + (i + 1)))}/${CHANNEL_COUNT} lines patched to the amplifier bank`],
 };
 
 export const CLOCK: DevDef = {
