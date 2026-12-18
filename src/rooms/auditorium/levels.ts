@@ -23,7 +23,21 @@ export function buildLevels(kit: Kit) {
     (MEZZANINE.x1 + MEZZANINE.x2) / 2, TIER_Y - .016 - (MEZZANINE_THICKNESS - .016) / 2, a.z, m.base);
   box(MEZZANINE.x2 - MEZZANINE.x1 - .012, .016, w - .012,
     (MEZZANINE.x1 + MEZZANINE.x2) / 2, TIER_Y - .008, a.z, m.deck);
+  // Layered balcony fascia, soffit ribs and metal collars at the load-bearing posts.
+  for (const dy of [.055,.32]) {
+    box(.075,.085,w-.18,TIER_X-.035,soffit+dy,a.z,m.wood);
+    box(.012,.018,w-.2,TIER_X-.078,soffit+dy,a.z,m.brass);
+  }
+  for (let i=0;i<9;i++) {
+    const x = FRONT_X + .68 + i*1.35;
+    box(.16,.13,w-.14,x,DECK_Y-.30,a.z,m.wood);
+    box(.08,.024,w-.18,x,DECK_Y-.375,a.z,m.base);
+  }
   for (const { x, z, width, depth } of MEZZANINE_POSTS) {
+    for (const y of [DECK_Y+.12,soffit-.12]) {
+      box(width+.075,.24,depth+.075,x,y,z,m.base);
+      box(width+.09,.027,depth+.09,x,y,z,m.brass);
+    }
     box(width, soffit, depth, x, soffit / 2, z, m.wood);
   }
 
@@ -31,6 +45,7 @@ export function buildLevels(kit: Kit) {
   const run = (FLIGHT.x2 - FLIGHT.x1) / FLIGHT.steps;
   for (let i = 0; i < FLIGHT.steps; i++) {
     const top = DECK_Y * (i + 1) / FLIGHT.steps;
+    box(.055,.018,FOYER.z2-FOYER.z1-.06,FLIGHT.x2-run*i-.028,top+.008,a.z,m.brass);
     box(run, top, FOYER.z2 - FOYER.z1, FLIGHT.x2 - run * (i + .5), top / 2, a.z, m.wood);
   }
   const sideRun = (TIER_X - STAIR_X) / SIDE_STEPS;
@@ -39,6 +54,7 @@ export function buildLevels(kit: Kit) {
     fence(kit, STAIR_X, inside, DECK_Y, TIER_X, inside, TIER_Y);
     for (let i = 0; i < SIDE_STEPS; i++) {
       const rise = (TIER_Y - DECK_Y) * (i + 1) / SIDE_STEPS;
+      box(.052,.018,side.z2-side.z1-.06,STAIR_X+sideRun*i+.027,DECK_Y+rise+.008,(side.z1+side.z2)/2,m.brass);
       box(sideRun, rise, side.z2 - side.z1,
         STAIR_X + sideRun * (i + .5), DECK_Y + rise / 2, (side.z1 + side.z2) / 2, m.wood);
     }

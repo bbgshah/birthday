@@ -4,8 +4,7 @@ import { bakeFixture } from "../mansion/light-fixtures";
 import { LOWER_BAYS, COVERS, FRONT_X, PIANO, DECK_Y as H } from "./layout";
 import type { Kit } from "./kit";
 
-// Glass covers over the lower bays and the gallery that leads to the piano: panes in the mansion's vision glass
-// (the suite walls) between slim silver posts and rails, dark floors and soffits, and a few warm lights.
+// The service bay retains its glass. The piano side is open from the foyer.
 export function buildCovers({ parent, box, rbox, slab, mats: m }: Kit, glass: THREE.Material) {
   const height = H - .22, base = .06, thick = .045;
   for (const [x1, z1, x2, z2] of COVERS) {

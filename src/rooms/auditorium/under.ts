@@ -47,19 +47,22 @@ const radial = (s: Surf, phi: number, r1: number, r2: number, y0: number, y1: nu
 // Under the screen: a fan of stairs from the deck down to a landing, the curved wall (same arc as the screen, slightly
 // closer to the seats).
 export function buildUnder(kit: Kit) {
-  const { band, add, mats: m } = kit;
+  const { box, band, add, mats: m } = kit;
   const { half: A, rTop, rBot, rDoor, steps: n, top: T, endHalf: E } = UNDER;
   const run = (rBot - rTop) / n, rise = DECK_Y / n, back = BACKDROP.radius;
 
   // Wooden fan treads and landing share one mesh.
-  const steps = new Surf();
+  const steps = new Surf(), nosing = new Surf();
   for (let k = 0; k < n; k++) {
     const ro = rBot - k * run;
     const y = (k + 1) * rise;
     tread(steps, ro - run, ro, y, -A, A);
-    wall(steps, ro, y - .05, y, -A, A);
+    wall(steps, ro, y - .056, y, -A, A);
+    tread(nosing, ro-.046, ro+.004, y+.003, -A, A);
+    wall(nosing, ro+.004, y-.018, y+.003, -A, A);
   }
   tread(steps, rBot, rDoor, .02, -A, A); // landing in front of the door
+  add(nosing.geometry(), m.brass, 0, 0, 0);
   add(steps.geometry(), m.wood, 0, 0, 0);
   const st = new Surf();
   // Deck apron between the straight front edge and the first step's arc.
@@ -70,6 +73,22 @@ export function buildUnder(kit: Kit) {
   }
   add(st.geometry(), m.solid, 0, 0, 0);
 
+  // Radial stringers carry the open treads, leaving the centre of the gallery clear.
+  for (const angle of [-.67,-.49,.49,.67]) {
+    const a = polar(rTop,angle), b = polar(rBot,angle);
+    const girder = box(Math.hypot(rBot-rTop,DECK_Y),.18,.11,(a.x+b.x)/2,DECK_Y/2-.08,(a.z+b.z)/2,m.base);
+    girder.rotation.set(0,angle,Math.atan2(DECK_Y,rBot-rTop),"YXZ");
+  }
+  // Slatted lining follows the back of the landing.
+  for (let i=-39;i<=39;i++) {
+    const angle = i*E/40;
+    const p = polar(rDoor-.046,angle);
+    box(.085,T-.25,.175,p.x,T/2,p.z,m.wood).rotation.y = angle;
+    if (i%5 === 0) {
+      const seam = polar(rDoor-.097,angle);
+      box(.018,T-.32,.018,seam.x,T/2,seam.z,m.brass).rotation.y = angle;
+    }
+  }
   // Closed curved wall and end plates under the screen.
   const w = new Surf();
   wall(w, rDoor, 0, T, -E, E);

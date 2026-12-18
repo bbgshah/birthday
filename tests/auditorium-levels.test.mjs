@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  AUDITORIUM, CONTROL_ROOMS, controlDoorZ, DECK_Y, floorAt, FRONT_X, isBlocked, LOWER_BAYS, MEZZANINE,
+  AUDITORIUM, CTRL_X, FLIGHT, CONTROL_ROOMS, controlDoorZ, DECK_Y, floorAt, isBlocked, LOWER_BAYS, MEZZANINE,
   MEZZANINE_POSTS, PIANO, POCKETS, SIDE_STAIRS, STAIR_X, TIER_X, TIER_Y,
 } from "../src/rooms/auditorium/layout.ts";
 
@@ -54,7 +54,7 @@ test("the mezzanine retains lower deck clearance and keeps its supports and guar
 test("the piano gallery stays reachable beneath the stairs", () => {
   let x = LOWER_BAYS[0].doorX, z = AUDITORIUM.z, level = floorAt(x, z, 0);
   for (const [endX, endZ] of [[x, 1.6], [LOWER_BAYS[0].x1 - .7, 1.6],
-    [LOWER_BAYS[0].x1 - .7, AUDITORIUM.z], [FRONT_X - .9, AUDITORIUM.z], [PIANO.x, PIANO.z]]) {
+    [LOWER_BAYS[0].x1 - .7, AUDITORIUM.z], [PIANO.x + 2.5, PIANO.z]]) {
     const n = Math.ceil(Math.hypot(endX - x, endZ - z) / .05);
     const dx = (endX - x) / n, dz = (endZ - z) / n;
     for (let k = 0; k < n; k++) {
@@ -64,4 +64,34 @@ test("the piano gallery stays reachable beneath the stairs", () => {
       assert.equal(level, 0);
     }
   }
+});
+
+test("piano and bench occupy the lower floor only", () => {
+  for (const dx of [0,1.85]) {
+    const x = PIANO.x + dx;
+    floorAt(x,PIANO.z,0);
+    assert.equal(isBlocked(x,PIANO.z,margin),true);
+    floorAt(x,PIANO.z,DECK_Y);
+    assert.equal(isBlocked(x,PIANO.z,margin),false);
+  }
+});
+
+test("all piano notes fit the physical keybed and are reachable in octave windows", async () => {
+  const {keyboard, frequency, NOTES} = await import("../src/rooms/auditorium/piano-notes.ts");
+  const keys = keyboard(21,108);
+  assert.equal(keys.filter(k => k.black).length,36);
+  assert.equal(keys.filter(k => !k.black).length,52);
+  assert.equal(frequency(69),440);
+  assert.equal(frequency(21),27.5);
+  const windows = [21,24,36,48,60,72,84].flatMap(start => keyboard(start,start+24));
+  assert.deepEqual([...new Set(windows.map(k => k.note))],NOTES);
+});
+
+test("the foyer stair can still be climbed past the gallery", () => {
+  let level = 0;
+  for (let x = FLIGHT.x2 + .4; x >= CTRL_X - .5; x -= .05) {
+    level = floorAt(x,AUDITORIUM.z,level);
+    assert.equal(isBlocked(x,AUDITORIUM.z,margin),false);
+  }
+  assert.equal(level,DECK_Y);
 });

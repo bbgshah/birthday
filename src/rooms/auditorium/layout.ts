@@ -94,7 +94,6 @@ export const POCKETS: Bounds[] = [
   { x1: CTRL_X, x2: eastX, z1: FOYER.z2, z2: AUDITORIUM.z2 },
 ];
 export const PIANO = { x: SCREEN.apex + 7.4, z: AUDITORIUM.z };
-const PIANO_GALLERY_END = PIANO.x - 2.4;
 
 // Reference listening position on the deck, at the screen's focal point.
 export const LISTENER = { x: CENTER.x - .4, z: AUDITORIUM.z };
@@ -127,7 +126,7 @@ function surfaces(x: number, z: number): number[] {
     s.push(DECK_Y + ((x - STAIR_X) / (TIER_X - STAIR_X)) * (TIER_Y - DECK_Y));
   }
   if (x >= MEZZANINE.x1 && x <= MEZZANINE.x2 && z >= MEZZANINE.z1 && z <= MEZZANINE.z2) s.push(TIER_Y);
-  if (GALLERY.some(b => x > b.x1 && x < b.x2 && z > b.z1 && z < b.z2)) s.push(0);
+  if (x <= CTRL_X && x >= PIANO.x - 1.65) s.push(0);
   return s.length ? s : [0];
 }
 export function floorAt(x: number, z: number, previous = level) {
@@ -153,30 +152,23 @@ for (const z of [zN, zS]) {
 for (const { x, z, width, depth } of MEZZANINE_POSTS) {
   solid({ x1: x - width / 2, x2: x + width / 2, z1: z - depth / 2, z2: z + depth / 2 }, 0, TIER_Y - .2);
 }
-// A clear opening in the north bay pairs with the gallery under the seating deck.
-const OPEN_Z = .8;
-const GALLERY: Bounds[] = [
-  { x1: FRONT_X, x2: CTRL_X, z1: OPEN_Z, z2: 9.4 },     // under the deck
-  { x1: PIANO_GALLERY_END, x2: FRONT_X, z1: 4.6, z2: 9.4 },    // under the fan of stairs, around the piano
-];
-const [NORTH, SOUTH] = LOWER_BAYS, GAP = CONTROL_DOOR.width / 2;
-// Glass cover walls as [x1, z1, x2, z2] (drawn by cover.ts, solid below the deck).
+// The gallery is open below the deck. Only the southern service bay is glazed.
+solid({ x1: PIANO.x - 1.34, x2: PIANO.x + 1.31, z1: PIANO.z - .73, z2: PIANO.z + .73 }, 0, 1);
+solid({ x1: PIANO.x + 1.67, x2: PIANO.x + 2.03, z1: PIANO.z - .5, z2: PIANO.z + .5 }, 0, 1);
+const SOUTH = LOWER_BAYS[1];
 export const COVERS: [number, number, number, number][] = [
-  [CTRL_X, controlDoorZ(NORTH), NORTH.doorX - GAP, controlDoorZ(NORTH)], [NORTH.doorX + GAP, controlDoorZ(NORTH), eastX, controlDoorZ(NORTH)], // north void, foyer side with its doorway
-  [CTRL_X, NORTH.z1, CTRL_X, OPEN_Z],                                                                                                         // north void, west side up to the gallery opening
-  [CTRL_X, controlDoorZ(SOUTH), eastX, controlDoorZ(SOUTH)], [CTRL_X, SOUTH.z1, CTRL_X, SOUTH.z2],                                            // south void, sealed
-  [FRONT_X, OPEN_Z, CTRL_X, OPEN_Z], [CTRL_X, controlDoorZ(NORTH), CTRL_X, 9.4], [PIANO_GALLERY_END, 9.4, CTRL_X, 9.4],                                   // gallery under the deck
-  [PIANO_GALLERY_END, 4.6, FRONT_X, 4.6], [PIANO_GALLERY_END, 4.6, PIANO_GALLERY_END, 9.4],                                                                                       // gallery under the stairs
+  [CTRL_X, controlDoorZ(SOUTH), eastX, controlDoorZ(SOUTH)],
+  [CTRL_X, SOUTH.z1, CTRL_X, SOUTH.z2],
 ];
 for (const [x1, z1, x2, z2] of COVERS) {
   const b = { x1: Math.min(x1, x2) - .05, x2: Math.max(x1, x2) + .05, z1: Math.min(z1, z2) - .05, z2: Math.max(z1, z2) + .05 };
-  // The foyer flight climbs through this line to the deck, so its opening is never solid.
-  if (x1 === CTRL_X && x2 === CTRL_X && z1 <= FOYER.z1 && z2 >= FOYER.z2) {
-    solid({ ...b, z2: FOYER.z1 }, 0, UP);
-    solid({ ...b, z1: FOYER.z2 }, 0, UP);
-  } else solid(b, 0, UP);
+  solid(b, 0, UP);
 }
+// The open gallery still meets the solid side and tall end of the foyer staircase.
+solid({ x1: CTRL_X, x2: FLIGHT.x2 - .65, z1: FOYER.z1, z2: FOYER.z1+.025 }, 0, .49);
+solid({ x1: CTRL_X, x2: CTRL_X+.025, z1: FOYER.z1, z2: FOYER.z2 }, 0, .6);
 // Upper control room walls with a clear opening at each door.
+const GAP = CONTROL_DOOR.width / 2;
 for (const r of CONTROL_ROOMS) {
   const wz1 = r.side < 0 ? r.z2 : r.z1 - WALL, wz2 = r.side < 0 ? r.z2 + WALL : r.z1, out = r.side < 0 ? r.z1 - WALL : r.z2;
   controlSolid({ x1: r.x1 - WALL, x2: r.x1, z1: r.side < 0 ? r.z1 : wz1, z2: r.side < 0 ? wz2 : r.z2 });

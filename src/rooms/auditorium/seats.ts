@@ -26,6 +26,12 @@ export function buildSeats({ parent, mats: m }: Kit, o: { interact: Interact; si
     for (const y of [.25, .4, .55]) bk.add(boxG(.5, .008, .012), m.dark, [0, y, .08]);
     bk.add(boxG(.06, .03, .006), m.silver, [0, .72, .082]);
     for (const s of [-1, 1]) {
+      // Raised side bolsters, welt seams and a recessed brass armrest switch.
+      bk.add(rboxG(.083,.55,.12,.038),m.leather,[s*.245,.39,.089]);
+      bk.rod([s*.211,.15,.134],[s*.211,.63,.134],.004,m.base);
+      f.rod([s*.29,.675,-.23],[s*.29,.675,.23],.004,m.base);
+      f.add(cylG(.023,.023,.008,16),m.brass,[s*.34,.714,-.13]);
+      f.add(cylG(.016,.016,.009,16),m.dark,[s*.34,.717,-.13]);
       f.add(rboxG(.096, .52, .58, .035), m.wood, [s * .34, .33, 0]);
       f.add(boxG(.105, .022, .6), m.brass, [s * .34, .6, 0]);
       f.add(rboxG(.1, .1, .62, .04), m.leather, [s * .34, .66, 0]);

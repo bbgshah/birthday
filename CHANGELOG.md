@@ -1,5 +1,11 @@
 # Changelog
 
+## Open piano gallery and auditorium finishes
+
+- Remove the piano gallery glass, doorway, frames and collision barriers. Retain the southern service enclosure and upper safety glazing.
+- Replace the painted keyboard with 88 moving keys, a polyphonic Web Audio instrument, touch chords, keyboard shortcuts, sustain and octave selection. Add piano strings, hinges, a score, a bordered rug and contact shading.
+- Add walnut acoustic fins, perimeter coffers, pendant housings, balcony trim, stair stringers and nosings, capped rails, upholstered bolsters, carpet weave and finer timber grain. Batch static details and instance the moving keys.
+
 ## Studio playback re-entry
 
 - Keep the control-room monitor on its 3D screen until it is opened, and reuse the rendered hall picture for the default monitor patch.

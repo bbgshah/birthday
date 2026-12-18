@@ -1,3 +1,4 @@
+import { broadloom } from "./finishes";
 import { silverSteel } from "./silver";
 import * as THREE from "three";
 
@@ -88,7 +89,12 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
   }
   const timber = woodTexture();
   mats.wood.map = mats.wall.map = mats.backdrop.map = timber;
-  mats.ceiling.map = timber;
+  mats.carpet.map = mats.deck.map = broadloom();
+  for (const finish of [mats.wood, mats.wall, mats.ceiling, mats.base, mats.controlFloor]) {
+    finish.map = timber;
+    finish.bumpMap = timber;
+    finish.bumpScale = .009;
+  }
   mats.deck.bumpMap = mats.carpet.bumpMap = fabricTexture();
   mats.deck.bumpScale = mats.carpet.bumpScale = .024;
   mats.leather.bumpMap = leatherTexture(); mats.leather.bumpScale = .03;

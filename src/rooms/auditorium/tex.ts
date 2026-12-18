@@ -43,13 +43,15 @@ export function leatherTexture() {
 
 // Broad, gently curved grain survives across narrow trim and camera angles.
 export function woodTexture() {
-  return paint(128, 256, (c, w, h) => {
+  return paint(512, 512, (c, w, h) => {
+    const random = rng(734);
     const image = c.createImageData(w, h);
     for (let y = 0; y < h; y++) {
       const t = y / h;
       for (let x = 0; x < w; x++) {
         const u = x / w + .023 * Math.sin(t * 6.28) + .013 * Math.sin(t * 14 + x / w * 5);
-        const v = 219 + 8 * Math.sin(u * 24 + t) + 4 * Math.sin(u * 53 - t * 2) + 2 * Math.sin(u * 93);
+        const fibres = 5 * Math.sin(740 * u + Math.sin(34 * u) * 8) + 3 * Math.sin(1230 * u) + (random() - .5) * 9;
+        const v = 218 + fibres + 8 * Math.sin(u * 24 + t) + 4 * Math.sin(u * 53 - t * 2) + 2 * Math.sin(u * 93);
         const i = (y * w + x) * 4;
         image.data[i] = v;
         image.data[i + 1] = v - 8;
@@ -71,11 +73,3 @@ export function harpTexture() {
     for (let y = 2; y < h; y += 3) { c.fillStyle = r() > .3 ? "rgba(235,235,225,.75)" : "rgba(120,100,70,.7)"; c.fillRect(0, y, w, 1); }
   }), 1, 1);
 }
-
-// 52 white keys and the black key pattern, starting on A.
-export const keysTexture = () => paint(1040, 160, (c, w, h) => {
-  c.fillStyle = "#f3efe4"; c.fillRect(0, 0, w, h);
-  const kw = w / 52;
-  c.fillStyle = "#b9b4a6"; for (let i = 1; i < 52; i++) c.fillRect(i * kw - 1, 0, 2, h);
-  for (let i = 0; i < 51; i++) if ([0, 2, 3, 5, 6].includes(i % 7)) { c.fillStyle = "#0b0b0d"; c.fillRect((i + 1) * kw - kw * .3, 0, kw * .6, h * .62); }
-});

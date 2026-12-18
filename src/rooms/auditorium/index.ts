@@ -4,8 +4,9 @@ import { housePower } from "../mansion/power";
 import { populateAuditorium } from "./contents";
 import { buildWing } from "./wing";
 import { buildCovers } from "./cover";
+import { floorDetails } from "./finishes";
 import { buildDecor } from "./decor";
-import { buildSlider } from "./door";
+import { installPiano } from "./play-piano";
 import { buildUnder } from "./under";
 import { createKit } from "./kit";
 import { buildLevels } from "./levels";
@@ -13,7 +14,7 @@ import { buildScreen } from "./screen";
 import { Batch, pm } from "./prop";
 import { buildSeats } from "./seats";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, LOWER_BAYS, TIER_Y, SCREEN, WALL, controlDoorZ, type Point, type SeatSpot,
+  AUDITORIUM, AUDITORIUM_DOOR, PIANO, TIER_Y, SCREEN, WALL, type Point, type SeatSpot,
 } from "./layout";
 
 export { AUDITORIUM, TIER_Y, floorAt, isBlocked } from "./layout";
@@ -50,16 +51,13 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   wall(hi, zEnd, 0, H);
   wall(lo, hi, door.height, H);
 
-  // The only door in the old control-room covers: the north void, which leads to the piano gallery.
-  const silver = LOWER_BAYS.slice(0, 1).map(r => buildSlider(kit, {
-    name: "Piano gallery door", x: r.doorX, z: controlDoorZ(r), width: CONTROL_DOOR.width, height: CONTROL_DOOR.height,
-    axis: "x", leaves: 1, slide: -1,
-    near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y < 3.2,
-  }));
   buildUnder(kit);
-  const sliders = silver;
+  const play = installPiano(parent);
+  interact([3.45, 1.4, 1.55], { x: PIANO.x + .35, y: .73, z: PIANO.z },
+    "Play grand piano", 3.5, p => inRoom(p) && p.y < 2.5, play);
 
   buildDecor(kit);
+  floorDetails(kit);
   const cinema = buildScreen(kit);
   interact([.6, SCREEN.panelHeight, SCREEN.panelWidth],
     { x: SCREEN.apex + .5, y: SCREEN.bottom + SCREEN.panelHeight / 2, z: SCREEN.z },
@@ -113,7 +111,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
       wing.update(studioCamera, zone, camera);
     },
     door: {
-      update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },
+      update(player: Point, dt: number) { wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },
     },
   };
 }

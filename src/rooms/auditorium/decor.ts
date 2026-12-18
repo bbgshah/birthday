@@ -3,7 +3,7 @@ import { bakeFixture, type LightLayer } from "../mansion/light-fixtures";
 import { AUDITORIUM as hall, BACKDROP, CENTER, DECK_Y, MEZZANINE_THICKNESS, TIER_X, TIER_Y } from "./layout";
 import type { Kit } from "./kit";
 import { buildSpeakerCove } from "./speakers";
-import { COVE } from "./hall-speakers";
+import { COVE, HALL } from "./hall-speakers";
 
 export function buildDecor(kit: Kit) {
   const { box, band, ring, parent, mats: m } = kit;
@@ -17,13 +17,64 @@ export function buildDecor(kit: Kit) {
     parent.add(lamp);
   }
 
-  // Broad timber faces with shadow joints and a single concealed cove on each wall.
+  // Coffered perimeter, leaving the ceiling speaker columns and pendant clear.
+  const beamStart = hall.x1 + 4.9, span = hall.x2 - beamStart - .24;
+  for (const side of [-1, 1]) {
+    const edge = hall.z + side * 6.88;
+    for (const offset of [-2.31, 2.31]) {
+      const z = edge + offset;
+      box(span,.19,.21,beamStart+span/2,H-.095,z,m.base);
+      box(span,.026,.14,beamStart+span/2,H-.202,z,m.brass);
+    }
+    for (let i = 0; i <= 8; i++) {
+      const x = beamStart + .1 + (span-.2) * i / 8;
+      box(.2,.17,4.42,x,H-.085,edge,m.wood);
+      box(.105,.025,4.42,x,H-.18,edge,m.base);
+      if (i === 8) continue;
+      const cx = x + (span-.2)/16;
+      for (const k of [-1,1]) {
+        box(2.55,.085,.085,cx,H-.045,edge+k*2.05,m.wood);
+        box(2.43,.025,.035,cx,H-.072,edge+k*1.99,m.lamp);
+        box(.085,.085,4.02,cx+k*1.23,H-.045,edge,m.wood);
+      }
+    }
+  }
+
+  // Fluted walnut diffusers over dark acoustic backing, above the ear-level grilles.
   const start = hall.x1 + 4.2, length = hall.x2 - start;
   const bays = 6, pitch = length / bays;
   for (const side of [-1, 1]) {
     const wall = side < 0 ? hall.z1 : hall.z2;
     const inside = (distance: number) => wall - side * distance;
     for (let i = 0; i < bays; i++) {
+      const cx = start + (i+.5)*pitch;
+      // Shadow lines and pilasters below the gallery, clear of speaker faces.
+      for (const y of [3.58, 5.45]) {
+        box(pitch-.035,.12,.058,cx,y,inside(.076),m.base);
+        box(pitch-.045,.019,.012,cx,y,inside(.11),m.brass);
+      }
+      for (let j=0;j<9;j++) {
+        const x = cx+(j-4)*pitch/9;
+        if (HALL.some(s => s.surface === "wall" && Math.abs(s.x-x)<.4)) continue;
+        box(.025,1.73,.024,x,4.51,inside(.059),m.base);
+      }
+      const bottom = 6.83, top = COVE.bottom - .38;
+      const mid = (bottom + top)/2;
+      box(pitch-.24,top-bottom,.035,cx,mid,inside(.063),m.dark);
+      for (let j=0; j<23; j++) {
+        const x = cx + (j-11)*(pitch-.44)/22;
+        const relief = .045 + .072 * (.5+.5*Math.cos(j*.52+i*.72));
+        box(.115,top-bottom-.1,relief,x,mid,inside(.079+relief/2),m.wood);
+      }
+      for (const y of [bottom,top]) {
+        box(pitch-.2,.09,.17,cx,y,inside(.13),m.base);
+        box(pitch-.22,.019,.012,cx,y,inside(.219),m.brass);
+      }
+      for (const sign of [-1,1]) {
+        const x = cx + sign*(pitch/2-.077);
+        box(.085,top-bottom+.09,.187,x,mid,inside(.14),m.base);
+        box(.022,top-bottom-.1,.018,x,mid,inside(.24),m.brass);
+      }
       box(pitch - .022, COVE.bottom, .046, start + (i + .5) * pitch, COVE.bottom / 2, inside(.026), m.wood);
     }
     box(length, .11, .26, start + length / 2, COVE.bottom - .10, inside(.13), m.base);
@@ -45,6 +96,8 @@ export function buildDecor(kit: Kit) {
   // Suspended concentric chandelier at the centre of the ceiling: three brass rings with hanging lamp blades.
   for (const radius of [1.1, 1.85, 2.6]) {
     const count = Math.round(radius * 19), y = H - 2.3 + radius * .59;
+    band(CENTER, radius+.095, .096, y+.048, 0, Math.PI*2, m.brass);
+    band(CENTER, radius-.095, .096, y+.048, 0, Math.PI*2, m.glow);
     ring(CENTER, radius - .095, radius + .095, y, m.brass);
     for (let i = 0; i < count; i++) {
       const t = i * Math.PI * 2 / count;
