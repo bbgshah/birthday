@@ -51,7 +51,6 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     brass: std(0x966b40, .34, .67),
     wall: std(0x352019, .79),
     wood: std(0x5a3829, .63),
-    fabric: std(0x50352e, 1),
     base: std(0x382018, .73),
     ceiling: new THREE.MeshPhysicalMaterial({ color: 0x2d1d18, roughness: .77, clearcoat: .08, clearcoatRoughness: .5 }),
     carpet: std(0x44312a, .96),
@@ -70,7 +69,6 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).
     solid: new THREE.MeshStandardMaterial({ color: 0x523529, roughness: .72, side: THREE.DoubleSide }),
     underWall: new THREE.MeshStandardMaterial({ color: 0x3b261e, roughness: .82, side: THREE.DoubleSide }),
-    silverBoth: new THREE.MeshStandardMaterial({ color: 0x8f6745, roughness: .36, metalness: .75, side: THREE.DoubleSide }),
     // Unlit emissive-looking materials: free to render, no real lights.
     lamp: new THREE.MeshBasicMaterial({ color: 0xffce95 }),
     glow: new THREE.MeshBasicMaterial({ color: 0xffbf80, side: THREE.BackSide }),
@@ -78,9 +76,9 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
 
   // Soft indirect bounce for faces turned away from the directional fixture probes.
   // Keep the screen and studio electronics outside the architectural palette.
-  for (const surface of [mats.wall, mats.wood, mats.fabric, mats.base, mats.ceiling, mats.deck,
+  for (const surface of [mats.wall, mats.wood, mats.base, mats.ceiling, mats.deck,
     mats.carpet, mats.backdrop, mats.solid, mats.underWall, mats.leather, mats.stone, mats.brass,
-    mats.silver, mats.silverBoth]) {
+    mats.silver]) {
     surface.emissive.copy(surface.color).multiplyScalar(surface.metalness > .4 ? .22 : .105);
   }
   const timber = woodTexture();
@@ -88,7 +86,6 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
   mats.ceiling.map = timber;
   mats.deck.bumpMap = mats.carpet.bumpMap = fabricTexture();
   mats.deck.bumpScale = mats.carpet.bumpScale = .024;
-  mats.fabric.bumpMap = fabricTexture(); mats.fabric.bumpScale = .055;
   mats.leather.bumpMap = leatherTexture(); mats.leather.bumpScale = .03;
 
   function box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, to: THREE.Object3D = parent) {
@@ -122,10 +119,16 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     return mesh;
   };
   const segs = (len: number, r: number) => Math.max(8, Math.ceil((len * r) / .35));
+  // Flat down-facing ring around a focal point `c` (ceiling fixtures).
+  function ring(c: { x: number; z: number }, r1: number, r2: number, y: number, m: THREE.Material) {
+    const g = new THREE.RingGeometry(r1, r2, segs(Math.PI * 2, r2));
+    g.rotateX(Math.PI / 2);
+    return add(g, m, c.x, y, c.z);
+  }
   // Vertical cylinder section of radius r; t0 is three's thetaStart (-π/2 + φ is the same arc as the screen).
   function band(c: { x: number; z: number }, r: number, h: number, y: number, t0: number, len: number, m: THREE.Material) {
     return add(new THREE.CylinderGeometry(r, r, h, segs(len, r), 1, true, t0, len), m, c.x, y, c.z);
   }
-  return { parent, mats, box, rbox, slab, add, band };
+  return { parent, mats, box, rbox, slab, add, ring, band };
 }
 export type Kit = ReturnType<typeof createKit>;

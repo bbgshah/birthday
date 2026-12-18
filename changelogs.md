@@ -1,5 +1,10 @@
 # Changelog
 
+## Auditorium glass guards and centre chandelier
+
+- Replace the opal vase pendant with the suspended concentric chandelier at the centre of the ceiling, keeping the same warm light colour and baked lighting layer. Rebake the lighting and reflections.
+- Rebuild every auditorium rail as a frameless glass guard, with the deck's screen-facing guards at half height. Remove the posts, handrail, base bar and clamps, and the unused ring, fabric and two-sided silver materials.
+
 ## Auditorium mezzanine and dark timber finish
 
 - Lengthen the auditorium by five metres. Build a continuous rear mezzanine with a solid floor, timber-clad supports, access walkways and enclosed side stairs.

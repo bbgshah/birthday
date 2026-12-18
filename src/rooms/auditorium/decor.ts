@@ -1,9 +1,9 @@
-import { CylinderGeometry, LatheGeometry, PointLight, Vector2 } from "three";
+import { PointLight } from "three";
 import { bakeFixture, type LightLayer } from "../mansion/light-fixtures";
 import { AUDITORIUM as hall, BACKDROP, CENTER, DECK_Y, MEZZANINE_THICKNESS, TIER_X, TIER_Y } from "./layout";
 import type { Kit } from "./kit";
 
-export function buildDecor({ box, band, add, parent, mats: m }: Kit) {
+export function buildDecor({ box, band, ring, parent, mats: m }: Kit) {
   const H = hall.height;
   band(CENTER, BACKDROP.radius, H, H / 2, -Math.PI / 2 - BACKDROP.half, BACKDROP.half * 2, m.backdrop);
 
@@ -38,14 +38,19 @@ export function buildDecor({ box, band, add, parent, mats: m }: Kit) {
     wash(hall.x2 - 1.45, 2.05, hall.z + side * 1.9, 10, 5);
   }
 
-  // The ceiling vase is an opal diffuser with a bronze stem and a warm downward pool.
-  const x = CENTER.x + 1.7, z = hall.z, shadeY = H - 1.50;
-  add(new CylinderGeometry(.31, .31, .07, 32), m.brass, x, H - .035, z);
-  add(new CylinderGeometry(.029, .029, .83, 16), m.brass, x, H - .45, z);
-  const profile = [[0, 0], [.25, .015], [.53, .12], [.61, .23], [.59, .35], [.45, .52], [.19, .66], [0, .66]];
-  const shade = add(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 48), m.lamp, x, shadeY, z);
-  shade.name = "Warm opal vase pendant";
-  add(new CylinderGeometry(.18, .18, .055, 24), m.brass, x, shadeY + .66, z);
-  wash(x, shadeY - .16, z, 67, 13, "hallPendant");
-  wash(x, shadeY + .46, z, 8, 5, "hallPendant");
+  // Suspended concentric chandelier at the centre of the ceiling: three brass rings with hanging lamp blades.
+  for (const radius of [1.1, 1.85, 2.6]) {
+    const count = Math.round(radius * 19), y = H - 2.3 + radius * .59;
+    ring(CENTER, radius - .095, radius + .095, y, m.brass);
+    for (let i = 0; i < count; i++) {
+      const t = i * Math.PI * 2 / count;
+      const x = CENTER.x + radius * Math.cos(t), z = CENTER.z + radius * Math.sin(t);
+      const h = .42 + .22 * Math.cos(6 * t);
+      box(.08, h, .08, x, y - h / 2, z, m.lamp).rotation.y = -t;
+      box(.09, .08, .09, x, y - h, z, m.brass).rotation.y = -t;
+      if (i % 7 === 0) box(.02, H - y, .02, x, (H + y) / 2, z, m.brass);
+    }
+  }
+  wash(CENTER.x, H - 2.3, CENTER.z, 67, 13, "hallPendant");
+  wash(CENTER.x, H - 1.2, CENTER.z, 8, 5, "hallPendant");
 }

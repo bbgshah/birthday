@@ -43,5 +43,5 @@ export function buildLevels(kit: Kit) {
         STAIR_X + sideRun * (i + .5), DECK_Y + rise / 2, (side.z1 + side.z2) / 2, m.wood);
     }
   }
-  for (const [x1, z1, x2, z2, y] of RAILS) fence(kit, x1, z1, y, x2, z2, y);
+  for (const [x1, z1, x2, z2, y, h] of RAILS) fence(kit, x1, z1, y, x2, z2, y, h);
 }

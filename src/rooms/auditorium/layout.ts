@@ -14,7 +14,7 @@ const eastX = -4.3;
 const southZ = 15;
 
 // The lift connection stays fixed. The screen end extends five metres to give the rear level room.
-export const AUDITORIUM_LENGTH = 29;
+const AUDITORIUM_LENGTH = 29;
 export const AUDITORIUM = {
   x1: eastX - AUDITORIUM_LENGTH, x2: eastX, z1: -4, z2: southZ,
   x: eastX - AUDITORIUM_LENGTH / 2, z: (southZ - 4) / 2, height: 12,
@@ -63,17 +63,19 @@ export const MEZZANINE_POSTS = [-6.4, 6.4].map(dz => ({
   x: TIER_X + .28, z: AUDITORIUM.z + dz, width: .36, depth: .42,
 }));
 
-// The deck ends in a straight front edge with a fan of stairs (UNDER) leading down toward the screen. Glass rails close the rest of the edge.
+// The deck ends in a straight front edge with a fan of stairs (UNDER) leading down toward the screen. Half-height glass guards close the rest of the edge.
 export const FRONT_X = CENTER.x - UNDER.rTop * Math.cos(UNDER.half);
 
-// Straight glass rails [x1, z1, x2, z2, base y]; drawn by levels.ts and also solid for the player.
+// Frameless glass guards [x1, z1, x2, z2, base y, height]; drawn by levels.ts and also solid for the player.
+// The deck's front guards, facing the screen, are half height so they never cut into the view.
+export const GUARD_H = 1.05;
 const zN = AUDITORIUM.z1 + SIDE_W, zS = AUDITORIUM.z2 - SIDE_W;
-export const RAILS: [number, number, number, number, number][] = [
-  [TIER_X, zN, TIER_X, zS, TIER_Y],
-  [CTRL_X, FOYER.z1 - WALL / 2, eastX, FOYER.z1 - WALL / 2, DECK_Y],
-  [CTRL_X, FOYER.z2 + WALL / 2, eastX, FOYER.z2 + WALL / 2, DECK_Y],
-  [FRONT_X, AUDITORIUM.z1, FRONT_X, AUDITORIUM.z - FAN_W, DECK_Y],
-  [FRONT_X, AUDITORIUM.z + FAN_W, FRONT_X, AUDITORIUM.z2, DECK_Y],
+export const RAILS: [number, number, number, number, number, number][] = [
+  [TIER_X, zN, TIER_X, zS, TIER_Y, GUARD_H],
+  [CTRL_X, FOYER.z1 - WALL / 2, eastX, FOYER.z1 - WALL / 2, DECK_Y, GUARD_H],
+  [CTRL_X, FOYER.z2 + WALL / 2, eastX, FOYER.z2 + WALL / 2, DECK_Y, GUARD_H],
+  [FRONT_X, AUDITORIUM.z1, FRONT_X, AUDITORIUM.z - FAN_W, DECK_Y, GUARD_H / 2],
+  [FRONT_X, AUDITORIUM.z + FAN_W, FRONT_X, AUDITORIUM.z2, DECK_Y, GUARD_H / 2],
 ];
 
 export const CONTROL_DOOR = { width: 1.45, height: 2.35 };
@@ -151,7 +153,7 @@ for (const { x, z, width, depth } of MEZZANINE_POSTS) {
 }
 // A clear opening in the north bay pairs with the gallery under the seating deck.
 const OPEN_Z = .8;
-export const GALLERY: Bounds[] = [
+const GALLERY: Bounds[] = [
   { x1: FRONT_X, x2: CTRL_X, z1: OPEN_Z, z2: 9.4 },     // under the deck
   { x1: PIANO_GALLERY_END, x2: FRONT_X, z1: 4.6, z2: 9.4 },    // under the fan of stairs, around the piano
 ];
