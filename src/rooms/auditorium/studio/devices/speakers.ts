@@ -1,6 +1,6 @@
 import { BANKS, BANK_WIDTH, HEIGHT, LAYOUT, LEFT_SIDE, LFE, REAR, RIGHT_SIDE, TOP, channelGroup } from "../channels";
 import type { DevDef } from "../types";
-import { MIN_HALL_VOLUME } from "../spatial";
+import { DEFAULT_HALL_VOLUME, MIN_HALL_VOLUME } from "../spatial";
 import { DB, G } from "../util";
 import { face, hbar, ladder, led, rr, txt } from "../gfx";
 import { I, O, tog, knob, range, OUT, NOUT, S, power, cabled } from "./shared";
@@ -77,7 +77,7 @@ export const hallTrim = (st: Record<string, any>, channel: string) =>
 export const HALL_VOLUME: DevDef = {
   id: "hall-volume", model: "Hall Volume", name: LAYOUT + " Output Controller", U: 5, stage: 0, ports: [],
   ctls: [
-    knob("master", "Master", MIN_HALL_VOLUME, 6, 0, "dB", { step: 1, grp: "Hall output" }),
+    knob("master", "Master", MIN_HALL_VOLUME, 6, DEFAULT_HALL_VOLUME, "dB", { step: 1, grp: "Hall output" }),
     ...OUT.map((channel, i) => knob(channel, channel, MIN_HALL_VOLUME, 6, 0, "dB", { step: 1, grp: channelGroup(i) })),
     ...HALL_GROUPS.map(g => tog(g.id, "Mute " + g.name, 0, "Group mutes")),
   ],

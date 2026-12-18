@@ -1,13 +1,14 @@
 import { BANKS, CHANNELS } from "./channels";
 import type { Conn, DevDef, PortDef, VDesc } from "./types";
 import { DEFS } from "./devices";
-import { Spatial } from "./spatial";
+import { DEFAULT_HALL_VOLUME, Spatial } from "./spatial";
 import { S } from "./devices/shared";
 import { rmsPk } from "./util";
 
 const AN = (s: string) => s === "line" || s === "mic" || s === "phono";
 const KEY = "birthday-studio1";
 const PATCH_VERSION = 7;
+const HALL_LEVEL_VERSION = 1;
 
 export class Port {
   node!: GainNode;
@@ -221,7 +222,7 @@ export class Engine {
       try {
         const s: Record<string, Record<string, number>> = {};
         this.devs.forEach(d => { s[d.def.id] = d.st; });
-        localStorage.setItem(KEY, JSON.stringify({ wired: true, cinemaPatch: PATCH_VERSION, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
+        localStorage.setItem(KEY, JSON.stringify({ wired: true, cinemaPatch: PATCH_VERSION, hallLevelVersion: HALL_LEVEL_VERSION, s, c: this.cables.map(c => [c.a.key, c.b.key]) }));
       } catch { /* storage unavailable */ }
     }, 400);
   }
@@ -249,6 +250,9 @@ export class Engine {
             : id === "pwr" || control?.k === "toggle" ? Number(value === 1) : value;
         }
       }
+      const hallVolume = this.dev("hall-volume");
+      const migrateDefaultLevel = saved.hallLevelVersion !== HALL_LEVEL_VERSION && saved.s?.["hall-volume"]?.master === 0;
+      if (migrateDefaultLevel) hallVolume.st.master = DEFAULT_HALL_VOLUME;
       if (this.dev("avp").st.in === 6) this.dev("avp").st.in = 0;
       const find = (k: string) => { const [di, pi] = String(k).split("."); return this.by.get(di)?.by.get(pi); };
       const patch: string[][] = [
@@ -283,7 +287,7 @@ export class Engine {
         const cb = new Cable(this.nid++, r.o!, r.i!, r.mode!);
         this.cables.push(cb); cb.a.cables.push(cb); cb.b.cables.push(cb);
       }
-      if (saved.wired && old) this.save();
+      if (saved.wired && (old || migrateDefaultLevel)) this.save();
     } catch { /* ignore corrupt save */ }
   }
 }

@@ -6,7 +6,7 @@ import type { createCinemaPlayer } from "../movie";
 import { OUT } from "./devices/shared";
 import { hallTrim } from "./devices/speakers";
 import type { Engine } from "./engine";
-import { HALL, hallVolumeGain } from "./spatial";
+import { HALL, hallDistanceGain, hallVolumeGain } from "./spatial";
 
 type Player = ReturnType<typeof createCinemaPlayer>;
 const teal = "#60f6cc", white = "#e8eff8", amber = "#ffbb60", muted = "#91a9be";
@@ -29,9 +29,8 @@ export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof
     const x = room.x1 + (i % 64 + .5) * width / 64;
     const z = room.z2 - (Math.floor(i / 64) + .5) * depth / 48;
     HALL.forEach((p, j) => {
-      const r = isSub(j) ? 6 : 4;
-      const d = Math.max(r, Math.hypot(x - p.x, z - p.z, DECK_Y + 1.2 - p.y));
-      weights[N * i + j] = (r / (r + .9 * (d - r))) ** 2;
+      const distance = Math.hypot(x - p.x, z - p.z, DECK_Y + 1.2 - p.y);
+      weights[N * i + j] = hallDistanceGain(j, distance) ** 2;
     });
   }
   const label = (s: string, x: number, y: number, size = 15, color = muted, max = 460) => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Auditorium spatial and bass tuning
+
+- Keep common stereo material anchored at the screen and shape the left/right difference into distinct side, rear, height and ceiling bands. Duck the ambience feeds on sharp attacks without added delay taps.
+- Tune the four sub feeds for deep front bass and distributed upper-bass support from the rear. Render overhead cues in eight binaural sectors while retaining all 64 patch feeds.
+- Raise the default Hall Volume Master by 2 dB. Move older saved 0 dB values to the new default once and retain other saved levels.
+
 ## Auditorium surround transmission
 
 - Make Transmit start paused media and wait for the amplifier startup sequence when needed.

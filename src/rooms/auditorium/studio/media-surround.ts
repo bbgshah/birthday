@@ -1,42 +1,98 @@
-import { CHANNEL_COUNT, CENTRE, HEIGHT, LEFT, LFE, REAR, RIGHT, RIGHT_SIDE, TOP } from "./channels.ts";
+import { CHANNEL_COUNT, CENTRE, HEIGHT, LEFT, LEFT_SIDE, LFE, REAR, RIGHT, RIGHT_SIDE, TOP } from "./channels.ts";
 import { F, G } from "./util.ts";
 
-type Feed = "left" | "right" | "mid" | "side" | "bassLeft" | "bassRight" | "bassMid" | "highMid" | "highSide";
+type Feed = "centre" | "screenSide" | "sideBody" | "sideDetail" | "rearBody" | "rearAir" | "room"
+  | "heightBody" | "heightAir" | "topBody" | "topAir" | "upperRoom"
+  | "bassFrontL" | "bassFrontR" | "bassRearL" | "bassRearR";
 type Send = readonly [feed: Feed, gain: number];
+const SUB_SENDS: readonly Send[] = [["bassFrontL", .38], ["bassFrontR", .38], ["bassRearL", .24], ["bassRearR", .24]];
 
-// Stereo programme expansion. L/R retain their native inputs, and each
-// other speaker has a bounded send rather than a time-shifted dry copy.
+// Keep full-band stereo at L/R. Additional speakers derive different blends
+// of the side signal and a quiet room bed, with no tapped or delayed replicas.
 export function mediaSends(channel: number): readonly Send[] {
   if (!Number.isInteger(channel) || channel < 0 || channel >= CHANNEL_COUNT || channel === LEFT || channel === RIGHT) return [];
-  if (channel < RIGHT) return channel === CENTRE ? [["mid", .55]] : [[channel < CENTRE ? "left" : "right", .28]];
-  if (channel < REAR) return [["mid", .06], ["side", channel < RIGHT_SIDE ? .21 : -.21]];
-  if (channel < LFE) return [["mid", .055], ["side", .035 * (28 - channel)]];
-  if (channel < HEIGHT) return [[(["bassLeft", "bassRight", "bassMid", "bassMid"] as const)[channel - LFE], channel < LFE + 2 ? .21 : .12]];
-  if (channel < TOP) return [["highMid", .043], ["highSide", channel < HEIGHT + 8 ? .105 : -.105]];
-  return [["highMid", .035], ["highSide", .035 * (1.5 - (channel - TOP) % 4)]];
+  if (channel < RIGHT) return channel === CENTRE ? [["centre", .48]] : [["screenSide", channel < CENTRE ? .16 : -.16]];
+  if (channel < REAR) {
+    const right = channel >= RIGHT_SIDE;
+    const depth = (channel - (right ? RIGHT_SIDE : LEFT_SIDE)) / 9;
+    const sign = right ? -1 : 1;
+    return [["sideBody", sign * (.10 + .11 * depth)], ["sideDetail", sign * (.17 - .10 * depth)], ["room", .018]];
+  }
+  if (channel < LFE) {
+    const pan = (28 - channel) / 3;
+    return [["rearBody", pan * .15], ["rearAir", pan * .06], ["room", .015 + (1 - Math.abs(pan)) * .026]];
+  }
+  if (channel < HEIGHT) return [SUB_SENDS[channel - LFE]];
+  if (channel < TOP) {
+    const wall = channel - HEIGHT, sign = wall < 8 ? 1 : -1, depth = (wall % 8) / 7;
+    return [["heightBody", sign * (.06 + .078 * depth)], ["heightAir", sign * (.13 - .075 * depth)], ["upperRoom", .012]];
+  }
+  const tile = channel - TOP, lateral = Math.floor(tile / 4) - 1, depth = (tile % 4) / 3;
+  return [["topBody", lateral * (.052 + .038 * depth)], ["topAir", lateral * (.092 - .036 * depth)], ["upperRoom", .013]];
 }
 
 export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNode, AudioNode], outputs: readonly AudioNode[]) {
   const left = G(c, 0, 1), right = G(c, 0, 1);
   stereo[0].connect(left); stereo[1].connect(right);
-  const add = (a: AudioNode, b: AudioNode, polarity: number) => {
+  const mix = (a: AudioNode, aGain: number, b: AudioNode, bGain: number) => {
     const sum = G(c, 1, 1);
-    a.connect(G(c, .5, 1)).connect(sum);
-    b.connect(G(c, polarity * .5, 1)).connect(sum);
+    a.connect(G(c, aGain, 1)).connect(sum);
+    b.connect(G(c, bGain, 1)).connect(sum);
     return sum;
   };
-  const mid = add(left, right, 1), side = add(left, right, -1);
-  const bass = (node: AudioNode) => node.connect(F(c, "lowpass", 90));
-  const height = (node: AudioNode) => node.connect(F(c, "highpass", 180)).connect(F(c, "lowpass", 2700));
-  const feeds: Record<Feed, AudioNode> = {
-    left, right, mid, side,
-    bassLeft: bass(left), bassRight: bass(right), bassMid: bass(mid),
-    highMid: height(mid), highSide: height(side),
+  const mid = mix(left, .5, right, .5), side = mix(left, .5, right, -.5);
+  const band = (node: AudioNode, low: number, high: number) =>
+    node.connect(F(c, "highpass", low)).connect(F(c, "lowpass", high));
+
+  // A fast envelope compared with the running programme level ducks the
+  // room feeds during attacks. Front channels never pass through this gain.
+  const rectified = (channel: AudioNode) => {
+    const shaper = c.createWaveShaper();
+    shaper.curve = Float32Array.of(1, 0, 1);
+    return band(channel, 140, 7400).connect(shaper);
   };
-  // Reuse shared send gains where a whole speaker group uses the same feed.
+  const detected = mix(rectified(left), .5, rectified(right), .5);
+  const fast = mix(detected, .8, detected.connect(F(c, "lowpass", 130, .5)), .2);
+  const average = detected.connect(F(c, "lowpass", 7, .5));
+  const onset = mix(fast, 1, average, -2);
+  const duck = c.createWaveShaper();
+  const curve = new Float32Array(1025);
+  for (let i = 0; i < curve.length; i++) {
+    const magnitude = Math.max(0, 2 * i / (curve.length - 1) - 1);
+    curve[i] = -.86 * magnitude / (magnitude + .025);
+  }
+  duck.curve = curve;
+  onset.connect(duck);
+  const ambience = G(c, 1, 1), room = G(c, 1, 1);
+  side.connect(ambience);
+  mid.connect(room);
+  duck.connect(ambience.gain);
+  duck.connect(room.gain);
+
+  const frontBass = (edge: AudioNode) => band(mix(mid, .72, edge, .28), 23, 57);
+  const rearBass = (edge: AudioNode) => band(mix(mid, .44, edge, .56), 43, 94)
+    .connect(F(c, "peaking", 68, .9, 2));
+  const feeds: Record<Feed, AudioNode> = {
+    centre: band(mid, 105, 5800),
+    screenSide: band(ambience, 160, 4800),
+    sideBody: band(ambience, 145, 2100),
+    sideDetail: band(ambience, 760, 6800),
+    rearBody: band(ambience, 235, 1550),
+    rearAir: band(ambience, 1060, 4400),
+    room: band(room, 330, 1750),
+    heightBody: band(ambience, 320, 2200),
+    heightAir: band(ambience, 1220, 5200),
+    topBody: band(ambience, 520, 2850),
+    topAir: band(ambience, 1980, 6900),
+    upperRoom: band(room, 630, 2450),
+    bassFrontL: frontBass(left), bassFrontR: frontBass(right),
+    bassRearL: rearBass(left), bassRearR: rearBass(right),
+  };
+
   const taps = new Map<string, GainNode>();
   outputs.forEach((output, channel) => {
     for (const [feed, amount] of mediaSends(channel)) {
+      if (amount === 0) continue;
       const key = feed + ":" + amount;
       let tap = taps.get(key);
       if (!tap) {

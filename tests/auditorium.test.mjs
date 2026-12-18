@@ -128,7 +128,13 @@ test("media surround has bounded sends to every derived feed across the 64-speak
     else assert.ok(sends.length && sends.reduce((sum, [, gain]) => sum + Math.abs(gain), 0) <= .55);
   }
   for (let i = 32; i < 36; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("bass")));
-  for (let i = 36; i < 64; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("high")));
+  for (let i = 36; i < 52; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("height") || feed === "upperRoom"));
+  for (let i = 52; i < 64; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("top") || feed === "upperRoom"));
+  const bass = Array.from({ length: 4 }, (_, i) => mediaSends(32 + i)[0][0]);
+  assert.equal(new Set(bass).size, 4);
+  assert.notDeepEqual(mediaSends(5), mediaSends(14));
+  assert.notDeepEqual(mediaSends(5), mediaSends(15));
+  assert.notDeepEqual(mediaSends(36), mediaSends(52));
   assert.deepEqual(mediaSends(-1), []);
   assert.deepEqual(mediaSends(64), []);
 });
