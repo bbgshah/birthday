@@ -1,5 +1,9 @@
 # Changelog
 
+## Curved cinema frame
+
+- Wrap the full projection surface in a matte black bevel with rounded corners, brass edging and a recessed light that follows the auditorium lighting circuit. Keep the picture and its controls at their existing size.
+
 ## Open piano gallery and auditorium finishes
 
 - Remove the piano gallery glass, doorway, frames and collision barriers. Retain the southern service enclosure and upper safety glazing.
