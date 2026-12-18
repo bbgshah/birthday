@@ -165,7 +165,12 @@ export const COVERS: [number, number, number, number][] = [
   [PIANO_GALLERY_END, 4.6, FRONT_X, 4.6], [PIANO_GALLERY_END, 4.6, PIANO_GALLERY_END, 9.4],                                                                                       // gallery under the stairs
 ];
 for (const [x1, z1, x2, z2] of COVERS) {
-  solid({ x1: Math.min(x1, x2) - .05, x2: Math.max(x1, x2) + .05, z1: Math.min(z1, z2) - .05, z2: Math.max(z1, z2) + .05 }, 0, UP);
+  const b = { x1: Math.min(x1, x2) - .05, x2: Math.max(x1, x2) + .05, z1: Math.min(z1, z2) - .05, z2: Math.max(z1, z2) + .05 };
+  // The foyer flight climbs through this line to the deck, so its opening is never solid.
+  if (x1 === CTRL_X && x2 === CTRL_X && z1 <= FOYER.z1 && z2 >= FOYER.z2) {
+    solid({ ...b, z2: FOYER.z1 }, 0, UP);
+    solid({ ...b, z1: FOYER.z2 }, 0, UP);
+  } else solid(b, 0, UP);
 }
 // Upper control room walls with a clear opening at each door.
 for (const r of CONTROL_ROOMS) {
