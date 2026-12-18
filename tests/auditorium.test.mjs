@@ -68,3 +68,14 @@ test("bass splitter passes sub-bass and rejects programme above crossover", () =
   assert.ok(sub[FRONT_SUB_L].every((v, i) => Math.abs(v - sub[FRONT_SUB_R][i]) < 1e-8));
   assert.ok(rms(render(high, high)[FRONT_SUB_L]) < .001);
 });
+
+test("silent startup and a drained crossover do not replay stale FFT samples", () => {
+  const input = new Float32Array(32768);
+  input[8192] = .25;
+  const feeds = render(input, new Float32Array(input.length));
+  for (const feed of feeds) {
+    assert.ok(feed.subarray(0, 8192).every(value => value === 0));
+    assert.ok(feed.subarray(24576).every(value => Math.abs(value) < 1e-8));
+  }
+  assert.ok(feeds[LEFT].some(value => Math.abs(value) > .01));
+});

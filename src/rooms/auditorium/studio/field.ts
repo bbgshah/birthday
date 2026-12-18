@@ -4,7 +4,7 @@ import type { createCinemaPlayer } from "../movie";
 import { OUT } from "./devices/shared";
 import { hallTrim } from "./devices/speakers";
 import type { Engine } from "./engine";
-import { HALL, SPEAKER_GAINS, hallVolumeGain } from "./spatial";
+import { HALL, hallVolumeGain } from "./spatial";
 
 type Player = ReturnType<typeof createCinemaPlayer>;
 const teal = "#60f6cc", white = "#e8eff8", amber = "#ffbb60", muted = "#91a9be";
@@ -47,7 +47,7 @@ export function fieldDisplay(e: Engine, player: Player) {
     const volume = e.dev("hall-volume").st;
     const master = hallVolumeGain(volume.master);
     for (let j = 0; j < N; j++) {
-      const gain = master * SPEAKER_GAINS[j] * hallVolumeGain(hallTrim(volume, OUT[j]));
+      const gain = master * hallVolumeGain(hallTrim(volume, OUT[j]));
       power[j] = levels[j] < .01 ? 0 : 10 ** ((levels[j] * 66 - 72) / 10) * gain ** 2;
     }
     let max = 0;

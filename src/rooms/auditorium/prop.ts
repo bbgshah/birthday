@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AUDITORIUM, solid } from "./layout";
+import { AUDITORIUM } from "./layout";
 import { roundedBoxGeometry } from "./kit";
 import { harpTexture, keysTexture, leatherTexture, rng, stripeTexture, woodTexture } from "./tex";
 
@@ -115,11 +115,6 @@ export class Batch {
   }
 }
 
-// Collision box in world coordinates, active while the player's floor level is within [lo, hi).
-export function blockAt(cx: number, cz: number, w: number, d: number, lo = -.1, hi = 1) {
-  solid({ x1: cx - w / 2, x2: cx + w / 2, z1: cz - d / 2, z2: cz + d / 2 }, lo, hi);
-}
-
 // ---- Shared materials, built on first use. ----
 function build() {
   const std = (color: number, roughness = .6, metalness = 0, o: THREE.MeshStandardMaterialParameters = {}) =>
@@ -134,7 +129,7 @@ function build() {
     bucket: new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: .7 }),
     harp: new THREE.MeshStandardMaterial({ map: harpTexture(), roughness: .35, metalness: .6, side: THREE.DoubleSide }),
     keys: new THREE.MeshStandardMaterial({ map: keysTexture(), roughness: .35 }),
-    step: basic(0xb97a35), lens: basic(0xfff2d0),
+    step: basic(0xb97a35),
   };
   out.leatherBlack.bumpMap = leatherTexture(); out.leatherBlack.bumpScale = .025;
   out.walnut.map = woodTexture();

@@ -6,7 +6,6 @@ import { DB, F, G } from "./util";
 
 export { HALL };
 const HALL_GAIN = DB(8);
-export const SPEAKER_GAINS = HALL.map(() => 1);
 export const MIN_HALL_VOLUME = -60;
 export const hallVolumeGain = (db: number) => db <= MIN_HALL_VOLUME ? 0 : DB(db);
 

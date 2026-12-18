@@ -132,7 +132,7 @@ export function floorAt(x: number, z: number, previous = level) {
 type Block = Bounds & { lo: number; hi: number };
 const BLOCKS: Block[] = [];
 const UP = DECK_Y - .1;
-export const solid = (b: Bounds, lo: number, hi: number) => { BLOCKS.push({ ...b, lo, hi }); };
+const solid = (b: Bounds, lo: number, hi: number) => { BLOCKS.push({ ...b, lo, hi }); };
 export const controlSolid = (b: Bounds) => solid(b, TIER_Y - .1, TIER_Y + CONTROL_HEIGHT);
 for (const s of SEATS) solid({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 }, DECK_Y - .1, DECK_Y + 1);
 for (const [x1, z1, x2, z2] of RAILS) {

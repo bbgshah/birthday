@@ -7,3 +7,4 @@ Read the architecture roadmap in [README.md](README.md) for source locations, ro
 - The room registry is `src/rooms/index.ts`. Shared house behavior is in `src/house.ts`, and player controls and the shared device logic live in `src/rooms/runtime.ts`. Preserve the saved door and light slot order.
 - Run `npm test` for graphics settings and resolution regression tests. Exercise changed room behavior in a browser.
 - Leave generated `dist/` and `node_modules/` out of commits. Keep credentials and private files out of the repo.
+- For this repository, commit verified changes directly to `main` unless Subhajit asks for a separate branch. GitHub Pages deploys from `main`.

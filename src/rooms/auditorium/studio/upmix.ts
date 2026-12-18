@@ -49,6 +49,8 @@ class BassSplit {
   private cursor = 0;
   private frame = 0;
   private previous = -1;
+  private samplesRemaining = 0;
+  private filtered = false;
   dryL = 0;
   dryR = 0;
   lowL = 0;
@@ -58,15 +60,17 @@ class BassSplit {
     // The high band is the delayed input minus the low band, sharing its linear phase.
     const r = this.real, j = this.imag;
     const warp = r.map((_, i) => Math.tan(Math.PI * Math.min(i, SIZE - i) / SIZE));
+    const window = r.map((_, i) => {
+      const n = Math.min(i, SIZE - i);
+      const w = Math.PI * n / HOP;
+      return n <= HOP ? (.42 + .5 * Math.cos(w) + .08 * Math.cos(2 * w)) / SIZE : 0;
+    });
     for (let hz = BASS_MIN; hz <= BASS_MAX; hz += BASS_STEP) {
       const cutoff = Math.tan(Math.PI * hz / rate);
       for (let i = 0; i < SIZE; i++) r[i] = 1 / (1 + (warp[i] / cutoff) ** 4);
       j.fill(0);
       this.fft.run(r, j, true);
-      for (let i = 0; i < SIZE; i++) {
-        const n = Math.min(i, SIZE - i);
-        r[i] *= n <= HOP ? (.42 + .5 * Math.cos(Math.PI * n / HOP) + .08 * Math.cos(2 * Math.PI * n / HOP)) / SIZE : 0;
-      }
+      for (let i = 0; i < SIZE; i++) r[i] *= window[i];
       j.fill(0);
       this.fft.run(r, j);
       const dc = r[0];
@@ -77,21 +81,26 @@ class BassSplit {
   step(l: number, r: number, crossover: number) {
     const { left, right, real, imag, cursor, frame } = this;
     left[cursor] = l; right[cursor] = r;
+    if (l !== 0 || r !== 0) this.samplesRemaining = SIZE;
+    else if (this.samplesRemaining) this.samplesRemaining--;
     const delayed = (cursor - LATENCY) & (SIZE - 1);
     this.dryL = left[delayed]; this.dryR = right[delayed];
     // The centered impulse is offset by one hop for causality and another for block buffering.
     const bin = SIZE - HOP * 2 + frame;
-    this.lowL = real[bin] / SIZE; this.lowR = imag[bin] / SIZE;
+    this.lowL = this.filtered ? real[bin] / SIZE : 0;
+    this.lowR = this.filtered ? imag[bin] / SIZE : 0;
     this.cursor = (cursor + 1) & (SIZE - 1);
     this.frame = (frame + 1) & (HOP - 1);
     if (this.frame !== 0) return;
 
+    const target = Math.min(this.responses.length - 1, Math.max(0, (crossover - BASS_MIN) / BASS_STEP));
+    this.previous = this.previous < 0 ? target : this.previous + .25 * (target - this.previous);
+    this.filtered = this.samplesRemaining > 0;
+    if (!this.filtered) return;
     for (let i = 0; i < SIZE; i++) {
       const p = (this.cursor + i) & (SIZE - 1);
       real[i] = left[p]; imag[i] = right[p];
     }
-    const target = Math.min(this.responses.length - 1, Math.max(0, (crossover - BASS_MIN) / BASS_STEP));
-    this.previous = this.previous < 0 ? target : this.previous + .25 * (target - this.previous);
     const index = Math.floor(this.previous), blend = this.previous - index;
     const a = this.responses[index], b = this.responses[Math.min(index + 1, this.responses.length - 1)];
     this.fft.run(real, imag);
