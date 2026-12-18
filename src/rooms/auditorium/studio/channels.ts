@@ -24,7 +24,7 @@ const TOP_IDS = ["R", "C", "L"].flatMap(col => ["TF", "TMF", "TMR", "TR"].map(ro
 export const SPEAKERS = [
   ...group(["L", "LC", "C", "RC", "R"], "X", "Screen"),
   ...group([...series("SL", 10), ...series("SR", 10), ...REAR_IDS], "X", "Surround"),
-  ...group(["LFE_FL", "LFE_FR", "LFE_RL", "LFE_RR"], "Y", "LFE"),
+  ...group(["LFE_L", "LFE_R", "LFE_SL", "LFE_SR"], "Y", "LFE"),
   ...group([...HEIGHT_IDS("L"), ...HEIGHT_IDS("R")], "Z", "Height"),
   ...group(TOP_IDS, "W", "Top"),
 ];
