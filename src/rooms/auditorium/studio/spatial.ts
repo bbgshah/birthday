@@ -2,12 +2,13 @@ import * as THREE from "three";
 
 import { HALL } from "../hall-speakers";
 import { isSub } from "./channels";
-import { DB, F, G } from "./util";
+import { safeSample } from "./discrete";
+import { DB, G } from "./util";
 
 export { HALL };
-const HALL_GAIN = DB(8);
+const HALL_GAIN = .25;
 export const MIN_HALL_VOLUME = -60;
-export const hallVolumeGain = (db: number) => db <= MIN_HALL_VOLUME ? 0 : DB(db);
+export const hallVolumeGain = (db: number) => !Number.isFinite(db) || db <= MIN_HALL_VOLUME ? 0 : DB(db);
 
 function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: number) {
   const n = c.createPanner();
@@ -21,26 +22,21 @@ export class Spatial {
   readonly preview: GainNode;
   private readonly hallGain: GainNode;
   private readonly hallVolume: GainNode;
-  private readonly windowFilter: BiquadFilterNode;
   private transmitting = false;
   private inside = false;
   private readonly v = new THREE.Vector3();
   private pose = "";
   constructor(private c: AudioContext) {
-    const lim = c.createDynamicsCompressor();
-    lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .14;
-    const master = G(c, 3); master.connect(lim);
-    lim.connect(c.destination);
-    this.hallGain = G(c, 0);
-    this.windowFilter = F(c, "lowpass", 20000);
-    // Shape the programme only. The cue bus and measurement taps remain dry.
-    const clarity = this.hallGain
-      .connect(F(c, "highpass", 25))
-      .connect(F(c, "peaking", 230, .85, -.8))
-      .connect(F(c, "peaking", 3500, .9, -2.3))
-      .connect(F(c, "highshelf", 7500, .707, -2.5));
-    this.hallVolume = G(c, HALL_GAIN);
-    clarity.connect(this.windowFilter).connect(this.hallVolume).connect(master);
+    const ceiling = c.createWaveShaper();
+    const curve = new Float32Array(8193);
+    for (let i = 0; i < curve.length; i++) curve[i] = safeSample(128 * (2 * i / (curve.length - 1) - 1));
+    ceiling.curve = curve;
+    const master = G(c, 1 / 128, 2);
+    master.channelInterpretation = "speakers";
+    master.connect(ceiling).connect(c.destination);
+    this.hallGain = G(c, 0, 2);
+    this.hallVolume = G(c, HALL_GAIN, 2);
+    this.hallGain.connect(this.hallVolume).connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
     this.hall = HALL.map((p, index) => {
@@ -62,7 +58,6 @@ export class Spatial {
     const t = this.c.currentTime;
     this.preview.gain.setTargetAtTime(this.inside && !this.transmitting ? .24 : 0, t, .012);
     this.hallGain.gain.setTargetAtTime(this.transmitting ? (this.inside ? .4 : 1) : 0, t, .045);
-    this.windowFilter.frequency.setTargetAtTime(this.inside ? 8600 : 20000, t, .06);
   }
 
   setTransmitting(active: boolean) {
@@ -73,6 +68,7 @@ export class Spatial {
 
   update(cam: THREE.Camera, inside: boolean) {
     const L = this.c.listener, p = cam.position, f = cam.getWorldDirection(this.v);
+    if (![p.x, p.y, p.z, f.x, f.y, f.z].every(Number.isFinite)) return;
     const pose = `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)},${f.x.toFixed(3)},${f.y.toFixed(3)},${f.z.toFixed(3)}`;
     if (pose === this.pose) { if (inside !== this.inside) { this.inside = inside; this.syncOutput(); } return; }
     this.pose = pose;

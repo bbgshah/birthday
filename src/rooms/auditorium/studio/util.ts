@@ -24,6 +24,6 @@ const BUF = new Float32Array(1024);
 export function rmsPk(a: AnalyserNode): [number, number] {
   a.getFloatTimeDomainData(BUF);
   let s = 0, p = 0;
-  for (let i = 0; i < 1024; i++) { const v = BUF[i], m = Math.abs(v); s += v * v; if (m > p) p = m; }
+  for (let i = 0; i < 1024; i++) { const v = Number.isFinite(BUF[i]) ? BUF[i] : 0, m = Math.abs(v); s += v * v; if (m > p) p = m; }
   return [20 * Math.log10(Math.sqrt(s / 1024) + 1e-6), 20 * Math.log10(p + 1e-6)];
 }

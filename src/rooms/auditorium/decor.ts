@@ -2,10 +2,14 @@ import { PointLight } from "three";
 import { bakeFixture, type LightLayer } from "../mansion/light-fixtures";
 import { AUDITORIUM as hall, BACKDROP, CENTER, DECK_Y, MEZZANINE_THICKNESS, TIER_X, TIER_Y } from "./layout";
 import type { Kit } from "./kit";
+import { buildSpeakerCove } from "./speakers";
+import { COVE } from "./hall-speakers";
 
-export function buildDecor({ box, band, ring, parent, mats: m }: Kit) {
+export function buildDecor(kit: Kit) {
+  const { box, band, ring, parent, mats: m } = kit;
   const H = hall.height;
   band(CENTER, BACKDROP.radius, H, H / 2, -Math.PI / 2 - BACKDROP.half, BACKDROP.half * 2, m.backdrop);
+  buildSpeakerCove(kit);
 
   function wash(x: number, y: number, z: number, intensity: number, distance: number, layer: LightLayer = "fixed") {
     const lamp = bakeFixture(new PointLight(0xffc28a, intensity, distance, 2), layer);
@@ -20,10 +24,10 @@ export function buildDecor({ box, band, ring, parent, mats: m }: Kit) {
     const wall = side < 0 ? hall.z1 : hall.z2;
     const inside = (distance: number) => wall - side * distance;
     for (let i = 0; i < bays; i++) {
-      box(pitch - .022, H - .54, .046, start + (i + .5) * pitch, (H - .54) / 2, inside(.026), m.wood);
+      box(pitch - .022, COVE.bottom, .046, start + (i + .5) * pitch, COVE.bottom / 2, inside(.026), m.wood);
     }
-    box(length, .23, .26, start + length / 2, H - .48, inside(.13), m.base);
-    box(length - .08, .034, .12, start + length / 2, H - .347, inside(.12), m.lamp);
+    box(length, .11, .26, start + length / 2, COVE.bottom - .10, inside(.13), m.base);
+    box(length - .08, .024, .12, start + length / 2, COVE.bottom - .037, inside(.16), m.lamp);
     for (const fraction of [.06, .3, .55, .72, .93]) {
       wash(start + length * fraction, H - .90, inside(1.28), 25, 8);
     }

@@ -1,5 +1,5 @@
-import workletUrl from "../upmix-worklet.ts?worker&url";
-import { CENTRE, FOLD_L, FOLD_R, FRONT_SUB_L, FRONT_SUB_R, HDMI, LEFT, REAR_CENTRE, RIGHT, SPLIT, isSub } from "../channels";
+import workletUrl from "../discrete-worklet.ts?worker&url";
+import { BANKS, BANK_WIDTH, HDMI_CHANNELS, LAYOUT, LEFT, RIGHT, channelGroup, isSub } from "../channels";
 import type { Ctl, DevDef } from "../types";
 import { DB, F, G, rmsPk } from "../util";
 import { face, knobArt, ladder, lcd, led, rr, txt } from "../gfx";
@@ -117,167 +117,139 @@ export const LIM: DevDef = {
   art: (d, e, c, w, h) => plain(d, e, c, w, h),
 };
 
-// ---- AV processor ----
-const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "20.4.12 ANALOG", "STEREO"];
-const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt", "a1", "sl"];
+// Four discrete PCM banks keep every Web Audio bus below its channel-count limit.
+export const STEM_INPUT = 6;
+const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", "64 PCM stems", "Stereo line"];
+const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt"];
 const TT = ["Off", "Cycle", ...OUT];
-const AVMODE = ["Direct", "Stereo", "Upmix", "All-ch stereo"];
 export const AVP: DevDef = {
-  id: "avp", model: "Maestro X7 + Spatial DSP", name: "20.4.12 AV Processor", U: 8, stage: 2, anim: true,
-  ports: [...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)), I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
-    ...range(NOUT, i => I("a" + (i + 1), "IN " + OUT[i], "rca", "line")), I("sl", "STEREO IN L", "rca", "line"), I("sr", "STEREO IN R", "rca", "line"),
-    O("ho", "HDMI OUT", "hdmi", "hdmi", 8), ...range(NOUT, i => O("p" + (i + 1), "OUT " + OUT[i], "xlr", "line"))],
-  ctls: [sel("in", "Input", AVIN, 0), knob("vol", "Volume", -80, 10, -30, "dB", { step: .5 }), tog("mu", "Mute", 0), sel("mode", "Mode", AVMODE, 2), sel("sp", "Direct speakers", ["Small", "Large"], 0),
-    knob("xo", "Crossover", 40, 150, 80, "Hz", { step: 5 }), knob("amb", "Ambient threshold", 0, 2, .45, "", { step: .05 }),
-    knob("decor", "Decorrelation", 0, 1, .65, "", { step: .05 }), knob("sub", "Sub trim", -12, 12, 0, "dB", { step: .5 }), sel("tt", "Test tone", TT, 0),
-    ...range(NOUT, i => knob("tr" + i, "Trim " + OUT[i], -12, 12, 0, "dB", { step: .5, grp: "Channel trims" })), ...range(NOUT, i => knob("ds" + i, "Dist " + OUT[i], 0, 12, 3, "m", { step: .1, grp: "Speaker distances" }))],
+  id: "avp", model: "Spatial DSP 64", name: LAYOUT + " A/V Processor", U: 8, stage: 2, anim: true,
+  ports: [
+    ...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)),
+    I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
+    I("sl", "STEREO IN L", "rca", "line"), I("sr", "STEREO IN R", "rca", "line"),
+    I("dry", "DryTransientBus · C", "xlr", "line", 1), I("wet", "ReverbSendBus", "xlr", "line", 1),
+    ...range(BANKS, bank => I("b" + bank, "PCM IN " + (bank + 1), "pcm", "digital", BANK_WIDTH)),
+    O("ho", "HDMI OUT", "hdmi", "hdmi", 8),
+    ...range(BANKS, bank => O("p" + bank, "PCM OUT " + (bank + 1), "pcm", "digital", BANK_WIDTH)),
+  ],
+  ctls: [sel("in", "Input", AVIN, 0), knob("vol", "Volume", -80, 10, -30, "dB", { step: .5 }),
+    tog("mu", "Mute"), knob("sub", "LFE trim", -12, 12, 0, "dB", { step: .5 }), sel("tt", "Test tone", TT),
+    ...range(NOUT, i => knob("tr" + i, "Trim " + OUT[i], -12, 12, 0, "dB", { step: .5, grp: channelGroup(i) }))],
   init(d, e) {
-    const c = e.ctx!, n = d.n, P = (i: string) => e.port(d, i).node, digital = G(c, 1, 8);
-    n.sel = AVPORT.slice(0, 6).map(id => {
-      const g = G(c, 0, 8);
-      P(id).connect(g).connect(digital);
-      return g;
+    const c = e.ctx!, n = d.n, P = (i: string) => e.port(d, i).node;
+    const digital = G(c, 1, 8), videoSplit = c.createChannelSplitter(8);
+    const banks = range(BANKS, () => c.createChannelMerger(BANK_WIDTH)) as ChannelMergerNode[];
+    const stemGates = range(BANKS, bank => {
+      const gain = G(c, 0, BANK_WIDTH);
+      P("b" + bank).connect(gain);
+      return gain;
+    }) as GainNode[];
+    const route = (source: AudioNode, output: number, channel: number) =>
+      source.connect(banks[Math.floor(channel / BANK_WIDTH)], output, channel % BANK_WIDTH);
+    const selectors = AVPORT.map((id, i) => {
+      const gate = G(c, 0, i < 4 ? 8 : 2);
+      P(id).connect(gate).connect(digital);
+      return gate;
     });
+    digital.connect(videoSplit);
+    // HDMI picture and sound always follow the same upstream media element.
     digital.connect(P("ho"));
-    const split = c.createChannelSplitter(8);
-    digital.connect(split);
-    const stereo = c.createChannelMerger(2);
-    n.stereoRoutes = [LEFT, RIGHT].map((ch, i) => {
-      const line = G(c, 0, 1), disc = G(c, 0, 1), analog = G(c, 0, 1);
-      P(i ? "sr" : "sl").connect(line).connect(stereo, 0, i);
-      split.connect(disc, i).connect(stereo, 0, i);
-      P("a" + (ch + 1)).connect(analog).connect(stereo, 0, i);
-      return { line, disc, analog };
-    });
-    n.workInput = G(c, 0, 2);
-    stereo.connect(n.workInput);
-    const stereoSplit = c.createChannelSplitter(2);
-    stereo.connect(stereoSplit);
+    HDMI_CHANNELS.forEach((channel, i) => route(videoSplit, i, channel));
+    const line = [G(c, 0, 1), G(c, 0, 1)];
+    P("sl").connect(line[0]); P("sr").connect(line[1]);
+    route(line[0], 0, LEFT); route(line[1], 0, RIGHT);
     const noise = c.createBufferSource();
-    noise.buffer = pinkBuf(c, 4); noise.loop = true; noise.start();
-    n.outputs = range(NOUT, i => {
-      const pre = G(c, 1, 1), work = G(c, 0, 1), direct = G(c, 0, 1), plain = G(c, 0, 1);
-      const fixed = G(c, 1, 1), delay = c.createDelay(.06), vol = G(c, 0, 1), test = G(c, 0, 1);
-      const analog = G(c, 0, 1), disc = G(c, 1, 1);
-      const source = HDMI.indexOf(OUT[i]);
-      if (source >= 0) split.connect(disc, source);
-      P("a" + (i + 1)).connect(analog).connect(direct);
-      disc.connect(direct);
-      const side = FOLD_L[i] >= FOLD_R[i] ? 0 : 1;
-      stereoSplit.connect(plain, side);
-      if (i === CENTRE || i === REAR_CENTRE) stereoSplit.connect(plain, 1);
-      const type = isSub(i) ? "lowpass" : "highpass";
-      const filters = [F(c, type, 80), F(c, type, 80)];
-      const dryDirect = G(c, 0, 1), filteredDirect = G(c, 1, 1);
-      direct.connect(dryDirect).connect(fixed);
-      direct.connect(filteredDirect).connect(filters[0]);
-      plain.connect(filters[0]).connect(filters[1]).connect(fixed);
-      fixed.connect(pre);
-      work.connect(pre);
-      noise.connect(test).connect(fixed);
-      pre.connect(delay).connect(vol).connect(P("p" + (i + 1)));
-      return { work, direct, dryDirect, filteredDirect, plain, fixed, delay, vol, test, analog, disc, filters };
-    });
-    n.redirect = [LEFT, RIGHT].map((front, i) => {
-      const g = G(c, 0, 1);
-      n.outputs[front].direct.connect(g).connect(n.outputs[i ? FRONT_SUB_R : FRONT_SUB_L].filters[0]);
-      return g;
-    });
-    const fallback = () => { n.workState = "Stereo fallback"; AVP.apply!(d, e); e.emit(); };
-    n.workState = "Loading DSP";
-    if (!c.audioWorklet) { fallback(); return; }
+    noise.buffer = pinkBuf(c, 4); noise.loop = true;
+    const test = range(NOUT, i => {
+      const gain = G(c, 0, 1);
+      noise.connect(gain); route(gain, 0, i);
+      return gain;
+    }) as GainNode[];
+    const live = banks.map(bank => { const gain = G(c, 0, BANK_WIDTH); bank.connect(gain); return gain; });
+    const dry = G(c, 0, 1), wet = G(c, 0, 1);
+    P("dry").connect(dry); P("wet").connect(wet);
+    Object.assign(n, { selectors, stemGates, line, live, dry, wet, test, noise, workState: "Loading DSP" });
+    const fail = () => { n.dsp?.disconnect(); n.dsp = undefined; n.workState = "DSP unavailable · outputs silent"; e.emit(); };
+    if (!c.audioWorklet) { fail(); return; }
     void c.audioWorklet.addModule(workletUrl).then(() => {
-      const dsp = new AudioWorkletNode(c, "auditorium-20-4-12", {
-        numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [SPLIT, NOUT - SPLIT],
-        channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete",
+      const dsp = new AudioWorkletNode(c, "auditorium-discrete", {
+        numberOfInputs: BANKS + 2, numberOfOutputs: BANKS,
+        outputChannelCount: Array(BANKS).fill(BANK_WIDTH),
+        channelCountMode: "max", channelInterpretation: "discrete",
       });
-      const banks = [c.createChannelSplitter(SPLIT), c.createChannelSplitter(NOUT - SPLIT)];
-      n.workInput.connect(dsp);
-      for (let i = 0; i < banks.length; i++) dsp.connect(banks[i], i);
-      for (let i = 0; i < NOUT; i++) banks[i < SPLIT ? 0 : 1].connect(n.outputs[i].work, i % SPLIT);
-      dsp.onprocessorerror = () => { n.dsp = undefined; dsp.disconnect(); fallback(); };
-      n.dsp = dsp; n.workState = "36-channel DSP ready";
+      live.forEach((node, bank) => {
+        node.connect(dsp, 0, bank);
+        stemGates[bank].connect(dsp, 0, bank);
+        dsp.connect(P("p" + bank), bank);
+      });
+      dry.connect(dsp, 0, BANKS);
+      wet.connect(dsp, 0, BANKS + 1);
+      dsp.onprocessorerror = fail;
+      n.dsp = dsp;
+      n.workState = "LOCKED · " + c.sampleRate + " Hz";
       AVP.apply!(d, e);
       e.emit();
-    }).catch(error => { console.warn("Auditorium upmixer could not start", error); fallback(); });
+    }).catch(fail);
   },
   apply(d, e, id) {
     if (!e.ctx) return;
     const n = d.n, s = d.st, dsp = n.dsp as AudioWorkletNode | undefined;
-    const isAnalog = s.in === 6, isLine = s.in === 7, cycle = s.tt === 1;
-    const upmix = s.mode === 2 && !!dsp, live = s.tt === 0;
-    const direct = s.mode === 0 && !isLine, all = s.mode === 3;
-    n.sel.forEach((g: GainNode, k: number) => S(e, g.gain, k === s.in ? 1 : 0));
-    for (const { analog, disc, line } of n.stereoRoutes) {
-      S(e, analog.gain, Number(isAnalog)); S(e, disc.gain, Number(!isAnalog && !isLine)); S(e, line.gain, Number(isLine));
-    }
-    if (cycle && !n.cyc) n.cyc = setInterval(() => { n.cs = ((n.cs ?? -1) + 1) % NOUT; AVP.apply!(d, e); }, 1100);
+    const on = e.pwr(d), programme = on && !s.tt && !s.mu, cycle = on && s.tt === 1;
+    n.selectors.forEach((g: GainNode, k: number) => S(e, g.gain, Number(k === s.in && programme)));
+    n.line.forEach((g: GainNode) => S(e, g.gain, Number(s.in === 7 && programme)));
+    n.live.forEach((g: GainNode) => S(e, g.gain, Number(on && (!s.mu || s.tt) && (s.tt > 0 || s.in !== STEM_INPUT))));
+    n.stemGates.forEach((g: GainNode) => S(e, g.gain, Number(s.in === STEM_INPUT && programme)));
+    S(e, n.dry.gain, Number(programme && s.in === STEM_INPUT));
+    S(e, n.wet.gain, Number(programme && s.in === STEM_INPUT));
+    if (on && s.tt && !n.noiseStarted) { n.noise.start(); n.noiseStarted = true; }
+    if (cycle && !n.cyc) n.cyc = setInterval(() => { n.cs = ((n.cs ?? 0) + 1) % NOUT; AVP.apply!(d, e); }, 1100);
     if (!cycle && n.cyc) { clearInterval(n.cyc); n.cyc = 0; n.cs = 0; }
-    const active = cycle ? (n.cs ?? 0) : s.tt - 2;
-    S(e, n.workInput.gain, Number(upmix && live && e.pwr(d) && !s.mu));
-    if (dsp) {
-      S(e, dsp.parameters.get("crossover")!, s.xo);
-      S(e, dsp.parameters.get("ambientThreshold")!, s.amb);
-      S(e, dsp.parameters.get("decorrelation")!, s.decor);
-    }
-    for (const g of n.redirect) S(e, g.gain, Number(direct && live && s.sp === 0));
-    const far = Math.max(...range(NOUT, i => s["ds" + i]));
+    const active = on && !s.mu && s.tt ? (cycle ? n.cs ?? 0 : s.tt - 2) : -1;
     for (let i = 0; i < NOUT; i++) {
-      const { work, direct: path, dryDirect, filteredDirect, plain, fixed, delay, vol, test, analog, disc, filters } = n.outputs[i];
-      const front = i === LEFT || i === RIGHT || i === FRONT_SUB_L || i === FRONT_SUB_R;
-      const trim = s["tr" + i] + (isSub(i) ? s.sub : 0);
-      if (dsp && (!n.workTrims || n.workTrims[i] !== trim)) {
-        dsp.port.postMessage({ channel: i, dB: trim });
-        (n.workTrims ??= [])[i] = trim;
+      S(e, n.test[i].gain, active === i ? .6 : 0);
+      const gain = .5 * DB(s.vol + s["tr" + i] + (isSub(i) ? s.sub : 0));
+      if (dsp && n.sent?.[i] !== gain) {
+        dsp.port.postMessage({ channel: i, gain });
+        (n.sent ??= [])[i] = gain;
       }
-      S(e, work.gain, Number(upmix && live));
-      S(e, path.gain, Number(direct && live));
-      S(e, analog.gain, Number(isAnalog));
-      S(e, disc.gain, Number(!isAnalog));
-      const full = s.sp === 1 && !isSub(i);
-      S(e, dryDirect.gain, Number(full));
-      S(e, filteredDirect.gain, Number(!full));
-      S(e, plain.gain, live && !upmix && !direct && (front || all) ? (all ? .38 : 1) : 0);
-      for (const f of filters) S(e, f.frequency, s.xo);
-      S(e, fixed.gain, DB(trim));
-      S(e, delay.delayTime, (far - s["ds" + i]) / 343);
-      S(e, vol.gain, s.mu ? 0 : DB(s.vol));
-      S(e, test.gain, live || i !== active ? 0 : .6);
     }
-    if (id === "in" || id === "vol" || id === "mu" || id === "mode") n.osdT = performance.now();
+    if (id === "in" || id === "vol" || id === "mu") n.osdT = performance.now();
   },
   video(d, e) {
-    const k = d.st.in, v = k < 4 ? e.video(e.port(d, "h" + (k + 1))) : null;
+    // The HDMI picture remains routable while the discrete soundtrack input is selected.
+    const k = d.st.in < 4 ? d.st.in : 0, v = e.video(e.port(d, "h" + (k + 1)));
     if (!v) return null;
-    return performance.now() - (d.n.osdT ?? -1e9) < 3500 ? { ...v, osd: [...v.osd, AVIN[k], d.st.mu ? "MUTE" : `VOL ${d.st.vol.toFixed(1)} dB`, AVMODE[d.st.mode]] } : v;
+    return performance.now() - (d.n.osdT ?? -1e9) < 3500
+      ? { ...v, osd: [...v.osd, AVIN[d.st.in], d.st.mu ? "MUTE" : `VOL ${d.st.vol.toFixed(1)} dB`, LAYOUT] } : v;
   },
-  meters: (d, e) => range(NOUT, i => ({ n: OUT[i], v: e.lvl(e.port(d, "p" + (i + 1))) })),
+  meters: (d, e) => range(NOUT, i => ({ n: OUT[i], v: e.lvl(e.port(d, "p" + Math.floor(i / BANK_WIDTH)), i % BANK_WIDTH) })),
   info: (d, e) => [power(e, d), AVIN[d.st.in], d.n.workState ?? "DSP on standby",
-    `${cabled(d, range(NOUT, i => "p" + (i + 1)))}/${NOUT} pre-outs patched`, d.st.tt ? "Test tone active" : ""].filter(Boolean),
+    `${cabled(d, range(BANKS, i => "p" + i))}/${BANKS} PCM trunks patched`, d.st.tt ? "Test tone active" : ""].filter(Boolean),
   art(d, e, c, w, h) {
     face(c, w, h);
-    txt(c, "Maestro X7 + DSP", 38, 30, 21, "#f2f4f8", "left", "800");
-    txt(c, "20.4.12 AV PROCESSOR", 38, 58, 11, "#8b919b");
-    led(c, 232, 30, 5, e.pwr(d));
+    txt(c, d.def.model, 26, 28, 21, "#f2f4f8");
+    txt(c, LAYOUT + " A/V PROCESSOR", 26, 58, 11, "#8b919b");
     const on = e.pwr(d);
-    lcd(c, 267, 12, w - 290, 64, on ? [AVIN[d.st.in], d.st.mu ? "MUTE" : AVMODE[d.st.mode]] : ["", ""]);
-    const m = on && d.n.outputs ? d.def.meters!(d, e) : [];
-    const step = (w - 64) / SPLIT, row = (h - 96) / 2;
+    led(c, 232, 30, 5, on);
+    lcd(c, 265, 12, w - 285, 60, on ? [AVIN[d.st.in], d.st.mu ? "MUTE" : d.n.workState ?? "DSP on standby"] : ["", ""]);
+    const m = on ? d.def.meters!(d, e) : [];
+    const step = (w - 44) / BANK_WIDTH, row = (h - 90) / BANKS;
     OUT.forEach((name, i) => {
-      const x = 32 + (i % SPLIT) * step, y = 86 + Math.floor(i / SPLIT) * row;
-      ladder(c, x + 7, y, step - 16, row - 23, m[i]?.v ?? -90, -90, 16);
-      txt(c, name, x + step / 2, y + row - 12, 9, "#c3cbd1", "center");
+      const x = 22 + i % BANK_WIDTH * step, y = 82 + Math.floor(i / BANK_WIDTH) * row;
+      ladder(c, x + 5, y, step - 10, row - 21, m[i]?.v ?? -90, -90, 10);
+      txt(c, name, x + step / 2, y + row - 9, 9, "#c3cbd1", "center");
     });
   },
 };
 
-// ---- Dolby Atmos cinema processor ----
-const DCP_IN = ["HDMI 1", "HDMI 2", "COAX"], DCP_PORT = ["h1", "h2", "coax"], DCP_CH = ["L", "R", "C", "LFE", "LSS", "RSS", "LRS", "RRS", "TFL", "TFR", "TRL", "TRR"];
+// HDMI PCM input and picture routing
+const DCP_IN = ["HDMI 1", "HDMI 2", "COAX"], DCP_PORT = ["h1", "h2", "coax"], DCP_CH = ["L", "R", "C", "LFE", "LSS", "RSS", "LRS", "RRS"];
 const DCP_IP = "192.168.1.151";
 export const DCP: DevDef = {
   id: "dcp", model: "Dolby CP950A", name: "Cinema Processor", U: 2.25, stage: 2, anim: true,
   ports: [I("h1", "HDMI IN 1", "hdmi", "hdmi", 8), I("h2", "HDMI IN 2", "hdmi", "hdmi", 8), I("coax", "COAX IN", "rca", "digital", 2), O("ho", "HDMI OUT", "hdmi", "hdmi", 8),
-    ...range(12, i => O("o" + (i + 1), "OUT " + DCP_CH[i], "xlr", "line"))],
+    ...range(8, i => O("o" + (i + 1), "OUT " + DCP_CH[i], "xlr", "line"))],
   ctls: [sel("in", "Input", DCP_IN, 0), knob("fader", "Fader", 0, 10, 7, "", { step: .1 }), tog("mu", "Mute", 0), sel("page", "Page", ["Home", "Inputs", "Meters", "Settings"], 0),
     btn("pg0", "Home"), btn("pg1", "Inputs"), btn("pg2", "Meters"), btn("pg3", "Settings")],
   init(d, e) {
@@ -287,8 +259,6 @@ export const DCP: DevDef = {
     { const m = c.createChannelMerger(8), s2 = c.createChannelSplitter(2); P("coax").node.connect(s2); s2.connect(m, 0, 0); s2.connect(m, 1, 1); add(m); }
     n.mg = G(c, 1, 8); bus.connect(n.mg); n.mg.connect(P("ho").node); const sp = c.createChannelSplitter(8); n.mg.connect(sp);
     for (let i = 0; i < 8; i++) { const g = G(c, 1, 1); sp.connect(g, i); g.connect(P("o" + (i + 1)).node); }
-    // Atmos heights are derived from the surrounds in this simple renderer: front heights from the side surrounds, rear heights from the rears.
-    [4, 5, 6, 7].forEach((src, j) => { const g = G(c, .6, 1); sp.connect(g, src); g.connect(P("o" + (9 + j)).node); });
   },
   apply(d, e) {
     if (!e.ctx || !d.n.mg) return; const s = d.st;
@@ -297,11 +267,11 @@ export const DCP: DevDef = {
   },
   action(d, e, id) { if (id.startsWith("pg")) e.set(d, "page", +id.slice(2)); },
   video(d, e) { return d.st.in < 2 ? e.video(e.port(d, DCP_PORT[d.st.in])) : null; },
-  meters: (d, e) => range(12, i => ({ n: DCP_CH[i], v: e.lvl(e.port(d, "o" + (i + 1))) })),
-  info: (d, e) => { const p = e.port(d, DCP_PORT[d.st.in]); return [power(e, d), `Input ${DCP_IN[d.st.in]}: ` + (p.cables.length ? "source patched" : "NOTHING PATCHED"), d.st.mu ? "MUTED" : `Fader ${d.st.fader.toFixed(1)} (7.0 = reference)`, `${cabled(d, range(12, i => "o" + (i + 1)))}/12 outputs patched`]; },
+  meters: (d, e) => range(8, i => ({ n: DCP_CH[i], v: e.lvl(e.port(d, "o" + (i + 1))) })),
+  info: (d, e) => { const p = e.port(d, DCP_PORT[d.st.in]); return [power(e, d), `Input ${DCP_IN[d.st.in]}: ` + (p.cables.length ? "source patched" : "NOTHING PATCHED"), d.st.mu ? "MUTED" : `Fader ${d.st.fader.toFixed(1)} (7.0 = reference)`, `${cabled(d, range(8, i => "o" + (i + 1)))}/8 outputs patched`]; },
   art(d, e, c, w, h) {
     const on = e.pwr(d), s = d.st, m = on && d.n.mg ? (d.def.meters!(d, e) as { v: number }[]) : [], conn = d.by.get(DCP_PORT[s.in])!.cables.length > 0;
-    const live = m.some(x => x.v > -75), atmos = s.in < 2 && conn && live;
+    const live = m.some(x => x.v > -75);
     c.save(); c.scale(w / 1280, h / 265);
     const R = (x: number, y: number, ww: number, hh: number, r: number, f: string | CanvasGradient) => { rr(c, x, y, ww, hh, r); c.fillStyle = f; c.fill(); };
     R(0, 0, 1280, 265, 10, "#0a0a0c"); c.strokeStyle = "#24242a"; c.lineWidth = 3; c.stroke();
@@ -324,7 +294,7 @@ export const DCP: DevDef = {
     R(305, 55, 250, 150, 4, "#030405");
     const bars = (x0: number, pitch: number, y0: number, y1: number, bw: number, lab: boolean) => {
       const n = Math.round((y1 - y0) / 4);
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < DCP_CH.length; i++) {
         const lit = Math.round(Math.max(0, Math.min(1, ((m[i]?.v ?? -90) + 60) / 60)) * n);
         for (let k = 0; k < n; k++) { c.fillStyle = k < lit ? "#4a86e8" : "#23262c"; c.fillRect(x0 + i * pitch, y1 - (k + 1) * 4, bw, 3); }
         if (lab) txt(c, DCP_CH[i], x0 + i * pitch + bw / 2, y1 + 13, 7, "#8b919b", "center", "600");
@@ -335,8 +305,8 @@ export const DCP: DevDef = {
         c.fillStyle = s.mu ? "#ff6a5a" : "#f2f4f8"; c.beginPath(); c.moveTo(314, 72); c.lineTo(320, 72); c.lineTo(327, 66); c.lineTo(327, 84); c.lineTo(320, 78); c.lineTo(314, 78); c.closePath(); c.fill();
         txt(c, "FADER", 348, 73, 9, "#c8ccd4", "left", "600"); txt(c, s.mu ? "MUTE" : s.fader.toFixed(1), 372, 73, 15, "#fff", "left", "800");
         txt(c, DCP_IP, 541, 73, 8, "#8b919b", "right", "500");
-        txt(c, s.in < 2 ? "7.1 DOLBY SURROUND + DOLBY ATMOS" : "2.0 PCM STEREO", 310, 100, 12.5, "#f2f4f8", "left", "700");
-        [["INPUT STATUS", 312, conn ? "CONNECTED" : "NO SIGNAL", conn], ["SAMPLE RATE", 392, "48 KHZ", true], ["DOLBY ATMOS", 471, atmos ? "ACTIVE" : "INACTIVE", atmos]].forEach(([t, x, v, ok]) => {
+        txt(c, s.in < 2 ? "7.1 PCM INPUT" : "2.0 PCM STEREO", 310, 100, 12.5, "#f2f4f8", "left", "700");
+        [["INPUT STATUS", 312, conn ? "CONNECTED" : "NO SIGNAL", conn], ["SAMPLE RATE", 392, "48 KHZ", true], ["SIGNAL", 471, live ? "ACTIVE" : "SILENT", live]].forEach(([t, x, v, ok]) => {
           txt(c, t as string, x as number, 126, 7.5, "#f2f4f8", "left", "700"); led(c, (x as number) + 4, 139, 2.6, !!ok, "#52d86b"); txt(c, v as string, (x as number) + 11, 139, 7, ok ? "#52d86b" : "#8b919b", "left", "600");
         });
         bars(312, 19.5, 152, 192, 14, true);

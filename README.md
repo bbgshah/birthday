@@ -1,6 +1,6 @@
 # Birthday Mansion
 
-[Play](https://bbgshah.github.io/birthday/) · [Changelog](changelogs.md)
+[Play](https://bbgshah.github.io/birthday/) · [Changelog](CHANGELOG.md)
 
 First-person glass mansion with a garden, five bedrooms including the original L1, and an underground cinema. Up to six players.
 
@@ -21,14 +21,27 @@ First-person glass mansion with a garden, five bedrooms including the original L
 | Open media | Tap the curved screen at **B**, or either monitor in the upper auditorium studio. Use **Open media** for a local image, video or audio file, or **Drive movies** on the right monitor. File playback depends on browser codec support. Bedroom TVs also play YouTube. |
 | Start the rack | Take the lift to **B**, climb to the seating deck, and take either side stair to the rear mezzanine. The studio and electrical room share the centre corridor, with walkways in front of and behind both rooms. Check **Main supply** and **Studio supply** in the electrical room. Press **Rack sequencer** in the studio and allow the startup sequence to finish. |
 | Piano | In the cinema, the lower bays beside the foyer are covered in glass. A door in the north one leads to a glass gallery under the deck and stairs that ends at the grand piano. |
-| Cue or play to the hall | **Preview** on the right monitor cues stereo at the desk. **Transmit** sends the feed to the curved screen and 36 positional channels (20.4.12). **Screen + audio** must be on. The left monitor shows equipment, meters and patch settings. **Close** or Esc closes either monitor. On a phone held upright, the zoomed monitor turns sideways to fill the screen, like Home Hub. |
-| Choose the mix | On the **Maestro X7 + Spatial DSP**, choose **Upmix** to expand stereo to 20.4.12. **Direct** passes discrete inputs and **Stereo** plays the front pair with front bass. The default 80 Hz crossover separates bass from the mains. Adjust the ambient threshold, decorrelation, channel trims and distances on the left monitor. [Signal flow and stereo fold](docs/auditorium-upmixer.md) |
-| Read the top panels | Stereo HDMI input, all 36 speaker outputs and six seconds of RMS history. Teal means signal, blue means stronger signal, and red marks peaks above −1 dBFS. |
+| Cue or play to the hall | **Preview** on the right monitor cues stereo at the desk. **Transmit** sends the picture and its existing audio channels to the hall. Stereo media plays through L and R. **Screen + audio** must be on. The left monitor shows equipment, meters and patch settings. **Close** or Esc closes either monitor. On a phone held upright, the zoomed monitor turns sideways to fill the screen, like Home Hub. |
+| Play discrete stems | On the left console, select **Open WAV stems**, load a 48 kHz interleaved 64–66 channel PCM WAV, then press **Play stems**. The transport selects the matrix's **64 PCM stems** input and enables Transmit. |
+| Read the rack displays | Stereo HDMI input, peak indicators for all 64 speaker lines, six seconds of RMS history, and sample-clock status on the opposite wall. |
 | Adjust hall volume | Open **Hall Volume** above the disc transport or on the left monitor. **Master** adjusts hall level. The speaker groups have individual trims and group mutes. At −60 dB a speaker is muted. Studio Preview has its own level. |
-| Read the fourth rack | Speaker positions, estimated coverage at seated ear height and 36 peak/RMS meters. Coverage is active in Transmit. Below it are track name, play/pause and tap-to-seek. |
+| Read the fourth rack | Speaker positions, estimated coverage at seated ear height and 64 peak/RMS meters. Coverage is active in Transmit. Below it are track name, play/pause and tap-to-seek. |
 | Check missing audio | Check the rack startup, selected input, amplifier mute and speaker patch. Highlights on the input panel can appear while the hall is silent in Preview. **NO SIGNAL** means the powered screen is waiting for a feed. |
 
-The racks reach the ceiling. Golden analogue VU meters include two circular Fosi dials. **Lamp** dims their scales. Visible meters target 30 Hz, with slower coverage updates and smaller textures at a distance.
+The auditorium uses **32.4.16.12** (EarLevel.LFE.Height.Top) for 64 discrete signals before the browser's positional listening mix.
+
+| Layer | Channels | Architectural location |
+| --- | --- | --- |
+| X · EarLevel | 32 | At seated ear height. The **Screen** zone is L, LC, C, RC, R. The **Surround** zone is ten grilles on each side and seven across the rear. |
+| Y · LFE | 4 | Four separate, authored bass tracks feeding recessed baffles at the front and rear corners. |
+| Z · Height | 16 | Eight grilles per side in the vertical timber-and-brass cove directly below the ceiling, at roughly 30–45° from the reference seat. |
+| W · Top | 12 | Flush ceiling grilles on a 4 × 3 grid spanning roughly 65–90° from the reference seat. |
+
+The main rack carries the A/V matrix, patching, power amplifiers and 64 speaker terminations. The opposite-wall rack houses the PCM transport, 64-channel stagebox, clock diagnostics and virtual A/B power distribution. Four 16-channel PCM trunks link the source, matrix and stagebox. The stagebox breaks the banks out into individually patchable amplifier and speaker lines. HDMI picture follows the existing selector, scaler and display chain. The desk keeps its stereo preview and analogue VU meters. The field display and rack canvases use distance-scaled textures and capped refresh rates.
+
+Every stem uses the same 48 kHz sample clock and frame origin. The matrix adds no per-channel delay, decorrelation or bass redirection. The render worklet writes directly into browser-provided buffers, sanitizes invalid samples, and contributes silence for unavailable frames. The PCM worker reads ahead and reports late or incomplete blocks. They leave a gap on the shared timeline. The matrix and listener output reserve headroom and use zero-lookahead, sample-peak soft limiting. Brownouts and browser/device scheduling still determine real-world playback availability and latency.
+
+For movies, picture and soundtrack share the browser media element's playback clock. The discrete WAV transport runs on the AudioContext timeline and has its own play, pause and seek controls. [Stem order, routing and diagnostics](docs/auditorium-audio.md)
 
 **Drive movies** lists audio and video from the shared folder. The host selects a title and presses **Transmit**. Each player fetches the file directly from Google Drive while playback controls sync. Audio-only files show the track and progress on the curved screen. [Drive setup](docs/drive-cinema.md)
 

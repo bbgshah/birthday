@@ -10,9 +10,9 @@ export const rearSize = (d: Dev) => { const s = REAR[d.def.id]; return s ? { w: 
 
 export function cableColor(p: Port) {
   const c = p.def.conn;
-  return c === "xlr" || c === "combo" || c === "trs" ? "#d7ae45" : c === "rca" ? (p.def.sig === "digital" ? "#ff8a3d" : "#e9e9ee") : c === "toslink" ? "#ff4040" : c === "hdmi" ? "#4c8dff" : "#e5484d";
+  return c === "xlr" || c === "combo" || c === "trs" ? "#d7ae45" : c === "rca" ? (p.def.sig === "digital" ? "#ff8a3d" : "#e9e9ee") : c === "toslink" ? "#ff4040" : c === "hdmi" ? "#4c8dff" : c === "pcm" ? "#60d0bf" : "#e5484d";
 }
-export const cableRadius = (p: Port) => (p.def.conn === "spk" ? .011 : p.def.conn === "hdmi" ? .008 : .006);
+export const cableRadius = (p: Port) => (p.def.conn === "spk" ? .011 : p.def.conn === "hdmi" || p.def.conn === "pcm" ? .008 : .006);
 
 export interface Spot { x: number; y: number; r: number; cw: number; ch: number }
 // Connector positions on a rear panel (canvas px). Inputs left, outputs right.
@@ -32,7 +32,7 @@ export function layoutRear(d: Dev): Map<string, Spot> {
 function connector(c: CanvasRenderingContext2D, p: Port, s: Spot, col: string | null) {
   const { x, y, r } = s, k = p.def.conn;
   c.lineWidth = 2; c.strokeStyle = "#0a0b0d";
-  if (k === "hdmi") { c.beginPath(); c.moveTo(x - r * 1.2, y - r * .6); c.lineTo(x + r * 1.2, y - r * .6); c.lineTo(x + r * 1.0, y + r * .6); c.lineTo(x - r * 1.0, y + r * .6); c.closePath(); c.fillStyle = col ?? "#0e0f12"; c.fill(); c.stroke(); return; }
+  if (k === "hdmi" || k === "pcm") { c.beginPath(); c.moveTo(x - r * 1.2, y - r * .6); c.lineTo(x + r * 1.2, y - r * .6); c.lineTo(x + r * 1.0, y + r * .6); c.lineTo(x - r * 1.0, y + r * .6); c.closePath(); c.fillStyle = col ?? "#0e0f12"; c.fill(); c.stroke(); return; }
   if (k === "toslink") { c.fillStyle = col ?? "#0e0f12"; c.fillRect(x - r * .8, y - r * .8, r * 1.6, r * 1.6); c.strokeRect(x - r * .8, y - r * .8, r * 1.6, r * 1.6); if (!col) { c.fillStyle = "#ff3b3b"; c.fillRect(x - r * .25, y - r * .25, r * .5, r * .5); } return; }
   if (k === "spk") { for (const [dx, fc] of [[-r * .55, "#d33"], [r * .55, "#111"]] as const) { c.beginPath(); c.arc(x + dx, y, r * .5, 0, 7); c.fillStyle = col ?? fc; c.fill(); c.stroke(); } return; }
   c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col ?? (k === "rca" ? "#c9ced6" : "#2a2d33"); c.fill(); c.stroke();
@@ -50,8 +50,8 @@ export function drawRear(d: Dev, c: CanvasRenderingContext2D, w: number, h: numb
   for (const p of d.ports) {
     const s = spots.get(p.def.id)!, cb = p.cables[0];
     connector(c, p, s, cb ? (cb.mode === "ok" ? cableColor(p) : "#ff5a5a") : null);
-    const nm = p.def.name.replace(/^(HDMI |XLR |RCA |PRE |20\.4\.12 |7\.1 |STEREO |ANALOG |SPEAKER |→ )/, "").replace(" IN", "").replace(" OUT", "");
-    txt(c, nm.slice(0, 8), s.x, s.y + s.ch * .38, lab, p.def.dir === "in" ? "#8fd0ff" : "#ffcf8f", "center", "600");
+    const nm = p.def.name.replace(/^(HDMI |XLR |RCA |PRE |PCM |7\.1 |STEREO |ANALOG |SPEAKER |→ )/, "").replace(" IN", "").replace(" OUT", "");
+    txt(c, nm.slice(0, 8), s.x, s.y + s.ch * .38, Math.min(lab, s.cw * .22), p.def.dir === "in" ? "#8fd0ff" : "#ffcf8f", "center", "600");
   }
   if (d.def.stage > 0 && !FRONT[d.def.id]) {
     const x = w - 120, y = h / 2; c.fillStyle = "#0b0c0e"; rr(c, x - 24, y - 14, 48, 28, 4); c.fill(); c.fillStyle = "#c9ced6"; for (const dx of [-10, 10]) c.fillRect(x + dx - 2, y - 7, 4, 10); c.fillRect(x - 2, y + 2, 4, 6);

@@ -1,6 +1,6 @@
 import type { Dev, Engine } from "./engine";
 
-export type Conn = "xlr" | "trs" | "combo" | "rca" | "toslink" | "hdmi" | "spk";
+export type Conn = "xlr" | "trs" | "combo" | "rca" | "toslink" | "hdmi" | "spk" | "pcm";
 export type Sig = "line" | "mic" | "phono" | "digital" | "hdmi" | "speaker";
 export interface PortDef { id: string; name: string; dir: "in" | "out"; conn: Conn; sig: Sig; ch?: number }
 

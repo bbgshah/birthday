@@ -14,6 +14,7 @@ import type { Dev, Engine, Port } from "./engine";
 import { cableColor, cableRadius, drawRear, frontSize, layoutRear, rearSize } from "./panel";
 import { drawPanel, press } from "./controls";
 import { paintNoSignal, paintVideo } from "./video";
+import type { createStemTransport } from "./stem-transport";
 import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
@@ -23,7 +24,8 @@ interface Plate { idle?: string; vstamp?: string; small?: ReturnType<typeof tex>
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
 // Each rack, bottom to top.
-const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta"], ["pa", "spk", "fosi", "height", "cue"], ["dcp"]];
+const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta"], ["pa", "spk", "fosi", "cue"], ["dcp"]];
+const AUX = { x: .08, front: 1.64, rear: 2.32, base: .29, devices: ["pdu", "stems", "io64", "clock"] };
 const PI2 = Math.PI / 2;
 // Desk equipment: front/rear plate placement (room-local metres), hit box.
 const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {
@@ -56,7 +58,7 @@ function fit(cx: CanvasRenderingContext2D, w: number, h: number) {
 const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xffffff, toneMapped: false });
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
-export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; movie: ReturnType<typeof createCinemaPlayer>; interact: Interact; inRoom: (p: Point) => boolean }) {
+export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
   const cx0 = contents.position.x, cz0 = contents.position.z;
   const dark = new THREE.MeshStandardMaterial({ color: 0x22272e, emissive: 0x070b12, roughness: .7, metalness: .3 });
   const wood = new THREE.MeshStandardMaterial({ color: 0x503127, emissive: 0x1f120d, roughness: .6 });
@@ -73,14 +75,14 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const nickel = new THREE.MeshStandardMaterial({ color: 0xb8c0c9, metalness: .55, roughness: .29, emissive: 0x292e33 });
   const signalWire = new THREE.MeshStandardMaterial({ color: 0x257f8d, emissive: 0x0b292c });
   const black = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: .94, emissive: 0x040405 });
-  function mount(x: number, y: number, h: number) {
+  function mount(x: number, y: number, h: number, z = FZ, side = 1) {
     for (const sign of [-1, 1]) {
       const rail = x + sign * .402;
-      trim.add(boxG(.042,h,.018), black, [rail,y,FZ+.013]);
+      trim.add(boxG(.042,h,.018), black, [rail,y,z+side*.013]);
       for (const end of [-1, 1]) {
         const py = y + end * (h/2 - .017);
-        trim.add(cylG(.012,.014,.006,10), nickel, [rail,py,FZ+.025], [PI2,0,0]);
-        trim.add(boxG(.016,.004,.002), black, [rail,py,FZ+.028], [0,0,.65]);
+        trim.add(cylG(.012,.014,.006,10), nickel, [rail,py,z+side*.025], [PI2,0,0]);
+        trim.add(boxG(.016,.004,.002), black, [rail,py,z+side*.028], [0,0,.65]);
       }
     }
   }
@@ -117,6 +119,14 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     }
   }
   controlSolid({ x1: cx0 + RX[0] - W / 2 - .04, x2: cx0 + RX[3] + W / 2 + .04, z1: cz0 + BZ, z2: cz0 + FZ });
+
+  const auxHeight = AUX.devices.reduce((sum, id) => sum + (e.dev(id).def.U ?? 1) * U + GAP, 0);
+  const auxDepth = AUX.rear - AUX.front, auxZ = (AUX.rear + AUX.front) / 2;
+  trim.add(boxG(W + .08, auxHeight + .13, auxDepth), black, [AUX.x, AUX.base + auxHeight / 2, auxZ]);
+  for (const y of [AUX.base - .07, AUX.base + auxHeight + .065]) {
+    trim.add(boxG(W + .1, .045, auxDepth + .035), metal, [AUX.x, y, auxZ]);
+  }
+  controlSolid({ x1: cx0 + AUX.x - .44, x2: cx0 + AUX.x + .44, z1: cz0 + AUX.front, z2: cz0 + AUX.rear });
 
   // desk, monitor arm and near-field stands
   add(1.15, .84, 2.7, -1.9, .42, 0, wood);
@@ -173,15 +183,17 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       instruments.touch((.5 + q.x / W) * 512, (.5 - q.y / 1.56) * 1024);
     });
   const dashboard = tex(960, 540);
-  const consoleUI = createConsole(e, dashboard.cv, api.movie, api.feed);
+  const consoleUI = createConsole(e, dashboard.cv, api.movie, api.feed, api.stems);
   const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false, true);
   api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, () => consoleUI.open(left));
   let monitor: ReturnType<typeof createConsole> | undefined, monitorMesh: THREE.Mesh | undefined;
   const rackPl = (d: Dev, rear: boolean): Pl | undefined => {
-    const r = RACKS.findIndex(list => list.includes(d.def.id)); if (r < 0) return;
-    let y = BASE;
-    for (const id of RACKS[r]) { if (id === d.def.id) break; y += (e.dev(id).def.U ?? 1) * U + GAP; }
+    const aux = AUX.devices.includes(d.def.id);
+    const r = RACKS.findIndex(list => list.includes(d.def.id)); if (!aux && r < 0) return;
+    let y = aux ? AUX.base : BASE;
+    for (const id of aux ? AUX.devices : RACKS[r]) { if (id === d.def.id) break; y += (e.dev(id).def.U ?? 1) * U + GAP; }
     const h = (d.def.U ?? 1) * U;
+    if (aux) return { x: AUX.x, y: y + h / 2, z: rear ? AUX.rear + .003 : AUX.front - .003, ry: rear ? 0 : Math.PI, w: W, h };
     return { x: RX[r], y: y + h / 2, z: rear ? BZ - .003 : FZ + .003, ry: rear ? Math.PI : 0, w: W, h };
   };
 
@@ -214,8 +226,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       const u = flat ? .5 - q.z / pl.w : .5 + q.x / pl.w, v = flat ? .5 + q.x / pl.h : .5 - q.y / pl.h;
       const s = rear ? rearSize(d) : frontSize(d), x = u * s.w, y = v * s.h;
       if (rear) {
-        let best: Port | null = null, near = 40;
-        for (const p of d.ports) { const spot = layoutRear(d).get(p.def.id)!, n = Math.hypot(spot.x - x, spot.y - y); if (n < near) { near = n; best = p; } }
+        let best: Port | null = null, near = Infinity;
+        for (const p of d.ports) { const spot = layoutRear(d).get(p.def.id)!, n = Math.hypot(spot.x - x, spot.y - y); if (n < near && n < Math.max(12, spot.r * 1.6)) { near = n; best = p; } }
         if (best) socket(best); else say(`${d.def.model} rear`);
       } else say(press(d, e, x, y, s.w, s.h) ?? `${d.def.model} · ${d.def.name}`);
     });
@@ -254,15 +266,16 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const front = fp && mkPlane(pl.f!.t, fp, flat, d.def.id === "mon"), back = mkPlane(pl.r.t, rp, false);
     pl.mesh = front;
     if (fp && !desk) {
-      mount(fp.x,fp.y,fp.h);
+      const aux = AUX.devices.includes(d.def.id);
+      mount(fp.x, fp.y, fp.h, aux ? AUX.front : FZ, aux ? -1 : 1);
       // Retain full artwork for close inspection and original hit coordinates at both sizes.
       if (d.def.anim) {
         const {w,h} = frontSize(d);
         pl.small = tex(w/2, Math.ceil(h/2));
         pl.small.cx.scale(.5,pl.small.cv.height/h);
       }
-      if (front && ["vu","cue","height","fosi"].includes(d.def.id)) gauges.push({d, face:fp, mesh:front});
-      if (["vu","cue","height"].includes(d.def.id)) {
+      if (front && ["vu","cue","fosi"].includes(d.def.id)) gauges.push({d, face:fp, mesh:front});
+      if (["vu","cue"].includes(d.def.id)) {
         for (const center of [185,465]) {
           const x = fp.x + (center*.78/640-.5)*W;
           for (const s of [-1,1]) {
@@ -277,13 +290,13 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
           trim.add(ring,nickel,[fp.x+(px/1280-.5)*W,fp.y+(.5-py/265)*fp.h,FZ+.012]);
         }
       }
-      trim.add(boxG(W-.045, .004, .016), nickel, [fp.x,fp.y + fp.h/2,FZ+.005]);
+      trim.add(boxG(W-.045, .004, .016), nickel, [fp.x,fp.y + fp.h/2,fp.z + (aux ? -.003 : .003)]);
     }
     plates.push(pl);
     if (d.def.id === "mon") {
       api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 - .62 }, "Audi Screen 1", 3, api.inRoom, () => monitor!.open(front!));
       monitorMesh = front!;
-      monitor = createConsole(e, dashboard.cv, api.movie, api.feed, front!);
+      monitor = createConsole(e, dashboard.cv, api.movie, api.feed, api.stems, front!);
     } else if (front) touch(d, fp!, flat, front, false);
     touch(d, rp, false, back, true);
   }
@@ -293,7 +306,11 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   // Covered trunks along the skirting, below the patch bays.
   add(4.28, .21, .13, -.69, .17, -2.968, dark);
   add(.13, .21, 4.98, -2.77, .17, -.49, dark);
-  // cables (one merged mesh)
+  add(3.15, .21, .13, -1.33, .17, 2.59, dark);
+  for (const x of [AUX.x - .29, AUX.x + .29]) {
+    add(.045, .93, .046, x, .61, AUX.rear + .035, metal);
+  }
+  // Cables are batched into one mesh and follow the covered trunks.
   const portPos = (p: Port) => {
     const pl = plates.find(x => x.d === p.dev); if (!pl) return null;
     const s = layoutRear(p.dev).get(p.def.id)!, sz = rearSize(p.dev), u = (s.x / sz.w - .5) * pl.rp.w, v = (.5 - s.y / sz.h) * pl.rp.h, sn = Math.sin(pl.rp.ry), cs = Math.cos(pl.rp.ry);
@@ -315,13 +332,15 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       const deskX = -2.74 - .018 * (cb.id % 4);
       const lead = (end: typeof A) => {
         const stub = end.p.clone().addScaledVector(end.n, .065);
-        const wall = end.n.z < -.99;
-        const drop = new THREE.Vector3(wall ? stub.x : deskX, stub.y - .06, wall ? wallZ : stub.z);
+        const wall = Math.abs(end.n.z) > .99;
+        const drop = new THREE.Vector3(wall ? stub.x : deskX, stub.y - .06, wall ? (end.n.z > 0 ? 2.59 : wallZ) : stub.z);
         return [end.p, stub, drop, new THREE.Vector3(drop.x, height, drop.z)];
       };
       const start = lead(A), finish = lead(B);
       const points = [...start];
-      if ((A.n.z < -.99) !== (B.n.z < -.99)) points.push(new THREE.Vector3(deskX, height, wallZ));
+      if (A.p.z * B.p.z < 0 || Math.abs(A.n.z - B.n.z) > .1) {
+        points.push(new THREE.Vector3(deskX, height, start[3].z), new THREE.Vector3(deskX, height, finish[3].z));
+      }
       points.push(...finish.reverse());
       const path = new THREE.CurvePath<THREE.Vector3>();
       let from = points[0];
@@ -334,7 +353,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         from = after;
       }
       path.add(new THREE.LineCurve3(from, points[points.length - 1]));
-      const g = new THREE.TubeGeometry(path, 32, cableRadius(cb.a), 5, false), col = new THREE.Color(cableColor(cb.a));
+      const g = new THREE.TubeGeometry(path, 16, cableRadius(cb.a), 4, false), col = new THREE.Color(cableColor(cb.a));
       const n = g.getAttribute("position").count, arr = new Float32Array(n * 3); for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
       g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts.push(g);
     }
@@ -378,15 +397,17 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   }
 
   const frustum = new THREE.Frustum(), projection = new THREE.Matrix4(), inverse = new THREE.Matrix4();
-  let distant = false, nextField = 0;
+  let distant = false, nextField = 0, nextConsole = 0, nextScopes = 0;
   const paint = (all: boolean, now: number) => {
     if (all) syncFaders();
     moveNeedles(now,all);
     scopes.forEach(({screen,mesh}, i) => {
-      if ((all || frustum.intersectsObject(mesh)) && drawScopes(i,now)) screen.t.needsUpdate = true;
+      if ((all || (now >= nextScopes && frustum.intersectsObject(mesh))) && drawScopes(i,now)) screen.t.needsUpdate = true;
     });
 
-    if (all || consoleUI.active() || frustum.intersectsObject(left)) {
+    if (all || now >= nextScopes) nextScopes = now + 67;
+    if ((all || now >= nextConsole) && (all || consoleUI.active() || frustum.intersectsObject(left))) {
+      nextConsole = now + 100;
       consoleUI.draw();
       dashboard.t.needsUpdate = true;
     }
@@ -396,6 +417,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       // Full mixer and status screens are large. Prioritize analogue needles and scopes.
       const id = p.d.def.id;
       if (!all && (id === "mx" || id === "ms" || id === "pow") && now - (p.last ?? 0) < 95) continue;
+      if (!all && ["pa", "avp", "spk"].includes(id) && now - (p.last ?? 0) < 100) continue;
       if (!all && distant && now - (p.last ?? 0) < 140) continue;
       p.last = now;
       if (id === "mon" && p.f) {
@@ -482,10 +504,10 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       // Hysteresis prevents rapid texture swaps while standing near the threshold.
       distant = cam.position.z - cz0 - FZ > (distant ? 1.35 : 1.55);
       // Offset the large field upload from the animated faces at 60 fps.
-      const period = 1000/30;
+      const period = 1000/30, fieldPeriod = 1000/12;
       if (dirty || now >= nextField) {
         if (dirty || frustum.intersectsObject(surface)) paintField(now);
-        nextField = dirty ? now+period*.48 : Math.max(now+period*.75,nextField+period);
+        nextField = dirty ? now+period*.48 : Math.max(now+fieldPeriod*.75,nextField+fieldPeriod);
       }
       if (dirty || now >= next) {
         paint(dirty,now);

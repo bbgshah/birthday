@@ -271,6 +271,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     media,
     get title() { return label; },
     togglePlayback,
+    setOutput,
     clearTransmission: () => setOutput(false),
     isAudio,
     signal,

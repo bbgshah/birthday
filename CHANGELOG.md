@@ -1,5 +1,15 @@
 # Changelog
 
+## 32.4.16.12 discrete auditorium
+
+- Replace the stereo-upmix design with 64 independent hall channels. The migration was scoped from the legacy 24.4.18 design. The previous checked-in implementation was 20.4.12 with 36 channels.
+- Replace the old speaker anchors and meshes with the 32-channel ear-level ring, including the five Screen channels, four recessed LFE baffles, a timber-and-brass upper cove with 16 height grilles, and 12 flush ceiling grilles.
+- Rewire the auditorium through four PCM banks, the 64-channel A/V matrix, a new opposite-wall stagebox rack, and 64 individually patchable amplifier and speaker lines. Add clock and link diagnostics and A/B power controls. Keep the HDMI video route and stereo desk cue. Rebuild the numbered hall patch for older saves while carrying over compatible controls and other saved cables.
+- Add a streamed 48 kHz WAV transport with fixed sample-frame offsets, worker-based I/O and unpacking, prebuffered playback, and silent gaps for late or missing frames. Decode movie picture and sound from the same media element.
+- Remove per-speaker delay, crossover bleed, stereo fan-out and decorrelation. Route DryTransientBus exclusively to C, and apply a high-pass filter and dry-triggered ducking to the independent ReverbSendBus.
+- Reserve gain headroom and apply sample-peak soft limiting to the discrete outputs, including LFE, and the final listener mix. Guard malformed or short PCM blocks, invalid gain/channel indices and non-finite DSP values. Move analysis and telemetry away from the render worklet and cap their update rates.
+- Remove the old FFT upmixer, calibration-distance modes, speaker prefabs and legacy fold tables. Update the output, rack and transport displays for 64 channels and add geometry, routing, impulse, malformed WAV and peak-stress diagnostics.
+
 ## Auditorium glass guards, chandelier and wiring
 
 - Replace the opal vase pendant with the suspended concentric chandelier at the centre of the ceiling, keeping the same warm light colour and baked lighting layer. Rebake the lighting and reflections.

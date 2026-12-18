@@ -1,3 +1,4 @@
+import type { createStemTransport } from "./stem-transport";
 import { paintVideo } from "./video";
 import { frontSize } from "./panel";
 import { mountEquipmentControls } from "./console/equipment";
@@ -7,10 +8,10 @@ import type { Engine } from "./engine";
 import { Matrix4, Vector3, type Camera, type Mesh, type Object3D } from "three";
 
 const videoDevices = new Set(["ms", "tpg", "vmx", "vsc", "dpx", "mon"]);
-const audioPreviews = new Set(["avp", "dcp", "dac", "rta", "vu", "cue", "height", "fosi"]);
+const audioPreviews = new Set(["avp", "dcp", "dac", "rta", "vu", "cue", "fosi"]);
 
 export function createConsole(e: Engine, canvas: HTMLCanvasElement,
-  movie: ReturnType<typeof createCinemaPlayer>, feed: HTMLCanvasElement,
+  movie: ReturnType<typeof createCinemaPlayer>, feed: HTMLCanvasElement, stems: ReturnType<typeof createStemTransport>,
   embedded?: Mesh) {
   const screen = document.createElement("div");
   screen.hidden = true;
@@ -47,7 +48,11 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
     </style>
     <header><strong></strong><button data-power type="button"></button><button data-close type="button" aria-label="Close">✕ Close</button></header>
     <article>
-      <div><canvas data-preview width="480" height="270"></canvas><label data-matrix-preview hidden>Preview output <select aria-label="Preview matrix output"><option value="oa">Output A</option><option value="ob">Output B</option></select></label><div data-movie></div></div>
+      <div><canvas data-preview width="480" height="270"></canvas><label data-matrix-preview hidden>Preview output <select aria-label="Preview matrix output"><option value="oa">Output A</option><option value="ob">Output B</option></select></label><div data-movie></div><section data-stems hidden aria-label="Discrete PCM transport">
+        <p><button type="button" data-stem-open>Open WAV stems</button> <button type="button" data-stem-play disabled>Play stems</button>
+        <input type="file" accept=".wav,audio/wav" aria-label="Open discrete WAV stems" hidden></p>
+        <input type="range" min="0" max="0" step=".01" data-stem-seek aria-label="Seek discrete stems" disabled>
+        <p data-stem-status role="status"></p></section></div>
       <div><select aria-label="Equipment"></select><div data-equipment></div></div>
     </article>`;
   document.body.append(screen);
@@ -92,11 +97,38 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
     get("[data-power]").textContent = main.st.main ? "Power off" : "Power on";
     selection?.update();
   });
+  const stemPanel = get("[data-stems]"), stemFile = stemPanel.querySelector<HTMLInputElement>('[type="file"]')!;
+  const stemPlay = get<HTMLButtonElement>("[data-stem-play]"), stemSeek = get<HTMLInputElement>("[data-stem-seek]");
+  const stemStatus = get("[data-stem-status]");
+  stemPanel.hidden = !!embedded;
+  get("[data-stem-open]").onclick = () => stemFile.click();
+  stemFile.onchange = () => {
+    const file = stemFile.files?.[0];
+    if (file) void stems.load(file);
+    stemFile.value = "";
+  };
+  stemPlay.onclick = () => {
+    if (stems.state().playing) { stems.pause(); return; }
+    movie.setOutput(true);
+    if (movie.transmitting) { movie.pause(); stems.play(); }
+    else stemStatus.textContent = "Turn on Screen + audio before transmitting";
+  };
+  stemSeek.oninput = () => stems.seek(stemSeek.valueAsNumber);
+  function updateStems() {
+    const { title, status, playing, time, duration } = stems.state();
+    stemPlay.disabled = stemSeek.disabled = !duration;
+    stemPlay.textContent = playing ? "Pause stems" : "Play stems";
+    stemSeek.max = String(duration);
+    if (document.activeElement !== stemSeek) stemSeek.value = String(time);
+    const line = title && title !== status ? title + " · " + status : status;
+    if (stemStatus.textContent !== line) stemStatus.textContent = line;
+  }
   const drawMeters = embedded ? () => {} : createMeterDisplay(e, canvas);
 
   function draw() {
     drawMeters();
     if (screen.hidden) return;
+    if (!embedded) updateStems();
     const d = e.dev(select.value);
     const output = right && d !== e.dev("ms") && d !== e.dev("mon")
       ? (d.def.id === "vmx" ? e.port(d, matrixPreview.value) : d.ports.find(port => port.def.dir === "out" && port.def.sig === "hdmi")) : undefined;

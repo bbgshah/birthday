@@ -1,81 +1,121 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { AUDITORIUM, CENTER } from "../src/rooms/auditorium/layout.ts";
+import { EAR_Y, HALL } from "../src/rooms/auditorium/hall-speakers.ts";
 import {
-  CHANNELS, CENTRE, FOLD_L, FOLD_R, FRONT_SUB_L, FRONT_SUB_R, LEFT, LEFT_TOP,
-  RIGHT, SPLIT,
+  BANKS, BANK_WIDTH, CENTRE, CHANNEL_COUNT, HEIGHT, SPEAKERS, TOP,
 } from "../src/rooms/auditorium/studio/channels.ts";
-import { Upmixer } from "../src/rooms/auditorium/studio/upmix.ts";
+import { DiscreteMixer, OUTPUT_CEILING, safeSample } from "../src/rooms/auditorium/studio/discrete.ts";
+import { readPCM, unpackPCM } from "../src/rooms/auditorium/studio/pcm.ts";
 
-const rate = 48000, block = 128;
-function render(left, right, configure) {
-  const dsp = new Upmixer(rate);
-  configure?.(dsp);
-  const outputs = CHANNELS.map(() => new Float32Array(left.length));
-  for (let i = 0; i < left.length; i += block) {
-    const views = outputs.map(row => row.subarray(i, i + block));
-    dsp.process(left.subarray(i, i + block), right.subarray(i, i + block), views.slice(0, SPLIT), views.slice(SPLIT));
+const RATE = 48000;
+const planes = (frames = 128) => Array.from({ length: CHANNEL_COUNT }, () => new Float32Array(frames));
+const banks = channels => Array.from({ length: BANKS }, (_, i) => channels.slice(i * BANK_WIDTH, (i + 1) * BANK_WIDTH));
+
+test("64 unique speaker anchors match the tagged layout and reference-seat elevations", () => {
+  assert.equal(HALL.length, 64);
+  assert.equal(new Set(HALL.map(p => p.id)).size, 64);
+  assert.deepEqual(["X", "Y", "Z", "W"].map(layer => SPEAKERS.filter(p => p.layer === layer).length), [32, 4, 16, 12]);
+  assert.deepEqual(SPEAKERS.filter(p => p.zone === "Screen").map(p => p.id), ["L", "LC", "C", "RC", "R"]);
+  for (const [i, p] of HALL.entries()) {
+    assert.ok(p.x >= AUDITORIUM.x1 && p.x <= AUDITORIUM.x2);
+    assert.ok(p.z >= AUDITORIUM.z1 && p.z <= AUDITORIUM.z2);
+    const elevation = Math.atan2(p.y - EAR_Y, Math.hypot(p.x - (CENTER.x - .4), p.z - AUDITORIUM.z)) * 180 / Math.PI;
+    if (i < 32) assert.equal(elevation, 0);
+    if (i >= HEIGHT && i < TOP) assert.ok(elevation >= 30 && elevation <= 45);
+    if (i >= TOP) assert.ok(elevation >= 65 && elevation <= 90 && p.y === AUDITORIUM.height);
   }
-  return outputs;
+});
+
+test("64 independent stems retain their samples and do not share output buffers", () => {
+  const source = planes(), output = planes();
+  source.forEach((feed, i) => { feed[i] = .25 + i / 1024; feed[i + 64] = -.125; });
+  new DiscreteMixer(RATE).render(banks(source), banks(output));
+  assert.deepEqual(output, source);
+  assert.equal(new Set(output.map(feed => feed.buffer)).size, 64);
+});
+
+test("dry impulse stays at C at exactly the input sample, with no duplicates above −40 dB", () => {
+  const dsp = new DiscreteMixer(RATE), dry = new Float32Array(128);
+  const output = planes();
+  const input = banks(planes());
+  dry[127] = .5;
+  dsp.render([...input, [dry]], banks(output));
+  assert.equal(output[CENTRE][127], .5);
+  for (const [index, feed] of output.entries()) {
+    for (let i = 0; i < feed.length; i++) if (index !== CENTRE || i !== 127) assert.ok(Math.abs(feed[i]) <= .005);
+  }
+  for (let block = 0; block < 90; block++) {
+    dsp.render(input, banks(output));
+    assert.ok(output.every(feed => feed.every(sample => sample === 0)));
+  }
+});
+
+test("the independent height send rejects DC and ducks under dry transients", () => {
+  const output = planes(), send = new Float32Array(128).fill(.5), dry = new Float32Array(128);
+  const input = banks(planes());
+  const dsp = new DiscreteMixer(RATE);
+  dsp.render([...input, [], [send]], banks(output));
+  const early = output[HEIGHT][0], late = output[HEIGHT][127];
+  assert.ok(early > .08 && late < early / 10);
+  dry[0] = .5;
+  new DiscreteMixer(RATE).render([...input, [dry], [send]], banks(output));
+  assert.equal(output[CENTRE][0], .5);
+  assert.ok(Math.abs(output[HEIGHT][0]) < .005);
+  assert.ok(output.every((feed, i) => i === CENTRE || i === HEIGHT || feed.every(x => x === 0)));
+});
+
+test("peak and bounds stress has a soft knee and never leaks stale, non-finite or unaddressed samples", () => {
+  const dsp = new DiscreteMixer(NaN), input = planes(), output = planes();
+  for (let i = 0; i < 64; i++) dsp.setGain(i, 1e30);
+  for (const id of [-1, 64, 99999, NaN, 2.5]) dsp.setGain(id, 0);
+  for (const val of [NaN, Infinity, -Infinity]) dsp.setGain(0, val);
+  input.forEach(feed => { feed.fill(1e15); feed[1] = NaN; feed[2] = -Infinity; feed[3] = -1e15; });
+  const out = banks(output), inBuses = banks(input);
+  for (let i = 0; i < 1280; i++) dsp.render(inBuses, out);
+  for (const feed of output) {
+    assert.ok(feed.every(sample => Number.isFinite(sample) && Math.abs(sample) <= OUTPUT_CEILING));
+    assert.ok(feed[0] > .8 && feed[3] < -.8 && feed[1] === 0 && feed[2] === 0);
+  }
+  assert.ok(safeSample(1.1) > safeSample(1));
+  assert.ok(safeSample(1e300) <= OUTPUT_CEILING);
+  const extra = new Float32Array(256).fill(.99);
+  out[0].push(extra);
+  dsp.render([[new Float32Array([.05])]], [...out, [extra]]);
+  assert.ok(Math.abs(output[0][0] - .4) < 1e-6);
+  assert.ok(output[0].subarray(1).every(sample => sample === 0));
+  assert.ok(output.slice(1).every(feed => feed.every(sample => sample === 0)));
+  assert.ok(extra.every(sample => sample === 0));
+});
+
+function wave(channels, frames) {
+  const stride = channels * 4;
+  const raw = new ArrayBuffer(44 + frames * stride);
+  const data = new DataView(raw);
+  const four = (at, str) => Array.from(str).forEach((c, i) => data.setUint8(at + i, c.charCodeAt(0)));
+  four(0, "RIFF"); four(8, "WAVE"); four(12, "fmt "); four(36, "data");
+  data.setUint32(4, raw.byteLength - 8, true);
+  data.setUint32(16, 16, true);
+  data.setUint16(20, 3, true);
+  data.setUint16(22, channels, true);
+  data.setUint32(24, RATE, true);
+  data.setUint32(28, RATE * stride, true);
+  data.setUint16(32, stride, true);
+  data.setUint16(34, 32, true);
+  data.setUint32(40, raw.byteLength - 44, true);
+  return data;
 }
 
-test("36 channels use unique feeds and the digital fold reconstructs both inputs", () => {
-  assert.equal(new Set(CHANNELS).size, 36);
-  let seed = 717;
-  const make = (_, i) => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const t = i / rate;
-    const envelope = i % 3209 < 600 ? .9 : .2;
-    return envelope * (Math.sin(2 * Math.PI * 64 * t) * .2 + (seed / 4294967296 - .5) * .6 + .12 * Math.sin(2 * Math.PI * 690 * t));
-  };
-  const left = Float32Array.from({ length: 16384 }, make);
-  const right = Float32Array.from({ length: left.length }, make);
-  const feeds = render(left, right);
-  let error = 0;
-  for (let i = 0; i < left.length; i++) {
-    let l = 0, r = 0;
-    for (let ch = 0; ch < feeds.length; ch++) {
-      l += feeds[ch][i] * FOLD_L[ch];
-      r += feeds[ch][i] * FOLD_R[ch];
-    }
-    error = Math.max(error, Math.abs(l - (left[i - Upmixer.latencySamples] ?? 0)),
-      Math.abs(r - (right[i - Upmixer.latencySamples] ?? 0)));
-  }
-  assert.ok(error < 1e-7, `Maximum fold error: ${error}`);
-  for (let a = 0; a < feeds.length; a++) {
-    assert.ok(feeds[a].some(x => Math.abs(x) > 1e-5), CHANNELS[a]);
-    for (let b = 0; b < a; b++) assert.notDeepEqual(feeds[a], feeds[b], `${CHANNELS[a]} and ${CHANNELS[b]}`);
-  }
-});
-
-test("anti-phase inputs leave the correlated anchor silent, and overheads wait for the diffuse history", () => {
-  const left = new Float32Array(8192);
-  left[0] = .5;
-  const right = left.map(x => -x);
-  const feeds = render(left, right);
-  assert.ok(feeds[CENTRE].every(x => Math.abs(x) < 1e-10));
-  assert.ok(feeds[LEFT].some(x => Math.abs(x) > .01));
-  assert.ok(feeds[RIGHT].some(x => Math.abs(x) > .01));
-  assert.ok(feeds[LEFT_TOP].subarray(0, 2200).every(x => Math.abs(x) < 1e-8));
-});
-
-test("bass splitter passes sub-bass and rejects programme above crossover", () => {
-  const length = 16384;
-  const low = Float32Array.from({ length }, (_, i) => .4 * Math.sin(2 * Math.PI * 30 * i / rate));
-  const high = Float32Array.from({ length }, (_, i) => .4 * Math.sin(2 * Math.PI * 1000 * i / rate));
-  const rms = data => Math.sqrt(data.subarray(8192).reduce((total, x) => total + x * x, 0) / 8192);
-  const sub = render(low, low);
-  assert.ok(rms(sub[FRONT_SUB_L]) > .22);
-  assert.ok(sub[FRONT_SUB_L].every((v, i) => Math.abs(v - sub[FRONT_SUB_R][i]) < 1e-8));
-  assert.ok(rms(render(high, high)[FRONT_SUB_L]) < .001);
-});
-
-test("silent startup and a drained crossover do not replay stale FFT samples", () => {
-  const input = new Float32Array(32768);
-  input[8192] = .25;
-  const feeds = render(input, new Float32Array(input.length));
-  for (const feed of feeds) {
-    assert.ok(feed.subarray(0, 8192).every(value => value === 0));
-    assert.ok(feed.subarray(24576).every(value => Math.abs(value) < 1e-8));
-  }
-  assert.ok(feeds[LEFT].some(value => Math.abs(value) > .01));
+test("interleaved WAV preserves all 64 slots plus the two optional bus lanes", async () => {
+  const raw = wave(66, 3);
+  for (let i = 0; i < 66; i++) raw.setFloat32(44 + (i + 66) * 4, i / 128, true);
+  raw.setFloat32(44 + (65 + 132) * 4, Infinity, true);
+  const format = await readPCM(new Blob([raw.buffer]), RATE);
+  assert.equal(format.frames, 3);
+  const output = Array.from({ length: 66 }, () => new Float32Array(6).fill(1));
+  unpackPCM(format, new DataView(raw.buffer, 44), output, 6);
+  output.forEach((feed, i) => assert.deepEqual([...feed], [0, i / 128, 0, 0, 0, 0]));
+  await assert.rejects(readPCM(new Blob([raw.buffer]), 44100), /match the sample clock/);
+  await assert.rejects(readPCM(new Blob([raw.buffer.slice(0, -1)]), RATE), /complete/);
+  await assert.rejects(readPCM(new Blob([wave(63, 1).buffer]), RATE), /64, 65 or 66/);
 });

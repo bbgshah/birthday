@@ -1,4 +1,4 @@
-import { CHANNELS, LEGACY } from "./channels";
+import { BANKS, CHANNELS } from "./channels";
 import type { Conn, DevDef, PortDef, VDesc } from "./types";
 import { DEFS } from "./devices";
 import { Spatial } from "./spatial";
@@ -6,28 +6,7 @@ import { rmsPk } from "./util";
 
 const AN = (s: string) => s === "line" || s === "mic" || s === "phono";
 const KEY = "birthday-studio1";
-const PATCH_VERSION = 6;
-const formerNames = ["FL", "FR", "C", "LFE", "SL", "SR", "BL", "BR", "TFL", "TFR", "TRL", "TRR",
-  "LFE2", "LW", "RW", "TSL", "TSR", "LFE3", "LFE4"];
-const formerIndices = LEGACY.map(name => CHANNELS.indexOf(name));
-
-function migrateSettings(device: string, key: string) {
-  if (device === "hall-volume") {
-    const i = formerNames.indexOf(key);
-    return i >= 0 ? LEGACY[i] : key;
-  }
-  const match = (device === "avp" ? /^(tr|ds)(\d+)$/ : device === "pa" ? /^(g|m)(\d+)$/ : /^$/).exec(key);
-  if (!match || !match[1]) return key;
-  const offset = device === "avp" ? 0 : 1, index = formerIndices[Number(match[2]) - offset];
-  return index === undefined ? "" : match[1] + (index + offset);
-}
-
-function migratePort(key: string) {
-  const numbered = /^(avp\.[ap]|pa\.[io]|spk\.s)(\d+)$/.exec(key);
-  if (!numbered) return key;
-  const index = formerIndices[Number(numbered[2]) - 1];
-  return index === undefined ? "" : numbered[1] + (index + 1);
-}
+const PATCH_VERSION = 7;
 
 export class Port {
   node!: GainNode;
@@ -58,6 +37,7 @@ const fits = (a: Conn, b: Conn) => a === b || (a === "combo" && (b === "xlr" || 
 
 // The studio: devices, cables, mains, WebAudio graph. The AudioContext is created on the first user gesture (ensure()).
 export class Engine {
+  readonly patchVersion = PATCH_VERSION;
   ctx: AudioContext | null = null;
   sp!: Spatial;
   sink!: GainNode;
@@ -69,6 +49,7 @@ export class Engine {
   private seqT: number[] = [];
   private saveT = 0;
   private nid = 1;
+  meterBudget = 12;
   private videoPath = new Set<Port>();
 
   constructor() {
@@ -100,7 +81,7 @@ export class Engine {
   ensure(): AudioContext {
     if (this.ctx) { if (this.ctx.state === "suspended") void this.ctx.resume(); return this.ctx; }
     const AC = window.AudioContext || (window as any).webkitAudioContext;
-    const c = this.ctx = new AC({ latencyHint: .2 });
+    const c = this.ctx = new AC({ latencyHint: "interactive", sampleRate: 48_000 });
     this.sink = c.createGain(); this.sink.gain.value = 0; this.sink.connect(c.destination);
     this.sp = new Spatial(c);
     for (const d of this.devs) for (const p of d.ports) {
@@ -119,6 +100,7 @@ export class Engine {
     const o = a.def.dir === "out" ? a : b, i = o === a ? b : a;
     if (o.dev === i.dev) return { ok: false, msg: "A device cannot be patched into itself." };
     if (!fits(o.def.conn, i.def.conn)) return { ok: false, msg: `${o.def.conn.toUpperCase()} plug does not fit a ${i.def.conn.toUpperCase()} socket.` };
+    if (o.def.conn === "pcm" && o.def.ch !== i.def.ch) return { ok: false, msg: "PCM bank widths differ." };
     if (i.cables.length) return { ok: false, msg: `${i.label} already has a cable.` };
     const mode = o.def.sig === i.def.sig ? "ok" : AN(o.def.sig) && AN(i.def.sig) ? "level" : "none";
     return { ok: true, msg: "", o, i, mode };
@@ -128,20 +110,43 @@ export class Engine {
     if (cb.mode === "level") return `${cb.a.def.sig}-level signal into a ${cb.b.def.sig}-level input: expect wrong levels.`;
     return "";
   }
-  plug(a: Port, b: Port): { ok: boolean; msg: string } {
+  plug(a: Port, b: Port, notify = true): { ok: boolean; msg: string } {
     const r = this.check(a, b);
     if (!r.ok) return r;
     const cb = new Cable(this.nid++, r.o!, r.i!, r.mode!);
     this.cables.push(cb); cb.a.cables.push(cb); cb.b.cables.push(cb);
-    this.wire(cb); this.refresh(); this.save();
+    this.wire(cb);
+    if (notify) { this.refresh(); this.save(); }
     return { ok: true, msg: this.note(cb) };
   }
-  unplug(cb: Cable) {
+  unplug(cb: Cable, notify = true) {
     if (this.ctx && cb.mode !== "none") try { cb.a.node.disconnect(cb.b.node); } catch { /* not connected */ }
     this.cables = this.cables.filter(x => x !== cb);
     cb.a.cables = cb.a.cables.filter(x => x !== cb); cb.b.cables = cb.b.cables.filter(x => x !== cb);
-    this.refresh(); this.save();
+    if (notify) { this.refresh(); this.save(); }
   }
+  syncPatch(values: unknown[]) {
+    const key = (c: Cable) => c.a.key + ">" + c.b.key;
+    const find = (value: string) => {
+      const [device, port] = value.split(".");
+      return this.by.get(device)?.by.get(port);
+    };
+    const next = new Map<string, [Port, Port]>();
+    for (const value of values) {
+      if (typeof value !== "string") return;
+      const [output, input, extra] = value.split(">");
+      if (extra !== undefined || !input) return;
+      const a = find(output), b = find(input);
+      if (!a || !b) return;
+      next.set(value, [a, b]);
+    }
+    const have = new Set(this.cables.map(key));
+    for (const cable of this.cables) if (!next.has(key(cable))) this.unplug(cable, false);
+    for (const [id, [a, b]] of next) if (!have.has(id)) this.plug(a, b, false);
+    this.refresh();
+    this.save();
+  }
+
   dest(p: Port): Port | null { const c = p.cables[0]; return c ? (c.a === p ? c.b : c.a) : null; }
 
   video(p: Port): VDesc | null {
@@ -161,8 +166,10 @@ export class Engine {
   }
 
   lvl(p: Port, ch = 0): number {
-    if (!this.ctx) return -90;
+    if (!this.ctx || !Number.isInteger(ch) || ch < 0 || ch >= (p.def.ch ?? 1)) return -90;
     if (!p.an) {
+      if (this.meterBudget <= 0) return -90;
+      this.meterBudget -= p.def.ch ?? 1;
       const n = p.def.ch ?? 1, mk = () => { const a = this.ctx!.createAnalyser(); a.fftSize = 1024; a.connect(this.sink); return a; };
       if (n > 1) { const s = this.ctx.createChannelSplitter(n); p.node.connect(s); p.an = []; for (let i = 0; i < n; i++) { const a = mk(); s.connect(a, i); p.an.push(a); } }
       else { const a = mk(); p.node.connect(a); p.an = [a]; }
@@ -170,7 +177,7 @@ export class Engine {
     const a = p.an[ch];
     if (!a) return -90;
     const t = performance.now(), l = p.lv[ch] ||= { rms: -90, pk: -90, t: 0 };
-    if (t - l.t >= 12) { l.t = t; [l.rms, l.pk] = rmsPk(a); }
+    if (t - l.t >= 75) { l.t = t; [l.rms, l.pk] = rmsPk(a); }
     return l.rms;
   }
   pk(p: Port, ch = 0) { this.lvl(p, ch); return p.lv[ch]?.pk ?? -90; }
@@ -220,7 +227,9 @@ export class Engine {
         const state = saved.s?.[d.def.id];
         if (!state || typeof state !== "object") continue;
         for (const [key, value] of Object.entries(state)) {
-          const id = old ? migrateSettings(d.def.id, key) : key;
+          const id = old && d.def.id === "hall-volume" && (key === "Lc" || key === "Rc") ? key.toUpperCase() : key;
+          if (old && ((d.def.id === "avp" && (key === "tt" || /^tr\d/.test(key))) ||
+            (d.def.id === "pa" && /^[gm]\d/.test(key)))) continue;
           if (!Object.hasOwn(d.st, id) || typeof value !== "number" || !Number.isFinite(value)) continue;
           const control = d.def.ctls.find(item => item.id === id);
           if (control?.k === "select" && (!Number.isInteger(value) || value < 0 || value >= control.opts.length)) continue;
@@ -229,20 +238,18 @@ export class Engine {
             : id === "pwr" || control?.k === "toggle" ? Number(value === 1) : value;
         }
       }
-      if (old && saved.s?.["hall-volume"]?.gh === 1) {
-        this.dev("hall-volume").st.ghl = this.dev("hall-volume").st.ghr = 1;
-      }
-      if (!(saved.cinemaPatch >= 2) && this.dev("avp").st.mode === 0) this.dev("avp").st.mode = 2;
+      if (this.dev("avp").st.in === 6) this.dev("avp").st.in = 0;
       const find = (k: string) => { const [di, pi] = String(k).split("."); return this.by.get(di)?.by.get(pi); };
       const patch: string[][] = [
         ["ms.hdmi", "vmx.i1"], ["tpg.o", "vmx.i2"], ["vmx.oa", "dcp.h1"],
         ["dcp.ho", "avp.h1"], ["avp.ho", "vsc.i"], ["vsc.o", "dpx.in"],
         ["dpx.out", "mon.in"], ["ms.coax", "dac.coax"], ["ms.opt", "dac.opt"],
         ["dac.xl", "mx.c1"], ["dac.xr", "mx.c2"], ["ph.ol", "mx.tl"], ["ph.or", "mx.tr"],
-        ["dcp.o9", "height.il"], ["dcp.o10", "height.ir"],
+        ["stems.dry", "avp.dry"], ["stems.wet", "avp.wet"],
       ];
+      for (let bank = 0; bank < BANKS; bank++) patch.push(["stems.b" + bank, "avp.b" + bank], ["avp.p" + bank, "io64.b" + bank]);
       for (let i = 1; i <= CHANNELS.length; i++) {
-        patch.push(["avp.p" + i, "pa.i" + i], ["pa.o" + i, "spk.s" + i]);
+        patch.push(["io64.o" + i, "pa.i" + i], ["pa.o" + i, "spk.s" + i]);
         if (i > 2 && i <= 8) patch.push(["sg.o" + i, "mx.c" + i]);
       }
       for (const side of ["l", "r"]) {
@@ -251,20 +258,13 @@ export class Engine {
           ["rta.t" + side, "fosi.i" + side], ["fosi.t" + side, "nf" + side + ".in"],
           ["mx.c" + side, "cue.i" + side]);
       }
-      const cables = Array.isArray(saved.c) ? saved.c.filter((pair: unknown): pair is string[] =>
+      const cables: string[][] = Array.isArray(saved.c) ? saved.c.filter((pair: unknown): pair is string[] =>
         Array.isArray(pair) && pair.length === 2 && pair.every(port => typeof port === "string")) : [];
-      const migrated = old ? cables.map((pair: string[]) => pair.map(migratePort)) : cables;
-      const programmeInputs = new Set(["vmx.i1", "dcp.h1", "avp.h1", "vsc.i", "dpx.in", "mon.in"]);
-      const previousCount = saved.cinemaPatch >= 5 ? 19 : saved.cinemaPatch === 4 ? 13 : saved.cinemaPatch === 3 ? 12 : 8;
-      const unchanged = new Set(formerIndices.slice(0, previousCount).map(i => i + 1));
-      const defaults = !saved.wired ? patch : !old ? [] : patch.filter(([a, b]) => {
-        if (saved.cinemaPatch < 2 || !saved.cinemaPatch) {
-          return a.startsWith("pa.o") || b.startsWith("pa.i") || programmeInputs.has(b);
-        }
-        const output = /^(?:pa\.i|spk\.s)(\d+)$/.exec(b);
-        return output !== null && !unchanged.has(Number(output[1]));
-      });
-      for (const pair of [...migrated, ...defaults]) {
+      const rebuiltPort = /^(?:avp\.[ap]\d|pa\.[io]\d|spk\.s\d|height\.)/;
+      const preserved = old ? cables.filter(pair => pair.every(port => !rebuiltPort.test(port))) : cables;
+      const defaults = !saved.wired ? patch : old ? patch.filter(([a, b]) =>
+        rebuiltPort.test(a) || rebuiltPort.test(b) || a.startsWith("stems.")) : [];
+      for (const pair of [...preserved, ...defaults]) {
         const a = find(pair[0]), b = find(pair[1]);
         if (!a || !b) continue;
         const r = this.check(a, b);

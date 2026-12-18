@@ -6,6 +6,8 @@ import type { Point } from "../layout";
 import { buildAcoustics } from "./acoustics";
 import { Engine } from "./engine";
 import { buildScene } from "./scene";
+import { STEM_INPUT } from "./devices/processing";
+import { createStemTransport } from "./stem-transport";
 import { createLocalAudio } from "./local-audio";
 import type { createCinemaPlayer } from "../movie";
 import { paintNoSignal, paintVideo } from "./video";
@@ -16,6 +18,7 @@ export interface StudioApi { interact: Interact; os: ReturnType<typeof createCin
 
 export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) {
   const r = CONTROL_ROOMS[0], e = new Engine();
+  const stems = createStemTransport(e);
   const power = e.dev("pow"), server = e.dev("ms");
   const inRoom = (p: Point) => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2 && p.y > .5 && p.y < 3.2;
   buildAcoustics(contents, r.x2 - r.x1, r.z2 - r.z1, {
@@ -33,7 +36,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   const scene = buildScene(contents, e, {
     interact: (size, pos, label, range, available, action) =>
       interact(size, pos, label, range, p => housePower.on("studio") && available(p), action),
-    inRoom, feed, movie: os,
+    inRoom, feed, movie: os, stems,
   });
   let studioLive = housePower.on("studio");
   housePower.listen(() => {
@@ -67,6 +70,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
     prepare,
     output: on => {
       if (on) prepare();
+      else stems.pause();
       e.sp?.setTransmitting(on);
     },
     setPlaying: on => { if (on) prepare(); e.set(server, "play", Number(on)); },
@@ -74,16 +78,29 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   });
   e.subs.add(os.syncTransport);
   video.addEventListener("play", () => {
+    if (e.dev("avp").st.in === STEM_INPUT) { stems.pause(); e.set(e.dev("avp"), "in", 0); }
     e.stopTests();
     e.set(server, "play", 0);
   });
-  e.subs.add(() => { if (server.st.play) os.pause(); });
+  e.subs.add(() => {
+    if (!server.st.play) return;
+    os.pause();
+    if (e.dev("avp").st.in === STEM_INPUT) { stems.pause(); e.set(e.dev("avp"), "in", 0); }
+  });
   (window as any).Studio = { engine: e };
 
   let picture: VDesc | null = null, output: HTMLCanvasElement | null = null;
+  let decodedFrame = -1;
+  if (video.requestVideoFrameCallback) {
+    const nextFrame: VideoFrameRequestCallback = (_now, metadata) => {
+      decodedFrame = metadata.presentedFrames;
+      video.requestVideoFrameCallback(nextFrame);
+    };
+    video.requestVideoFrameCallback(nextFrame);
+  }
   let seenVideoTime = -1, lastFrame = 0, audible = false;
   function paint(next: VDesc | null) {
-    const time = next?.el instanceof HTMLVideoElement ? next.el.currentTime : -1;
+    const time = next?.el instanceof HTMLVideoElement ? (decodedFrame >= 0 ? decodedFrame : next.el.currentTime) : -1;
     const changed = picture?.el !== next?.el || picture?.fit !== next?.fit || picture?.br !== next?.br ||
       picture?.ct !== next?.ct || picture?.sat !== next?.sat || picture?.rasterHeight !== next?.rasterHeight ||
       picture?.osd.join("\n") !== next?.osd.join("\n") || time !== seenVideoTime || Boolean(next?.render);
@@ -101,6 +118,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       if (e.ctx && heard !== audible) {
         audible = heard;
         if (!heard) {
+          stems.pause();
           e.stopTests();
           e.set(server, "play", 0);
           os.pause();
@@ -121,6 +139,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
           os.feed(target);
         }
       }
+      e.meterBudget = 12;
       scene.update(camera, zone);
     },
   };

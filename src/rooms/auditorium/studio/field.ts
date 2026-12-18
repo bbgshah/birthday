@@ -1,4 +1,4 @@
-import { isSub, LEFT_SIDE, LEFT_TOP, SPLIT } from "./channels";
+import { isSub, LAYOUT, LEFT_SIDE, TOP, BANK_WIDTH } from "./channels";
 import { AUDITORIUM as room, DECK_Y, SEATS } from "../layout";
 import type { createCinemaPlayer } from "../movie";
 import { OUT } from "./devices/shared";
@@ -99,11 +99,11 @@ export function fieldDisplay(e: Engine, player: Player) {
       box(7, y, 498, h, "#36404c"); box(9, y+2, 494, h-4, "#070f19");
       for (const x of [17, 495]) for (const yy of [y+12, y+h-12]) dot(x, yy, 3, "#758491");
     }
-    label("RTW  TM9    /    20.4.12  FIELD", 32, 40, 19, white);
+    label("RTW  TM9    /    " + LAYOUT + "  FIELD", 32, 40, 19, white);
     label("SPEAKER TAPS", 353, 40, 14, on ? teal : muted);
     label("EST. COVERAGE   /   DECK", 32, 369, 19, white);
     label("RELATIVE", 368, 369);
-    label("DORROUGH    /    PEAK + RMS", 31, 735, 16, white);
+    label("DORROUGH    /    PEAK + RMS", 31, 727, 16, white);
     label("TASCAM  CD-400U", 31, 901, 16, white);
   }
   function draw(now: number, target: CanvasRenderingContext2D) {
@@ -136,8 +136,8 @@ export function fieldDisplay(e: Engine, player: Player) {
         line(center, p, levels[j] > .04 ? "#39897f" : "#213344");
         dot(p[0], p[1], 5 + levels[j] * 17, "#63ffd43d");
         dot(p[0], p[1], 3 + levels[j] * 7, levels[j] > .04 ? teal : muted);
-        if (j < LEFT_SIDE || j >= LEFT_TOP || isSub(j)) {
-          label(OUT[j], p[0] - 11, p[1] + (j >= LEFT_TOP ? -9 : 16), 10, white);
+        if (j < LEFT_SIDE || isSub(j)) {
+          label(OUT[j], p[0] - 11, p[1] + (j >= TOP ? -9 : 16), 10, white);
         }
       });
       dot(center[0], center[1], 5, amber);
@@ -149,11 +149,11 @@ export function fieldDisplay(e: Engine, player: Player) {
       }
       if (player.transmitting) { label("SCREEN", 68, 679, 13); label("REAR", 404, 679, 13); }
       channels.forEach((_, i) => {
-        const x = 30 + (i % SPLIT) * 24.4, y = 731 + Math.floor(i / SPLIT) * 73;
-        box(x, y, 17, 45, "#1f3343");
-        box(x, y + 45 - levels[i] * 45, 17, levels[i] * 45, peaks[i] > .97 ? "#ff6859" : teal);
-        box(x, y + 45 - peaks[i] * 45, 17, 2, amber);
-        label(OUT[i], x - 2, y + 59, 9, muted, 24);
+        const x = 30 + (i % BANK_WIDTH) * 28.5, y = 742 + Math.floor(i / BANK_WIDTH) * 25;
+        box(x, y, 17, 13, "#1f3343");
+        box(x, y + 13 - levels[i] * 13, 17, levels[i] * 13, peaks[i] > .97 ? "#ff6859" : teal);
+        box(x, y + 13 - peaks[i] * 13, 17, 2, amber);
+        label(OUT[i], x - 2, y + 22, 8, muted, 24);
       });
     }
     label(!on ? "STANDBY" : player.transmitting ? "TRANSMIT" : "PREVIEW", 377, 901, 15, on ? teal : muted);

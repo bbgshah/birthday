@@ -141,16 +141,17 @@ const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
   studio: {
     get: () => {
       const e = (window as any).StudioEngine;
-      return e && { s: Object.fromEntries(e.devs.map((d: any) => [d.def.id, d.def.id === 'ms' ? { pwr: d.st.pwr, loop: d.st.loop } : d.st])), c: e.cables.map((c: any) => c.a.key + '>' + c.b.key).sort() };
+      return e && { patch: e.patchVersion, s: Object.fromEntries(e.devs.map((d: any) => [d.def.id, d.def.id === 'ms' ? { pwr: d.st.pwr, loop: d.st.loop } : d.st])), c: e.cables.map((c: any) => c.a.key + '>' + c.b.key).sort() };
     },
     set: v => {
       const e = (window as any).StudioEngine;
       if (!e) return false;
-      for (const c of [...e.cables]) if (!v.c.includes(c.a.key + '>' + c.b.key)) e.unplug(c);
-      const port = (key: string) => { const [d, p] = key.split('.'); return e.port(e.dev(d), p); };
-      const have = new Set(e.cables.map((c: any) => c.a.key + '>' + c.b.key));
-      for (const k of v.c as string[]) if (!have.has(k)) { const [a, b] = k.split('>'); e.plug(port(a), port(b)); }
-      for (const d of e.devs) for (const [id, n] of Object.entries(v.s[d.def.id] ?? {})) if (!(d.def.id === 'ms' && id === 'play') && d.st[id] !== n) e.set(d, id, n);
+      if (v?.patch !== e.patchVersion || !Array.isArray(v.c) || !v.s || typeof v.s !== 'object') return;
+      e.syncPatch(v.c);
+      for (const d of e.devs) for (const [id, n] of Object.entries(v.s[d.def.id] ?? {})) {
+        if (d.def.id === 'ms' && id === 'play') continue;
+        if (d.st[id] !== n) e.set(d, id, n);
+      }
     },
   },
 };

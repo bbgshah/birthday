@@ -1,50 +1,46 @@
-import { AUDITORIUM as A, BACKDROP, CENTER, MEZZANINE_THICKNESS, SCREEN, TIER_X, TIER_Y, UNDER } from "./layout";
-import { HALL, LISTENING_X } from "./hall-speakers";
-import { isSub, LEFT_REAR_OUTER, LEFT_TOP, RIGHT_SIDE, LEFT_SIDE } from "./studio/channels";
-import { Batch, boxG, cylG, pm, rboxG } from "./prop";
+import { BackSide } from "three";
+import { AUDITORIUM as A, BACKDROP, CENTER, SCREEN } from "./layout";
+import { COVE, HALL } from "./hall-speakers";
+import type { Kit } from "./kit";
+import { Batch, boxG, pm } from "./prop";
 
-// Everything except the subs is built in: only a slim grill shows, flush with the surface it sits in (timber side wall,
-// mezzanine soffit, ceiling, under-screen wall, screen backdrop). Audio positions in hall-speakers.ts are unchanged.
-const WOOD_FACE = .049;                                                 // side wall timber face, in front of the wall
-const ARC_HALF = SCREEN.panelWidth / SCREEN.radius / 2;
-const WIDE_PHI = (ARC_HALF + BACKDROP.half) / 2;                        // backdrop margin beside the screen panel
-
-function grill(f: Batch, m: ReturnType<typeof pm>, w: number, h: number) {
-  f.add(boxG(w + .06, h + .06, .016), m.steel, [0, 0, .008]);
-  f.add(boxG(w, h, .024), m.black, [0, 0, .012]);
-  for (let k = -4; k <= 4; k++) f.add(boxG(.013, h - .12, .012), m.brass, [k * (w - .12) / 8, 0, .027]);
+export function buildSpeakerCove({ box, band, mats: m }: Kit) {
+  const length = A.x2 - A.x1, height = COVE.top - COVE.bottom;
+  const y = COVE.bottom + height / 2;
+  for (const side of [-1, 1]) {
+    const z = A.z + side * (9.5 - COVE.depth / 2);
+    box(length, height, COVE.depth, A.x, y, z, m.wood);
+    box(length, .028, .018, A.x, COVE.bottom + .045, z - side * COVE.depth / 2, m.brass);
+  }
+  box(COVE.depth, height, 19 - COVE.depth * 2, A.x2 - COVE.depth / 2, y, A.z, m.wood);
+  box(.018, .028, 19 - COVE.depth * 2, A.x2 - COVE.depth, COVE.bottom + .045, A.z, m.brass);
+  // Follow the curved backdrop on the screen end, keeping the band behind the picture.
+  const start = -Math.PI / 2 - BACKDROP.half, sweep = BACKDROP.half * 2;
+  band(CENTER, SCREEN.radius + .32, height, y, start, sweep, m.backdrop);
+  const insideBrass = m.brass.clone();
+  insideBrass.side = BackSide;
+  band(CENTER, SCREEN.radius + .30, .028, COVE.bottom + .045, start, sweep, insideBrass);
+  const width = A.z2 - A.z1;
+  for (const side of [-1, 1]) {
+    const margin = width / 2 - (SCREEN.radius + .32) * Math.sin(BACKDROP.half);
+    box(COVE.depth, height, margin, A.x1 + COVE.depth / 2, y, A.z + side * (width - margin) / 2, m.wood);
+  }
 }
 
 export function buildSpeakers(b: Batch) {
   const m = pm();
-
-  for (const [i, p] of HALL.entries()) {
-    const x = p.x - A.x, z = p.z - A.z;
-
-    if (isSub(i)) {
-      const w = .83, h = .8, d = .61;
-      const f = b.frame(x, p.y, z, Math.atan2(LISTENING_X - p.x, -z));
-      f.add(rboxG(w, h, d, .048), m.walnut, [0, 0, 0]);
-      f.add(rboxG(w - .072, h - .072, .03, .025), m.black, [0, 0, d / 2]);
-      f.add(cylG(.29, .29, .06, 32), m.steel, [0, 0, d / 2 + .021], [Math.PI / 2, 0, 0]);
-      f.add(cylG(.258, .258, .055, 32), m.black, [0, 0, d / 2 + .032], [Math.PI / 2, 0, 0]);
-      continue;
-    }
-
-    const w = .44, h = .59;
-    if (i >= LEFT_TOP) {
-      grill(b.frame(x, A.height, z, 0, Math.PI / 2), m, w, h);            // ceiling, facing down
-    } else if (i >= LEFT_REAR_OUTER) {
-      grill(b.frame(TIER_X + .4 - A.x, TIER_Y - MEZZANINE_THICKNESS, z, 0, Math.PI / 2), m, w, h); // mezzanine soffit
-    } else if (i >= LEFT_SIDE) {
-      const side = i < RIGHT_SIDE ? 1 : -1;                               // side walls, facing into the room
-      grill(b.frame(x, p.y, side * ((A.z2 - A.z1) / 2 - WOOD_FACE), side > 0 ? Math.PI : 0), m, w, h);
-    } else {
-      const edge = i === 0 || i === 4;                                    // L/R on the backdrop, the rest in the under-screen wall
-      const r = edge ? BACKDROP.radius : UNDER.rDoor;
-      const phi = edge ? Math.sign(z) * WIDE_PHI : Math.asin(z / r);
-      const fx = CENTER.x - A.x - r * Math.cos(phi), fz = CENTER.z - A.z + r * Math.sin(phi);
-      grill(b.frame(fx, edge ? p.y : 2.85, fz, Math.atan2(Math.cos(phi), -Math.sin(phi))), m, w, h);
+  for (const p of HALL) {
+    const sub = p.surface === "baffle";
+    const w = sub ? .81 : .37, h = sub ? .64 : .45;
+    const frame = b.frame(p.x - A.x, p.y, p.z - A.z, p.yaw, p.surface === "ceiling" ? Math.PI / 2 : 0);
+    // Dark pocket, low-profile bezel and perforation slots share the static hall batch.
+    // Only trim thickness sits proud of the architectural face.
+    if (sub) frame.add(boxG(w + .22, h + .22, .24), m.walnut, [0, 0, -.12]);
+    if (p.surface === "screen") frame.add(boxG(w + .12, h + .12, .11), m.walnut, [0, 0, -.055]);
+    frame.add(boxG(w + .04, h + .04, .014), m.steel, [0, 0, .009]);
+    frame.add(boxG(w, h, .012), m.black, [0, 0, .014]);
+    for (let k = -5; k <= 5; k++) {
+      frame.add(boxG(w - .045, .009, .003), m.steel, [0, k * (h - .07) / 10, .021]);
     }
   }
 }

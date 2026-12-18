@@ -1,9 +1,9 @@
 import type { Dev, Engine } from "../engine";
 import type { Ctl } from "../types";
 
-const routing = new Set(["vmx", "dac", "dcp", "avp"]);
+const routing = new Set(["vmx", "dac", "dcp", "avp", "io64", "stems", "clock"]);
 const displays = new Set(["mon", "dpx", "vsc", "tpg"]);
-const meterDevices = new Set(["rta", "vu", "cue", "height"]);
+const meterDevices = new Set(["rta", "vu", "cue", "spk", "pa", "avp"]);
 const playbackControls = new Set(["load", "play", "loop"]);
 const pages = new Set(["pg0", "pg1", "pg2", "pg3"]);
 
@@ -97,7 +97,7 @@ export function mountEquipmentControls(e: Engine, d: Dev, panel: HTMLElement) {
     const connected = d.ports.filter(port => port.cables.length && port.def.dir === "in");
     portInfo.hidden = !(routes || display) || (id === "dcp" && d.st.page === 2);
     portInfo.textContent = connected.length
-      ? connected.map(port => `${port.def.name} ← ${e.dest(port)?.label ?? "Unpatched"}`).join(" · ")
+      ? connected.slice(0, 8).map(port => `${port.def.name} ← ${e.dest(port)?.label ?? "Unpatched"}`).join(" · ") + (connected.length > 8 ? ` · +${connected.length - 8} more` : "")
       : "No inputs patched";
     refreshMeters();
   }
