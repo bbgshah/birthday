@@ -1,4 +1,4 @@
-import { AUDITORIUM as A, BACKDROP, CENTER, DECK_Y, SCREEN, polar } from "./layout.ts";
+import { AUDITORIUM as A, BACKDROP, DECK_Y, LISTENER, SCREEN, polar } from "./layout.ts";
 import { CHANNELS, HEIGHT, LEFT_SIDE, LFE, REAR, RIGHT_SIDE } from "./studio/channels.ts";
 
 export const EAR_Y = DECK_Y + 1.12;
@@ -6,7 +6,7 @@ export const COVE = { depth: .24, bottom: 10.68, y: 11.23, top: A.height };
 const WALL_FACE = .049;
 // Dolby-style placement around the reference listening position (centre of the seat row).
 // Offsets are metres along the room axis from the listener (negative = toward the screen).
-const RLP_X = CENTER.x - .4;
+const RLP_X = LISTENER.x;
 const SIDE_DX = (i: number) => -7 + i * 4;                        // 5 per wall, ~53 to ~134 degrees azimuth
 const HEIGHT_DX = [-6.9, -5.1, -3.3, -1.2, 1.2, 3.3, 5.1, 6.9]; // 30 to 45 degrees; front x3, middle x2, rear x3
 export const HALL = CHANNELS.map((id, index) => {

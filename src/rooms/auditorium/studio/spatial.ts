@@ -8,7 +8,7 @@ import { DB, G } from "./util";
 export { HALL };
 export const HALL_OFFSET_DB = 6;
 const HALL_GAIN = .25 * DB(HALL_OFFSET_DB);
-const MAIN_DISTANCE = { ref: 4, rolloff: .6 };
+const MAIN_DISTANCE = { ref: 4, rolloff: .85 };
 const SUB_DISTANCE = { ref: 8, rolloff: .7 };
 const distanceProfile = (channel: number) => isSub(channel) ? SUB_DISTANCE : MAIN_DISTANCE;
 
@@ -88,7 +88,7 @@ export class Spatial {
     const preDelay = c.createDelay(.1); preDelay.delayTime.value = .008;
     const reverb = c.createConvolver(); reverb.normalize = false; reverb.buffer = hallImpulse(c);
     this.hallGain.connect(preDelay).connect(biq("highpass", 220, 0, .7)).connect(biq("lowpass", 4500, 0, .7))
-      .connect(reverb).connect(G(c, .1, 2)).connect(this.hallVolume);
+      .connect(reverb).connect(G(c, .06, 2)).connect(this.hallVolume);
     // LFE bus: the 4 sub feeds stay positioned (own panners), bypass the room, are band-limited
     // and compressed with a slow attack (transient passes = punch, sustain is clamped = no boom).
     this.subGain = G(c, 0, 2);

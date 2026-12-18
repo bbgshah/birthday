@@ -1,5 +1,10 @@
 # Changelog
 
+## Auditorium separation and cleanup
+
+- Separate the media-surround image: the centre-subtracted feeds are stronger, the shared room bed is cut, neighbouring side speakers lean on different bands, and LC and RC carry panned material. Speakers now fall off faster with distance and the hall reverb send is lower.
+- Remove the six auditorium seats, side tables, popcorn and cups, their collision and sit hook, and the unused materials and textures. The reference listening position is now `LISTENER`.
+
 ## Auditorium 22.4.16
 
 - Add centre-subtracted left and right feeds to the side, rear and height speakers so panned instruments, effects and non-centre voices stay on their side. Widen the front side surround and raise the hall offset from +3 to +6 dB.

@@ -2,9 +2,8 @@ import * as THREE from "three";
 
 import { AUDITORIUM } from "./layout";
 import { roundedBoxGeometry } from "./kit";
-import { harpTexture, keysTexture, leatherTexture, rng, stripeTexture, woodTexture } from "./tex";
+import { harpTexture, keysTexture, leatherTexture, woodTexture } from "./tex";
 
-export { rng };
 export type V3 = [number, number, number];
 // Origin of the hall `contents` group in world space; props are authored relative to it.
 export const OX = AUDITORIUM.x, OZ = AUDITORIUM.z;
@@ -124,9 +123,8 @@ function build() {
     chrome: std(0xdfe3e8, .12, 1), steel: std(0x8d939b, .38, .9), black: std(0x0e0e10, .38, .35),
     gloss: new THREE.MeshPhysicalMaterial({ color: 0x050507, roughness: .08, metalness: .2, clearcoat: 1, clearcoatRoughness: .08 }),
     brass: std(0xb68a3c, .28, .9), walnut: std(0x4b3425, .42),
-    red: std(0xb3202a, .35), paper: std(0xf1ece0, .8), popcorn: std(0xf2e2b4, .88),
+    paper: std(0xf1ece0, .8),
     leatherBlack: new THREE.MeshPhysicalMaterial({ color: 0x141416, roughness: .43, clearcoat: .12, clearcoatRoughness: .75 }),
-    bucket: new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: .7 }),
     harp: new THREE.MeshStandardMaterial({ map: harpTexture(), roughness: .35, metalness: .6, side: THREE.DoubleSide }),
     keys: new THREE.MeshStandardMaterial({ map: keysTexture(), roughness: .35 }),
     step: basic(0xb97a35),

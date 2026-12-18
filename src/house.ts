@@ -65,11 +65,6 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       return interact([size[2], size[1], size[0]], cinemaWorld(p), label, range,
         player => cinemaSurface(player.x, player.z, player.y - EYE) && allowed(cinemaLocal(player)), action);
     },
-    sit: sit && (spot => {
-      const p = cinemaWorld(spot), out = cinemaWorld({ ...spot.out, y: 0 });
-      sit({ ...spot, ...p, yaw: spot.yaw + Math.PI / 2,
-        out: { x: out.x, z: out.z, yaw: spot.out.yaw + Math.PI / 2 } });
-    }),
     inRoom: p => p.y > 0 && p.y < AUDITORIUM.height && within(AUDITORIUM, p.x, p.z, -.12),
   }, mansion.materials.stone, mansion.materials.visionGlass);
   aud.populate();

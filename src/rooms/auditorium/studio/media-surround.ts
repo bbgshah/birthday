@@ -11,23 +11,29 @@ const SUB_SENDS: readonly Send[] = [["bassFrontL", .38], ["bassFrontR", .38], ["
 // of the side signal and a quiet room bed, with no tapped or delayed replicas.
 export function mediaSends(channel: number): readonly Send[] {
   if (!Number.isInteger(channel) || channel < 0 || channel >= CHANNEL_COUNT || channel === LEFT || channel === RIGHT) return [];
-  if (channel < RIGHT) return channel === CENTRE ? [["centre", .48]] : [["screenSide", channel < CENTRE ? .16 : -.16]];
+  if (channel < RIGHT) {
+    if (channel === CENTRE) return [["centre", .48]];
+    const left = channel < CENTRE;
+    return [["screenSide", left ? .16 : -.16], [left ? "sideLeft" : "sideRight", .12]];
+  }
   if (channel < REAR) {
     const right = channel >= RIGHT_SIDE;
     const depth = (channel - (right ? RIGHT_SIDE : LEFT_SIDE)) / 4;
     const sign = right ? -1 : 1;
     // Panned instruments and effects (stereo minus the centre image) stay on their own side.
-    return [["sideBody", sign * (.10 + .10 * depth)], ["sideDetail", sign * (.17 - .09 * depth)], [right ? "sideRight" : "sideLeft", .17 - .05 * depth], ["room", .02]];
+    // Neighbouring speakers lean on different bands, so each one reads as its own source.
+    const lean = channel % 2 ? .04 : -.04;
+    return [["sideBody", sign * (.09 + .10 * depth - lean)], ["sideDetail", sign * (.16 - .09 * depth + lean)], [right ? "sideRight" : "sideLeft", .22 - .06 * depth], ["room", .008]];
   }
   if (channel < LFE) {
     const pan = (REAR + 3 - channel) / 3;
-    return [["rearBody", pan * .17], ["rearAir", pan * .07], ...(pan ? [[pan > 0 ? "rearLeft" : "rearRight", .11 * Math.abs(pan)] as Send] : []),
-      ["room", .018 + (1 - Math.abs(pan)) * .03]];
+    return [["rearBody", pan * .17], ["rearAir", pan * .07], ...(pan ? [[pan > 0 ? "rearLeft" : "rearRight", .15 * Math.abs(pan)] as Send] : []),
+      ["room", .008 + (1 - Math.abs(pan)) * .016]];
   }
   if (channel < HEIGHT) return [SUB_SENDS[channel - LFE]];
   // The heights also carry the overhead cues, so they take wider bands and a stronger room bed.
   const wall = channel - HEIGHT, sign = wall < 8 ? 1 : -1, depth = (wall % 8) / 7;
-  return [["heightBody", sign * (.07 + .08 * depth)], ["heightAir", sign * (.15 - .07 * depth)], [sign > 0 ? "heightLeft" : "heightRight", .09], ["upperRoom", .022]];
+  return [["heightBody", sign * (.07 + .08 * depth)], ["heightAir", sign * (.15 - .07 * depth)], [sign > 0 ? "heightLeft" : "heightRight", .13], ["upperRoom", .01]];
 }
 
 export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNode, AudioNode], outputs: readonly AudioNode[]) {
@@ -72,7 +78,7 @@ export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNod
   smoothDuck.connect(room.gain);
 
   // Panned material with the centre image subtracted: instruments, effects and wide ambience.
-  const panL = mix(left, 1, mid, -.65), panR = mix(right, 1, mid, -.65);
+  const panL = mix(left, 1, mid, -.8), panR = mix(right, 1, mid, -.8);
   const frontBass = (edge: AudioNode) => band(mix(mid, .72, edge, .28), 23, 57);
   const rearBass = (edge: AudioNode) => band(mix(mid, .44, edge, .56), 43, 94)
     .connect(F(c, "peaking", 68, .9, 2));

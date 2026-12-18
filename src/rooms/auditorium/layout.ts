@@ -3,10 +3,6 @@
 // Pure numbers, floor heights and collision for the auditorium. No three.js here, so every other file can import it.
 export type Point = { x: number; y: number; z: number };
 export type Bounds = { x1: number; x2: number; z1: number; z2: number };
-export type SeatSpot = {
-  k: string; n: string; fit?: boolean; x: number; y: number; z: number; yaw: number; pitch: number;
-  out: { x: number; z: number; yaw: number };
-};
 export type ControlRoom = Bounds & { id: string; side: -1 | 1; doorX: number };
 
 export const WALL = .2;
@@ -96,15 +92,8 @@ export const POCKETS: Bounds[] = [
 export const PIANO = { x: SCREEN.apex + 7.4, z: AUDITORIUM.z };
 const PIANO_GALLERY_END = PIANO.x - 2.4;
 
-// Six seats in one row on the deck, facing the screen, at the screen's focal point.
-export const SEATS = Array.from({ length: 6 }, (_, i) => ({ x: CENTER.x - .4, z: AUDITORIUM.z + (i - 2.5) * 1.1 }));
-export function seatSpot(seat: { x: number; z: number }, i: number): SeatSpot {
-  return {
-    k: "bench", n: `auditorium seat ${i + 1}`, fit: true, // fit: widen the view on tall (portrait) screens so the wide panel is not cropped
-    x: seat.x - .05, y: DECK_Y + 1.12, z: seat.z, yaw: Math.PI / 2, pitch: .25,
-    out: { x: seat.x + 1, z: seat.z, yaw: Math.PI / 2 },
-  };
-}
+// Reference listening position on the deck, at the screen's focal point.
+export const LISTENER = { x: CENTER.x - .4, z: AUDITORIUM.z };
 
 // Floor height. The player's level is remembered between frames (floorAt runs once per frame), so one (x, z)
 // with several surfaces above it (tier over the foyer stairs) resolves to the one the player is standing on.
@@ -141,7 +130,6 @@ const BLOCKS: Block[] = [];
 const UP = DECK_Y - .1;
 const solid = (b: Bounds, lo: number, hi: number) => { BLOCKS.push({ ...b, lo, hi }); };
 export const controlSolid = (b: Bounds) => solid(b, TIER_Y - .1, TIER_Y + CONTROL_HEIGHT);
-for (const s of SEATS) solid({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 }, DECK_Y - .1, DECK_Y + 1);
 for (const [x1, z1, x2, z2, y] of RAILS) {
   solid({ x1: Math.min(x1, x2) - .04, x2: Math.max(x1, x2) + .04, z1: Math.min(z1, z2) - .04, z2: Math.max(z1, z2) + .04 }, y - .1, y + .45);
 }

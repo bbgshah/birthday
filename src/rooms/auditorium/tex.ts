@@ -61,11 +61,6 @@ export function woodTexture() {
   });
 }
 
-export const stripeTexture = () => paint(128, 32, (c, w, h) => {
-  for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#f4efe4" : "#c62828"; c.fillRect((i * w) / 8, 0, w / 8, h); }
-});
-
-// Grand piano: gold cast-iron plate with strings (tiles once per metre).
 export function harpTexture() {
   const r = rng(2);
   return repeat(paint(256, 256, (c, w, h) => {
