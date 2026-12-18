@@ -4,7 +4,7 @@ import {
   RIGHT_TOP, RIGHT_WIDE,
 } from "./channels.ts";
 
-const HOP = 1024, SIZE = 4096, LATENCY = HOP * 2;
+const HOP = 1024, SIZE = 4096, LATENCY = HOP * 3;
 const BASS_MIN = 40, BASS_MAX = 150, BASS_STEP = 5;
 
 class FFT {
@@ -18,24 +18,28 @@ class FFT {
       this.sin[i] = Math.sin(2 * Math.PI * i / SIZE);
     }
   }
-  run(r: Float64Array, j: Float64Array, inverse = false) {
+  bitrev(r: Float64Array, j: Float64Array) {
     for (let i = 0; i < SIZE; i++) {
       const k = this.reverse[i];
       if (k <= i) continue;
       const a = r[i], b = j[i];
       r[i] = r[k]; j[i] = j[k]; r[k] = a; j[k] = b;
     }
-    for (let span = 2; span <= SIZE; span *= 2) {
-      const half = span / 2, step = SIZE / span;
-      for (let offset = 0; offset < SIZE; offset += span) {
-        for (let k = 0; k < half; k++) {
-          const a = offset + k, b = a + half, w = k * step;
-          const c = this.cos[w], s = inverse ? this.sin[w] : -this.sin[w];
-          const x = r[b] * c - j[b] * s, y = r[b] * s + j[b] * c;
-          r[b] = r[a] - x; j[b] = j[a] - y; r[a] += x; j[a] += y;
-        }
+  }
+  stage(r: Float64Array, j: Float64Array, span: number, inverse: boolean) {
+    const half = span / 2, step = SIZE / span;
+    for (let offset = 0; offset < SIZE; offset += span) {
+      for (let k = 0; k < half; k++) {
+        const a = offset + k, b = a + half, w = k * step;
+        const c = this.cos[w], s = inverse ? this.sin[w] : -this.sin[w];
+        const x = r[b] * c - j[b] * s, y = r[b] * s + j[b] * c;
+        r[b] = r[a] - x; j[b] = j[a] - y; r[a] += x; j[a] += y;
       }
     }
+  }
+  run(r: Float64Array, j: Float64Array, inverse = false) {
+    this.bitrev(r, j);
+    for (let span = 2; span <= SIZE; span *= 2) this.stage(r, j, span, inverse);
   }
 }
 
@@ -50,7 +54,14 @@ class BassSplit {
   private frame = 0;
   private previous = -1;
   private samplesRemaining = 0;
-  private filtered = false;
+  // The FFT runs a few stages per render quantum. A finished result plays one hop later.
+  private job = -1;
+  private blendIndex = 0;
+  private blend = 0;
+  private ready = { re: new Float64Array(SIZE), im: new Float64Array(SIZE) };
+  private play = { re: new Float64Array(SIZE), im: new Float64Array(SIZE) };
+  private readyValid = false;
+  private playing = false;
   dryL = 0;
   dryR = 0;
   lowL = 0;
@@ -78,37 +89,61 @@ class BassSplit {
     }
   }
 
+  private unit(k: number) {
+    const { real, imag, fft } = this, stages = Math.log2(SIZE);
+    if (k === 0) fft.bitrev(real, imag);
+    else if (k <= stages) fft.stage(real, imag, 2 << (k - 1), false);
+    else if (k === stages + 1) {
+      const a = this.responses[this.blendIndex], b = this.responses[Math.min(this.blendIndex + 1, this.responses.length - 1)];
+      for (let i = 0; i < SIZE; i++) {
+        const g = a[i] + (b[i] - a[i]) * this.blend;
+        real[i] *= g; imag[i] *= g;
+      }
+    } else if (k === stages + 2) fft.bitrev(real, imag);
+    else if (k <= stages * 2 + 2) fft.stage(real, imag, 2 << (k - stages - 3), true);
+    else {
+      this.ready.re.set(real); this.ready.im.set(imag);
+      this.readyValid = true;
+      this.job = -1;
+      return;
+    }
+    this.job = k + 1;
+  }
+
+  private advance() {
+    for (let n = 0; n < 4 && this.job >= 0; n++) this.unit(this.job);
+  }
+
   step(l: number, r: number, crossover: number) {
-    const { left, right, real, imag, cursor, frame } = this;
+    const { left, right, cursor, frame } = this;
     left[cursor] = l; right[cursor] = r;
-    if (l !== 0 || r !== 0) this.samplesRemaining = SIZE;
+    if (l !== 0 || r !== 0) this.samplesRemaining = SIZE + HOP;
     else if (this.samplesRemaining) this.samplesRemaining--;
     const delayed = (cursor - LATENCY) & (SIZE - 1);
     this.dryL = left[delayed]; this.dryR = right[delayed];
-    // The centered impulse is offset by one hop for causality and another for block buffering.
     const bin = SIZE - HOP * 2 + frame;
-    this.lowL = this.filtered ? real[bin] / SIZE : 0;
-    this.lowR = this.filtered ? imag[bin] / SIZE : 0;
+    this.lowL = this.playing ? this.play.re[bin] / SIZE : 0;
+    this.lowR = this.playing ? this.play.im[bin] / SIZE : 0;
     this.cursor = (cursor + 1) & (SIZE - 1);
     this.frame = (frame + 1) & (HOP - 1);
+    if (this.job >= 0 && (this.frame & 127) === 0) this.advance();
     if (this.frame !== 0) return;
 
+    while (this.job >= 0) this.advance();
+    this.playing = this.readyValid;
+    if (this.playing) { const done = this.play; this.play = this.ready; this.ready = done; }
+    this.readyValid = false;
     const target = Math.min(this.responses.length - 1, Math.max(0, (crossover - BASS_MIN) / BASS_STEP));
     this.previous = this.previous < 0 ? target : this.previous + .25 * (target - this.previous);
-    this.filtered = this.samplesRemaining > 0;
-    if (!this.filtered) return;
+    if (this.samplesRemaining <= 0) return;
+    const { real, imag } = this;
     for (let i = 0; i < SIZE; i++) {
       const p = (this.cursor + i) & (SIZE - 1);
       real[i] = left[p]; imag[i] = right[p];
     }
-    const index = Math.floor(this.previous), blend = this.previous - index;
-    const a = this.responses[index], b = this.responses[Math.min(index + 1, this.responses.length - 1)];
-    this.fft.run(real, imag);
-    for (let i = 0; i < SIZE; i++) {
-      const g = a[i] + (b[i] - a[i]) * blend;
-      real[i] *= g; imag[i] *= g;
-    }
-    this.fft.run(real, imag, true);
+    this.blendIndex = Math.floor(this.previous);
+    this.blend = this.previous - this.blendIndex;
+    this.job = 0;
   }
 }
 
@@ -134,6 +169,8 @@ class Biquad {
     const y = this.b0 * x + this.z1;
     this.z1 = this.b1 * x - this.a1 * y + this.z2;
     this.z2 = this.b2 * x - this.a2 * y;
+    if (Math.abs(this.z1) < 1e-20) this.z1 = 0;
+    if (Math.abs(this.z2) < 1e-20) this.z2 = 0;
     return y;
   }
 }
@@ -166,6 +203,9 @@ class Transients {
     this.slow += this.average * (amp - this.slow);
     const g = Math.max(0, Math.min(1, (this.fast - this.slow * (1 + threshold)) / (this.fast + 1e-7) * 3));
     this.envelope += (g > this.envelope ? this.attack : this.release) * (g - this.envelope);
+    if (this.fast < 1e-20) this.fast = 0;
+    if (this.slow < 1e-20) this.slow = 0;
+    if (this.envelope < 1e-20) this.envelope = 0;
     return this.envelope;
   }
 }

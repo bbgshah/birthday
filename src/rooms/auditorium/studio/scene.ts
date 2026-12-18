@@ -18,12 +18,12 @@ import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
 interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number }
-interface Plate { idle?: string; small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
+interface Plate { idle?: string; vstamp?: string; small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
 // Each rack, bottom to top.
-const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta", "cue"], ["pa", "spk", "fosi", "height"], ["dcp"]];
+const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta"], ["pa", "spk", "fosi", "height", "cue"], ["dcp"]];
 const PI2 = Math.PI / 2;
 // Desk equipment: front/rear plate placement (room-local metres), hit box.
 const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {
@@ -158,15 +158,15 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     for (let j=0;j<6;j++) trim.add(boxG(.67,.006,.027),metal,[RX[i],y+j*.016-.044,FZ+.015]);
   }
   for (const [top,h] of [[8,315],[335,356],[704,152],[870,145]])
-    mount(RX[3], 2.12 - (top+h/2)*1.56/1024, h*1.56/1024);
+    mount(RX[3], 2.31 - (top+h/2)*1.56/1024, h*1.56/1024);
   const field = tex(384, 768);
   field.cx.scale(.75,.75);
   const compactField = tex(256,512);
   compactField.cx.scale(.5,.5);
   const instruments = fieldDisplay(e, api.movie);
-  const surface = mkPlane(field.t, { x: RX[3], y: 1.34, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
+  const surface = mkPlane(field.t, { x: RX[3], y: 1.53, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
   surface.name = "Spatial monitor and transport";
-  api.interact([W, 1.56, .014], { x: cx0 + RX[3], y: 1.34, z: cz0 + FZ + .014 },
+  api.interact([W, 1.56, .014], { x: cx0 + RX[3], y: 1.53, z: cz0 + FZ + .014 },
     "Field monitor • track controls", 3, api.inRoom, (hit?: THREE.Intersection) => {
       if (!hit) return;
       const q = surface.worldToLocal(hit.point.clone());
@@ -355,6 +355,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
 
   const needles = new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),
     new THREE.MeshBasicMaterial({color:0x26170d}), gauges.length*2);
+  needles.frustumCulled = false;
   contents.add(needles);
   const scale = new THREE.Vector3();
   function moveNeedles(now:number, all:boolean) {
@@ -404,6 +405,11 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         const idle = signal ? "" : `${!!p.d.st.pwr}:${!!e.dev("pow").st.main}`;
         if (!all && idle && idle === p.idle) continue;
         p.idle = idle;
+        const vel = signal?.el;
+        const stamp = signal && vel instanceof HTMLVideoElement && !signal.render && !signal.osd.length
+          ? `${vel.currentTime}:${vel.readyState}:${signal.fit}:${signal.br * p.d.st.br}:${signal.ct}:${signal.sat}:${signal.rasterHeight}` : "";
+        if (!all && stamp && stamp === p.vstamp) continue;
+        p.vstamp = stamp;
         cx.fillStyle = "#040509";
         cx.fillRect(0, 0, 640, 360);
         if (signal) {

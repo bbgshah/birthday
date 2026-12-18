@@ -18,8 +18,9 @@ export function buildLevels(kit: Kit) {
 
   // One enclosed volume forms the mezzanine floor, front fascia and soffit.
   const soffit = TIER_Y - MEZZANINE_THICKNESS;
-  box(MEZZANINE.x2 - MEZZANINE.x1, MEZZANINE_THICKNESS, w,
-    (MEZZANINE.x1 + MEZZANINE.x2) / 2, TIER_Y - MEZZANINE_THICKNESS / 2, a.z, m.base);
+  // The timber top sits 16 mm proud of the base so the two top faces never share a plane.
+  box(MEZZANINE.x2 - MEZZANINE.x1, MEZZANINE_THICKNESS - .016, w,
+    (MEZZANINE.x1 + MEZZANINE.x2) / 2, TIER_Y - .016 - (MEZZANINE_THICKNESS - .016) / 2, a.z, m.base);
   box(MEZZANINE.x2 - MEZZANINE.x1 - .012, .016, w - .012,
     (MEZZANINE.x1 + MEZZANINE.x2) / 2, TIER_Y - .008, a.z, m.deck);
   for (const { x, z, width, depth } of MEZZANINE_POSTS) {

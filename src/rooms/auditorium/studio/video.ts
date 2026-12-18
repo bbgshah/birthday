@@ -54,7 +54,8 @@ export function paintVideo(c: C, W: number, H: number, v: VDesc | null) {
     if (v.fit === 0) { if (sa > da) { dh = W / sa; dy = (H - dh) / 2; } else { dw = H * sa; dx = (W - dw) / 2; } }
     else if (v.fit === 1) { if (sa > da) { sW = sh * da; sx = (sw - sW) / 2; } else { sH = sw / da; sy = (sh - sH) / 2; } }
     else if (v.fit === 3) { const k = H / 1080; dw = Math.min(W, sw * k); dh = Math.min(H, sh * k); dx = (W - dw) / 2; dy = (H - dh) / 2; }
-    if ("filter" in c) c.filter = `brightness(${v.br.toFixed(2)}) contrast(${v.ct.toFixed(2)}) saturate(${v.sat.toFixed(2)})`;
+    const neutral = Math.abs(v.br - 1) < .005 && Math.abs(v.ct - 1) < .005 && Math.abs(v.sat - 1) < .005;
+    if (!neutral && "filter" in c) c.filter = `brightness(${v.br.toFixed(2)}) contrast(${v.ct.toFixed(2)}) saturate(${v.sat.toFixed(2)})`;
     try {
       if (v.rasterHeight && v.rasterHeight < dh) {
         let raster = rasters.get(c);
