@@ -1,13 +1,10 @@
 import * as THREE from "three";
 
-import { bakeFixture } from "../mansion/light-fixtures";
 import { housePower } from "../mansion/power";
 import { populateAuditorium } from "./contents";
-import { buildControlRoom } from "./control";
+import { buildCovers } from "./cover";
 import { buildDecor } from "./decor";
-import { buildPowerPanel } from "./power-panel";
 import { buildSlider } from "./door";
-import { buildStudio } from "./studio";
 import { buildUnder } from "./under";
 import { createKit } from "./kit";
 import { buildLevels } from "./levels";
@@ -18,7 +15,8 @@ import {
   AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, CONTROL_ROOMS, SCREEN, WALL, controlDoorZ, type Point, type SeatSpot,
 } from "./layout";
 
-export { AUDITORIUM, TIER_Y, floorAt, isBlocked } from "./layout";
+export { AUDITORIUM, TIER_Y, floorAt, isBlocked, wingBlocked } from "./layout";
+export { buildWing } from "./wing";
 
 // Cinema auditorium at the west end of the hall, entered from the lift. house.ts only wires up
 // visibility, lighting, collision and the door animation.
@@ -32,7 +30,7 @@ type Controls = {
   inRoom: (player: Point) => boolean;
 };
 
-export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial) {
+export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial, glass: THREE.Material) {
   const kit = createKit(parent, stone);
   const { box, slab, mats: m } = kit;
   const a = AUDITORIUM, door = AUDITORIUM_DOOR, H = a.height;
@@ -52,9 +50,9 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   wall(hi, zEnd, 0, H);
   wall(lo, hi, door.height, H);
 
-  // The lift's landing doors close this opening.
-  const silver = CONTROL_ROOMS.map(r => buildSlider(kit, {
-    name: `${r.id} door`, x: r.doorX, z: controlDoorZ(r), width: CONTROL_DOOR.width, height: CONTROL_DOOR.height,
+  // The only door in the old control-room covers: the north void, which leads to the piano gallery.
+  const silver = CONTROL_ROOMS.slice(0, 1).map(r => buildSlider(kit, {
+    name: "Piano gallery door", x: r.doorX, z: controlDoorZ(r), width: CONTROL_DOOR.width, height: CONTROL_DOOR.height,
     axis: "x", leaves: 1, slide: -1,
     near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y < 3.2,
   }));
@@ -68,12 +66,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
     "Cinema controls", 24, p => housePower.on("cinemaAV") && inRoom(p) && p.x > SCREEN.apex + 1, cinema.open);
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
-  for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
-  buildPowerPanel(parent, interact, m);
-  const electrical = CONTROL_ROOMS[1];
-  const electricalFill = bakeFixture(new THREE.PointLight(0xffdfbd,17,5.8),"fixed");
-  electricalFill.position.set((electrical.x1+electrical.x2)/2,2.62,(electrical.z1+electrical.z2)/2);
-  parent.add(electricalFill);
+  buildCovers(kit, glass);
   housePower.listen(() => {
     const on = housePower.on("auditorium");
     m.lamp.color.setHex(on ? 0xffedc6 : 0x38352e);
@@ -97,20 +90,9 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   contents.position.set(a.x, 0, a.z);
   parent.add(contents);
 
-  // AUD-N is a working audio/video control room (studio/); its group sits at the room centre.
-  const studioGroup = new THREE.Group();
-  studioGroup.name = "AUD-N studio";
-  studioGroup.position.set((CONTROL_ROOMS[0].x1 + CONTROL_ROOMS[0].x2) / 2, 0, (CONTROL_ROOMS[0].z1 + CONTROL_ROOMS[0].z2) / 2);
-  parent.add(studioGroup);
-  let studio: ReturnType<typeof buildStudio> | null = null;
-
   return {
     cinema,
-    update(camera: THREE.Camera, zone: string) { studio?.update(camera, zone); },
-    populate() {
-      populateAuditorium(contents);
-      studio = buildStudio(studioGroup, { interact, os: cinema });
-    },
+    populate() { populateAuditorium(contents); },
     door: {
       update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); },
     },

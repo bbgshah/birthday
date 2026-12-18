@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { RoomId } from "./rooms";
 import {
   AUDITORIUM, TIER_Y,
-  buildAuditorium, floorAt, isBlocked,
+  buildAuditorium, buildWing, floorAt, isBlocked, wingBlocked,
 } from "./rooms/auditorium";
 import { createArchive } from "./rooms/mansion/archive";
 import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./rooms/mansion/legacy-room/layout";
@@ -71,8 +71,21 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
         out: { x: out.x, z: out.z, yaw: spot.out.yaw + Math.PI / 2 } });
     }),
     inRoom: p => p.y > 0 && p.y < AUDITORIUM.height && within(AUDITORIUM, p.x, p.z, -.12),
-  }, mansion.materials.stone);
+  }, mansion.materials.stone, mansion.materials.visionGlass);
   aud.populate();
+  // The two control rooms stand on the roof terrace: the hall's local frame, lifted to roof level.
+  const wingGroup = new THREE.Group();
+  wingGroup.name = "Roof control rooms";
+  wingGroup.position.set(cinema.position.x, ROOF_Y, cinema.position.z);
+  wingGroup.rotation.y = cinema.rotation.y;
+  estate.add(wingGroup);
+  const roofWorld = (p: Point): Point => ({ ...cinemaWorld({ ...p, y: 0 }), y: p.y + ROOF_Y });
+  const roofLocal = (p: Point): Point => ({ ...cinemaLocal({ ...p, y: 0 }), y: p.y - ROOF_Y });
+  const wing = buildWing(wingGroup, {
+    interact: (size, p, label, range, allowed, action) => interact([size[2], size[1], size[0]], roofWorld(p), label, range,
+      player => player.y - EYE > ROOF_Y - .4 && allowed(roofLocal(player)), action),
+  }, mansion.materials.stone);
+  wing.populate(aud.cinema);
   const localCamera = new THREE.PerspectiveCamera();
   const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
   const daylight = new EstateSun(0xffdec2, 0);
@@ -85,16 +98,17 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       lift.clearPortal(0, LIFT.center, 0) || lift.clearPortal(UPPER, LIFT.center, 0) || lift.clearPortal(ROOF_Y, LIFT.center, 0));
     archive.view(camera, inArchive, inOriginal, zone === "elevator");
     if (estate.visible && !inArchive && zone !== "roof") mansion.updateGarden(camera, day?.strength ?? 1);
-    if (inCinema) {
-      const local = cinemaLocal(camera.position);
+    if (inCinema || zone === "roof") {
+      const local = (inCinema ? cinemaLocal : roofLocal)(camera.position);
       localCamera.projectionMatrix.copy(camera.projectionMatrix);
       localCamera.position.set(local.x, local.y, local.z);
       localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
       localCamera.updateMatrixWorld(true);
-      aud.update(localCamera, zone);
+      wing.update(localCamera, zone);
     } else {
-      aud.cinema.pause();
+      wing.update(camera, zone);
     }
+    if (!inCinema && zone !== "roof") aud.cinema.pause();
     daylight.intensity = (day?.strength ?? 1) * .48;
     if (day) {
       daylight.color.copy(day.sun);
@@ -131,6 +145,10 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       if (z <= LIFT_PORTAL + .43 && frontOpen()) return true;
       return within(AUDITORIUM, q.x, q.z, MARGIN) && !isBlocked(q.x, q.z, MARGIN);
     }
+    if (feet > ROOF_Y - .4) {
+      const r = roofLocal({ x, y: feet, z });
+      if (wingBlocked(r.x, r.z, MARGIN)) return false;
+    }
     return mansion.walkable(x, z, previous, MARGIN);
   }
 
@@ -164,6 +182,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       if (within(LIFT, p.x, p.z)) p.y = liftFloor + EYE;
       archive.step(p, dt, wingAccess);
       aud.door.update(cinemaLocal(p), dt);
+      wing.door.update(roofLocal(p), dt);
       mansion.step(p, dt);
     },
   };

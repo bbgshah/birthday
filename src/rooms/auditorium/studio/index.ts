@@ -96,7 +96,9 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
 
   return {
     update(camera: THREE.Camera, zone: string) {
-      const heard = zone === "auditorium" && housePower.on("studio");
+      // In the hall you hear the hall system; on the roof only inside the control room, at the desk monitors.
+      const inside = zone === "roof" && inRoom(camera.position);
+      const heard = (zone === "auditorium" || inside) && housePower.on("studio");
       if (e.ctx && heard !== audible) {
         audible = heard;
         if (!heard) {
@@ -106,7 +108,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
         }
         void (heard ? e.ctx.resume() : e.ctx.suspend()).catch(() => {});
       }
-      if (heard) e.sp?.update(camera, inRoom(camera.position));
+      if (heard) e.sp?.update(camera, inside);
       if (!heard) { output = null; return; }
 
       const now = performance.now();

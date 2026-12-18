@@ -8,6 +8,9 @@ import { LIFT } from "./basement";
 import { ROOF, ROOF_Y } from "./layout";
 import type { Kit } from "./kit";
 
+// The north-west planter would sit inside the north control room.
+const PLANTERS = [[28, -1], [8, 13], [28, 13]];
+
 export function buildRoof(root: THREE.Group, { batch, block, box, materials: m }: Kit) {
   const { x1, x2, z1, z2 } = ROOF;
   const x = (x1 + x2) / 2, z = (z1 + z2) / 2, floor = ROOF_Y;
@@ -44,7 +47,7 @@ export function buildRoof(root: THREE.Group, { batch, block, box, materials: m }
   }
   const random = rng(610);
   const leaves = new THREE.IcosahedronGeometry(1, 1);
-  for (const [px, pz] of [[8, -1], [28, -1], [8, 13], [28, 13]]) {
+  for (const [px, pz] of PLANTERS) {
     box(3.6, .53, 1.05, [px, floor + .265, pz], concrete);
     box(3.48, .035, .95, [px, floor + .54, pz], moss);
     block(px, pz, 3.6, 1.05, floor, floor + .65);
@@ -97,7 +100,7 @@ export function buildRoof(root: THREE.Group, { batch, block, box, materials: m }
     root.add(light);
   }
   // Shielded bronze bollards light the side routes between the planters.
-  for (const px of [11.6, 24.4]) for (const pz of [-4.45, 3.4, 10.25, 17.45]) {
+  for (const px of [11.6, 24.4]) for (const pz of [-4.45, 10.25, 17.45]) {
     box(.13, .42, .13, [px,floor+.21,pz], roofMetal, .016);
     box(.105, .053, .105, [px,floor+.438,pz], pathLens, .009);
     box(.19, .039, .19, [px,floor+.482,pz], roofMetal, .013);
@@ -106,7 +109,7 @@ export function buildRoof(root: THREE.Group, { batch, block, box, materials: m }
     root.add(light);
   }
   // Conceal the light sources under the bench lip to reveal the timber and foliage.
-  for (const [px, pz] of [[8, -1], [28, -1], [8, 13], [28, 13]]) {
+  for (const [px, pz] of PLANTERS) {
     box(2.28, .023, .046, [px, floor + .416, pz + 1.49], pathLens);
     for (const dx of [-.74, .74]) {
       const light = bakeFixture(new THREE.PointLight(0xffdfbc, 5, 3.3), "fixed");

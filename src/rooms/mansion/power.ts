@@ -86,12 +86,18 @@ const hallRegion = (circuit: Circuit, b: Bounds, ceiling: number) => {
   const z = cinemaWorld({ x: b.x2, y: ceiling, z: b.z2 });
   return region(circuit, { x1: a.x, x2: z.x, z1: z.z, z2: a.z }, a.y - .3, z.y);
 };
+// The control rooms stand on the roof terrace, in the old hall footprint lifted to roof level.
+const wingRegion = (circuit: Circuit, b: Bounds, ceiling: number) => {
+  const a = cinemaWorld({ x: b.x1, y: 0, z: b.z1 });
+  const z = cinemaWorld({ x: b.x2, y: ceiling, z: b.z2 });
+  return region(circuit, { x1: a.x, x2: z.x, z1: z.z, z2: a.z }, ROOF_Y - .3, ROOF_Y + ceiling);
+};
 const edge = (x1: number, x2: number, z1: number, z2: number): Bounds => ({ x1, x2, z1, z2 });
 // Specific rooms precede the floors and the grounds so both the shader and device logic agree.
 const regions = [
   region("lift", LIFT, BASEMENT_Y - .3, ROOF_Y + 3.5),
-  hallRegion("studio", CONTROL_ROOMS[0], 3.3),
-  hallRegion("powerRoom", CONTROL_ROOMS[1], 3.3),
+  wingRegion("studio", CONTROL_ROOMS[0], 3.3),
+  wingRegion("powerRoom", CONTROL_ROOMS[1], 3.3),
   hallRegion("auditorium", { x1: AUDITORIUM.x1 - 3, x2: AUDITORIUM.x2 + 1, z1: AUDITORIUM.z1 - .5, z2: AUDITORIUM.z2 + .5 }, AUDITORIUM.height+.15),
   region("L1", ORIGINAL_ROOM, -.2, 3.55), region("L1", ORIGINAL_BALCONY, -.2, 3.55),
   region("L1", ORIGINAL_LANDING, -.2, 3.1),

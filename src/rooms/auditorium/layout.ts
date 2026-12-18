@@ -129,6 +129,7 @@ function surfaces(x: number, z: number): number[] {
     s.push(DECK_Y + ((x - STAIR_X) / (TIER_X - STAIR_X)) * (TIER_Y - DECK_Y));
   }
   if (x >= TIER_X && x <= eastX) s.push(TIER_Y);
+  if (GALLERY.some(b => x > b.x1 && x < b.x2 && z > b.z1 && z < b.z2)) s.push(0);
   return s.length ? s : [0];
 }
 export function floorAt(x: number, z: number, previous = level) {
@@ -143,16 +144,42 @@ type Block = Bounds & { lo: number; hi: number };
 const BLOCKS: Block[] = [];
 const UP = DECK_Y - .1;
 export const solid = (b: Bounds, lo: number, hi: number) => { BLOCKS.push({ ...b, lo, hi }); };
+// Obstacles of the roof control rooms (same local frame, always at floor level), kept apart from the hall's.
+const WING: Bounds[] = [];
+export const wingSolid = (b: Bounds, _lo = 0, _hi = 0) => { WING.push(b); };
+export function wingBlocked(x: number, z: number, margin: number) {
+  return WING.some(b => x > b.x1 - margin && x < b.x2 + margin && z > b.z1 - margin && z < b.z2 + margin);
+}
 for (const s of SEATS) solid({ x1: s.x - .36, x2: s.x + .36, z1: s.z - .38, z2: s.z + .38 }, DECK_Y - .1, DECK_Y + 1);
 for (const [x1, z1, x2, z2] of RAILS) {
   solid({ x1: Math.min(x1, x2) - .04, x2: Math.max(x1, x2) + .04, z1: Math.min(z1, z2) - .04, z2: Math.max(z1, z2) + .04 }, UP, 99);
 }
-// Control-room walls (with a doorway each), solid below the deck.
+// The control rooms now stand on the roof (wing.ts). Their old footprints are glass-clad voids: the north one has a doorway on the foyer
+// and an opening west under the deck into a gallery that leads to the piano.
+export const GALLERY: Bounds[] = [
+  { x1: FRONT_X, x2: CTRL_X, z1: 3, z2: 9.4 },     // under the deck
+  { x1: -22.4, x2: FRONT_X, z1: 4.6, z2: 9.4 },    // under the fan of stairs, around the piano
+];
+const [NORTH, SOUTH] = CONTROL_ROOMS, GAP = CONTROL_DOOR.width / 2, OPEN_Z = 3;
+// Glass cover walls as [x1, z1, x2, z2] (drawn by cover.ts, solid below the deck).
+export const COVERS: [number, number, number, number][] = [
+  [CTRL_X, controlDoorZ(NORTH), NORTH.doorX - GAP, controlDoorZ(NORTH)], [NORTH.doorX + GAP, controlDoorZ(NORTH), eastX, controlDoorZ(NORTH)], // north void, foyer side with its doorway
+  [CTRL_X, NORTH.z1, CTRL_X, OPEN_Z],                                                                                                         // north void, west side up to the gallery opening
+  [CTRL_X, controlDoorZ(SOUTH), eastX, controlDoorZ(SOUTH)], [CTRL_X, SOUTH.z1, CTRL_X, SOUTH.z2],                                            // south void, sealed
+  [FRONT_X, OPEN_Z, CTRL_X, OPEN_Z], [CTRL_X, controlDoorZ(NORTH), CTRL_X, 9.4], [-22.4, 9.4, CTRL_X, 9.4],                                   // gallery under the deck
+  [-22.4, 4.6, FRONT_X, 4.6], [-22.4, 4.6, -22.4, 9.4],                                                                                       // gallery under the stairs
+];
+for (const [x1, z1, x2, z2] of COVERS) {
+  solid({ x1: Math.min(x1, x2) - .05, x2: Math.max(x1, x2) + .05, z1: Math.min(z1, z2) - .05, z2: Math.max(z1, z2) + .05 }, 0, UP);
+}
+// Roof control rooms: walls with a doorway each, an outer end wall and the east wall.
 for (const r of CONTROL_ROOMS) {
-  const wz1 = r.side < 0 ? r.z2 : r.z1 - WALL, wz2 = r.side < 0 ? r.z2 + WALL : r.z1;
-  solid({ x1: r.x1 - WALL, x2: r.x1, z1: r.side < 0 ? r.z1 : wz1, z2: r.side < 0 ? wz2 : r.z2 }, 0, UP);
-  solid({ x1: r.x1 - WALL, x2: r.doorX - CONTROL_DOOR.width / 2, z1: wz1, z2: wz2 }, 0, UP);
-  solid({ x1: r.doorX + CONTROL_DOOR.width / 2, x2: r.x2, z1: wz1, z2: wz2 }, 0, UP);
+  const wz1 = r.side < 0 ? r.z2 : r.z1 - WALL, wz2 = r.side < 0 ? r.z2 + WALL : r.z1, out = r.side < 0 ? r.z1 - WALL : r.z2;
+  wingSolid({ x1: r.x1 - WALL, x2: r.x1, z1: r.side < 0 ? r.z1 : wz1, z2: r.side < 0 ? wz2 : r.z2 });
+  wingSolid({ x1: r.x1 - WALL, x2: r.doorX - GAP, z1: wz1, z2: wz2 });
+  wingSolid({ x1: r.doorX + GAP, x2: r.x2 + WALL, z1: wz1, z2: wz2 });
+  wingSolid({ x1: r.x1 - WALL, x2: r.x2 + WALL, z1: out, z2: out + WALL });
+  wingSolid({ x1: r.x2, x2: r.x2 + WALL, z1: Math.min(out, wz1), z2: Math.max(out + WALL, wz2) });
 }
 
 // Fan stairs, deck edge and the wall under the screen: kept apart and only tested near the screen.
