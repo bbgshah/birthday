@@ -30,7 +30,7 @@ function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: nu
 
 // Procedural auditorium impulse response: discrete early reflections, then a dense
 // tail with three decay bands (long, weighty lows; fuller mids; quickly damped highs).
-function hallImpulse(c: AudioContext, seconds = 3.2) {
+function hallImpulse(c: AudioContext, seconds = 1.4) {
   const rate = c.sampleRate, len = Math.floor(rate * seconds);
   const ir = c.createBuffer(2, len, rate);
   const taps = [.009, .014, .021, .029, .038, .049, .062, .077, .094, .113];
@@ -44,7 +44,7 @@ function hallImpulse(c: AudioContext, seconds = 3.2) {
       const t = i / rate, n = rnd();
       lo += .025 * (n - lo); mid += .3 * (n - mid);
       const late = Math.min(1, Math.max(0, (t - .04) / .06));
-      d[i] = late * (3 * lo * Math.exp(-6.9 * t / 3) + (mid - lo) * Math.exp(-6.9 * t / 2.1) + .7 * (n - mid) * Math.exp(-6.9 * t / 1.2));
+      d[i] = late * (1.5 * lo * Math.exp(-6.9 * t / 1.2) + (mid - lo) * Math.exp(-6.9 * t / .8) + .7 * (n - mid) * Math.exp(-6.9 * t / .45));
     }
     taps.forEach((tp, k) => {
       const at = Math.floor((tp + ch * .0023 * (k % 3 + 1)) * rate);
@@ -90,7 +90,7 @@ export class Spatial {
       .connect(G(c, .07, 2)).connect(this.hallVolume);
     const preDelay = c.createDelay(.1); preDelay.delayTime.value = .022;
     const reverb = c.createConvolver(); reverb.normalize = false; reverb.buffer = hallImpulse(c);
-    this.hallGain.connect(preDelay).connect(biq("highpass", 90, 0, .7)).connect(reverb).connect(G(c, .28, 2)).connect(this.hallVolume);
+    this.hallGain.connect(preDelay).connect(biq("highpass", 90, 0, .7)).connect(reverb).connect(G(c, .09, 2)).connect(this.hallVolume);
     this.hallVolume.connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
