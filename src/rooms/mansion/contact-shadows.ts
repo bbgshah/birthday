@@ -11,7 +11,7 @@ export function createContactShadows(batch: Batch) {
       const radius = (nx ** 4 + ny ** 4) ** .25;
       const i = 4 * (x + y * w);
       image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
-      image.data[i + 3] = Math.round(100 * (1 - THREE.MathUtils.smoothstep(radius, .23, .97)));
+      image.data[i + 3] = Math.round(139 * (1 - THREE.MathUtils.smoothstep(radius, .45, 1)));
     }
     c.putImageData(image, 0, 0);
   });

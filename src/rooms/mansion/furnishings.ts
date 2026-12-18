@@ -46,7 +46,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     f.add(rboxG(w - .1, .085, d - .1, .03), m.walnut, [0, h - .075, 0]);
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
       f.rod([a * w * .38, .02, b * d * .34], [a * w * .34, h - .08, b * d * .31], .032, m.iron, 10);
-      f.add(cylG(.034, .028, .055, 10), m.brass, [a * w * .38, .045, b * d * .34]);
+      f.add(cylG(.034, .028, .055, 10), m.brass, [a * w * .38, .0275, b * d * .34]);
     }
     f.add(new THREE.LatheGeometry([
       new THREE.Vector2(.04, 0), new THREE.Vector2(.1, .02), new THREE.Vector2(.11, .1),
@@ -61,6 +61,14 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
   }
 
   // Games lounge, dining room and upper suites.
+  // Shared soft footprints for the island and the two games tables.
+  shadow(7.5,0,-7.48,1.88,2.86);
+  shadow(7.55,0,4.8,2.35,3.62);
+  shadow(28.55,0,5.75,2.05,3.22);
+  for (const a of [-1,1]) for (const b of [-1,1]) {
+    shadow(7.55+a*.58,0,4.8+b*1.07,.55,.55);
+    shadow(28.55+a*.56,0,5.75+b*1.04,.34,.34);
+  }
   const darkLinen = m.linen.clone(); darkLinen.color.setHex(0x9b9d99);
   sofa(6.1, 15.4, 0, 2.65, -Math.PI / 2, darkLinen);
   table(8.25, 15.6, 0, 1.42, .76, .48);
@@ -106,13 +114,17 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     const color = m.linen.clone();
     color.color.setHex(suite.tint);
     const f = batch.frame(x, UPPER, z, rear ? Math.PI : 0);
-    shadow(x, UPPER, z, 3.1, 2.86);
+    shadow(x, UPPER, z, 3.45, 3.32);
+    f.add(rboxG(2.21,.12,2.13,.022),m.iron,[0,.06,0]);
+    f.add(rboxG(2.25,.014,2.17,.005),m.brass,[0,.085,0]);
     f.add(rboxG(2.43, .34, 2.35, .1), m.walnut, [0, .27, 0]);
     f.add(rboxG(2.23, .24, 2.24, .1), m.linen, [0, .53, 0]);
     f.add(rboxG(2.56, 1.41, .21, .095), m.walnut, [0, .85, 1.1]);
     for (let i = 0; i < 9; i++) f.add(rboxG(.254, 1.07, .115, .048), color, [(i - 4) * .258, .9, .955]);
     for (const side of [-1, 1]) {
       f.add(rboxG(.91, .16, .54, .07), m.linen, [side * .52, .72, .64], [.12, 0, side * .06]);
+      shadow(x+side*1.67,UPPER,z+(rear?-.55:.55),1.04,.98);
+      f.add(rboxG(.53,.066,.49,.015),m.iron,[side*1.67,.033,.55]);
       f.add(rboxG(.61, .55, .56, .045), m.walnut, [side * 1.67, .33, .55]);
       block(x + side * 1.67, z + (rear ? -.55 : .55), .61, .56, UPPER, UPPER + .7);
       // The other table carries the interactive lamp and Home Hub.

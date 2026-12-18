@@ -46,7 +46,10 @@ export function createResolution(settings: Settings, mobile: boolean) {
   function observe(gap: number | undefined, now: number, limit: number) {
     if (!settings.drs || gap === undefined || now < hold) return;
     const target = 1000 / (limit || 60);
-    sum += Math.min(gap, 250);
+    // A single loading stall should not blur the next several seconds.
+    // Repeated stalls still trigger the independent hitch counter below.
+    if (!Number.isFinite(gap) || gap <= 0) return;
+    sum += Math.min(gap, 2.5 * target);
     if (gap > 1.8 * target) slow++;
     if (++count < (mobile ? 18 : 36)) return;
     const average = sum / count;

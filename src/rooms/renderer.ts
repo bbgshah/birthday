@@ -1,7 +1,7 @@
 import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
 import type { Camera, Mesh, MeshStandardMaterial, Object3D, RenderTarget, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
-import { Fn, dot, mat3, pass, vec3 } from "three/tsl";
+import { Fn, dot, mat3, pass, vec3, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { createRenderBacklog } from "../video-render";
 import type { Reflections } from "../graphics-settings";
@@ -113,7 +113,28 @@ function createBloom(renderer: WebGPURenderer, scene: Scene, camera: Camera, mob
   const highlights = bloom(main.getTextureNode(), .13, .35, 1.8);
   highlights.smoothWidth.value = .45;
   highlights.setResolutionScale(mobile ? .25 : .5);
-  const pipeline = new RenderPipeline(renderer, main.add(highlights));
+  // Opposed depth taps cancel the slope of a flat surface. Reject large
+  // discontinuities so distant walls do not halo silhouettes in the foreground.
+  const depth = main.getTextureNode("depth");
+  const { near, far } = camera as Camera & {near:number; far:number};
+  const shade = Fn(() => {
+    const z = main.getViewZNode().negate().toVar();
+    const radius = screenSize.y.mul(.045).div(z.max(.3)).clamp(2,14);
+    const reach = z.mul(radius).div(screenSize.y).max(.008);
+    const obscured = float(0).toVar();
+    const axes = mobile ? [[1,0],[0,1]] : [[1,0],[0,1],[.51,.51],[.51,-.51]];
+    for (const [x,y] of axes) {
+      const offset = vec2(x,y).mul(radius).div(screenSize);
+      const delta = (sign:number) => perspectiveDepthToViewZ(
+        depth.sample(uv().add(offset.mul(sign))).r, float(near), float(far)
+      ).add(z).div(reach).toVar();
+      const a = delta(1), b = delta(-1);
+      const fade = smoothstep(1.6,4,a.abs().max(b.abs())).oneMinus();
+      obscured.addAssign(smoothstep(.11,1.3,a.add(b)).mul(fade));
+    }
+    return obscured.mul(.38/axes.length).oneMinus();
+  })();
+  const pipeline = new RenderPipeline(renderer, main.getTextureNode().mul(shade).add(highlights));
   return {
     target: main.renderTarget,
     render: () => pipeline.render(),

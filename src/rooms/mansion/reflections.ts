@@ -95,7 +95,9 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
         settle = now + 2100;
         face = -1;
       }
-      if (moving) { settle = now + 2100; return; }
+      // Never publish a cube assembled across two camera positions.
+      if (moving) { settle = now + 2100; face = -1; return; }
+      if (face >= 0 && sample.distanceToSquared(camera.position) > .0025) face = -1;
       if (now < settle) return;
       let capture = captures.get(key);
       if (!capture) {

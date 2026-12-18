@@ -92,3 +92,14 @@ test("the published probe volume contains populated, bounded lighting layers", (
   }
   assert.equal(offset, data.length);
 });
+
+test("one loading stall preserves detail but repeated late frames reduce it", () => {
+  const controller = createResolution(ultra, true);
+  const ratio = () => controller.ratio(390,844,3);
+  const full = ratio();
+  for (const gap of [NaN, Infinity, -1, 0]) controller.observe(gap,0,60);
+  for (let i=0;i<18;i++) controller.observe(i===4 ? 250 : 16.7, i*20,60);
+  assert.equal(ratio(),full);
+  for (let i=0;i<18;i++) controller.observe(i%5===0 ? 55 : 16.7,500+i*20,60);
+  assert.ok(ratio()<full);
+});

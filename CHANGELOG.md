@@ -1,5 +1,12 @@
 # Changelog
 
+## Sky, contact shadows and movement
+
+- Align the sun with the house lighting, blend clouds and stars with local time, and add depth-based contact shading to High reflections. Restart incomplete desktop reflection captures after movement.
+- Ground beds and nightstands on recessed bases, extend soft floor shadows to the kitchen and games tables, and regenerate the lighting and reflection assets.
+- Ease touch steering out of its dead zone, normalize diagonal walking speed, ignore secondary touches during a drag and release movement on focus loss.
+- Retain render scale across isolated loading stalls while reducing it for repeated slow frames or GPU backlog.
+
 ## House finishes and night lighting
 
 - Remove the curved cinema surround while keeping the projection surface and controls. Clear both sofas, the coffee table and their collisions from the lift approach. Remove both decorative posts at each landing.
