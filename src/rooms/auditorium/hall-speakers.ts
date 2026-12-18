@@ -7,7 +7,7 @@ const WALL_FACE = .049;
 // Dolby-style placement around the reference listening position (centre of the seat row).
 // Offsets are metres along the room axis from the listener (negative = toward the screen).
 const RLP_X = CENTER.x - .4;
-const SIDE_DX = (i: number) => -6 + i * 3.75;                     // 5 per wall, ~58 to ~134 degrees azimuth
+const SIDE_DX = (i: number) => -7 + i * 4;                        // 5 per wall, ~53 to ~134 degrees azimuth
 const HEIGHT_DX = [-6.9, -5.1, -3.3, -1.2, 1.2, 3.3, 5.1, 6.9]; // 30 to 45 degrees; front x3, middle x2, rear x3
 export const HALL = CHANNELS.map((id, index) => {
   if (index === 0 || index === LEFT_SIDE - 1) {

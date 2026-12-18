@@ -6,7 +6,7 @@ import { safeSample } from "./discrete";
 import { DB, G } from "./util";
 
 export { HALL };
-export const HALL_OFFSET_DB = 3;
+export const HALL_OFFSET_DB = 6;
 const HALL_GAIN = .25 * DB(HALL_OFFSET_DB);
 const MAIN_DISTANCE = { ref: 4, rolloff: .6 };
 const SUB_DISTANCE = { ref: 8, rolloff: .7 };

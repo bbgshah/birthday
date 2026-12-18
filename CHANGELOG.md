@@ -2,6 +2,7 @@
 
 ## Auditorium 22.4.16
 
+- Add centre-subtracted left and right feeds to the side, rear and height speakers so panned instruments, effects and non-centre voices stay on their side. Widen the front side surround and raise the hall offset from +3 to +6 dB.
 - Replace the 32.4.16.12 layout with 22.4.16: 22 ear-level, 4 LFE and 16 height speakers on three 14-channel PCM trunks. Remove the ceiling tops and five surround speakers per wall, with the old routing, groups and labels.
 - Respace the side surrounds (five per wall) and heights (30–45°) around the reference seat. Widen the media-surround sends so the remaining speakers carry the removed side and overhead content, and render heights in eight binaural sectors.
 - WAV stems now use 42 lanes plus the optional dry and reverb buses. Rack patch version 8 rebuilds saved speaker cabling.
