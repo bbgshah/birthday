@@ -59,7 +59,7 @@ const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, col
 export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; movie: ReturnType<typeof createCinemaPlayer>; interact: Interact; inRoom: (p: Point) => boolean }) {
   const cx0 = contents.position.x, cz0 = contents.position.z;
   const dark = new THREE.MeshStandardMaterial({ color: 0x22272e, emissive: 0x070b12, roughness: .7, metalness: .3 });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x77452b, emissive: 0x241508, roughness: .6 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x503127, emissive: 0x1f120d, roughness: .6 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x505761, emissive: 0x15191f, roughness: .5, metalness: .6 });
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); contents.add(mesh); return mesh;
@@ -71,7 +71,6 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   // Powder-coated rails and rack ears share a single static batch.
   const trim = new Batch();
   const nickel = new THREE.MeshStandardMaterial({ color: 0xb8c0c9, metalness: .55, roughness: .29, emissive: 0x292e33 });
-  const walnut = new THREE.MeshStandardMaterial({ color: 0x956046, roughness: .53, emissive: 0x29150e });
   const signalWire = new THREE.MeshStandardMaterial({ color: 0x257f8d, emissive: 0x0b292c });
   const black = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: .94, emissive: 0x040405 });
   function mount(x: number, y: number, h: number) {
@@ -289,11 +288,6 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     touch(d, rp, false, back, true);
   }
 
-  // Fluted walnut diffuser along the return wall.
-  for (let i=0;i<48;i++) {
-    const depth = .045 + .018 * ((i*i) % 7);
-    trim.add(boxG(depth,1.78,.048),walnut,[2.88-depth/2,1.6,i*.081-1.9]);
-  }
   for (const y of [.395,STUDIO_CEILING_Y-.01]) trim.add(boxG(3.48,.016,.055),nickel,[.53,y,FZ]);
   trim.flush(contents, "Rack trim and monitor loom");
   // Covered trunks along the skirting, below the patch bays.

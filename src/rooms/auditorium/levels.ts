@@ -1,49 +1,46 @@
 import {
-  AUDITORIUM as a, CTRL_X, DECK_Y, FAN_W, FLIGHT, FOYER, FRONT_X, POCKETS, RAILS, SIDE_STAIRS, STAIR_X, TIER_X, TIER_Y, WALL,
+  AUDITORIUM as a, CTRL_X, DECK_Y, FAN_W, FLIGHT, FOYER, FRONT_X, MEZZANINE, MEZZANINE_POSTS,
+  MEZZANINE_THICKNESS, POCKETS, RAILS, SIDE_STAIRS, SIDE_STEPS, STAIR_X, TIER_X, TIER_Y,
 } from "./layout";
 import { fence } from "./fence";
 import type { Kit } from "./kit";
 
-// Everything above the ground floor: the flight of stairs from the foyer, the levitated deck with its open front edge and
-// the wide steps down from it, the side stairs, the upper control level. Static boxes on a few shared materials; fences in fence.ts.
 export function buildLevels(kit: Kit) {
-  const { box, rbox, slab, mats: m } = kit;
-  // Deck: one slab with a straight front edge, closed below beside the fan of stairs (see under.ts) that leads down from it.
-  const x0 = CTRL_X - WALL, w = a.z2 - a.z1;
-  rbox(x0 - FRONT_X, .24, w, (x0 + FRONT_X) / 2, DECK_Y - .12, a.z, m.deck, .07);
-  for (const [z1, z2] of [[a.z1, a.z - FAN_W], [a.z + FAN_W, a.z2]]) rbox(.1, DECK_Y - .24, z2 - z1, FRONT_X, (DECK_Y - .24) / 2, (z1 + z2) / 2, m.base, .035);
-  for (const p of POCKETS) slab(p, DECK_Y, m.deck);
-
-  // Upper tier slab, carpet and lit front edge.
-  const zN = a.z1 + (SIDE_STAIRS[0].z2 - SIDE_STAIRS[0].z1), zS = a.z2 - (SIDE_STAIRS[1].z2 - SIDE_STAIRS[1].z1);
-  const tier = { x1: TIER_X, x2: a.x2, z1: a.z1, z2: a.z2 };
-  rbox(tier.x2 - tier.x1, .2, a.z2 - a.z1, (tier.x1 + tier.x2) / 2, TIER_Y - .1, a.z, m.deck, .06);
-  slab(tier, TIER_Y + .004, m.aisle);
-  box(.04, .04, zS - zN, TIER_X - .01, TIER_Y - .22, (zN + zS) / 2, m.glow);
-  // Closed fascia from the deck up to the tier.
-  for (const [z1, z2] of [[zN, FOYER.z1 - .2], [FOYER.z2 + .2, zS]]) rbox(.1, TIER_Y - DECK_Y, z2 - z1, TIER_X, (TIER_Y + DECK_Y) / 2, (z1 + z2) / 2, m.base, .035);
-
-  // Flight from the foyer up to the deck.
-  // Rounded timber treads, open underneath.
-  const T = .05;
-  const run = (FLIGHT.x2 - FLIGHT.x1) / FLIGHT.steps, rise = DECK_Y / FLIGHT.steps;
-  for (let i = 0; i < FLIGHT.steps; i++) {
-    rbox(run, T, FOYER.z2 - FOYER.z1, FLIGHT.x2 - run * (i + .5), rise * (i + 1) - T / 2, a.z, m.wood, .018);
+  const { box, mats: m } = kit;
+  const w = a.z2 - a.z1;
+  box(CTRL_X - FRONT_X, .24, w, (CTRL_X + FRONT_X) / 2, DECK_Y - .12, a.z, m.deck);
+  for (const [z1, z2] of [[a.z1, a.z - FAN_W], [a.z + FAN_W, a.z2]]) {
+    box(.10, DECK_Y - .24, z2 - z1, FRONT_X, (DECK_Y - .24) / 2, (z1 + z2) / 2, m.base);
   }
-  // Long side stairs from the deck up to the tier, at both ends, each with a sloped fence on its inner side.
-  const n = 12, sRun = (TIER_X - STAIR_X) / n, sRise = (TIER_Y - DECK_Y) / n;
-  for (const s of SIDE_STAIRS) {
-    fence(kit, STAIR_X, s.z1 < a.z ? s.z2 : s.z1, DECK_Y, TIER_X, s.z1 < a.z ? s.z2 : s.z1, TIER_Y);
-    for (let i = 0; i < n; i++) {
-      const cx = STAIR_X + sRun * (i + .5);
-      rbox(sRun, T, s.z2 - s.z1, cx, DECK_Y + sRise * (i + 1) - T / 2, (s.z1 + s.z2) / 2, m.wood, .018);
+  for (const p of POCKETS) {
+    box(p.x2 - p.x1, .24, p.z2 - p.z1, (p.x1 + p.x2) / 2, DECK_Y - .12, (p.z1 + p.z2) / 2, m.deck);
+  }
+
+  // One enclosed volume forms the mezzanine floor, front fascia and soffit.
+  const soffit = TIER_Y - MEZZANINE_THICKNESS;
+  box(MEZZANINE.x2 - MEZZANINE.x1, MEZZANINE_THICKNESS, w,
+    (MEZZANINE.x1 + MEZZANINE.x2) / 2, TIER_Y - MEZZANINE_THICKNESS / 2, a.z, m.base);
+  box(MEZZANINE.x2 - MEZZANINE.x1 - .012, .016, w - .012,
+    (MEZZANINE.x1 + MEZZANINE.x2) / 2, TIER_Y - .008, a.z, m.deck);
+  for (const { x, z, width, depth } of MEZZANINE_POSTS) {
+    box(width, soffit, depth, x, soffit / 2, z, m.wood);
+  }
+
+  // Closed timber risers give both flights a continuous surface from tread to tread.
+  const run = (FLIGHT.x2 - FLIGHT.x1) / FLIGHT.steps;
+  for (let i = 0; i < FLIGHT.steps; i++) {
+    const top = DECK_Y * (i + 1) / FLIGHT.steps;
+    box(run, top, FOYER.z2 - FOYER.z1, FLIGHT.x2 - run * (i + .5), top / 2, a.z, m.wood);
+  }
+  const sideRun = (TIER_X - STAIR_X) / SIDE_STEPS;
+  for (const side of SIDE_STAIRS) {
+    const inside = side.z1 < a.z ? side.z2 : side.z1;
+    fence(kit, STAIR_X, inside, DECK_Y, TIER_X, inside, TIER_Y);
+    for (let i = 0; i < SIDE_STEPS; i++) {
+      const rise = (TIER_Y - DECK_Y) * (i + 1) / SIDE_STEPS;
+      box(sideRun, rise, side.z2 - side.z1,
+        STAIR_X + sideRun * (i + .5), DECK_Y + rise / 2, (side.z1 + side.z2) / 2, m.wood);
     }
   }
-
-  // Straight fences (steel posts and frosted glass, as on the balcony).
-  for (const [x1, z1, x2, z2, y] of RAILS) {
-    if (x1 === STAIR_X) continue; // stair fences are drawn with the steps above
-    fence(kit, x1, z1, y, x2, z2, y);
-  }
-
+  for (const [x1, z1, x2, z2, y] of RAILS) fence(kit, x1, z1, y, x2, z2, y);
 }

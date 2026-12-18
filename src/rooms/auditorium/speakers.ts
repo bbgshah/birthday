@@ -1,12 +1,10 @@
-import { AUDITORIUM as A } from "./layout";
+import { AUDITORIUM as A, MEZZANINE_THICKNESS, TIER_Y } from "./layout";
 import { HALL, LISTENING_X } from "./hall-speakers";
-import { isSub, LEFT_TOP } from "./studio/channels";
+import { isSub, LEFT_REAR_OUTER, FRONT_SUB_L, LEFT_TOP } from "./studio/channels";
 import { Batch, cylG, pm, rboxG } from "./prop";
-import { buildChandelier } from "../mansion/chandelier";
 
 export function buildSpeakers(b: Batch) {
   const m = pm();
-  buildChandelier(b, { hardware: m.chrome, trim: m.paper }, { x: 0, y: A.height - 8.615, z: 0 }, "auditorium");
 
   for (const [i, p] of HALL.entries()) {
     const x = p.x - A.x, z = p.z - A.z;
@@ -28,6 +26,9 @@ export function buildSpeakers(b: Batch) {
     }
     if (top) {
       for (const dz of [-.21, .21]) b.rod([x, A.height - .01, z + dz], [x, p.y + .12, z + dz], .015, m.steel);
+    } else if (i >= LEFT_REAR_OUTER && i < FRONT_SUB_L) {
+      const soffit = TIER_Y - MEZZANINE_THICKNESS;
+      b.rod([x, p.y + h / 2, z], [x, soffit, z], .022, m.steel);
     } else if (!sub) {
       frame.add(rboxG(.19, .17, .21, .018), m.steel, [0, 0, -d / 2 - .075]);
     }

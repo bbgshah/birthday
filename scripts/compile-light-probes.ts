@@ -1,7 +1,7 @@
 import { Color, ColorManagement, MathUtils, Scene, Vector3, Box3, Ray, type Group } from "three";
 import { createHouse } from "../src/house";
-import { AUDITORIUM, CONTROL_HEIGHT, CONTROL_ROOMS, TIER_Y } from "../src/rooms/auditorium/layout";
-import { BASEMENT_Y, cinemaLocal } from "../src/rooms/mansion/basement";
+import { AUDITORIUM, CONTROL_HEIGHT, CONTROL_ROOMS, MEZZANINE, MEZZANINE_THICKNESS, TIER_Y } from "../src/rooms/auditorium/layout";
+import { BASEMENT_Y, cinemaLocal, cinemaWorld } from "../src/rooms/mansion/basement";
 import { CORE, ROTUNDA, STAIR, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
 import type { Block } from "../src/rooms/mansion/kit";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansion/light-fixtures";
@@ -9,8 +9,13 @@ import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansio
 const STEP = .8, RANGE = 24;
 const ORIGIN = new Vector3(-10, -15.2, -61.6);
 const NX = 78, NY = 38, NZ = 124;
-const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd, screen: 0xffffff };
+const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd, screen: 0xffffff, hallPendant: 0xffbe83 };
 const smooth = MathUtils.smoothstep;
+
+const mezzanineSlab = new Box3().setFromPoints([
+  cinemaWorld({ x: MEZZANINE.x1, y: TIER_Y, z: MEZZANINE.z1 }),
+  cinemaWorld({ x: MEZZANINE.x2, y: TIER_Y - MEZZANINE_THICKNESS, z: MEZZANINE.z2 }),
+].map(p => new Vector3(p.x, p.y, p.z)));
 
 function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
   const samples = new Float32Array(NX * NY * NZ * 4);
@@ -31,7 +36,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
     const radius = fixture.distance;
     const low = (center: number, origin: number) => Math.max(1, Math.floor((center - radius - origin) / STEP));
     const high = (center: number, origin: number, count: number) => Math.min(count - 1, Math.ceil((center + radius - origin) / STEP));
-    const nearby = estate ? occluders.filter(box => box.distanceToPoint(pos) < radius) : [];
+    const nearby = basement ? [mezzanineSlab] : estate ? occluders.filter(box => box.distanceToPoint(pos) < radius) : [];
     for (let z = low(pos.z, ORIGIN.z); z < high(pos.z, ORIGIN.z, NZ); z++) {
       for (let y = low(pos.y, ORIGIN.y); y < high(pos.y, ORIGIN.y, NY); y++) {
         for (let x = low(pos.x, ORIGIN.x); x < high(pos.x, ORIGIN.x, NX); x++) {

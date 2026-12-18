@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  AUDITORIUM, CONTROL_ROOMS, controlDoorZ, DECK_Y, floorAt, FRONT_X, isBlocked, LOWER_BAYS, MEZZANINE,
+  MEZZANINE_POSTS, PIANO, POCKETS, SIDE_STAIRS, STAIR_X, TIER_X, TIER_Y,
+} from "../src/rooms/auditorium/layout.ts";
+
+const margin = .28;
+
+test("both flights reach a continuous mezzanine and both control-room doors", () => {
+  for (const [i, stair] of SIDE_STAIRS.entries()) {
+    const room = CONTROL_ROOMS[i];
+    const stairZ = (stair.z1 + stair.z2) / 2, rearX = (room.x2 + AUDITORIUM.x2) / 2;
+    let x = STAIR_X - .3, z = stairZ, level = floorAt(x, z, DECK_Y);
+    const route = [
+      [rearX, stairZ], [rearX, AUDITORIUM.z], [room.doorX, AUDITORIUM.z],
+      [room.doorX, (room.z1 + room.z2) / 2], [room.doorX, AUDITORIUM.z],
+      [TIER_X + .8, AUDITORIUM.z], [TIER_X + .8, stairZ], [STAIR_X - .3, stairZ],
+    ];
+    for (const [endX, endZ] of route) {
+      const n = Math.ceil(Math.hypot(endX - x, endZ - z) / .05);
+      const dx = (endX - x) / n, dz = (endZ - z) / n;
+      for (let k = 0; k < n; k++) {
+        x += dx; z += dz;
+        assert.equal(isBlocked(x, z, margin), false, `Route blocked near ${x.toFixed(2)}, ${z.toFixed(2)}`);
+        level = floorAt(x, z, level);
+        if (x >= TIER_X) assert.equal(level, TIER_Y);
+      }
+    }
+    assert.equal(level, DECK_Y);
+  }
+});
+
+test("the mezzanine retains lower deck clearance and keeps its supports and guards solid", () => {
+  for (const room of CONTROL_ROOMS) {
+    assert.ok(room.x1 > MEZZANINE.x1 && room.x2 < MEZZANINE.x2);
+    assert.ok(room.z1 > MEZZANINE.z1 && room.z2 < MEZZANINE.z2);
+    const roomZ = (room.z1 + room.z2) / 2;
+    assert.equal(floorAt((room.x1 + room.x2) / 2, roomZ, TIER_Y), TIER_Y);
+    assert.equal(floorAt((room.x1 + room.x2) / 2, roomZ, DECK_Y), DECK_Y);
+    assert.equal(isBlocked(room.doorX, controlDoorZ(room), margin), false);
+  }
+  for (const post of MEZZANINE_POSTS) {
+    floorAt(post.x, post.z, DECK_Y);
+    assert.ok(isBlocked(post.x, post.z, margin));
+  }
+  floorAt(TIER_X + .4, AUDITORIUM.z, TIER_Y);
+  assert.ok(isBlocked(TIER_X, AUDITORIUM.z, margin));
+  for (const pocket of POCKETS) {
+    assert.equal(floorAt(pocket.x2 - .4, (pocket.z1 + pocket.z2) / 2, DECK_Y), DECK_Y);
+  }
+});
+
+test("the piano gallery stays reachable beneath the stairs", () => {
+  let x = LOWER_BAYS[0].doorX, z = AUDITORIUM.z, level = floorAt(x, z, 0);
+  for (const [endX, endZ] of [[x, 1.6], [LOWER_BAYS[0].x1 - .7, 1.6],
+    [LOWER_BAYS[0].x1 - .7, AUDITORIUM.z], [FRONT_X - .9, AUDITORIUM.z], [PIANO.x, PIANO.z]]) {
+    const n = Math.ceil(Math.hypot(endX - x, endZ - z) / .05);
+    const dx = (endX - x) / n, dz = (endZ - z) / n;
+    for (let k = 0; k < n; k++) {
+      x += dx; z += dz;
+      assert.equal(isBlocked(x, z, margin), false, `Gallery blocked near ${x.toFixed(2)}, ${z.toFixed(2)}`);
+      level = floorAt(x, z, level);
+      assert.equal(level, 0);
+    }
+  }
+});

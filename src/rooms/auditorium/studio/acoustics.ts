@@ -10,8 +10,8 @@ export interface LightOpts { doorX: number; toggleRack: () => void; rackOn: () =
 export const STUDIO_CEILING_Y = 2.96;
 
 export function buildAcoustics(group: THREE.Group, width: number, depth: number, opts?: LightOpts) {
-  const tile = new THREE.MeshStandardMaterial({ color: 0x25272d, roughness: .95 });
-  const felt = [0x3b4250, 0x6b3f36].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+  const tile = new THREE.MeshStandardMaterial({ color: 0x342724, roughness: .95 });
+  const felt = [0x44312b, 0x47342d].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); group.add(mesh);
   };

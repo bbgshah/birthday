@@ -1,5 +1,10 @@
 # Changelog
 
+## Auditorium mezzanine and dark timber finish
+
+- Lengthen the auditorium by five metres. Build a continuous rear mezzanine with a solid floor, timber-clad supports, access walkways and enclosed side stairs.
+- Refinish the hall in dark chocolate timber with broad wall panels, bronze trim and warm concealed lighting. Add an opal vase pendant and rebake the lighting and reflections.
+
 ## On-demand TV and phone apps
 
 - Share one launcher registry between the TV and phone. Download each shared app when opened and cancel initialization if its window closes during loading.

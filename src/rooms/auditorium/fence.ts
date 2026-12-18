@@ -4,7 +4,7 @@ import type { Kit } from "./kit";
 
 const TOP = 1.08, PITCH = 1.3, UP = new THREE.Vector3(0, 1, 0);
 
-// Balcony-style fence from (x1, y1, z1) to (x2, y2, z2): round steel posts on discs, a round handrail, a base bar and clear glass
+// Balcony-style fence from (x1, y1, z1) to (x2, y2, z2): bronze posts on discs, a round handrail, a base bar and clear glass
 // panels clamped between the posts. Slopes follow the line, so it also rails the side stairs. All static meshes.
 export function fence({ add, mats: m }: Kit, x1: number, z1: number, y1: number, x2: number, z2: number, y2: number) {
   const dx = x2 - x1, dz = z2 - z1, dy = y2 - y1, flat = Math.hypot(dx, dz), len = Math.hypot(flat, dy);
@@ -13,13 +13,13 @@ export function fence({ add, mats: m }: Kit, x1: number, z1: number, y1: number,
   const at = (t: number) => [x1 + dx * t, y1 + dy * t, z1 + dz * t];
   const turn = (mesh: THREE.Mesh, p = pitch) => { mesh.rotation.order = "YXZ"; mesh.rotation.set(0, yaw, p); return mesh; };
 
-  add(new THREE.CylinderGeometry(.024, .024, len + .05, 14), m.silver, mx, my + TOP, mz).quaternion.setFromUnitVectors(UP, new THREE.Vector3(dx, dy, dz).normalize());
-  turn(add(new THREE.BoxGeometry(len, .09, .07), m.silver, mx, my + .045, mz));
+  add(new THREE.CylinderGeometry(.024, .024, len + .05, 14), m.brass, mx, my + TOP, mz).quaternion.setFromUnitVectors(UP, new THREE.Vector3(dx, dy, dz).normalize());
+  turn(add(new THREE.BoxGeometry(len, .09, .07), m.brass, mx, my + .045, mz));
   for (let k = 0; k <= n; k++) {
     const [x, y, z] = at(k / n);
-    add(new THREE.CylinderGeometry(.026, .026, 1.04, 12), m.silver, x, y + .56, z);
-    add(new THREE.CylinderGeometry(.04, .045, .012, 12), m.silver, x, y + .096, z);
-    add(new THREE.SphereGeometry(.03, 10, 8), m.silver, x, y + TOP, z);
+    add(new THREE.CylinderGeometry(.026, .026, 1.04, 12), m.brass, x, y + .56, z);
+    add(new THREE.CylinderGeometry(.04, .045, .012, 12), m.brass, x, y + .096, z);
+    add(new THREE.SphereGeometry(.03, 10, 8), m.brass, x, y + TOP, z);
   }
   // Glass: a two-sided parallelogram per bay, so it stays upright on a slope.
   for (let k = 0; k < n; k++) {
@@ -30,7 +30,7 @@ export function fence({ add, mats: m }: Kit, x1: number, z1: number, y1: number,
     add(g, m.glass, x1, y1, z1).rotation.y = yaw;
     for (const u of [u0 + .03, u1 - .03]) for (const v of [.3, .82]) {
       const t = u / flat, [x, y, z] = at(t);
-      add(new THREE.BoxGeometry(.05, .04, .035), m.silver, x, y + v, z).rotation.y = yaw;
+      add(new THREE.BoxGeometry(.05, .04, .035), m.brass, x, y + v, z).rotation.y = yaw;
     }
   }
 }

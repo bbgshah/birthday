@@ -28,7 +28,7 @@ class ProbeLightNode extends AmbientLightNode {
     // The screen volume follows the cinema feed, not the house lights, and is tinted by the picture.
     const supply = layer === "screen" ? housePower.level("cinemaAV")
       : layer === "studioCeiling" || layer === "studioStrip" || layer === "foyerCove"
-      ? housePower.level(layer).mul(bakedSupply) : bakedSupply;
+      ? housePower.level(layer).mul(bakedSupply) : layer === "hallPendant" ? housePower.level("auditorium") : bakedSupply;
     const illuminate = () => {
       const probe = texture3D(field, uv).level(float(0)).toVar();
       const direction = probe.rgb.mul(2).sub(1);
@@ -38,8 +38,8 @@ class ProbeLightNode extends AmbientLightNode {
       const light = colorNode.mul(irradiance.mul(supply));
       context.irradiance.addAssign(layer === "screen" ? light.mul(screenTint).mul(BAKED_SCREEN_GAIN) : light);
     };
-    if (layer === "foyerCove") {
-      // Skip the extra texture fetch where the cove has no contribution.
+    if (layer === "foyerCove" || layer === "hallPendant") {
+      // Skip the extra texture fetch outside the fixture volume.
       If(supply.greaterThan(0).and(uv.greaterThanEqual(0).all()).and(uv.lessThanEqual(1).all()), illuminate);
     } else {
       illuminate();

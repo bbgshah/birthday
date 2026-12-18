@@ -1,103 +1,51 @@
-import { bakeFixture } from "../mansion/light-fixtures";
-import { PointLight } from "three";
-import { AUDITORIUM, BACKDROP, CENTER, CONTROL_ROOMS, DECK_Y, FLIGHT, FOYER, TIER_X, TIER_Y, WALL, WALL_FROM } from "./layout";
+import { CylinderGeometry, LatheGeometry, PointLight, Vector2 } from "three";
+import { bakeFixture, type LightLayer } from "../mansion/light-fixtures";
+import { AUDITORIUM as hall, BACKDROP, CENTER, DECK_Y, MEZZANINE_THICKNESS, TIER_X, TIER_Y } from "./layout";
 import type { Kit } from "./kit";
 
-// Cinema dressing: slat backdrop curved around the screen, acoustic wall panels,
-// ceiling rings, sconces.
-// All static, with a few shared materials, so the house batches them into a handful of draws.
-export function buildDecor({ box, rbox, band, parent, mats: m }: Kit) {
-  const a = AUDITORIUM, H = a.height, C = CENTER;
-  const controlX = CONTROL_ROOMS[0].x1 - WALL - .2; // side-wall dressing stops at the control rooms
+export function buildDecor({ box, band, add, parent, mats: m }: Kit) {
+  const H = hall.height;
+  band(CENTER, BACKDROP.radius, H, H / 2, -Math.PI / 2 - BACKDROP.half, BACKDROP.half * 2, m.backdrop);
 
-  band(C, BACKDROP.radius, H, H / 2, -Math.PI / 2 - BACKDROP.half, BACKDROP.half * 2, m.slats);
-
-  // Bake the wall washes, reflected ceiling light and foyer separately from studio switches.
-  function wash(x: number, y: number, z: number, power: number, range: number) {
-    const light = new PointLight(0xffddab, power, range, 2);
-    light.position.set(x, y, z);
-    parent.add(bakeFixture(light, "fixed"));
+  function wash(x: number, y: number, z: number, intensity: number, distance: number, layer: LightLayer = "fixed") {
+    const lamp = bakeFixture(new PointLight(0xffc28a, intensity, distance, 2), layer);
+    lamp.position.set(x, y, z);
+    parent.add(lamp);
   }
 
-  // Full-height fluted walnut bays framed by walnut and inset brass fillets.
-  const pitch = (controlX - WALL_FROM) / 4;
-  for (const wall of [a.z1, a.z2]) {
-    const toward = wall < a.z ? 1 : -1;
-    const z = (d: number) => wall + toward * d;
-    for (let i = 0; i < 6; i++) {
-      const x = WALL_FROM + pitch * (i + .5);
-      const bottom = i < 4 ? .05 : DECK_Y + .06; // clear both control rooms
-      const h = H - bottom - .38, y = bottom + h / 2;
-      box(pitch, h, .04, x, y, z(.02), m.wood);
-      const flute = (pitch - .8) / 16;
-      for (let k = 0; k < 16; k++) rbox(flute * .7, h - .52, .07, x + (k - 7.5) * flute, y, z(.07), m.base, .03);
-      for (const side of [-1, 1]) {
-        for (const d of [.07, .17]) box(.055, h, .1, x + side * (pitch / 2 - d), y, z(.085), m.base);
-        box(.027, h - .7, .02, x + side * (pitch / 2 - .36), y, z(.11), m.brass);
-      }
-      // Stepped alabaster sconces on a narrow stone spine.
-      const sy = i < 4 ? 6.05 : 8.55;
-      if ([-2.7, .3, 3.3, 5.8].some(sx => Math.abs(a.x + sx - x) < .9)) continue;
-      box(.76, 4.7, .038, x, sy, z(.126), m.stone);
-      for (let k = -2; k <= 2; k++) {
-        const length = 2.8 - Math.abs(k) * .62;
-        box(.095, length, .07, x + k * .124, sy, z(.18), m.lamp);
-        for (const side of [-1, 1]) box(.1, .13, .08, x + k * .124, sy + side * length / 2, z(.18), m.brass);
-      }
-      wash(x, sy, z(1.85), 6, 6);
-      wash(x, H - 1.55, z(1.9), 9, 5);
-      if (i < 4) wash(x, 2, z(1.6), 7, 5);
-    }
-    const width = a.x2 - WALL_FROM;
-    box(width, .36, .22, a.x2 - width / 2, H - .18, z(.11), m.wood);
-    box(width, .045, .24, a.x2 - width / 2, H - .36, z(.12), m.lamp);
-  }
-
-  // Frame the upper glass doors in stone and continue the rhythm over the landing.
+  // Broad timber faces with shadow joints and a single concealed cove on each wall.
+  const start = hall.x1 + 4.2, length = hall.x2 - start;
+  const bays = 6, pitch = length / bays;
   for (const side of [-1, 1]) {
-    const z = a.z + side * 6.7;
-    box(.08, 5.4, 5.23, a.x2 - .04, 9.2, z, m.stone);
-    for (let i = -4; i <= 4; i++) {
-      box(.1, 4.7 - Math.abs(i) * .73, .09, a.x2 - .125, 9.2, z + i * .41, m.brass);
+    const wall = side < 0 ? hall.z1 : hall.z2;
+    const inside = (distance: number) => wall - side * distance;
+    for (let i = 0; i < bays; i++) {
+      box(pitch - .022, H - .54, .046, start + (i + .5) * pitch, (H - .54) / 2, inside(.026), m.wood);
     }
-    wash(a.x2 - 2.2, 9.6, z, 17, 6);
-    // Recessed stone panels on the balcony apron, clear of the stair openings.
-    const apronZ = a.z + side * 5.55;
-    box(.08, 2.56, 4.35, TIER_X - .07, 4.89, apronZ, m.stone);
-    for (let i = -5; i <= 5; i++) {
-      box(.075, 2.35 - Math.abs(i) * .34, .055, TIER_X - .14, 4.89, apronZ + i * .36, m.brass);
+    box(length, .23, .26, start + length / 2, H - .48, inside(.13), m.base);
+    box(length - .08, .034, .12, start + length / 2, H - .347, inside(.12), m.lamp);
+    for (const fraction of [.06, .3, .55, .72, .93]) {
+      wash(start + length * fraction, H - .90, inside(1.28), 25, 8);
     }
-    wash(TIER_X - 1.95, 5.35, apronZ, 9, 5);
-    const edge = side < 0 ? FOYER.z1 : FOYER.z2;
-    // Walnut wainscot and brass handrail along the entry flight.
-    const run = FLIGHT.x2 - FLIGHT.x1, length = Math.hypot(run, DECK_Y);
-    for (const lift of [.16, 1.02]) {
-      box(length, .045, .055, (FLIGHT.x1 + FLIGHT.x2) / 2, DECK_Y / 2 + lift,
-        edge - side * .045, m.brass).rotation.z = -Math.atan2(DECK_Y, run);
-    }
-    box(3.9, .085, .09, a.x2 - 2, TIER_Y - .26, edge - side * .16, m.lamp);
-    wash(a.x2 - 2.1, 4.35, edge - side * 1.2, 14, 6);
+    wash(CENTER.x + .2, DECK_Y + 2.3, inside(1.6), 18, 8);
+
+    // Recessed guide lights illuminate the circulation below and beside the control level.
+    const soffit = TIER_Y - MEZZANINE_THICKNESS;
+    const z = hall.z + side * 4;
+    box(5.4, .024, .048, TIER_X + 3.3, soffit - .01, z, m.lamp);
+    for (const dx of [1.3, 3.9, 7.4]) wash(TIER_X + dx, soffit - .21, z, 13, 6);
+    for (const dx of [.7, 5.2, 9.2]) wash(TIER_X + dx, TIER_Y + 2.3, inside(.95), 10, 5.8);
+    wash(hall.x2 - 1.45, 2.05, hall.z + side * 1.9, 10, 5);
   }
-  wash(a.x2 - 2.1, 9.8, a.z, 14, 6);
-  wash(a.x2 - 1.6, 2.3, a.z, 5, 4);
 
-  // Concealed warm light strips following the curved projection wall.
-  for (const y of [3.19, H - .15]) {
-    band(C, BACKDROP.radius - .04, .22, y, -Math.PI / 2 - BACKDROP.half, BACKDROP.half * 2, m.glow);
-  }
-  for (const dz of [-6, 0, 6]) wash(C.x - 8, 2.6, C.z + dz, 11, 6);
-
-  // Ceiling: light rings, concentric with the screen's curve. In front of the
-  // backdrop only what fits inside it is drawn; behind the audience the rings run on to the walls.
-  // A quiet high fill keeps the acoustic fins visible without hanging fixtures.
-  for (const x of [WALL_FROM+3,C.x,a.x2-3]) wash(x,H-2.3,a.z,20,10.8);
-
-  // The six height speakers: flush round ceiling grilles.
-
-  // Overlapping pools on the entrance floor, lower aisle and rear tier.
-  for (const side of [-1, 1]) {
-    wash(a.x2 - 1.55, 1.66, a.z + side * 1.8, 7.5, 4.5);
-    wash(TIER_X - .65, TIER_Y + 1.35, a.z + side * 3.75, 7, 5.1);
-    wash(C.x - 2.2, DECK_Y + 1.15, a.z + side * 6.55, 6, 4.7);
-  }
+  // The ceiling vase is an opal diffuser with a bronze stem and a warm downward pool.
+  const x = CENTER.x + 1.7, z = hall.z, shadeY = H - 1.50;
+  add(new CylinderGeometry(.31, .31, .07, 32), m.brass, x, H - .035, z);
+  add(new CylinderGeometry(.029, .029, .83, 16), m.brass, x, H - .45, z);
+  const profile = [[0, 0], [.25, .015], [.53, .12], [.61, .23], [.59, .35], [.45, .52], [.19, .66], [0, .66]];
+  const shade = add(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 48), m.lamp, x, shadeY, z);
+  shade.name = "Warm opal vase pendant";
+  add(new CylinderGeometry(.18, .18, .055, 24), m.brass, x, shadeY + .66, z);
+  wash(x, shadeY - .16, z, 67, 13, "hallPendant");
+  wash(x, shadeY + .46, z, 8, 5, "hallPendant");
 }

@@ -69,8 +69,8 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   buildCovers(kit, glass);
   housePower.listen(() => {
     const on = housePower.on("auditorium");
-    m.lamp.color.setHex(on ? 0xffedc6 : 0x38352e);
-    m.glow.color.setHex(on ? 0xffe2ad : 0x393025);
+    m.lamp.color.setHex(on ? 0xffce95 : 0x38352e);
+    m.glow.color.setHex(on ? 0xffbf80 : 0x393025);
     if (!housePower.on("cinemaAV")) { cinema.clearTransmission(); cinema.feed(null); }
   });
 

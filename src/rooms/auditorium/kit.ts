@@ -2,25 +2,10 @@ import { silverSteel } from "./silver";
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
-import { carpetTexture, fabricTexture, leatherTexture, paint, plasterTexture, woodTexture } from "./tex";
+import { fabricTexture, leatherTexture, woodTexture } from "./tex";
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
-// Two walnut slat tones with dark gaps; repeated around the backdrop.
-const slatTexture = () => {
-  const t = paint(128, 64, c => {
-    c.fillStyle = "#120d0a"; c.fillRect(0, 0, 128, 64);
-    ([[4, "#ac7755", "#815239"], [68, "#8b6245", "#70442e"]] as const).forEach(([x, a, b]) => {
-      const g = c.createLinearGradient(x, 0, x + 56, 0); g.addColorStop(0, a); g.addColorStop(1, b);
-      c.fillStyle = g; c.fillRect(x, 0, 56, 64);
-      c.fillStyle = "rgba(255,255,255,.05)";
-      for (let i = 0; i < 6; i++) c.fillRect(x + 6 + i * 9, 0, 1, 64);
-    });
-  });
-  t.wrapS = THREE.RepeatWrapping; t.repeat.x = 48;
-  return t;
-};
-
 const roundedBoxes = new Map<string, THREE.BufferGeometry>();
 export function roundedBoxGeometry(w: number, h: number, d: number, radius = .04) {
   const r = Math.min(radius, w * .49, h * .49, d * .49);
@@ -63,50 +48,46 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const mats = {
     stone: stone.clone(),
-    brass: std(0xe7b878, .32, .42),
-    wall: std(0xeadfce, .95),
-    wood: std(0xac7755, .7),
-    fabric: std(0xd8c4ae, 1),
-    base: std(0x80543a, .8),
-    ceiling: new THREE.MeshPhysicalMaterial({ color: 0xf3e6d4, roughness: .32, clearcoat: .32, clearcoatRoughness: .31 }),
-    carpet: std(0xa48473, .92),
-    aisle: std(0xab7662, .92),
-    controlFloor: std(0x1d1b20, .85),
-    deck: std(0xac8874, .65),
+    brass: std(0x966b40, .34, .67),
+    wall: std(0x352019, .79),
+    wood: std(0x5a3829, .63),
+    fabric: std(0x50352e, 1),
+    base: std(0x382018, .73),
+    ceiling: new THREE.MeshPhysicalMaterial({ color: 0x2d1d18, roughness: .77, clearcoat: .08, clearcoatRoughness: .5 }),
+    carpet: std(0x44312a, .96),
+    controlFloor: std(0x39281f, .89),
+    deck: std(0x50362b, .87),
     silver: silverSteel(),
-    leather: new THREE.MeshPhysicalMaterial({ color: 0xae5134, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
+    leather: new THREE.MeshPhysicalMaterial({ color: 0x482520, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
     dark: std(0x1a1a1d, .6, .3),
     panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .94, side: THREE.BackSide }),
     frame: new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .6, side: THREE.BackSide }),
     // Clear tinted glass with a smooth surface for the auditorium reflection probe.
     glass: new THREE.MeshStandardMaterial({
-      color: 0xc6dce5, transparent: true, opacity: .24, roughness: .13, depthWrite: false, side: THREE.DoubleSide,
+      color: 0xd9c8b0, transparent: true, opacity: .17, roughness: .13, depthWrite: false, side: THREE.DoubleSide,
     }),
-    slats: new THREE.MeshStandardMaterial({ map: slatTexture(), roughness: .85, side: THREE.BackSide }),
+    backdrop: new THREE.MeshStandardMaterial({ color: 0x37221d, roughness: .78, side: THREE.BackSide }),
     // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).
-    solid: new THREE.MeshStandardMaterial({ color: 0xac8874, roughness: .65, side: THREE.DoubleSide }),
-    underWall: new THREE.MeshStandardMaterial({ color: 0x80543a, roughness: .8, side: THREE.DoubleSide }),
-    silverBoth: new THREE.MeshStandardMaterial({ color: 0xd0d1d4, roughness: .32, metalness: .9, side: THREE.DoubleSide }),
+    solid: new THREE.MeshStandardMaterial({ color: 0x523529, roughness: .72, side: THREE.DoubleSide }),
+    underWall: new THREE.MeshStandardMaterial({ color: 0x3b261e, roughness: .82, side: THREE.DoubleSide }),
+    silverBoth: new THREE.MeshStandardMaterial({ color: 0x8f6745, roughness: .36, metalness: .75, side: THREE.DoubleSide }),
     // Unlit emissive-looking materials: free to render, no real lights.
-    lamp: new THREE.MeshBasicMaterial({ color: 0xffedc6 }),
-    glow: new THREE.MeshBasicMaterial({ color: 0xffe2ad, side: THREE.BackSide }),
+    lamp: new THREE.MeshBasicMaterial({ color: 0xffce95 }),
+    glow: new THREE.MeshBasicMaterial({ color: 0xffbf80, side: THREE.BackSide }),
   };
 
   // Soft indirect bounce for faces turned away from the directional fixture probes.
   // Keep the screen and studio electronics outside the architectural palette.
   for (const surface of [mats.wall, mats.wood, mats.fabric, mats.base, mats.ceiling, mats.deck,
-    mats.carpet, mats.aisle, mats.solid, mats.underWall, mats.leather, mats.stone, mats.brass,
+    mats.carpet, mats.backdrop, mats.solid, mats.underWall, mats.leather, mats.stone, mats.brass,
     mats.silver, mats.silverBoth]) {
     surface.emissive.copy(surface.color).multiplyScalar(surface.metalness > .4 ? .22 : .105);
   }
-  mats.slats.emissive.setHex(0x392316);
-  mats.slats.emissiveMap = mats.slats.map;
-  mats.deck.map = carpetTexture(5, 13);
-  mats.carpet.map = mats.carpet.bumpMap = carpetTexture(22 / 1.4, 19 / 1.4);
-  mats.aisle.map = mats.aisle.bumpMap = carpetTexture(4.1 / 1.4, 19 / 1.4);
-  mats.carpet.bumpScale = mats.aisle.bumpScale = .6;
-  mats.wood.map = woodTexture();
-  mats.wall.bumpMap = plasterTexture(); mats.wall.bumpScale = .045;
+  const timber = woodTexture();
+  mats.wood.map = mats.wall.map = mats.backdrop.map = timber;
+  mats.ceiling.map = timber;
+  mats.deck.bumpMap = mats.carpet.bumpMap = fabricTexture();
+  mats.deck.bumpScale = mats.carpet.bumpScale = .024;
   mats.fabric.bumpMap = fabricTexture(); mats.fabric.bumpScale = .055;
   mats.leather.bumpMap = leatherTexture(); mats.leather.bumpScale = .03;
 
@@ -141,16 +122,10 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     return mesh;
   };
   const segs = (len: number, r: number) => Math.max(8, Math.ceil((len * r) / .35));
-  // Flat annular sector. Up-facing: polar angle t = π + φ (φ measured from the -x axis); down-facing: t is the plain xz polar angle.
-  function ring(c: { x: number; z: number }, r1: number, r2: number, y: number, t0: number, len: number, m: THREE.Material, down: boolean) {
-    const g = new THREE.RingGeometry(r1, r2, segs(len, r2), 1, t0, len);
-    g.rotateX(down ? Math.PI / 2 : -Math.PI / 2);
-    return add(g, m, c.x, y, c.z);
-  }
   // Vertical cylinder section of radius r; t0 is three's thetaStart (-π/2 + φ is the same arc as the screen).
   function band(c: { x: number; z: number }, r: number, h: number, y: number, t0: number, len: number, m: THREE.Material) {
     return add(new THREE.CylinderGeometry(r, r, h, segs(len, r), 1, true, t0, len), m, c.x, y, c.z);
   }
-  return { parent, mats, box, rbox, slab, add, ring, band };
+  return { parent, mats, box, rbox, slab, add, band };
 }
 export type Kit = ReturnType<typeof createKit>;
