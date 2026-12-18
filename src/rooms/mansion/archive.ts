@@ -173,7 +173,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     keypadTap.style.height = `${Math.max(48, (top - bottom) * height / 2 + 12)}px`;
   }
 
-  let angle = 0, requested = false, entered = false, returning = false, wingAccess = false;
+  let angle = 0, requested = false, entered = false, returning = false, wingAccess = false, held = false;
   ((window as any).SyncShared ??= {})["door:original-L1"] = {
     get: () => ({ open: requested }),
     set: ({ open }: { open: boolean }) => { requested = open === true; },
@@ -188,7 +188,20 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
 
   let occupied = false;
   let content: ReturnType<typeof import("./legacy-room/interior").buildLegacyRoom> | undefined;
-  let loading = false, rugRequest: AbortController | undefined;
+  let loading = false, retryAt = 0, warmed = false, rugRequest: AbortController | undefined;
+
+  // The interior builds while the player is still on the landing, so crossing the door never hitches.
+  function load() {
+    loading = true;
+    void import("./legacy-room/interior").then(({ buildLegacyRoom }) => {
+      if (!occupied) return;
+      content = buildLegacyRoom(materials, interactInside, curtains, sit);
+      attachRoom();
+    }).catch(error => {
+      console.error("L1 could not load. Retrying shortly.", error);
+      retryAt = performance.now() + 3000;
+    }).finally(() => { loading = false; });
+  }
 
   function attachRoom() {
     if (!content) return;
@@ -202,32 +215,27 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     landing,
     get ready() { return content?.root.parent === root; },
     setOccupied(next: boolean) {
-      if (occupied === next) return;
-      occupied = next;
-      if (!occupied) {
-        rugRequest?.abort();
-        rugRequest = undefined;
-        content?.root.removeFromParent();
-        threshold.visible = true;
-        return;
+      if (occupied !== next) {
+        occupied = next;
+        if (!occupied) {
+          rugRequest?.abort();
+          rugRequest = undefined;
+          content?.root.removeFromParent();
+          threshold.visible = true;
+          return;
+        }
+        if (content) attachRoom();
       }
-      if (content) {
-        attachRoom();
-      } else if (!loading) {
-        loading = true;
-        void import("./legacy-room/interior").then(({ buildLegacyRoom }) => {
-          if (!occupied) return;
-          content = buildLegacyRoom(materials, interactInside, curtains, sit);
-          attachRoom();
-        }).catch(error => {
-          console.error("L1 could not load. Leave and re-enter to retry.", error);
-        }).finally(() => { loading = false; });
-      }
+      if (occupied && !content && !loading && performance.now() >= retryAt) load();
     },
     bedroomLighting(strength: number) {
       if (occupied) content?.bedroomLighting(strength, housePower.on("L1"));
     },
     view(camera: THREE.Camera, inLanding: boolean, inRoom: boolean, inCabin: boolean) {
+      if (!warmed && inCabin && lift.rearFraction > 0) {
+        warmed = true;
+        void import("./legacy-room/interior").catch(() => { warmed = false; });
+      }
       if (inCabin) {
         const access = lift.rearAccess;
         positionKeypadTap(camera, !dialog.open && (access === "locked" || access === "otherFloor"));
@@ -238,12 +246,10 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     },
     walkable(px: number, pz: number, margin: number) {
       if (Math.abs(pz - z) < margin && Math.abs(px - x) < width / 2) {
-        return angle > 1.39 && Math.abs(px - x) < width / 2 - margin;
+        return !!content && angle > 1.39 && Math.abs(px - x) < width / 2 - margin;
       }
       if (within(ORIGINAL_LANDING, px, pz, margin)) return true;
-      if (!content) {
-        return pz >= z - .55 && pz <= z - margin && Math.abs(px - x) < width / 2 - margin;
-      }
+      if (!content) return legacyWalkable(px, pz, margin, []);
       return legacyWalkable(px, pz, margin, content.blocks);
     },
     step(player: Point, dt: number, access: boolean) {
@@ -254,7 +260,10 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
         else dialog.close();
       }
       const crossing = Math.abs(player.z - z) < .5 && onGround(player) && Math.abs(player.x - x) < width / 2 + .1;
-      const target = requested || (crossing && angle > 1.39) ? 1.55 : 0;
+      // Latch: once someone is in the doorway the door never closes on them.
+      if (!crossing) held = false;
+      else if (angle > 1.39) held = true;
+      const target = requested || held ? 1.55 : 0;
       if (angle !== target) {
         angle = Math.abs(target - angle) < .001 ? target : THREE.MathUtils.damp(angle, target, 10, dt);
         pivot.rotation.y = angle;
