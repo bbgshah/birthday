@@ -23,7 +23,7 @@ interface Plate { idle?: string; vstamp?: string; small?: ReturnType<typeof tex>
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
 // Each rack, bottom to top.
-const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta", "cue"], ["pa", "spk", "fosi", "height"], ["dcp"]];
+const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta"], ["pa", "spk", "fosi", "height", "cue"], ["dcp"]];
 const PI2 = Math.PI / 2;
 // Desk equipment: front/rear plate placement (room-local metres), hit box.
 const DESK: Record<string, { f?: Pl; r: Pl; flat?: boolean }> = {
@@ -158,15 +158,15 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     for (let j=0;j<6;j++) trim.add(boxG(.67,.006,.027),metal,[RX[i],y+j*.016-.044,FZ+.015]);
   }
   for (const [top,h] of [[8,315],[335,356],[704,152],[870,145]])
-    mount(RX[3], 2.12 - (top+h/2)*1.56/1024, h*1.56/1024);
+    mount(RX[3], 2.31 - (top+h/2)*1.56/1024, h*1.56/1024);
   const field = tex(384, 768);
   field.cx.scale(.75,.75);
   const compactField = tex(256,512);
   compactField.cx.scale(.5,.5);
   const instruments = fieldDisplay(e, api.movie);
-  const surface = mkPlane(field.t, { x: RX[3], y: 1.34, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
+  const surface = mkPlane(field.t, { x: RX[3], y: 1.53, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
   surface.name = "Spatial monitor and transport";
-  api.interact([W, 1.56, .014], { x: cx0 + RX[3], y: 1.34, z: cz0 + FZ + .014 },
+  api.interact([W, 1.56, .014], { x: cx0 + RX[3], y: 1.53, z: cz0 + FZ + .014 },
     "Field monitor • track controls", 3, api.inRoom, (hit?: THREE.Intersection) => {
       if (!hit) return;
       const q = surface.worldToLocal(hit.point.clone());
@@ -355,6 +355,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
 
   const needles = new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),
     new THREE.MeshBasicMaterial({color:0x26170d}), gauges.length*2);
+  needles.frustumCulled = false;
   contents.add(needles);
   const scale = new THREE.Vector3();
   function moveNeedles(now:number, all:boolean) {
