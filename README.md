@@ -39,7 +39,7 @@ The **House power** panel in the upper auditorium electrical room controls the m
 | Physical switch | Controls |
 | --- | --- |
 | **Main supply** | All house circuits. Both panels remain usable during an outage. A moving lift completes its trip before new calls are blocked. |
-| **Hall lights** | Auditorium room and aisle lighting. |
+| **Hall lights** | Auditorium room and aisle lighting, including the ceiling chandelier, wall coves and stair LED strips. |
 | **Screen + audio** | Curved-screen feed and hall audio. Studio preview can continue. |
 | **Panel room** | Electrical control room lighting. |
 | **Studio supply** | Rack power and the two studio lighting branches. Restoring supply leaves the rack sequencer off until restarted. |
@@ -53,7 +53,7 @@ The **House power** panel in the upper auditorium electrical room controls the m
 
 - **Watch party** in Home Hub shows your name and connection status. The first player hosts. Named avatars, house power, doors, lift, rack settings and cables, and supported device controls sync.
 - Bedroom TV YouTube shares playback state. For local cinema playback, everyone opens the same file. Position and transport sync. Local files stay on each device.
-- **Lighting** · Baked directional probes light the rooms, stairs and cinema. With the hall lights off, the screen picture lights the hall: its average colour tints the room and lifts reflections on glossy surfaces, and a very dim floor keeps textures visible. It uses the baked `screen` layer once rebaked, and a live analytic glow until then (`src/rooms/mansion/screen-light.ts`). The entrance has a recessed tray and a crystal-style candle chandelier with a glass-like chain. Both curved stair borders match the upstairs wall panels. Room and studio breakers still control their lighting.
+- **Lighting** · Baked directional probes light the rooms, stairs and cinema. With the hall lights off, the screen picture lights the hall: its average colour tints the room and lifts reflections on glossy surfaces and the timber walls, ceiling and decks, and a very dim floor keeps textures visible. It uses the baked `screen` layer once rebaked, and a live analytic glow until then (`src/rooms/mansion/screen-light.ts`). The entrance has a recessed tray and a crystal-style candle chandelier with a glass-like chain. A suspended concentric chandelier hangs at the centre of the auditorium ceiling. Auditorium stairs and decks use frameless glass guards, half height along the deck edge facing the screen. Both curved stair borders match the upstairs wall panels. Room and studio breakers still control their lighting.
 - **Graphics** · WebGPU with WebGL 2 fallback. The graphics menu controls quality, dynamic resolution and reflections. Mobile uses three baked reflection captures. On desktop, Live and High can refresh reflections while you stand still. High also enables bloom.
 - **HDR** · Choose SDR, HDR10 or Dolby Vision during setup. HDR10 and Dolby Vision are preview presets. The game uses browser HDR when WebGPU, the display and the canvas support extended range. Other setups use SDR.
 

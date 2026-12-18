@@ -50,7 +50,7 @@ export class Dev {
     for (const c of def.ctls) this.st[c.id] = c.k === "knob" ? c.def : c.k === "button" ? 0 : (c.def ?? 0);
   }
 }
-export class Cable {
+class Cable {
   constructor(public id: number, public a: Port, public b: Port, public mode: "ok" | "level" | "none") {}
 }
 
