@@ -11,8 +11,9 @@ import { createKit } from "./kit";
 import { buildLevels } from "./levels";
 import { buildScreen } from "./screen";
 import { Batch, pm } from "./prop";
+import { buildSeats } from "./seats";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, LOWER_BAYS, TIER_Y, SCREEN, WALL, controlDoorZ, type Point,
+  AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, LOWER_BAYS, TIER_Y, SCREEN, WALL, controlDoorZ, type Point, type SeatSpot,
 } from "./layout";
 
 export { AUDITORIUM, TIER_Y, floorAt, isBlocked } from "./layout";
@@ -25,10 +26,11 @@ type Interact = (
 ) => void;
 type Controls = {
   interact: Interact;
+  sit?: (spot: SeatSpot) => void;
   inRoom: (player: Point) => boolean;
 };
 
-export function buildAuditorium(parent: THREE.Group, { interact, inRoom }: Controls, stone: THREE.MeshStandardMaterial, glass: THREE.Material) {
+export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial, glass: THREE.Material) {
   const kit = createKit(parent, stone);
   const { box, slab, mats: m } = kit;
   const a = AUDITORIUM, door = AUDITORIUM_DOOR, H = a.height;
@@ -62,6 +64,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, inRoom }: Contr
   interact([.6, SCREEN.panelHeight, SCREEN.panelWidth],
     { x: SCREEN.apex + .5, y: SCREEN.bottom + SCREEN.panelHeight / 2, z: SCREEN.z },
     "Cinema controls", 24, p => housePower.on("cinemaAV") && inRoom(p) && p.x > SCREEN.apex + 1, cinema.open);
+  buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
   buildCovers(kit, glass);
   housePower.listen(() => {

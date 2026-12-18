@@ -1,5 +1,5 @@
 import { isSub, LAYOUT, LEFT_SIDE, TOP, BANK_WIDTH } from "./channels";
-import { AUDITORIUM as room, DECK_Y, LISTENER } from "../layout";
+import { AUDITORIUM as room, DECK_Y, LISTENER, SEATS } from "../layout";
 import type { createStemTransport } from "./stem-transport";
 import { STEM_INPUT } from "./devices/processing";
 import type { createCinemaPlayer } from "../movie";
@@ -74,6 +74,7 @@ export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof
     for (let j = 0; j < 8; j++) c.strokeRect(68 + j * 47, 384, 47, 272);
     for (let j = 0; j < 6; j++) c.strokeRect(68, 384 + j * 45.33, 376, 45.33);
     HALL.forEach(p => dot(68 + (p.x - room.x1) / width * 376, 384 + (room.z2 - p.z) / depth * 272, 4, white));
+    for (const seat of SEATS) box(64 + (seat.x - room.x1) / width * 376, 379 + (room.z2 - seat.z) / depth * 272, 9, 11, "#13202e");
     box(72, 414, 4, 212, white);
   }
   let last = 0, lastMap = -Infinity;

@@ -1,5 +1,9 @@
 # Changelog
 
+## Auditorium chairs
+
+- Restore the six reclining seats and their sit hook. The side tables, popcorn, cups and wood strip stay removed.
+
 ## Ceiling tops
 
 - Split the 16 heights into eight in the wall cove (four per side) and eight flush ceiling speakers in two rows of four. Layout stays 22.4.16 at 42 channels; heights and tops have separate mix feeds, groups and WAV lanes (27–42).
