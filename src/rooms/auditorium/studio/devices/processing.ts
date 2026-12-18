@@ -284,7 +284,7 @@ export const AVP: DevDef = {
 };
 
 // HDMI PCM input and picture routing
-const DCP_IN = ["HDMI 1", "HDMI 2", "COAX"], DCP_PORT = ["h1", "h2", "coax"], DCP_CH = ["L", "R", "C", "LFE", "LSS", "RSS", "LRS", "RRS"];
+const DCP_IN = ["HDMI 1", "HDMI 2", "COAX"], DCP_PORT = ["h1", "h2", "coax"], DCP_CH = ["L", "R", "C", "LFE", "SL", "SR", "SBL", "SBR"];
 const DCP_IP = "192.168.1.151";
 export const DCP: DevDef = {
   id: "dcp", model: "Dolby CP950A", name: "Cinema Processor", U: 2.25, stage: 2, anim: true,

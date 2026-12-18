@@ -13,13 +13,20 @@ type Zone = "Screen" | "Surround" | "LFE" | "Height" | "Top";
 const group = (ids: string[], layer: "X" | "Y" | "Z" | "W", zone: Zone) =>
   ids.map(id => ({ id, layer, zone }));
 const series = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => prefix + (i + 1));
+// Dolby Atmos-style names. Side surrounds run front to rear. Rear surrounds run left to right.
+// Heights run front to rear: three front, two middle, three rear. Tops are listed right column
+// first, then centre, then left, each front to rear: front, middle-front, middle-rear, rear.
+const REAR_IDS = ["SBL3", "SBL2", "SBL1", "SBC", "SBR1", "SBR2", "SBR3"];
+const HEIGHT_IDS = (side: "L" | "R") => ["HF", "HF", "HF", "HM", "HM", "HR", "HR", "HR"]
+  .map((row, i, all) => row + side + (all.filter((r, j) => r === row && j <= i).length));
+const TOP_IDS = ["R", "C", "L"].flatMap(col => ["TF", "TMF", "TMR", "TR"].map(row => row + col));
 
 export const SPEAKERS = [
   ...group(["L", "LC", "C", "RC", "R"], "X", "Screen"),
-  ...group([...series("LSS", 10), ...series("RSS", 10), ...series("REAR", 7)], "X", "Surround"),
-  ...group(["SUB_FL", "SUB_FR", "SUB_RL", "SUB_RR"], "Y", "LFE"),
-  ...group([...series("HL", 8), ...series("HR", 8)], "Z", "Height"),
-  ...group(series("TOP", 12), "W", "Top"),
+  ...group([...series("SL", 10), ...series("SR", 10), ...REAR_IDS], "X", "Surround"),
+  ...group(["LFE_FL", "LFE_FR", "LFE_RL", "LFE_RR"], "Y", "LFE"),
+  ...group([...HEIGHT_IDS("L"), ...HEIGHT_IDS("R")], "Z", "Height"),
+  ...group(TOP_IDS, "W", "Top"),
 ];
 export const CHANNELS = SPEAKERS.map(speaker => speaker.id);
 

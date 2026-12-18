@@ -64,12 +64,12 @@ export const HALL_GROUPS = [
   { id: "gf", name: "SCREEN", ch: OUT.slice(0, LEFT_SIDE) },
   { id: "gl", name: "LEFT SIDE", ch: OUT.slice(LEFT_SIDE, RIGHT_SIDE) },
   { id: "gr", name: "RIGHT SIDE", ch: OUT.slice(RIGHT_SIDE, REAR) },
-  { id: "gb", name: "REAR", ch: OUT.slice(REAR, LFE) },
+  { id: "gb", name: "BACK SURR", ch: OUT.slice(REAR, LFE) },
   { id: "gs", name: "LFE", ch: OUT.slice(LFE, HEIGHT) },
   { id: "gzl", name: "HEIGHT L", ch: OUT.slice(HEIGHT, HEIGHT + 8) },
   { id: "gzr", name: "HEIGHT R", ch: OUT.slice(HEIGHT + 8, TOP) },
-  { id: "ghl", name: "TOP 1–6", ch: OUT.slice(TOP, TOP + 6) },
-  { id: "ghr", name: "TOP 7–12", ch: OUT.slice(TOP + 6) },
+  { id: "ghl", name: "TOP R + C", ch: OUT.slice(TOP, TOP + 6) },
+  { id: "ghr", name: "TOP C + L", ch: OUT.slice(TOP + 6) },
 ];
 export const hallTrim = (st: Record<string, any>, channel: string) =>
   HALL_GROUPS.some(g => st[g.id] === 1 && g.ch.some(id => id === channel)) ? MIN_HALL_VOLUME : st[channel];
