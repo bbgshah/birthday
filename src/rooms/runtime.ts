@@ -536,7 +536,7 @@ for(var lm of lamps){
   if(next!==lm.cur||lm.bri!==L.bri||lm.hdr!==output.hdr){lm.cur=next;lm.bri=L.bri;lm.hdr=output.hdr;lm.ap(next)}
 }
 var zone=houseZone(camera.position.x,camera.position.z), inLegacy=zone==="L1";
-home.setOccupied(inLegacy);
+home.setOccupied(inLegacy||zone==="archive");
 var bedroomStrength=L.room*(.4+.6*L.bri);
 home.bedroomLighting(bedroomStrength);
 if(wasLegacy&&!inLegacy){
