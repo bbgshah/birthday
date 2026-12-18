@@ -9,7 +9,7 @@ export { HALL };
 export const HALL_OFFSET_DB = 3;
 const HALL_GAIN = .25 * DB(HALL_OFFSET_DB);
 const MAIN_DISTANCE = { ref: 4, rolloff: .6 };
-const SUB_DISTANCE = { ref: 8, rolloff: .4 };
+const SUB_DISTANCE = { ref: 8, rolloff: .7 };
 const distanceProfile = (channel: number) => isSub(channel) ? SUB_DISTANCE : MAIN_DISTANCE;
 
 export function hallDistanceGain(channel: number, distance: number) {
@@ -28,12 +28,12 @@ function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: nu
 }
 
 
-// Procedural auditorium impulse response: discrete early reflections, then a dense
-// tail with three decay bands (long, weighty lows; fuller mids; quickly damped highs).
-function hallImpulse(c: AudioContext, seconds = 1.4) {
+// Cinema-room impulse response: a few early side-wall reflections inside the Haas window
+// (width without audible echo), then a short, heavily damped tail (highs die almost at once).
+function hallImpulse(c: AudioContext, seconds = .55) {
   const rate = c.sampleRate, len = Math.floor(rate * seconds);
   const ir = c.createBuffer(2, len, rate);
-  const taps = [.009, .014, .021, .029, .038, .049, .062, .077, .094, .113];
+  const taps = [.006, .011, .017, .024, .032, .041];
   let energy = 0;
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch);
@@ -42,13 +42,13 @@ function hallImpulse(c: AudioContext, seconds = 1.4) {
     let lo = 0, mid = 0;
     for (let i = 0; i < len; i++) {
       const t = i / rate, n = rnd();
-      lo += .025 * (n - lo); mid += .3 * (n - mid);
-      const late = Math.min(1, Math.max(0, (t - .04) / .06));
-      d[i] = late * (1.5 * lo * Math.exp(-6.9 * t / 1.2) + (mid - lo) * Math.exp(-6.9 * t / .8) + .7 * (n - mid) * Math.exp(-6.9 * t / .45));
+      lo += .03 * (n - lo); mid += .3 * (n - mid);
+      const late = Math.min(1, Math.max(0, (t - .03) / .04));
+      d[i] = late * (lo * Math.exp(-6.9 * t / .5) + (mid - lo) * Math.exp(-6.9 * t / .3) + .4 * (n - mid) * Math.exp(-6.9 * t / .12));
     }
     taps.forEach((tp, k) => {
-      const at = Math.floor((tp + ch * .0023 * (k % 3 + 1)) * rate);
-      if (at < len) d[at] += (k % 2 ? -1 : 1) * .9 * Math.exp(-k * .25);
+      const at = Math.floor((tp + ch * .0017 * (k % 3 + 1)) * rate);
+      if (at < len) d[at] += (k % 2 ? -1 : 1) * .8 * Math.exp(-k * .35);
     });
     for (let i = 0; i < len; i++) energy += d[i] * d[i];
   }
@@ -61,6 +61,7 @@ export class Spatial {
   readonly hall: GainNode[];
   readonly preview: GainNode;
   private readonly hallGain: GainNode;
+  private readonly subGain: GainNode;
   private readonly hallVolume: GainNode;
   private transmitting = false;
   private inside = false;
@@ -76,21 +77,32 @@ export class Spatial {
     master.connect(ceiling).connect(c.destination);
     this.hallGain = G(c, 0, 2);
     this.hallVolume = G(c, HALL_GAIN * hallVolumeGain(DEFAULT_HALL_VOLUME), 2);
-    // Room voicing: bass weight, vocal warmth/presence, air, soft bass harmonics for punch (gentle, low-level), plus a convolution hall send for envelopment.
     const biq = (type: BiquadFilterType, f: number, gain = 0, q = .8) => {
       const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.gain.value = gain; n.Q.value = q; return n;
     };
-    this.hallGain.connect(biq("lowshelf", 110, 4)).connect(biq("peaking", 220, 1, .9))
-      .connect(biq("peaking", 2800, 2)).connect(biq("highshelf", 9000, 1.5)).connect(this.hallVolume);
-    const punch = c.createWaveShaper();
-    const pc = new Float32Array(2049);
-    for (let i = 0; i < pc.length; i++) pc[i] = Math.tanh(.9 * (2 * i / (pc.length - 1) - 1));
-    punch.curve = pc; punch.oversample = "4x";
-    this.hallGain.connect(biq("lowpass", 80, 0, .7)).connect(punch).connect(biq("highpass", 100, 0, .7))
-      .connect(G(c, .07, 2)).connect(this.hallVolume);
-    const preDelay = c.createDelay(.1); preDelay.delayTime.value = .022;
+    // Main bed: light warmth, presence and air. No sub boost and no saturation here.
+    this.hallGain.connect(biq("lowshelf", 110, 1.5)).connect(biq("peaking", 2800, 2))
+      .connect(biq("highshelf", 9000, 1)).connect(this.hallVolume);
+    // Cinema room: short and dry. The wet send is band-limited (220 Hz to 4.5 kHz) so hats and
+    // snares keep their crack instead of echoing, while the early reflections give width.
+    const preDelay = c.createDelay(.1); preDelay.delayTime.value = .008;
     const reverb = c.createConvolver(); reverb.normalize = false; reverb.buffer = hallImpulse(c);
-    this.hallGain.connect(preDelay).connect(biq("highpass", 90, 0, .7)).connect(reverb).connect(G(c, .09, 2)).connect(this.hallVolume);
+    this.hallGain.connect(preDelay).connect(biq("highpass", 220, 0, .7)).connect(biq("lowpass", 4500, 0, .7))
+      .connect(reverb).connect(G(c, .1, 2)).connect(this.hallVolume);
+    // LFE bus: the 4 sub feeds stay positioned (own panners), bypass the room, are band-limited
+    // and compressed with a slow attack (transient passes = punch, sustain is clamped = no boom).
+    this.subGain = G(c, 0, 2);
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = .03; comp.release.value = .12;
+    this.subGain.connect(biq("highpass", 28, 0, .7)).connect(biq("lowpass", 110, 0, .7)).connect(biq("lowpass", 110, 0, .7))
+      .connect(comp).connect(biq("peaking", 55, 1.5, 1.2)).connect(this.hallVolume);
+    // Punch layer: 100-260 Hz harmonics of the sub feeds (localisable, so bass has direction).
+    const sat = c.createWaveShaper();
+    const sc = new Float32Array(2049);
+    for (let i = 0; i < sc.length; i++) sc[i] = Math.tanh(2.2 * (2 * i / (sc.length - 1) - 1));
+    sat.curve = sc; sat.oversample = "4x";
+    this.subGain.connect(biq("lowpass", 90, 0, .7)).connect(G(c, .5, 2)).connect(sat)
+      .connect(biq("highpass", 120, 0, .7)).connect(biq("lowpass", 260, 0, .7)).connect(G(c, .18, 2)).connect(this.hallVolume);
     this.hallVolume.connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
@@ -114,7 +126,7 @@ export class Spatial {
       if (index >= HEIGHT) trim.connect(overhead[elevationSector(index)]);
       else {
         const { ref, rolloff } = distanceProfile(index);
-        trim.connect(panner(c, p, ref, "equalpower", rolloff)).connect(this.hallGain);
+        trim.connect(panner(c, p, ref, "equalpower", rolloff)).connect(isSub(index) ? this.subGain : this.hallGain);
       }
       return trim;
     });
@@ -129,7 +141,9 @@ export class Spatial {
   private syncOutput() {
     const t = this.c.currentTime;
     this.preview.gain.setTargetAtTime(this.inside && !this.transmitting ? .24 : 0, t, .012);
-    this.hallGain.gain.setTargetAtTime(this.transmitting ? (this.inside ? .4 : 1) : 0, t, .045);
+    const g = this.transmitting ? (this.inside ? .4 : 1) : 0;
+    this.hallGain.gain.setTargetAtTime(g, t, .045);
+    this.subGain.gain.setTargetAtTime(g, t, .045);
   }
 
   setTransmitting(active: boolean) {
