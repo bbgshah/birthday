@@ -34,7 +34,7 @@ The auditorium uses **22.4.16** (EarLevel.LFE.Height) for 42 discrete signals be
 | --- | --- | --- |
 | X · EarLevel | 22 | At seated ear height. The **Screen** zone is L, LC, C, RC, R. The **Surround** zone is five grilles on each side and seven across the rear. |
 | Y · LFE | 4 | Four separate, authored bass tracks feeding recessed baffles at the front and rear corners. |
-| Z · Height | 16 | Eight grilles per side in the vertical timber-and-brass cove directly below the ceiling, at roughly 30–45° from the reference seat. They also carry the overhead cues. |
+| Z · Height | 16 | Eight grilles in the vertical timber-and-brass cove directly below the ceiling, four per side at roughly 30–45° from the reference seat, plus eight flush ceiling grilles in two rows of four at roughly 50–65°. |
 
 The main rack carries the A/V matrix, patching, power amplifiers and 42 speaker terminations. The opposite-wall rack houses the PCM transport, 42-channel stagebox, clock diagnostics and virtual A/B power distribution. Three 14-channel PCM trunks link the source, matrix and stagebox. The stagebox breaks the banks out into individually patchable amplifier and speaker lines. HDMI picture follows the existing selector, scaler and display chain. The desk keeps its stereo preview and analogue VU meters. The field display and rack canvases use distance-scaled textures and capped refresh rates.
 

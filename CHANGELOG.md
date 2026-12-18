@@ -1,5 +1,9 @@
 # Changelog
 
+## Ceiling tops
+
+- Split the 16 heights into eight in the wall cove (four per side) and eight flush ceiling speakers in two rows of four. Layout stays 22.4.16 at 42 channels; heights and tops have separate mix feeds, groups and WAV lanes (27–42).
+
 ## Auditorium separation and cleanup
 
 - Separate the media-surround image: the centre-subtracted feeds are stronger, the shared room bed is cut, neighbouring side speakers lean on different bands, and LC and RC carry panned material. Speakers now fall off faster with distance and the hall reverb send is lower.

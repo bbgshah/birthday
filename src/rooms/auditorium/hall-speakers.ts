@@ -1,5 +1,5 @@
 import { AUDITORIUM as A, BACKDROP, DECK_Y, LISTENER, SCREEN, polar } from "./layout.ts";
-import { CHANNELS, HEIGHT, LEFT_SIDE, LFE, REAR, RIGHT_SIDE } from "./studio/channels.ts";
+import { CHANNELS, HEIGHT, LEFT_SIDE, LFE, REAR, RIGHT_SIDE, TOP } from "./studio/channels.ts";
 
 export const EAR_Y = DECK_Y + 1.12;
 export const COVE = { depth: .24, bottom: 10.68, y: 11.23, top: A.height };
@@ -8,7 +8,9 @@ const WALL_FACE = .049;
 // Offsets are metres along the room axis from the listener (negative = toward the screen).
 const RLP_X = LISTENER.x;
 const SIDE_DX = (i: number) => -7 + i * 4;                        // 5 per wall, ~53 to ~134 degrees azimuth
-const HEIGHT_DX = [-6.9, -5.1, -3.3, -1.2, 1.2, 3.3, 5.1, 6.9]; // 30 to 45 degrees; front x3, middle x2, rear x3
+const HEIGHT_DX = [-6.6, -2.2, 2.2, 6.6];                         // cove, 30 to 45 degrees; front x2, rear x2
+const TOP_DX = [-5.2, -1.8, 1.8, 5.2];                            // ceiling pairs: TF, TMF, TMR, TR
+const TOP_DZ = 3.4;                                                // left and right column offset
 export const HALL = CHANNELS.map((id, index) => {
   if (index === 0 || index === LEFT_SIDE - 1) {
     const angle = index === 0 ? .66 : -.66;
@@ -32,7 +34,12 @@ export const HALL = CHANNELS.map((id, index) => {
     return { id, x: front ? RLP_X - 4.8 : RLP_X + 7.8, y: front ? 1.02 : 5.22,
       z: A.z + side * 9.29, yaw: side > 0 ? Math.PI : 0, surface: "baffle" as const };
   }
-  const left = index < HEIGHT + 8, side = left ? 1 : -1;
-  return { id, x: RLP_X + HEIGHT_DX[(index - HEIGHT) % 8], y: COVE.y,
-    z: A.z + side * (9.5 - COVE.depth), yaw: left ? Math.PI : 0, surface: "cove" as const };
+  if (index < TOP) {
+    const left = index < HEIGHT + 4, side = left ? 1 : -1;
+    return { id, x: RLP_X + HEIGHT_DX[(index - HEIGHT) % 4], y: COVE.y,
+      z: A.z + side * (9.5 - COVE.depth), yaw: left ? Math.PI : 0, surface: "cove" as const };
+  }
+  const i = index - TOP;
+  return { id, x: RLP_X + TOP_DX[i % 4], y: A.height,
+    z: A.z + (i < 4 ? 1 : -1) * TOP_DZ, yaw: 0, surface: "ceiling" as const };
 });

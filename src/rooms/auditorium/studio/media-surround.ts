@@ -1,8 +1,9 @@
-import { CHANNEL_COUNT, CENTRE, HEIGHT, LEFT, LEFT_SIDE, LFE, REAR, RIGHT, RIGHT_SIDE } from "./channels.ts";
+import { CHANNEL_COUNT, CENTRE, HEIGHT, LEFT, LEFT_SIDE, LFE, REAR, RIGHT, RIGHT_SIDE, TOP } from "./channels.ts";
 import { F, G } from "./util.ts";
 
 type Feed = "centre" | "screenSide" | "sideBody" | "sideDetail" | "sideLeft" | "sideRight" | "rearBody" | "rearAir" | "rearLeft" | "rearRight" | "room"
-  | "heightBody" | "heightAir" | "heightLeft" | "heightRight" | "upperRoom"
+  | "heightBody" | "heightAir" | "heightLeft" | "heightRight"
+  | "topBody" | "topAir" | "topLeft" | "topRight" | "upperRoom"
   | "bassFrontL" | "bassFrontR" | "bassRearL" | "bassRearR";
 type Send = readonly [feed: Feed, gain: number];
 const SUB_SENDS: readonly Send[] = [["bassFrontL", .38], ["bassFrontR", .38], ["bassRearL", .24], ["bassRearR", .24]];
@@ -31,9 +32,12 @@ export function mediaSends(channel: number): readonly Send[] {
       ["room", .008 + (1 - Math.abs(pan)) * .016]];
   }
   if (channel < HEIGHT) return [SUB_SENDS[channel - LFE]];
-  // The heights also carry the overhead cues, so they take wider bands and a stronger room bed.
-  const wall = channel - HEIGHT, sign = wall < 8 ? 1 : -1, depth = (wall % 8) / 7;
-  return [["heightBody", sign * (.07 + .08 * depth)], ["heightAir", sign * (.15 - .07 * depth)], [sign > 0 ? "heightLeft" : "heightRight", .13], ["upperRoom", .01]];
+  if (channel < TOP) {
+    const wall = channel - HEIGHT, sign = wall < 4 ? 1 : -1, depth = (wall % 4) / 3;
+    return [["heightBody", sign * (.07 + .08 * depth)], ["heightAir", sign * (.15 - .07 * depth)], [sign > 0 ? "heightLeft" : "heightRight", .13], ["upperRoom", .01]];
+  }
+  const tile = channel - TOP, sign = tile < 4 ? 1 : -1, depth = (tile % 4) / 3;
+  return [["topBody", sign * (.065 + .07 * depth)], ["topAir", sign * (.13 - .06 * depth)], [sign > 0 ? "topLeft" : "topRight", .13], ["upperRoom", .014]];
 }
 
 export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNode, AudioNode], outputs: readonly AudioNode[]) {
@@ -98,6 +102,8 @@ export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNod
     room: band(room, 150, 12000),
     heightBody: band(ambience, 120, 14000),
     heightAir: band(ambience, 900, 18000),
+    topBody: band(ambience, 160, 13000), topAir: band(ambience, 1200, 18000),
+    topLeft: band(panL, 350, 16000), topRight: band(panR, 350, 16000),
     upperRoom: band(room, 180, 13000),
     bassFrontL: frontBass(left), bassFrontR: frontBass(right),
     bassRearL: rearBass(left), bassRearR: rearBass(right),

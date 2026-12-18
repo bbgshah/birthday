@@ -3,7 +3,7 @@ import test from "node:test";
 import { AUDITORIUM, CENTER } from "../src/rooms/auditorium/layout.ts";
 import { EAR_Y, HALL } from "../src/rooms/auditorium/hall-speakers.ts";
 import {
-  BANKS, BANK_WIDTH, CENTRE, CHANNEL_COUNT, HEIGHT, LFE, SPEAKERS,
+  BANKS, BANK_WIDTH, CENTRE, CHANNEL_COUNT, HEIGHT, LFE, SPEAKERS, TOP,
 } from "../src/rooms/auditorium/studio/channels.ts";
 import { DiscreteMixer, OUTPUT_CEILING, safeSample } from "../src/rooms/auditorium/studio/discrete.ts";
 import { readPCM, unpackPCM } from "../src/rooms/auditorium/studio/pcm.ts";
@@ -22,7 +22,8 @@ test("42 unique speaker anchors match the tagged layout and reference-seat eleva
     assert.ok(p.z >= AUDITORIUM.z1 && p.z <= AUDITORIUM.z2);
     const elevation = Math.atan2(p.y - EAR_Y, Math.hypot(p.x - (CENTER.x - .4), p.z - AUDITORIUM.z)) * 180 / Math.PI;
     if (i < LFE) assert.equal(elevation, 0);
-    if (i >= HEIGHT) assert.ok(elevation >= 30 && elevation <= 45);
+    if (i >= HEIGHT && i < TOP) assert.ok(elevation >= 30 && elevation <= 45);
+    if (i >= TOP) assert.ok(elevation >= 50 && elevation <= 90 && p.y === AUDITORIUM.height);
   }
 });
 
@@ -127,12 +128,14 @@ test("media surround has bounded sends to every derived feed across the 42-speak
     else assert.ok(sends.length && sends.reduce((sum, [, gain]) => sum + Math.abs(gain), 0) <= .55);
   }
   for (let i = LFE; i < HEIGHT; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("bass")));
-  for (let i = HEIGHT; i < CHANNEL_COUNT; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("height") || feed === "upperRoom"));
+  for (let i = HEIGHT; i < TOP; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("height") || feed === "upperRoom"));
+  for (let i = TOP; i < CHANNEL_COUNT; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("top") || feed === "upperRoom"));
   const bass = Array.from({ length: 4 }, (_, i) => mediaSends(LFE + i)[0][0]);
   assert.equal(new Set(bass).size, 4);
   assert.notDeepEqual(mediaSends(5), mediaSends(9));
   assert.notDeepEqual(mediaSends(5), mediaSends(10));
-  assert.notDeepEqual(mediaSends(HEIGHT), mediaSends(HEIGHT + 8));
+  assert.notDeepEqual(mediaSends(HEIGHT), mediaSends(HEIGHT + 4));
+  assert.notDeepEqual(mediaSends(HEIGHT), mediaSends(TOP));
   assert.deepEqual(mediaSends(-1), []);
   assert.deepEqual(mediaSends(CHANNEL_COUNT), []);
 });

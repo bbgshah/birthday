@@ -1,4 +1,4 @@
-import { BANKS, BANK_WIDTH, HEIGHT, LAYOUT, LEFT_SIDE, LFE, REAR, RIGHT_SIDE, channelGroup } from "../channels";
+import { BANKS, BANK_WIDTH, HEIGHT, LAYOUT, LEFT_SIDE, LFE, REAR, RIGHT_SIDE, TOP, channelGroup } from "../channels";
 import type { DevDef } from "../types";
 import { DEFAULT_HALL_VOLUME, MIN_HALL_VOLUME } from "../spatial";
 import { DB, G } from "../util";
@@ -66,8 +66,10 @@ export const HALL_GROUPS = [
   { id: "gr", name: "RIGHT SIDE", ch: OUT.slice(RIGHT_SIDE, REAR) },
   { id: "gb", name: "BACK SURR", ch: OUT.slice(REAR, LFE) },
   { id: "gs", name: "LFE", ch: OUT.slice(LFE, HEIGHT) },
-  { id: "gzl", name: "HEIGHT L", ch: OUT.slice(HEIGHT, HEIGHT + 8) },
-  { id: "gzr", name: "HEIGHT R", ch: OUT.slice(HEIGHT + 8) },
+  { id: "gzl", name: "HEIGHT L", ch: OUT.slice(HEIGHT, HEIGHT + 4) },
+  { id: "gzr", name: "HEIGHT R", ch: OUT.slice(HEIGHT + 4, TOP) },
+  { id: "gtl", name: "TOP L", ch: OUT.slice(TOP, TOP + 4) },
+  { id: "gtr", name: "TOP R", ch: OUT.slice(TOP + 4) },
 ];
 export const hallTrim = (st: Record<string, any>, channel: string) =>
   HALL_GROUPS.some(g => st[g.id] === 1 && g.ch.some(id => id === channel)) ? MIN_HALL_VOLUME : st[channel];

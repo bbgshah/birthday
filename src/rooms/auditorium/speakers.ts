@@ -32,7 +32,7 @@ export function buildSpeakers(b: Batch) {
   for (const p of HALL) {
     const sub = p.surface === "baffle";
     const w = sub ? .81 : .37, h = sub ? .64 : .45;
-    const frame = b.frame(p.x - A.x, p.y, p.z - A.z, p.yaw);
+    const frame = b.frame(p.x - A.x, p.y, p.z - A.z, p.yaw, p.surface === "ceiling" ? Math.PI / 2 : 0);
     // Dark pocket, low-profile bezel and perforation slots share the static hall batch.
     // Only trim thickness sits proud of the architectural face.
     if (sub) frame.add(boxG(w + .22, h + .22, .24), m.walnut, [0, 0, -.12]);
