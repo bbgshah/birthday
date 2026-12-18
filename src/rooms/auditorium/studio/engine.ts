@@ -8,7 +8,7 @@ import { rmsPk } from "./util";
 const AN = (s: string) => s === "line" || s === "mic" || s === "phono";
 const KEY = "birthday-studio1";
 const PATCH_VERSION = 7;
-const HALL_LEVEL_VERSION = 1;
+const HALL_LEVEL_VERSION = 2;
 
 export class Port {
   node!: GainNode;
@@ -251,7 +251,7 @@ export class Engine {
         }
       }
       const hallVolume = this.dev("hall-volume");
-      const migrateDefaultLevel = saved.hallLevelVersion !== HALL_LEVEL_VERSION && saved.s?.["hall-volume"]?.master === 0;
+      const migrateDefaultLevel = saved.hallLevelVersion !== HALL_LEVEL_VERSION && [0, 2].includes(saved.s?.["hall-volume"]?.master);
       if (migrateDefaultLevel) hallVolume.st.master = DEFAULT_HALL_VOLUME;
       if (this.dev("avp").st.in === 6) this.dev("avp").st.in = 0;
       const find = (k: string) => { const [di, pi] = String(k).split("."); return this.by.get(di)?.by.get(pi); };
