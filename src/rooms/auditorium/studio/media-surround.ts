@@ -52,9 +52,11 @@ export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNod
     return band(channel, 140, 7400).connect(shaper);
   };
   const detected = mix(rectified(left), .5, rectified(right), .5);
-  const fast = mix(detected, .8, detected.connect(F(c, "lowpass", 130, .5)), .2);
+  // The envelope must be smooth: feeding raw rectified audio into the gain
+  // modulates the room feeds at audio rate, which sounds thin, hissy and cracked.
+  const fast = detected.connect(F(c, "lowpass", 40, .5));
   const average = detected.connect(F(c, "lowpass", 7, .5));
-  const onset = mix(fast, 1, average, -2);
+  const onset = mix(fast, 1, average, -1.4);
   const duck = c.createWaveShaper();
   const curve = new Float32Array(1025);
   for (let i = 0; i < curve.length; i++) {
@@ -66,8 +68,9 @@ export function connectMediaSurround(c: AudioContext, stereo: readonly [AudioNod
   const ambience = G(c, 1, 1), room = G(c, 1, 1);
   side.connect(ambience);
   mid.connect(room);
-  duck.connect(ambience.gain);
-  duck.connect(room.gain);
+  const smoothDuck = duck.connect(F(c, "lowpass", 30, .5));
+  smoothDuck.connect(ambience.gain);
+  smoothDuck.connect(room.gain);
 
   const frontBass = (edge: AudioNode) => band(mix(mid, .72, edge, .28), 23, 57);
   const rearBass = (edge: AudioNode) => band(mix(mid, .44, edge, .56), 43, 94)
