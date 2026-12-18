@@ -76,13 +76,12 @@ export class Spatial {
     master.connect(ceiling).connect(c.destination);
     this.hallGain = G(c, 0, 2);
     this.hallVolume = G(c, HALL_GAIN * hallVolumeGain(DEFAULT_HALL_VOLUME), 2);
-    // Room voicing: bass weight, vocal warmth/presence, air, synthesized bass harmonics
-    // for punch, plus a convolution hall send for envelopment.
+    // Room voicing: bass weight, vocal warmth/presence, air, plus a convolution hall send for envelopment.
     const biq = (type: BiquadFilterType, f: number, gain = 0, q = .8) => {
       const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.gain.value = gain; n.Q.value = q; return n;
     };
     this.hallGain.connect(biq("lowshelf", 110, 2)).connect(biq("peaking", 220, .5, .9))
-      .connect(biq("peaking", 2800, 1)).connect(biq("highshelf", 9000, 1).connect(this.hallVolume);
+      .connect(biq("peaking", 2800, 1)).connect(biq("highshelf", 9000, 1)).connect(this.hallVolume);
     const preDelay = c.createDelay(.1); preDelay.delayTime.value = .022;
     const reverb = c.createConvolver(); reverb.normalize = false; reverb.buffer = hallImpulse(c);
     this.hallGain.connect(preDelay).connect(biq("highpass", 90, 0, .7)).connect(reverb).connect(G(c, .16, 2)).connect(this.hallVolume);
