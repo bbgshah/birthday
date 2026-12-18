@@ -1,3 +1,4 @@
+import { createMotion } from "../motion";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { EYE, type Point } from "./layout";
@@ -21,6 +22,7 @@ export function slidingGlassDoor(root: THREE.Group, { batch, box, block, materia
   for (const y of [.015, height + .035]) box(width * 2 + .22, .068, .29, [x, y, z], track, .015);
   for (const side of [-1, 1]) batch.rod([x + side * half, .02, z], [x + side * half, height, z], .014, track);
 
+  const move = createMotion(0, .87, 1.02);
   let target = false, progress = 0;
   block(x, z, width, .24, 0, height, () => progress > .97);
   interact([width, height, .45], { x, y: 1.32, z }, label, 2.85,
@@ -32,8 +34,9 @@ export function slidingGlassDoor(root: THREE.Group, { batch, box, block, materia
   return (p: Point, dt: number) => {
     const crossing = Math.abs(p.x - x) < half && Math.abs(p.z - z) < .6 && Math.abs(p.y - EYE) < .55;
     const goal = target || (crossing && progress > .97) ? 1 : 0;
-    if (progress === goal) return;
-    progress = Math.abs(goal - progress) < .002 ? goal : THREE.MathUtils.damp(progress, goal, 9, dt);
+    const next = move(goal, dt);
+    if (next === progress) return;
+    progress = next;
     for (const { group, side } of leaves) group.position.x = x + side * half * (.5 + progress);
   };
 }

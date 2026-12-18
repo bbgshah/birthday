@@ -1,3 +1,4 @@
+import { createMotion } from "../motion";
 import * as THREE from "three";
 import { Batch, boxG, type V3 } from "../auditorium/prop";
 import type { Finish, Interact } from "./kit";
@@ -84,12 +85,13 @@ export function buildCurtain(root: THREE.Group, materials: Finish, interact: Int
   });
 
   const gathered = Math.min(.42, Math.max(.20, span * .13)) / span;
+  const draw = createMotion(control.open ? 1 : 0, 1.35);
   let scale = control.open ? gathered : 1;
   for (const panel of panels) panel.scale.x = scale;
   return (dt: number) => {
-    const goal = control.open ? gathered : 1;
-    if (scale === goal) return;
-    scale = Math.abs(goal - scale) < .002 ? goal : THREE.MathUtils.damp(scale, goal, 6.5, dt);
+    const next = THREE.MathUtils.lerp(1, gathered, draw(control.open ? 1 : 0, dt));
+    if (scale === next) return;
+    scale = next;
     for (const panel of panels) panel.scale.x = scale;
   };
 }

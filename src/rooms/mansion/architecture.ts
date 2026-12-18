@@ -1,3 +1,4 @@
+import { createMotion } from "../motion";
 import { LIFT } from "./basement";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
@@ -151,6 +152,7 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
     door.rod([width - .19, 1.02, face * .09], [width - .19, 1.40, face * .09], .023, m.hardware, 10);
   }
   door.flush(pivot, label);
+  const swing = createMotion(0, .85, .98);
   let angle = 0, open = false;
   block(x, z, alongX ? width : .14, alongX ? .14 : width, floor, floor + 2.7, () => angle > 1.42);
   interact(alongX ? [width, 2.35, .4] : [.4, 2.35, width], { x, y: floor + 1.15, z }, label, 3,
@@ -159,8 +161,8 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
     const crossing = Math.abs(p.x - x) < (alongX ? width / 2 : .65) &&
       Math.abs(p.z - z) < (alongX ? .65 : width / 2) &&
       Math.abs(p.y - floor - EYE) < .5;
-    const target = open || (crossing && angle > 1.42) ? 1.65 : 0;
-    angle = THREE.MathUtils.damp(angle, target, 9, dt);
+    const target = open || (crossing && angle > 1.42) ? 1 : 0;
+    angle = 1.65 * swing(target, dt);
     pivot.rotation.y = base + angle * sign;
   };
 }

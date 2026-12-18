@@ -1,3 +1,4 @@
+import { createMotion } from "../motion";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
@@ -173,6 +174,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     keypadTap.style.height = `${Math.max(48, (top - bottom) * height / 2 + 12)}px`;
   }
 
+  const swing = createMotion(0, .92, 1.04);
   let angle = 0, requested = false, entered = false, returning = false, wingAccess = false, held = false;
   ((window as any).SyncShared ??= {})["door:original-L1"] = {
     get: () => ({ open: requested }),
@@ -263,11 +265,8 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
       // Latch: once someone is in the doorway the door never closes on them.
       if (!crossing) held = false;
       else if (angle > 1.39) held = true;
-      const target = requested || held ? 1.55 : 0;
-      if (angle !== target) {
-        angle = Math.abs(target - angle) < .001 ? target : THREE.MathUtils.damp(angle, target, 10, dt);
-        pivot.rotation.y = angle;
-      }
+      angle = 1.55 * swing(requested || held ? 1 : 0, dt);
+      pivot.rotation.y = angle;
       if (inLanding(player) || inRoom(player)) {
         entered = true;
         const approachingLift = inLanding(player) && player.z > front - 1.15 &&

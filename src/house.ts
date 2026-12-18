@@ -80,9 +80,9 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
     const inCinema = zone === "auditorium", inArchive = zone === "archive", inOriginal = zone === "L1";
     legacyView.value = Number(inOriginal);
-    cinema.visible = inCinema || (zone === "elevator" && lift.atAuditorium);
+    cinema.visible = inCinema || (zone === "elevator" && lift.visibleFloor === BASEMENT_Y);
     estate.visible = !inCinema && !inOriginal && (zone !== "elevator" ||
-      lift.clearPortal(0, LIFT.center, 0) || lift.clearPortal(UPPER, LIFT.center, 0));
+      lift.visibleFloor === 0 || lift.visibleFloor === UPPER);
     archive.view(camera, inArchive, inOriginal, zone === "elevator");
     if (estate.visible && !inArchive) mansion.updateGarden(camera, day?.strength ?? 1);
     if (inCinema) {

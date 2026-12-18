@@ -1,3 +1,4 @@
+import { createMotion } from "../motion";
 import * as THREE from "three";
 
 import { roundedBoxGeometry, type Kit } from "./kit";
@@ -32,7 +33,8 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
     for (const face of [-1, 1]) part(leaf, w - .3, .04, .04, 1, face * .089, m.silver);
     return leaf;
   });
-  let progress = 0;
+  const move = createMotion(0, .72, .96);
+  let progress = 0, hold = 0;
   const place = () => leaves.forEach((leaf, i) => {
     const centre = flat ? s.z : s.x;
     const along = s.leaves === 2 ? centre + (i ? 1 : -1) * (w / 2 + progress * w) : centre + (s.slide ?? 1) * progress * w;
@@ -43,9 +45,10 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
     leaves,
     open: () => progress,
     update(player: Point, dt: number) {
-      const target = s.near(player) ? 1 : 0, diff = target - progress;
-      if (diff === 0) return;
-      progress = Math.abs(diff) < .002 ? target : progress + diff * Math.min(1, 6 * dt);
+      hold = s.near(player) ? .42 : Math.max(0, hold - Math.min(dt, .05));
+      const next = move(hold > 0 ? 1 : 0, dt);
+      if (next === progress) return;
+      progress = next;
       place();
     },
   };

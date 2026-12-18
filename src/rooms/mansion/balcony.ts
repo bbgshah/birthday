@@ -1,3 +1,4 @@
+import { createMotion } from "../motion";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { BALCONY, BALCONY_DOOR, EYE, FRONT, LIFT_WALK, ROTUNDA, UPPER } from "./layout";
@@ -56,6 +57,7 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
   // Prevent the approach from reaching the narrow gap between the balcony and suites.
   for (const x of [x1, x2]) block(x, (z1 + z) / 2, .06, z - z1, UPPER, UPPER + 1.1);
 
+  const move = createMotion(0, 1.15, 1.28);
   let open = false, progress = 0;
   block(FRONT.x, z, width - panelWidth * 2, .24, UPPER, UPPER + height, () => progress > .99);
   interact([width - panelWidth * 2, height, .5], { x: FRONT.x, y: UPPER + 1.42, z },
@@ -65,7 +67,9 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
     const crossing = Math.abs(p.x - FRONT.x) < width / 2 - panelWidth && Math.abs(p.z - z) < .56 &&
       Math.abs(p.y - UPPER - EYE) < .55;
     const target = open || (crossing && progress > .99) ? 1 : 0;
-    progress = Math.abs(target - progress) < .002 ? target : THREE.MathUtils.damp(progress, target, 7, dt);
+    const next = move(target, dt);
+    if (next === progress) return;
+    progress = next;
     for (const { leaf, side, i } of panels) {
       leaf.position.x = FRONT.x + side * (i + .5 + (2 - i) * progress) * panelWidth;
     }

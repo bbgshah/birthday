@@ -1,3 +1,4 @@
+import { createMotion, travel } from "../motion";
 import * as THREE from "three";
 import { paint } from "../auditorium/tex";
 import { AUDITORIUM } from "../auditorium/layout";
@@ -75,19 +76,21 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   }) });
 
   let height = 0, target: Floor = 0, origin: Floor = 0, time = 0, gate = 1, rear = 0, rearTarget = 0;
-  let phase: "docked" | "closing" | "moving" | "opening" = "docked";
-  const movers: { mesh: THREE.Group; floor: Floor | "cabin" | "archive"; side: number }[] = [];
+  const frontSlide = createMotion(1, 1.14, 1.26), rearSlide = createMotion(0, 1.12, 1.24);
+  let phase: "docked" | "closing" | "sealed" | "moving" | "levelling" | "opening" = "docked";
+  const movers: { mesh: THREE.Group; floor: Floor | "cabin" | "archive"; side: number; track: number }[] = [];
   function doors(z: number, floor: Floor | "cabin" | "archive", parent: THREE.Group, y: number) {
-    for (const side of [-1, 1]) {
+    // Two rigid panels per side telescope into the narrow jamb. The cabin
+    // and landing use the same stroke, on separate parallel tracks.
+    const width = opening / 4;
+    for (const side of [-1, 1]) for (const track of [0, 1]) {
       const leaf = new THREE.Group(), frame = new Batch();
-      const width = opening / 2;
-      piece(frame, width - .018, 2.7, .085, 0, 1.35, 0, m.polishedSteel);
-      piece(frame, width - .11, 2.52, .020, 0, 1.37, -.051, m.polishedSteel);
-      piece(frame, width - .11, 2.52, .020, 0, 1.37, .051, m.polishedSteel);
+      piece(frame, width - .008, 2.7, .032, 0, 1.35, 0, m.polishedSteel);
+      piece(frame, width - .075, 2.52, .039, 0, 1.37, 0, m.polishedSteel);
       frame.flush(leaf, "Silver lift leaf");
-      leaf.position.set(center + side * width / 2, y, z);
+      leaf.position.set(center + side * width * (track + .5), y, z + (track - .5)*.05);
       parent.add(leaf);
-      movers.push({ mesh: leaf, floor, side });
+      movers.push({ mesh: leaf, floor, side, track });
     }
   }
 
@@ -159,18 +162,23 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   shaft.flush(root, "Glazed lift shaft and silver landings");
   body.flush(cab, "Silver cabin and floor selector");
 
+  // Visibility is independent of permission to cross. Keep the departure
+  // visible until sealed and draw the destination before the first gap opens.
+  function visibleLanding() {
+    if (phase === "moving" || phase === "sealed") return undefined;
+    return phase === "closing" ? origin : target;
+  }
   function updateDoors() {
-    const served = phase === "closing" ? origin : target;
-    for (const { mesh, floor, side } of movers) {
-      const fraction = floor === "archive" ? rear : (floor === "cabin" || served === floor) && phase !== "moving" ? gate : 0;
-      mesh.scale.x = 1 - .23 * fraction;
-      mesh.position.x = center + side * (opening / 4 + .67 * fraction);
+    const served = visibleLanding();
+    for (const { mesh, floor, side, track } of movers) {
+      const fraction = floor === "archive" ? rear : (floor === "cabin" || served === floor) ? gate : 0;
+      mesh.position.x = center + side * opening/4 * (track + .5 + (2-track)*fraction);
     }
   }
   updateDoors();
   return {
     get height() { return height; },
-    get atAuditorium() { return phase === "docked" && target === BASEMENT_Y; },
+    get visibleFloor() { return visibleLanding(); },
     callGround() { request(0); },
     get atGround() { return phase === "docked" && target === 0; },
     get rearClear() { return rear > .96 && phase === "docked" && target === 0; },
@@ -193,17 +201,25 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     },
     step(dt: number) {
       if (phase === "docked" && rear === rearTarget) return;
-      rear += Math.sign(rearTarget - rear) * Math.min(Math.abs(rearTarget - rear), dt * 1.3);
+      if (!Number.isFinite(dt) || dt <= 0) return;
+      dt = Math.min(dt, .05);
+      rear = rearSlide(rearTarget, dt);
       if (phase === "closing") {
-        gate = Math.max(0, gate - dt * 1.25);
-        if (gate === 0 && rear === 0) { phase = "moving"; time = 0; }
+        gate = frontSlide(0, dt);
+        if (gate === 0 && rear === 0) { phase = "sealed"; time = 0; }
+      } else if (phase === "sealed") {
+        time += dt;
+        if (time >= .16) { phase = "moving"; time = 0; }
       } else if (phase === "moving") {
         time = Math.min(1, time + dt / (3.4 + Math.abs(target - origin) * .2));
-        height = THREE.MathUtils.lerp(origin, target, time * time * (3 - 2 * time));
+        height = THREE.MathUtils.lerp(origin, target, travel(time, .34));
         cab.position.y = height;
-        if (time === 1) phase = "opening";
+        if (time === 1) { phase = "levelling"; time = 0; }
+      } else if (phase === "levelling") {
+        time += dt;
+        if (time >= .22) phase = "opening";
       } else if (phase === "opening") {
-        gate = Math.min(1, gate + dt * 1.25);
+        gate = frontSlide(1, dt);
         if (gate === 1) phase = "docked";
       }
       updateDoors();

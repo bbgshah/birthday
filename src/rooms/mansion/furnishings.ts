@@ -1,3 +1,4 @@
+import { createMotion } from "../motion";
 import * as THREE from "three";
 import { Batch, cylG, rboxG } from "../auditorium/prop";
 import { EYE, SUITES, UPPER } from "./layout";
@@ -136,15 +137,16 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
       drawerParts.add(rboxG(1.48, .027, .32, .008), m.walnut, [0, -.072, .16]);
       drawerParts.flush(drawer, "Guest dresser drawer");
       parent.add(drawer);
+      const glide = createMotion(0, .56, .65);
       let open = false, slide = 0;
       const hitX = cabinetX - Math.sin(cabinetYaw) * .34;
       interact([.72, .2, 1.5], { x: hitX, y: UPPER + y, z: cabinetZ }, "Guest dresser drawer", 2.2,
         p => Math.abs(p.y - UPPER - EYE) < .4 && (p.x - hitX) * -Math.sin(cabinetYaw) > -.04,
         () => { open = !open; });
       updates.push(dt => {
-        const next = open ? .27 : 0;
+        const next = .27 * glide(open ? 1 : 0, dt);
         if (slide === next) return;
-        slide = Math.abs(slide - next) < .002 ? next : THREE.MathUtils.damp(slide, next, 8, dt);
+        slide = next;
         front(slide);
       });
       block(cabinetX - Math.sin(cabinetYaw) * .43, cabinetZ, .39, 1.53, UPPER, UPPER + .9, () => slide < .06);

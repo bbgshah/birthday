@@ -1,5 +1,10 @@
 # Changelog
 
+## Door and lift motion
+
+- Ease hinged doors, sliders, curtains and drawers into and out of motion. Brake on reversal and briefly hold automatic control-room doors open after departure.
+- Synchronize rigid telescoping cabin and landing panels, keep the landing visible throughout opening and closing, and ease the lift through departure, travel and arrival. Keep the crossing lock until docking.
+
 ## Curved cinema frame
 
 - Wrap the full projection surface in a matte black bevel with rounded corners, brass edging and a recessed light that follows the auditorium lighting circuit. Keep the picture and its controls at their existing size.
