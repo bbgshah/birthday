@@ -10,7 +10,7 @@ import { buildUnder } from "./under";
 import { createKit } from "./kit";
 import { buildLevels } from "./levels";
 import { buildScreen } from "./screen";
-import { Batch } from "./prop";
+import { Batch, pm } from "./prop";
 import { buildSeats } from "./seats";
 import {
   AUDITORIUM, AUDITORIUM_DOOR, CONTROL_DOOR, LOWER_BAYS, TIER_Y, SCREEN, WALL, controlDoorZ, type Point, type SeatSpot,
@@ -71,6 +71,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
     const on = housePower.on("auditorium");
     m.lamp.color.setHex(on ? 0xffce95 : 0x38352e);
     m.glow.color.setHex(on ? 0xffbf80 : 0x393025);
+    pm().step.color.setHex(on ? 0xb97a35 : 0x2b2118); // stair LED strips share the hall circuit
     if (!housePower.on("cinemaAV")) { cinema.clearTransmission(); cinema.feed(null); }
   });
 

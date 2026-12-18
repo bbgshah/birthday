@@ -4,6 +4,7 @@
 
 - Replace the opal vase pendant with the suspended concentric chandelier at the centre of the ceiling, keeping the same warm light colour and baked lighting layer. Rebake the lighting and reflections.
 - Rebuild every auditorium rail as a frameless glass guard, with the deck's screen-facing guards at half height. Remove the posts, handrail, base bar and clamps, and the unused ring, fabric and two-sided silver materials.
+- Put the stair LED strips on the hall lights breaker so every auditorium light now follows the electrical room panel.
 
 ## Auditorium mezzanine and dark timber finish
 
