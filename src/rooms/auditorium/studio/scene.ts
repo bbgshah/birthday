@@ -18,7 +18,7 @@ import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
 interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number }
-interface Plate { idle?: string; small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
+interface Plate { idle?: string; vstamp?: string; small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
@@ -404,6 +404,11 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         const idle = signal ? "" : `${!!p.d.st.pwr}:${!!e.dev("pow").st.main}`;
         if (!all && idle && idle === p.idle) continue;
         p.idle = idle;
+        const vel = signal?.el;
+        const stamp = signal && vel instanceof HTMLVideoElement && !signal.render && !signal.osd.length
+          ? `${vel.currentTime}:${vel.readyState}:${signal.fit}:${signal.br * p.d.st.br}:${signal.ct}:${signal.sat}:${signal.rasterHeight}` : "";
+        if (!all && stamp && stamp === p.vstamp) continue;
+        p.vstamp = stamp;
         cx.fillStyle = "#040509";
         cx.fillRect(0, 0, 640, 360);
         if (signal) {

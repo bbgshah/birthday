@@ -134,6 +134,8 @@ class Biquad {
     const y = this.b0 * x + this.z1;
     this.z1 = this.b1 * x - this.a1 * y + this.z2;
     this.z2 = this.b2 * x - this.a2 * y;
+    if (Math.abs(this.z1) < 1e-20) this.z1 = 0;
+    if (Math.abs(this.z2) < 1e-20) this.z2 = 0;
     return y;
   }
 }
@@ -166,6 +168,9 @@ class Transients {
     this.slow += this.average * (amp - this.slow);
     const g = Math.max(0, Math.min(1, (this.fast - this.slow * (1 + threshold)) / (this.fast + 1e-7) * 3));
     this.envelope += (g > this.envelope ? this.attack : this.release) * (g - this.envelope);
+    if (this.fast < 1e-20) this.fast = 0;
+    if (this.slow < 1e-20) this.slow = 0;
+    if (this.envelope < 1e-20) this.envelope = 0;
     return this.envelope;
   }
 }
