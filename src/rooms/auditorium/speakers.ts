@@ -1,7 +1,7 @@
 import { AUDITORIUM as A, MEZZANINE_THICKNESS, TIER_Y } from "./layout";
 import { HALL, LISTENING_X } from "./hall-speakers";
 import { isSub, LEFT_REAR_OUTER, FRONT_SUB_L, LEFT_TOP } from "./studio/channels";
-import { Batch, cylG, pm, rboxG } from "./prop";
+import { Batch, boxG, cylG, pm, rboxG } from "./prop";
 
 export function buildSpeakers(b: Batch) {
   const m = pm();
