@@ -4,7 +4,7 @@ import type { Kit } from "./kit";
 // Upper tier control room with a side entrance and a window overlooking the hall.
 export function buildControlRoom({ box, rbox, slab, mats: m }: Kit, r: ControlRoom) {
   const door = CONTROL_DOOR;
-  slab(r, .004, m.controlFloor);
+  slab(r, .014, m.controlFloor);
   slab(r, H, m.ceiling, false);
 
   // Foyer-side wall with the doorway
@@ -31,5 +31,5 @@ export function buildControlRoom({ box, rbox, slab, mats: m }: Kit, r: ControlRo
   const zOut = r.side < 0 ? r.z1 - WALL / 2 : r.z2 + WALL / 2, zA2 = Math.min(zs, zOut - WALL / 2), zB2 = Math.max(ze, zOut + WALL / 2);
   box(r.x2 - x0 + WALL, H, WALL, (x0 + r.x2 + WALL) / 2, H / 2, zOut, m.wood);
   box(WALL, H, zB2 - zA2, r.x2 + WALL / 2, H / 2, (zA2 + zB2) / 2, m.wood);
-  box(r.x2 - x0 + WALL + .1, .1, zB2 - zA2 + .1, (x0 + r.x2 + WALL) / 2, H + .05, (zA2 + zB2) / 2, m.base);
+  box(r.x2 - x0 + WALL + .1, .1, zB2 - zA2 + .1, (x0 + r.x2 + WALL) / 2, H + .054, (zA2 + zB2) / 2, m.base);
 }
