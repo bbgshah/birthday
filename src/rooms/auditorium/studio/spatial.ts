@@ -8,8 +8,8 @@ import { DB, G } from "./util";
 export { HALL };
 export const HALL_OFFSET_DB = 9;
 const HALL_GAIN = .25 * DB(HALL_OFFSET_DB);
-const MAIN_DISTANCE = { ref: 4, rolloff: .9 };
-const SUB_DISTANCE = { ref: 8, rolloff: .58 };
+const MAIN_DISTANCE = { ref: 4, rolloff: .6 };
+const SUB_DISTANCE = { ref: 8, rolloff: .4 };
 const distanceProfile = (channel: number) => isSub(channel) ? SUB_DISTANCE : MAIN_DISTANCE;
 
 export function hallDistanceGain(channel: number, distance: number) {
@@ -44,7 +44,7 @@ function hallImpulse(c: AudioContext, seconds = 3.2) {
       const t = i / rate, n = rnd();
       lo += .025 * (n - lo); mid += .3 * (n - mid);
       const late = Math.min(1, Math.max(0, (t - .04) / .06));
-      d[i] = late * (1.6 * lo * Math.exp(-6.9 * t / 3) + (mid - lo) * Math.exp(-6.9 * t / 2.1) + .7 * (n - mid) * Math.exp(-6.9 * t / 1.2));
+      d[i] = late * (3 * lo * Math.exp(-6.9 * t / 3) + (mid - lo) * Math.exp(-6.9 * t / 2.1) + .7 * (n - mid) * Math.exp(-6.9 * t / 1.2));
     }
     taps.forEach((tp, k) => {
       const at = Math.floor((tp + ch * .0023 * (k % 3 + 1)) * rate);
@@ -76,15 +76,21 @@ export class Spatial {
     master.connect(ceiling).connect(c.destination);
     this.hallGain = G(c, 0, 2);
     this.hallVolume = G(c, HALL_GAIN * hallVolumeGain(DEFAULT_HALL_VOLUME), 2);
-    // Room voicing: bass weight, vocal warmth/presence, air, plus a convolution hall send for envelopment.
+    // Room voicing: bass weight, vocal warmth/presence, air, soft bass harmonics for punch (gentle, low-level), plus a convolution hall send for envelopment.
     const biq = (type: BiquadFilterType, f: number, gain = 0, q = .8) => {
       const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.gain.value = gain; n.Q.value = q; return n;
     };
-    this.hallGain.connect(biq("lowshelf", 110, 2)).connect(biq("peaking", 220, .5, .9))
-      .connect(biq("peaking", 2800, 1)).connect(biq("highshelf", 9000, 1)).connect(this.hallVolume);
+    this.hallGain.connect(biq("lowshelf", 110, 4)).connect(biq("peaking", 220, 1, .9))
+      .connect(biq("peaking", 2800, 2)).connect(biq("highshelf", 9000, 1.5)).connect(this.hallVolume);
+    const punch = c.createWaveShaper();
+    const pc = new Float32Array(2049);
+    for (let i = 0; i < pc.length; i++) pc[i] = Math.tanh(.9 * (2 * i / (pc.length - 1) - 1));
+    punch.curve = pc; punch.oversample = "4x";
+    this.hallGain.connect(biq("lowpass", 80, 0, .7)).connect(punch).connect(biq("highpass", 100, 0, .7))
+      .connect(G(c, .07, 2)).connect(this.hallVolume);
     const preDelay = c.createDelay(.1); preDelay.delayTime.value = .022;
     const reverb = c.createConvolver(); reverb.normalize = false; reverb.buffer = hallImpulse(c);
-    this.hallGain.connect(preDelay).connect(biq("highpass", 90, 0, .7)).connect(reverb).connect(G(c, .16, 2)).connect(this.hallVolume);
+    this.hallGain.connect(preDelay).connect(biq("highpass", 90, 0, .7)).connect(reverb).connect(G(c, .28, 2)).connect(this.hallVolume);
     this.hallVolume.connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
