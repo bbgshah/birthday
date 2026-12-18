@@ -1,5 +1,11 @@
 # Changelog
 
+## Opening screens and startup
+
+- Replace the fixed hardware and welcome delays with one short animated introduction. Animate PIN entry, format cards, progress and the loading handoff. Respect reduced motion and keep selections when going back.
+- Load room and Home Hub styles with the game. Start independent room, party and phone imports together after preferences load. Pause the display preview offscreen and release its GPU device before starting the game.
+- Remove the unused external font, superseded setup screens and animation rules, unused bake allocations and an unused import. Enable unused local and parameter checks in type-checked modules.
+
 ## Sky, contact shadows and movement
 
 - Align the sun with the house lighting, blend clouds and stars with local time, and add depth-based contact shading to High reflections. Restart incomplete desktop reflection captures after movement.

@@ -45,14 +45,16 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
   let device: GPUDevice | undefined;
   let frame = 0;
   let mode = 0;
-  let loading = false;
+  let paused = false;
+  let redraw: (() => void) | undefined;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let disposed = false;
 
   async function start() {
     const adapter = await navigator.gpu?.requestAdapter();
-    if (!adapter || loading || disposed) return;
+    if (!adapter || disposed) return;
     const gpu = await adapter.requestDevice();
-    if (loading || disposed) { gpu.destroy(); return; }
+    if (disposed) { gpu.destroy(); return; }
     device = gpu;
 
     const context = canvas.getContext('webgpu');
@@ -76,9 +78,10 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
       vertex: { module, entryPoint: 'vertex' },
       fragment: { module, entryPoint: 'fragment', targets: [{ format }] },
     });
+    if (disposed) return;
     await image.decode();
     const bitmap = await createImageBitmap(image, { premultiplyAlpha: 'none' });
-    if (loading || disposed) { bitmap.close(); gpu.destroy(); return; }
+    if (disposed) { bitmap.close(); gpu.destroy(); return; }
 
     const texture = gpu.createTexture({
       size: [bitmap.width, bitmap.height],
@@ -99,7 +102,7 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
     });
     const target = context;
     function draw(time: number) {
-      state[0] = time / 1000;
+      state[0] = reduced.matches ? 0 : time / 1000;
       state[1] = mode;
       gpu.queue.writeBuffer(uniform, 0, state);
       const encoder = gpu.createCommandEncoder();
@@ -111,7 +114,7 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
       pass.draw(3);
       pass.end();
       gpu.queue.submit([encoder.finish()]);
-      frame = requestAnimationFrame(render);
+      if (!reduced.matches) frame = requestAnimationFrame(render);
     }
     function render(time: number) {
       try {
@@ -120,7 +123,12 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
         fallback();
       }
     }
-    draw(performance.now());
+    redraw = () => {
+      cancelAnimationFrame(frame);
+      if (!paused && !disposed) render(performance.now());
+    };
+    redraw();
+    if (!device) return;
     image.hidden = true;
     canvas.hidden = false;
     void gpu.lost.then(fallback);
@@ -128,7 +136,8 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
 
   function fallback() {
     cancelAnimationFrame(frame);
-    if (!loading && !disposed) {
+    redraw = undefined;
+    if (!disposed) {
       canvas.hidden = true;
       image.hidden = false;
     }
@@ -136,19 +145,32 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
     device = undefined;
   }
 
+  const refresh = () => redraw?.();
+  reduced.addEventListener('change', refresh);
   void start().catch(fallback);
   return {
     setMode(next: number) {
       mode = next;
       image.dataset.mode = String(next);
+      if (reduced.matches) redraw?.();
+    },
+    pause() {
+      paused = true;
+      cancelAnimationFrame(frame);
+    },
+    resume() {
+      paused = false;
+      redraw?.();
     },
     element() {
-      loading = true;
-      if (canvas.hidden) fallback();
-      return canvas.hidden ? image : canvas;
+      // Transfer the already decoded image so loading never holds a second GPU.
+      image.hidden = false;
+      canvas.hidden = true;
+      return image;
     },
     dispose() {
       disposed = true;
+      reduced.removeEventListener('change', refresh);
       fallback();
     },
   };

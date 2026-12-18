@@ -52,8 +52,6 @@ export function bakeReflections() {
   atlas.width = SIZE * 6;
   atlas.height = SIZE * 3;
   const pixels = atlas.getContext("2d")!;
-  const buffer = new Uint8Array(SIZE * SIZE * 3);
-  const face = pixels.createImageData(SIZE, SIZE);
   // Use Three's cube face orientation with a 2D readback target for each face.
   const orientation = new THREE.WebGLCubeRenderTarget(1);
   const camera = new THREE.CubeCamera(.15, 88, orientation);

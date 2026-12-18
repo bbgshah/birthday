@@ -16,7 +16,7 @@ const username = () => {
   const value = user.value.trim().replace(/^@/, '').toLowerCase();
   return /^[a-z0-9_.]{1,15}$/.test(value) ? `@${value}` : '';
 };
-const pause = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
+
 
 function displayPin(digits: string) {
   slots.forEach((slot, index) => {
@@ -84,24 +84,23 @@ function carryDisplayBow(bow: HTMLElement) {
   return bow.animate([
     { transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` },
     { transform: 'none' },
-  ], { duration: 1700, easing: 'cubic-bezier(.65,0,.35,1)' }).finished.then(() => undefined);
+  ], { duration: 760, easing: 'cubic-bezier(.65,0,.35,1)' }).finished.then(() => undefined, () => undefined);
 }
 
-async function finishSetup(name: string, firstVisit = false) {
-  gate.hidden = true;
+async function finishSetup(name: string) {
+  gate.inert = true;
+  if (!gate.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    await gate.animate([{opacity:1}, {opacity:0, transform:'translateY(-8px)'}], {
+      duration: 190, easing: 'ease-out',
+    }).finished.catch(() => {});
+  }
+  gate.remove();
   try {
     localStorage.setItem(PARTY_KEY, JSON.stringify({ verified: true, name }));
   } catch { /* storage may be unavailable */ }
 
   const save = loadGameSave();
-  let disposePreview: (() => void) | undefined;
   try {
-    if (firstVisit) {
-      showSplash();
-      await pause(1600);
-      await hideSplash();
-    }
-
     let loading = Promise.resolve();
     if (save.avConfigured) {
       showSplash();
@@ -111,7 +110,6 @@ async function finishSetup(name: string, firstVisit = false) {
       const selected = await chooseFormats(carryDisplayBow);
       save.st = selected.st;
       loading = selected.loading;
-      disposePreview = selected.dispose;
     }
 
     try {
@@ -120,8 +118,8 @@ async function finishSetup(name: string, firstVisit = false) {
 
     // Paint the loading bow before importing and building the mansion.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    const { startGame } = await import('./main');
-    await Promise.all([startGame(name, { st: save.st, resume: save.room }), loading]);
+    const [{ startGame }] = await Promise.all([import('./main'), loading]);
+    await startGame(name, { st: save.st, resume: save.room });
   } catch (error) {
     document.querySelector<HTMLElement>('#av-setup')!.hidden = true;
     console.error('Game startup failed', error);
@@ -131,7 +129,8 @@ async function finishSetup(name: string, firstVisit = false) {
     hint.style.opacity = '1';
   } finally {
     await hideSplash();
-    disposePreview?.();
+    document.querySelector('#av-setup')?.remove();
+    splash.remove();
   }
 }
 
@@ -170,7 +169,8 @@ async function enter() {
       pin.value = '';
       displayPin('');
       if (valid) {
-        void finishSetup(name, true);
+        pin.blur();
+        void finishSetup(name);
         return;
       }
       pin.setAttribute('aria-invalid', 'true');
@@ -184,5 +184,3 @@ async function enter() {
 }
 
 void enter();
-
-export {};

@@ -5,7 +5,7 @@ import { trayCeiling } from "./tray-ceiling";
 import { type Circuit } from "./power";
 import { circuitGlow, type Kit } from "./kit";
 import { buildChandelier, chandelierLights } from "./chandelier";
-import { CORE, STAIR, SUITES, UPPER } from "./layout";
+import { CORE, STAIR, SUITES } from "./layout";
 
 export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Group) {
   const { batch, box, materials: m } = interior;

@@ -11,10 +11,22 @@ const audioFormats = [
 const DISPLAY_MODES = { sdr: 0, hdr10: 1, dv: 2 } as const;
 export type DisplayFormat = keyof typeof DISPLAY_MODES;
 
-function show(id: string) {
+function show(id: 'intro' | 'audio-step' | 'display-step') {
+  const last = id === 'display-step';
+  panel.classList.toggle('reverse', id === 'audio-step' && !$('#back').hidden);
+  $('#back').hidden = !last;
+  $('#steps').hidden = id === 'intro';
+  $('#steps').classList.toggle('last', last);
+  $('#step-label').textContent = last ? '2 / 2' : '1 / 2';
   for (const screen of panel.querySelectorAll<HTMLElement>('.scr')) {
     screen.classList.toggle('on', screen.id === id);
     screen.inert = screen.id !== id;
+    if (!screen.inert) {
+      screen.scrollTop = 0;
+      const heading = screen.querySelector('h1')!;
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+    }
   }
 }
 
@@ -30,7 +42,7 @@ function brand(logo?: string) {
   $('#brand').classList.toggle('show', !!logo);
 }
 
-function setupAudio(continueWith: (format: string) => void) {
+function setupAudio(onSelection: (format: string) => void) {
   const audio = document.createElement('audio');
   const formats = audioFormats.filter(({ codec }) => {
     const mime = `audio/mp4; codecs="${codec}"`;
@@ -44,12 +56,11 @@ function setupAudio(continueWith: (format: string) => void) {
     stereo.setAttribute('aria-pressed', String(format === 'stereo'));
     dolby.classList.toggle('sel', format !== 'stereo');
     $('#cDo .pill').classList.toggle('gone', format === formats[0]?.k);
-    brand(format === 'stereo' ? undefined : format);
-    nextButton(() => continueWith(format));
+    onSelection(format);
   };
   stereo.onclick = () => {
     select.value = '';
-    $('#dsub').textContent = 'Click to select format.';
+    $('#dsub').textContent = 'Select audio format';
     choose('stereo');
   };
   if (formats.length) {
@@ -68,71 +79,72 @@ function setupAudio(continueWith: (format: string) => void) {
   }
 }
 
-const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
-
 export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<void>) {
   panel.hidden = false;
-  show('s1');
-  const welcomeBow = $<HTMLImageElement>('#peek');
-  welcomeBow.src = bowUrl;
-  await Promise.all([wait(3800), welcomeBow.decode().catch(() => {})]);
-  show('s2');
-  await wait(2300);
-  $('#peekw').classList.add('leaving');
-  await wait(700);
-
-  const audio = await new Promise<string>(resolve => {
-    setupAudio(resolve);
-    show('s3');
-  });
-  nextButton();
-  brand();
-  show('s4');
-
+  $('#peek').setAttribute('src', bowUrl);
   const canvas = $<HTMLCanvasElement>('#cv');
   const image = $<HTMLImageElement>('#fb');
   image.src = bowUrl;
-  const preview = createBowPreview(canvas, image);
-  const sdr = $<HTMLButtonElement>('#cSd');
-  const hdr = $('#cHd');
   const select = $<HTMLSelectElement>('#selH');
-  const description = $('#hsub');
   const logo = $<HTMLImageElement>('#hdr-logo');
   const hdrDisplay = navigator.gpu && matchMedia('(dynamic-range: high)').matches;
-  const choose = (format: DisplayFormat) => {
-    sdr.classList.toggle('sel', format === 'sdr');
-    sdr.setAttribute('aria-pressed', String(format === 'sdr'));
-    hdr.classList.toggle('sel', format !== 'sdr');
-    preview.setMode(DISPLAY_MODES[format]);
-    $('#cap').textContent = format === 'sdr' || hdrDisplay ? '' : 'The game will use SDR on this device.';
+  let audio = '';
+  let display: DisplayFormat | undefined;
+  let preview: ReturnType<typeof createBowPreview> | undefined;
+  const audioStep = () => {
+    preview?.pause();
+    show('audio-step');
+    brand(audio && audio !== 'stereo' ? audio : undefined);
+    nextButton(audio ? displayStep : undefined);
   };
+  const displayStep = () => {
+    brand();
+    show('display-step');
+    preview ??= createBowPreview(canvas, image);
+    preview.resume();
+    nextButton(display ? finish : undefined);
+  };
+  setupAudio(format => {
+    audio = format;
+    brand(audio === 'stereo' ? undefined : audio);
+    nextButton(displayStep);
+  });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    show('intro');
+    await new Promise<void>(resolve => window.setTimeout(resolve, 1050));
+  }
 
+  let finish: () => void;
   return new Promise<{
     st: { a: { k: string }; d: { k: DisplayFormat } };
     loading: Promise<void>;
-    dispose: () => void;
   }>(resolve => {
+    finish = () => {
+      if (!display || !preview) return;
+      nextButton();
+      const bow = preview.element();
+      preview.dispose();
+      const loading = showLoading(bow);
+      panel.hidden = true;
+      resolve({ st: { a: { k: audio }, d: { k: display } }, loading });
+    };
     const pick = (format: DisplayFormat) => {
-      choose(format);
-      nextButton(() => {
-        nextButton();
-        const loading = showLoading(preview.element());
-        panel.hidden = true;
-        resolve({ st: { a: { k: audio }, d: { k: format } }, loading, dispose: preview.dispose });
-      });
+      display = format;
+      const standard = format === 'sdr';
+      $('#cSd').classList.toggle('sel', standard);
+      $('#cSd').setAttribute('aria-pressed', String(standard));
+      $('#cHd').classList.toggle('sel', !standard);
+      select.value = standard ? '' : format;
+      $('#hsub').textContent = select.selectedOptions[0].text;
+      logo.hidden = standard;
+      if (!standard) logo.src = import.meta.env.BASE_URL + `img/ui/${format === 'dv' ? 'dvision' : 'hdr10'}.png`;
+      $('#cap').textContent = standard || hdrDisplay ? '' : 'The game will use SDR on this device.';
+      preview?.setMode(DISPLAY_MODES[format]);
+      nextButton(finish);
     };
-    sdr.onclick = () => {
-      select.value = '';
-      description.textContent = 'Select HDR format';
-      logo.hidden = true;
-      pick('sdr');
-    };
-    select.onchange = () => {
-      const format = select.value === 'dv' ? 'dv' : 'hdr10';
-      description.textContent = select.selectedOptions[0].text;
-      logo.src = import.meta.env.BASE_URL + `img/ui/${format === 'dv' ? 'dvision' : 'hdr10'}.png`;
-      logo.hidden = false;
-      pick(format);
-    };
+    $('#back').onclick = audioStep;
+    $('#cSd').onclick = () => pick('sdr');
+    select.onchange = () => pick(select.value === 'dv' ? 'dv' : 'hdr10');
+    audioStep();
   });
 }
