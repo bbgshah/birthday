@@ -22,7 +22,7 @@ import { applyTextureFiltering, createRoomRenderer, roomEffects, warmRoomPipelin
 import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics } from "../graphics-settings";
 
 import { createResolution } from "./resolution";
-import { mergeGeometries } from "./auditorium/prop";
+import { batchRoomGeometry } from "./scene-batching";
 export let startWakeUp;
 !function(){
 
@@ -385,28 +385,6 @@ setInterval(ewxLoad, 6e5);
 $("#eexit").innerHTML = IX.x;
 var NAV=[["home","Home"],["lights","Lights"],["dev","Devices"],["scn","Scenes"],["gfx","Graphics"],["av","Audio & Video"]];var COLS=[["warm","Warm","#ffe2b0"],["pink","Pink","#ffa8d2"],["lilac","Lilac","#c9b3ff"],["blue","Blue","#9cc8ff"],["mint","Mint","#a8ffd9"],["rainbow","Aurora","linear-gradient(90deg,#ff7eb6,#ffe08a,#8affc1,#7ab8ff,#c9a0ff)"]];function sw(on,a,t,s,dis){return'<button class="rw'+(dis?" dis":"")+'"'+(dis?" disabled":"")+' data-a="'+a+'"><span><b>'+t+"</b>"+(s?"<small>"+s+"</small>":"")+'</span><i class="sw'+(on?" on":"")+'"></i></button>'}function tile(a,ic,t,on,dis,status){return'<button class="tl'+(on?" on":"")+(dis?" dis":"")+'"'+(dis?" disabled":"")+' data-a="'+a+'"><em>'+ic+"</em><b>"+t+"</b><small>"+(status || (on?"On":"Off"))+"</small></button>"}function card(a,ic,t,s,bt){return'<div class="cd"><em>'+ic+"</em><b>"+t+"</b><small>"+s+'</small><button data-a="'+a+'">'+bt+"</button></div>"}
 function hdrK(){return output.hdr}
-function mergeByMat(list,parent){
-  var materials=new Map(), inverse=parent.matrixWorld.clone().invert(), transform=new THREE.Matrix4();
-  for(var mesh of list){
-    var peers=materials.get(mesh.material);
-    if(!peers)materials.set(mesh.material,peers=[]);
-    peers.push(mesh);
-  }
-  for(var [material,peers] of materials){
-    if(peers.length<2)continue;
-    var geos=peers.map(function(o){return o.geometry.clone().applyMatrix4(transform.multiplyMatrices(inverse,o.matrixWorld))});
-    var mesh=new THREE.Mesh(mergeGeometries(geos),material);
-    mesh.matrixAutoUpdate=false;
-    parent.add(mesh);
-    for(var geo of geos)geo.dispose();
-    for(var previous of peers)previous.parent.remove(previous);
-  }
-}function dedupeMats(list){var c={};list.forEach(function(o){var m=o.material;if(!(!m.isMeshStandardMaterial||m.map||m.emissiveMap)){var k=[m.color.getHex(),m.roughness,m.metalness,m.side,m.transparent?1:0,m.opacity,m.emissive.getHex(),m.emissiveIntensity,m.flatShading?1:0].join();c[k]?o.material=c[k]:c[k]=m}})}
-function optScene(){scene.updateMatrixWorld(!0);var dyn=home.groups.concat(deviceRooms.roots),cand=[];scene.traverse(function(o){if(o.isMesh&&o.userData.st&&!Array.isArray(o.material)&&!1!==o.material.visible){for(var p=o.parent;p;p=p.parent)if(dyn.indexOf(p)>=0)return;cand.push(o)}});dedupeMats(cand);mergeByMat(cand,scene);
-for(var root of [dk,tg,bd]){
-  mergeByMat(root.children.filter(function(o){return o.isMesh&&o.userData.st&&!Array.isArray(o.material)}),root);
-}
-}
 function applyDetail(){var on=!!G.md,Wt=new THREE.Color(1,1,1),seen=new Set;scene.traverse(function(o){var m=o.material;m&&(Array.isArray(m)?m:[m]).forEach(function(mm){if(seen.has(mm)||!mm.isMeshPhysicalMaterial)return;seen.add(mm);var u=mm.userData,s;if(u.fabric){s=on?.55:0;var was=mm.sheen>0;mm.sheen=s;if(s){mm.sheenRoughness=.5;mm.sheenColor.copy(mm.color).lerp(Wt,.5)}was!==s>0&&(mm.needsUpdate=!0)}if(u.coat){var wc=mm.clearcoat>0;mm.clearcoat=on?u.coat:0;mm.clearcoatRoughness=.18;wc!==on&&(mm.needsUpdate=!0)}})})}
 function applyAniso(){
   applyTextureFiltering(scene,renderer,Number(G.an));
@@ -631,7 +609,7 @@ function tvStep(now) {
 }
 window.TVC = tv;
 var black=$("#black"),hint=$("#hint");resize();
-optScene();
+batchRoomGeometry(scene, [...home.groups, ...deviceRooms.roots], [dk, tg, bd]);
 installFixtureLighting(...home.groups);
 var [setBedroomProbeStrength]=await Promise.all([installLightProbes(scene,home.groups),whenBakedReflectionsReady()]);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);

@@ -1,11 +1,8 @@
-import type { Ctx, TVApp } from "../types";
+import type { Ctx, SharedApp } from "../types";
 
-export default function marketsApp(ctx: Ctx): TVApp {
+export default function marketsApp(ctx: Ctx): SharedApp {
   const { getFrom, esc, jget } = ctx;
   return {
-      n: "Markets",
-      bg: "linear-gradient(135deg,#ffd60a,#ff9f0a)",
-      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>',
       run(b) {
         b.innerHTML = '<h2 style="margin-bottom:16px">Markets</h2><div id="fin"><p class="msg">Loading…</p></div>';
         type Px = Record<string, { usd: number; usd_24h_change: number }>;

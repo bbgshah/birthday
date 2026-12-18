@@ -1,5 +1,10 @@
 # Changelog
 
+## On-demand TV and phone apps
+
+- Share one launcher registry between the TV and phone. Download each shared app when opened and cancel initialization if its window closes during loading.
+- Separate scene batching from player controls and skip already managed room and device trees during the global batching pass.
+
 ## Auditorium control level and 20.4.12 sound
 
 - Move the studio and electrical room to the auditorium’s upper level. Extend the platforms and connect both rooms to the side stairs and rear walkway.

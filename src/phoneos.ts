@@ -5,20 +5,7 @@
 import tvCss from "./tvos.css?inline";
 import { setPhoneVideo } from "./video-render";
 import phoneStyles from "./phoneos.css?inline";
-import weatherApp from "./tvos/apps/weather";
-import wikipediaApp from "./tvos/apps/wikipedia";
-import spaceApp from "./tvos/apps/space";
-import newsApp from "./tvos/apps/news";
-import calculatorApp from "./tvos/apps/calculator";
-import timerApp from "./tvos/apps/timer";
-import tictactoeApp from "./tvos/apps/tictactoe";
-import memoryApp from "./tvos/apps/memory";
-import mapsApp from "./tvos/apps/maps";
-import twitchApp from "./tvos/apps/twitch";
-import marketsApp from "./tvos/apps/markets";
-import petsApp from "./tvos/apps/pets";
-import jokesApp from "./tvos/apps/jokes";
-import photosApp from "./tvos/apps/photos";
+import { sharedApps, sharedTVApp } from "./tvos/shared-apps";
 
 const st = document.createElement("style");
 st.textContent = phoneStyles;
@@ -715,10 +702,8 @@ if (sc) (function () {
   function netflixApp(c) { c.innerHTML = '<div class="nv"><div class="nfx"><b>NETFLIX</b><p>Netflix can’t be embedded inside another page, so it opens in its own tab.</p><a href="https://www.netflix.com" target="_blank" rel="noopener noreferrer">Open Netflix</a></div></div>'; }
 
   // ---------- app registry ----------
-  const stub = { doc: document, win: window, $: () => null, get: () => null, getFrom: () => null, esc, on() {}, bindSearch() {}, jget };
-  const TVF = { weather: weatherApp, wikipedia: wikipediaApp, space: spaceApp, news: newsApp, calculator: calculatorApp, timer: timerApp, tictactoe: tictactoeApp, memory: memoryApp, maps: mapsApp, twitch: twitchApp, markets: marketsApp, pets: petsApp, jokes: jokesApp, photos: photosApp };
-  const defs = {};
-  Object.keys(TVF).forEach((k) => { const a = TVF[k](stub); defs[k] = { id: k, n: a.n, bg: a.bg, ic: a.ic, fac: TVF[k] }; });
+  const defs = Object.fromEntries(Object.entries(sharedApps).map(([id, entry]) =>
+    [id, { id, n: entry.n, bg: entry.bg, ic: entry.ic, entry }]));
   const N = (id, n, bg, ic, run, cls) => { defs[id] = { id, n, bg, ic, run, cls }; };
   N("phone", "Phone", "linear-gradient(#5bf675,#0ab53a)", SVG('<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/>'), phoneApp);
   N("messages", "Messages", "linear-gradient(#5bf675,#0ab53a)", SVG('<path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6-.2 1.2-.8 2.4-1.6 3.3 1.8-.1 3.4-.8 4.6-1.7.8.2 1.7.4 2.6.4 5.5 0 10-3.6 10-8s-4.5-8-10-8z"/>'), messagesApp);
@@ -781,13 +766,16 @@ if (sc) (function () {
   function mkWin(d) {
     const el = E("div", "pw nofit"); el.style.background = d.bg; const c = E("div", "pwc"); el.appendChild(c); wins$.appendChild(el);
     const w = { id: d.id, d, el, c, cl: null };
-    if (d.fac) {
+    if (d.entry) {
       const f = document.createElement("iframe"); f.title = d.n; f.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
       f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${tvCss}</style><style>${OVR.replace(/TINT/g, TINT(d.bg))}</style></head><body class="app"><div id="app" class="on"><div class="body"></div></div></body></html>`;
       f.onload = () => {
+        if (wins.get(d.id) !== w) return;
         const doc = f.contentDocument, win = f.contentWindow, g = (s) => doc.querySelector(s), gf = (r, s) => r.querySelector(s);
+        const body = g(".body");
+        if (!body || w.cl) return;
         const ctx = { doc, win, $: g, get: g, getFrom: gf, esc, jget, on: (r, s, a) => r.addEventListener("click", (e) => { const t = e.target.closest(s); if (t) a(t); }), bindSearch: (r, fn) => { const form = gf(r, "form.bar"), inp = gf(form, "input"); form.onsubmit = (e) => { e.preventDefault(); fn(inp.value.trim()); }; } };
-        try { w.cl = d.fac(ctx).run(g(".body")); } catch (e) { g(".body").innerHTML = '<p class="msg">Couldn’t open this app.</p>'; }
+        w.cl = sharedTVApp(d.entry, ctx).run(body);
       };
       c.appendChild(f); fit();
     } else { w.cl = d.run(c, w); }

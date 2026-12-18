@@ -1,11 +1,8 @@
-import type { Ctx, TVApp } from "../types";
+import type { Ctx, SharedApp } from "../types";
 
-export default function jokesApp(ctx: Ctx): TVApp {
+export default function jokesApp(ctx: Ctx): SharedApp {
   const { $, getFrom, esc, on, jget } = ctx;
   return {
-      n: "Jokes",
-      bg: "linear-gradient(135deg,#64d2ff,#0a84ff)",
-      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2M9 9.5h.01M15 9.5h.01"/></svg>',
       run(b) {
         b.innerHTML = '<div class="big" id="jk"><p class="msg">Loading…</p></div>';
         type Joke = { setup: string; punchline: string };

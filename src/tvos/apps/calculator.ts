@@ -1,11 +1,8 @@
-import type { Ctx, TVApp } from "../types";
+import type { Ctx, SharedApp } from "../types";
 
-export default function calculatorApp(ctx: Ctx): TVApp {
+export default function calculatorApp(ctx: Ctx): SharedApp {
   const { getFrom, on } = ctx;
   return {
-      n: "Calculator",
-      bg: "linear-gradient(135deg,#ff9f0a,#c76a00)",
-      ic: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M8 7h8M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>',
       run(b) {
         const keys = ["C", "±", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "="];
         b.innerHTML = `<div class="calc"><div class="cd" id="cd">0</div><div class="ck">${keys.map((k) => `<button class="bt${"÷×−+=".includes(k) ? " op" : ""}${k == "0" ? " z" : ""}" data-k="${k}">${k}</button>`).join("")}</div></div>`;

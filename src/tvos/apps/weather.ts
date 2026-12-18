@@ -1,4 +1,4 @@
-import type { Ctx, TVApp, City, Forecast } from "../types";
+import type { Ctx, SharedApp, City, Forecast } from "../types";
 
 // WMO weather code -> emoji.
 const WX: Record<number, string> = {
@@ -25,12 +25,9 @@ const WX: Record<number, string> = {
   99: "⛈️",
 };
 
-export default function weatherApp(ctx: Ctx): TVApp {
+export default function weatherApp(ctx: Ctx): SharedApp {
   const { getFrom, esc, bindSearch, jget } = ctx;
   return {
-      n: "Weather",
-      bg: "linear-gradient(135deg,#4facfe,#2a62d6)",
-      ic: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4.5" fill="#ffd54a"/><path d="M7 19h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 12a3.5 3.5 0 0 0 1 7z"/></svg>',
       run(b) {
         b.innerHTML = `<form class="bar" role="search"><input class="q" type="search" name="q" inputmode="search" enterkeyhint="search" aria-label="Search a city" placeholder="Search a city"><button class="bt" type="submit">Go</button></form><div id="wx"></div>`;
         const o = getFrom(b, "#wx");

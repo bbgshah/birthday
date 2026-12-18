@@ -1,12 +1,9 @@
-import type { Ctx, TVApp, Article } from "../types";
+import type { Ctx, SharedApp, Article } from "../types";
 import { webUrl } from "../types";
 
-export default function wikipediaApp(ctx: Ctx): TVApp {
+export default function wikipediaApp(ctx: Ctx): SharedApp {
   const { getFrom, esc, jget } = ctx;
   return {
-      n: "Wikipedia",
-      bg: "linear-gradient(135deg,#f5f5f5,#cfd3da)",
-      ic: '<b style="color:#111;font-family:Georgia,serif;font-size:calc(var(--w)*.28)">W</b>',
       run(b) {
         b.innerHTML = `<div class="bar"><button class="bt">Another article →</button></div><div class="art" id="wk"></div>`;
         const o = getFrom(b, "#wk");

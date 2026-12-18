@@ -1,11 +1,8 @@
-import type { Ctx, TVApp } from "../types";
+import type { Ctx, SharedApp } from "../types";
 
-export default function memoryApp(ctx: Ctx): TVApp {
+export default function memoryApp(ctx: Ctx): SharedApp {
   const { win, getFrom, on } = ctx;
   return {
-      n: "Memory",
-      bg: "linear-gradient(135deg,#ff453a,#b3261e)",
-      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="3" y="4" width="8" height="10" rx="2"/><rect x="13" y="10" width="8" height="10" rx="2" fill="#fff" fill-opacity=".3"/></svg>',
       run(b) {
         const em = ["🎂", "🎈", "🎁", "🎉", "🍰", "💖", "🌟", "🎀"];
         const shuffle = () => [...em, ...em].sort(() => Math.random() - 0.5);

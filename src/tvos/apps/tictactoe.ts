@@ -1,11 +1,8 @@
-import type { Ctx, TVApp } from "../types";
+import type { Ctx, SharedApp } from "../types";
 
-export default function tictactoeApp(ctx: Ctx): TVApp {
+export default function tictactoeApp(ctx: Ctx): SharedApp {
   const { getFrom, on } = ctx;
   return {
-      n: "Tic-Tac-Toe",
-      bg: "linear-gradient(135deg,#bf5af2,#6e2bb5)",
-      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>',
       run(b) {
         const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
         let bd: string[] = Array(9).fill("");

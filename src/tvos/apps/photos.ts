@@ -1,11 +1,8 @@
-import type { Ctx, TVApp } from "../types";
+import type { Ctx, SharedApp } from "../types";
 
-export default function photosApp(ctx: Ctx): TVApp {
+export default function photosApp(ctx: Ctx): SharedApp {
   const { win, getFrom, on } = ctx;
   return {
-      n: "Photos",
-      bg: "linear-gradient(135deg,#5ac8fa,#af52de)",
-      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>',
       run(b) {
         b.innerHTML = '<div class="art"><img id="ph" alt="" style="max-height:58vh"></div><div class="tr"><button class="bt" data-s="-1">‹ Prev</button><button class="bt" data-s="1">Next ›</button></div>';
         let n = Math.floor(Math.random() * 1000);

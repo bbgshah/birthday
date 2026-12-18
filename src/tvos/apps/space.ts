@@ -1,12 +1,9 @@
-import type { Ctx, TVApp, NasaImage } from "../types";
+import type { Ctx, SharedApp, NasaImage } from "../types";
 import { webUrl } from "../types";
 
-export default function spaceApp(ctx: Ctx): TVApp {
+export default function spaceApp(ctx: Ctx): SharedApp {
   const { getFrom, esc, jget } = ctx;
   return {
-      n: "Space",
-      bg: "linear-gradient(135deg,#1b1f4b,#0b0b1e)",
-      ic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5" fill="#8fa8ff"/><ellipse cx="12" cy="12" rx="10.5" ry="3.2" fill="none" stroke="#fff" stroke-width="1.5" transform="rotate(-20 12 12)"/></svg>',
       run(b) {
         b.innerHTML =
           '<div class="art" id="sp"><p class="msg">Loading NASA picture of the day…</p></div>';

@@ -1,12 +1,9 @@
-import type { Ctx, TVApp, NewsItem } from "../types";
+import type { Ctx, SharedApp, NewsItem } from "../types";
 import { webUrl } from "../types";
 
-export default function newsApp(ctx: Ctx): TVApp {
+export default function newsApp(ctx: Ctx): SharedApp {
   const { getFrom, esc, jget } = ctx;
   return {
-      n: "News",
-      bg: "linear-gradient(135deg,#ff8a3d,#e8570f)",
-      ic: '<b style="font-size:calc(var(--w)*.3)">Y</b>',
       run(b) {
         b.innerHTML = '<div id="nw"><p class="msg">Loading…</p></div>';
         const o = getFrom(b, "#nw");

@@ -5,20 +5,8 @@ import styles from "./tvos.css?inline";
 import { isMobileScreen } from "./video-render";
 import type { Ctx, TVApp, YouTubePlayer, YouTubeAPI, TVWindow, TVOptions, MediaItem, RadioStation } from "./tvos/types";
 import { webUrl } from "./tvos/types";
-import weatherApp from "./tvos/apps/weather";
-import wikipediaApp from "./tvos/apps/wikipedia";
-import spaceApp from "./tvos/apps/space";
-import newsApp from "./tvos/apps/news";
-import calculatorApp from "./tvos/apps/calculator";
-import timerApp from "./tvos/apps/timer";
-import tictactoeApp from "./tvos/apps/tictactoe";
-import memoryApp from "./tvos/apps/memory";
-import mapsApp from "./tvos/apps/maps";
-import twitchApp from "./tvos/apps/twitch";
-import marketsApp from "./tvos/apps/markets";
-import petsApp from "./tvos/apps/pets";
-import jokesApp from "./tvos/apps/jokes";
-import photosApp from "./tvos/apps/photos";
+
+import { sharedApps, sharedTVApp } from "./tvos/shared-apps";
 
 const screenWidth = 1120;
 const screenHeight = 630;
@@ -782,20 +770,7 @@ function mountTV(frame: HTMLIFrameElement) {
         b.innerHTML = `<div class="big"><b style="color:#e50914;font-size:clamp(40px,8vw,100px)">NETFLIX</b><p style="opacity:.7;max-width:420px">Netflix can’t be embedded inside another page, so it opens in its own tab.</p><a class="bt" style="background:#e50914;font-size:18px;padding:14px 30px" href="https://www.netflix.com" target="_blank" rel="noopener noreferrer">Open Netflix</a></div>`;
       },
     },
-    weatherApp(ctx),
-    wikipediaApp(ctx),
-    spaceApp(ctx),
-    newsApp(ctx),
-    calculatorApp(ctx),
-    timerApp(ctx),
-    tictactoeApp(ctx),
-    memoryApp(ctx),
-    mapsApp(ctx),
-    twitchApp(ctx),
-    marketsApp(ctx),
-    petsApp(ctx),
-    jokesApp(ctx),
-    photosApp(ctx),
+    ...Object.values(sharedApps).map(entry => sharedTVApp(entry, ctx)),
     {
       n: "Settings",
       bg: "linear-gradient(135deg,#8e9aaf,#4a5568)",

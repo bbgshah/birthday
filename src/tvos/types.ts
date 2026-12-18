@@ -67,6 +67,7 @@ export type TVApp = {
   run(body: HTMLElement): void | (() => void);
   key?(direction: number): void;
 };
+export type SharedApp = Pick<TVApp, "run">;
 export type YouTubePlayer = {
   loadVideoById(id: string): void;
   getPlayerState(): number;

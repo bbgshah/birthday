@@ -1,11 +1,8 @@
-import type { Ctx, TVApp } from "../types";
+import type { Ctx, SharedApp } from "../types";
 
-export default function twitchApp(ctx: Ctx): TVApp {
+export default function twitchApp(ctx: Ctx): SharedApp {
   const { win, getFrom, on, bindSearch } = ctx;
   return {
-      n: "Twitch",
-      bg: "linear-gradient(135deg,#9146ff,#5a1fd1)",
-      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h15v11l-4 4h-4l-3 3v-3H5z"/><path d="M12 8v4M16 8v4" stroke-linecap="round"/></svg>',
       run(b) {
         b.innerHTML = '<form class="bar" role="search"><input class="q" type="search" name="q" aria-label="Twitch channel" placeholder="Twitch channel name"><button class="bt" type="submit">Watch</button></form><div class="chips"><button class="bt" data-ch="monstercat">monstercat</button><button class="bt" data-ch="chillhopmusic">chillhopmusic</button><button class="bt" data-ch="gamesdonequick">gamesdonequick</button></div><div class="art" id="tw"></div>';
         let host = "bbgshah.github.io";

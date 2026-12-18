@@ -1,11 +1,8 @@
-import type { Ctx, TVApp } from "../types";
+import type { Ctx, SharedApp } from "../types";
 
-export default function mapsApp(ctx: Ctx): TVApp {
+export default function mapsApp(ctx: Ctx): SharedApp {
   const { getFrom, bindSearch, jget } = ctx;
   return {
-      n: "Maps",
-      bg: "linear-gradient(135deg,#34c759,#0a84ff)",
-      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
       run(b) {
         b.innerHTML = '<form class="bar" role="search"><input class="q" type="search" name="q" aria-label="Search a place" placeholder="Search a place"><button class="bt" type="submit">Search</button></form><div class="art" id="mp"></div>';
         const view = (w: number, s: number, e: number, n: number, lat: number, lon: number) => {
