@@ -31,7 +31,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       if (!material.isMeshStandardMaterial || materials.has(material)) continue;
       const metal = material.metalness >= .3;
       const kind = (zone === "cinema"
-        ? material.transparent ? "glass" : material.roughness < .66 ? "finish" : ""
+        ? material.userData.cinemaReflection ?? (material.transparent ? "glass" : material.roughness < .66 ? "finish" : "")
         : material.userData.estateReflection ?? (metal ? "finish" : "")) as keyof typeof finishes;
       if (!Object.hasOwn(finishes, kind)) continue;
       let base = baseFinishes.get(material);

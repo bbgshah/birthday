@@ -81,6 +81,11 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     mats.silver]) {
     surface.emissive.copy(surface.color).multiplyScalar(surface.metalness > .4 ? .22 : .105);
   }
+  // Only the glossy finishes took the screen's reflection (see mansion/reflections.ts). The dark timber, plaster and
+  // deck are rougher than its cut-off, so they opt in here with a soft wall-style reflection.
+  for (const surface of [mats.wall, mats.base, mats.ceiling, mats.backdrop, mats.solid, mats.underWall, mats.deck, mats.controlFloor]) {
+    surface.userData.cinemaReflection = "wall";
+  }
   const timber = woodTexture();
   mats.wood.map = mats.wall.map = mats.backdrop.map = timber;
   mats.ceiling.map = timber;
