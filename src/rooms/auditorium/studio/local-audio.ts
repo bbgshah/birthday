@@ -91,9 +91,5 @@ export function createLocalAudio(e: Engine) {
       e.set(server, "pwr", 1);
       return element;
     },
-    toggle() {
-      e.ensure();
-      if (current) e.set(server, "play", server.st.play ? 0 : 1);
-    },
   };
 }

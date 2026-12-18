@@ -80,7 +80,10 @@ export class Engine {
   }
 
   ensure(): AudioContext {
-    if (this.ctx) { if (this.ctx.state === "suspended") void this.ctx.resume(); return this.ctx; }
+    if (this.ctx) {
+      if (this.ctx.state !== "running" && this.ctx.state !== "closed") void this.ctx.resume().catch(() => {});
+      return this.ctx;
+    }
     const AC = window.AudioContext || (window as any).webkitAudioContext;
     const c = this.ctx = new AC({ latencyHint: "interactive", sampleRate: 48_000 });
     this.sink = c.createGain(); this.sink.gain.value = 0; this.sink.connect(c.destination);
@@ -92,6 +95,7 @@ export class Engine {
     for (const d of this.devs) d.def.init?.(d, this);
     for (const cb of this.cables) this.wire(cb);
     this.refresh();
+    if (c.state !== "running") void c.resume().catch(() => {});
     return c;
   }
   private wire(cb: Cable) { if (this.ctx && cb.mode !== "none") cb.a.node.connect(cb.b.node); }

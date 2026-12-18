@@ -1,6 +1,7 @@
 import workletUrl from "../discrete-worklet.ts?worker&url";
-import { BANKS, BANK_WIDTH, HDMI_CHANNELS, LAYOUT, LEFT, RIGHT, channelGroup, isSub } from "../channels";
+import { BANKS, BANK_WIDTH, HDMI_CHANNELS, LAYOUT, channelGroup, isSub } from "../channels";
 import type { Ctl, DevDef } from "../types";
+import { safeSample } from "../discrete";
 import { DB, F, G, rmsPk } from "../util";
 import { face, knobArt, ladder, lcd, led, rr, txt } from "../gfx";
 import { pinkBuf } from "../audio";
@@ -155,10 +156,29 @@ export const AVP: DevDef = {
     digital.connect(videoSplit);
     // HDMI picture and sound always follow the same upstream media element.
     digital.connect(P("ho"));
-    HDMI_CHANNELS.forEach((channel, i) => route(videoSplit, i, channel));
+    // Standard media needs only its native input lanes. Keep it on the
+    // rack's PCM outputs even if the 64-stem worklet cannot initialise.
+    const mediaBanks = new Map<number, ChannelMergerNode>();
+    const curve = new Float32Array(4097);
+    const limiterRange = 32;
+    for (let i = 0; i < curve.length; i++) curve[i] = safeSample(limiterRange * (2 * i / (curve.length - 1) - 1));
+    const media = HDMI_CHANNELS.map((channel, source) => {
+      const bank = Math.floor(channel / BANK_WIDTH);
+      let merger = mediaBanks.get(bank);
+      if (!merger) {
+        merger = c.createChannelMerger(BANK_WIDTH);
+        merger.connect(P("p" + bank));
+        mediaBanks.set(bank, merger);
+      }
+      const trim = G(c, 0, 1), limit = c.createWaveShaper();
+      limit.curve = curve;
+      videoSplit.connect(trim, source);
+      trim.connect(limit).connect(merger, 0, channel % BANK_WIDTH);
+      return { channel, trim };
+    });
     const line = [G(c, 0, 1), G(c, 0, 1)];
     P("sl").connect(line[0]); P("sr").connect(line[1]);
-    route(line[0], 0, LEFT); route(line[1], 0, RIGHT);
+    line.forEach((gain, i) => gain.connect(media[i].trim));
     const calibration = G(c, 1, 1);
     const test = range(NOUT, i => {
       const gain = G(c, 0, 1);
@@ -168,8 +188,8 @@ export const AVP: DevDef = {
     const live = banks.map(bank => { const gain = G(c, 0, BANK_WIDTH); bank.connect(gain); return gain; });
     const dry = G(c, 0, 1), wet = G(c, 0, 1);
     P("dry").connect(dry); P("wet").connect(wet);
-    Object.assign(n, { selectors, stemGates, line, live, dry, wet, test, calibration, workState: "Loading DSP" });
-    const fail = () => { n.dsp?.disconnect(); n.dsp = undefined; n.workState = "DSP unavailable · outputs silent"; e.emit(); };
+    Object.assign(n, { selectors, stemGates, line, media, live, dry, wet, test, calibration, workState: "Loading DSP" });
+    const fail = () => { n.dsp?.disconnect(); n.dsp = undefined; n.workState = "Stem DSP unavailable · media ready"; e.emit(); };
     if (!c.audioWorklet) { fail(); return; }
     void c.audioWorklet.addModule(workletUrl).then(() => {
       const dsp = new AudioWorkletNode(c, "auditorium-discrete", {
@@ -197,7 +217,13 @@ export const AVP: DevDef = {
     const on = e.pwr(d), programme = on && !s.tt && !s.mu, cycle = on && s.tt === 1;
     n.selectors.forEach((g: GainNode, k: number) => S(e, g.gain, Number(k === s.in && programme)));
     n.line.forEach((g: GainNode) => S(e, g.gain, Number(s.in === 7 && programme)));
-    n.live.forEach((g: GainNode) => S(e, g.gain, Number(on && (!s.mu || s.tt) && (s.tt > 0 || s.in !== STEM_INPUT))));
+    n.live.forEach((g: GainNode) => S(e, g.gain, Number(on && !s.mu && s.tt > 0)));
+    // The processor's reference volume is -30 dB. At reference, peak
+    // media enters the virtual hall at -6 dB before speaker attenuation.
+    for (const { channel, trim } of n.media) {
+      const gain = DB(s.vol + 24 + s["tr" + channel] + (isSub(channel) ? s.sub : 0));
+      S(e, trim.gain, programme && s.in !== STEM_INPUT ? Math.min(32, gain) / 32 : 0);
+    }
     n.stemGates.forEach((g: GainNode) => S(e, g.gain, Number(s.in === STEM_INPUT && programme)));
     S(e, n.dry.gain, Number(programme && s.in === STEM_INPUT));
     S(e, n.wet.gain, Number(programme && s.in === STEM_INPUT));

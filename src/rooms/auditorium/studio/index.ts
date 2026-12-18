@@ -65,27 +65,36 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
     }
     if (housePower.on("studio") && !power.st.main) e.set(power, "main", 1);
   }
+  function prepareMedia() {
+    prepare();
+    const matrix = e.dev("avp");
+    if (matrix.st.in === STEM_INPUT) { stems.pause(); e.set(matrix, "in", 0); }
+    if (!server.st.pwr) e.set(server, "pwr", 1);
+  }
   os.attachAudio({
     ...createLocalAudio(e),
     prepare,
+    playbackBlock: transmitting => {
+      if (!housePower.on("studio")) return "Turn on Studio supply to play media.";
+      if (!e.mains[1] || (transmitting && !e.dev("pa").n.ready)) return "Rack is starting. Press Play when ready.";
+    },
     output: on => {
       if (on) prepare();
       else stems.pause();
       e.sp?.setTransmitting(on);
     },
-    setPlaying: on => { if (on) prepare(); e.set(server, "play", Number(on)); },
+    setPlaying: on => { if (on) prepareMedia(); e.set(server, "play", Number(on)); },
     setLoop: on => e.set(server, "loop", Number(on)),
   });
   e.subs.add(os.syncTransport);
   video.addEventListener("play", () => {
-    if (e.dev("avp").st.in === STEM_INPUT) { stems.pause(); e.set(e.dev("avp"), "in", 0); }
+    prepareMedia();
     e.stopTests();
     e.set(server, "play", 0);
   });
   e.subs.add(() => {
     if (!server.st.play) return;
     os.pause();
-    if (e.dev("avp").st.in === STEM_INPUT) { stems.pause(); e.set(e.dev("avp"), "in", 0); }
   });
   (window as any).Studio = { engine: e };
 

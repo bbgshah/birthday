@@ -1,5 +1,10 @@
 # Changelog
 
+## Auditorium media playback
+
+- Send MP3 and MP4 opened from the hall screen to the hall by default. Keep studio Preview available and wait for the rack before starting playback.
+- Route standard media through the existing speaker patch independently of the stem DSP. Restore usable gain for native media and keep the soft peak ceiling.
+
 ## 32.4.16.12 discrete auditorium
 
 - Replace the stereo-upmix design with 64 independent hall channels. The migration was scoped from the legacy 24.4.18 design. The previous checked-in implementation was 20.4.12 with 36 channels.

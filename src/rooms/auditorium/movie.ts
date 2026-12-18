@@ -12,10 +12,10 @@ type AudioTransport = {
   load(file: File, report: (message: string) => void): Promise<HTMLAudioElement | undefined>;
   cancel(): void;
   clear(): void;
-  toggle(): void;
   setPlaying(on: boolean): void;
   setLoop(on: boolean): void;
   prepare(): void;
+  playbackBlock(transmit: boolean): string | undefined;
   output(transmit: boolean): void;
 };
 
@@ -25,7 +25,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   video.preload = "metadata";
   let current: HTMLMediaElement | HTMLImageElement = video;
   let imageURL: string | undefined, videoURL: string | undefined;
-  let label = "", transmitting = false, selection = 0;
+  let label = "", transmitting = false, selection = 0, waitingForRack = false;
   let transport: AudioTransport | undefined;
   let driveMovie: DriveMovie | undefined, remoteDrive = false;
   let driveAudioCard: ReturnType<typeof createDriveAudioCard> | undefined;
@@ -37,7 +37,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   controls.innerHTML = `
     <p><button type="button" data-open-media>Open media</button>
       <input type="file" aria-label="Open local image, video or audio" accept="image/*,video/*,audio/*,audio/mpeg,.mp3,.flac,.mkv,.m4a,.m4v,.opus,.heic,.heif" hidden></p>
-    <p role="status">Choose a local image, video or audio file.</p>
+    <p data-media-status role="status">Choose a local image, video or audio file.</p>
     <p role="group" aria-label="Auditorium output">
       <button type="button" data-preview-mode aria-pressed="true">Preview</button>
       <button type="button" data-transmit aria-pressed="false">Transmit</button>
@@ -51,7 +51,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   dialog.append(controls, form);
   document.body.append(dialog);
 
-  const status = controls.querySelector<HTMLElement>("[role=status]")!;
+  const status = controls.querySelector<HTMLElement>("[data-media-status]")!;
   const play = controls.querySelector<HTMLButtonElement>("[data-play]")!;
   const seek = controls.querySelector<HTMLInputElement>("[data-seek]")!;
   const file = controls.querySelector<HTMLInputElement>('[type="file"]')!;
@@ -70,13 +70,21 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   preview.onclick = () => setOutput(false);
   transmit.onclick = () => setOutput(true);
   dialog.addEventListener("keydown", event => event.stopPropagation());
-  const pick = () => file.click();
+  const pick = () => {
+    transport?.prepare();
+    file.click();
+  };
   controls.querySelector<HTMLButtonElement>("[data-open-media]")!.onclick = pick;
   const isAudio = () => current instanceof HTMLAudioElement;
   const media = () => current instanceof HTMLMediaElement ? current : undefined;
 
   function syncTransport() {
     const el = media();
+    if (waitingForRack && el && !el.error) {
+      const block = transport?.playbackBlock(transmitting);
+      status.textContent = block ?? "Rack ready. Press Play.";
+      if (!block) waitingForRack = false;
+    }
     const audio = isAudio();
     play.dataset.play = current === video ? "video" : audio ? "audio" : "image";
     play.disabled = !el || el.readyState < 1 || !!el.error;
@@ -96,6 +104,18 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   bindEvents(video);
   function start() {
     transport?.prepare();
+    const block = transport?.playbackBlock(transmitting);
+    if (block) {
+      waitingForRack = true;
+      status.textContent = block;
+      return;
+    }
+    waitingForRack = false;
+    status.textContent = label;
+    if (current instanceof HTMLAudioElement) {
+      transport?.setPlaying(true);
+      return;
+    }
     void video.play().catch(error => {
       if (error.name !== "AbortError" && !video.error && current === video) status.textContent = "Press Play to start the video.";
     });
@@ -129,6 +149,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     if (!url) return false;
     if (driveMovie?.id === movie.id) return true;
     selection++;
+    waitingForRack = false;
     setOutput(false);
     transport?.cancel();
     transport?.clear();
@@ -161,7 +182,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   });
 
   function togglePlayback() {
-    if (isAudio()) transport?.toggle();
+    if (current instanceof HTMLAudioElement) { if (current.paused) start(); else transport?.setPlaying(false); }
     else if (current === video) { if (video.paused) start(); else video.pause(); }
   }
   play.onclick = togglePlayback;
@@ -173,8 +194,8 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     file.value = "";
     if (!selected) return;
     const attempt = ++selection;
-    // Changing the selected media returns the auditorium output to Preview.
-    setOutput(false);
+    const playToHall = dialog.open || transmitting;
+    waitingForRack = false;
     transport?.cancel();
     status.textContent = "Opening " + selected.name + "…";
     const audioExtension = /\.(flac|mp3|wav|m4a|aac|ogg|opus|aiff?|alac)$/i.test(selected.name);
@@ -194,6 +215,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       transport?.clear();
       imageURL = url;
       current = image;
+      setOutput(playToHall);
     } else if (!audioExtension && (selected.type.startsWith("video/") || /\.(mp4|m4v|mov|webm|mkv|avi|mpe?g)$/i.test(selected.name))) {
       releaseImage();
       releaseVideo();
@@ -201,7 +223,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       current = video;
       videoURL = URL.createObjectURL(selected);
       video.src = videoURL;
-      start();
+      setOutput(playToHall);
     } else {
       if (!transport) { status.textContent = "Audio playback is unavailable."; return; }
       const audio = await transport.load(selected, message => {
@@ -212,10 +234,11 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       releaseImage();
       current = audio;
       bindEvents(audio);
-      transport.setPlaying(true);
+      setOutput(playToHall);
     }
     label = selected.name;
     status.textContent = label;
+    if (current instanceof HTMLMediaElement) start();
     syncTransport();
   };
 
