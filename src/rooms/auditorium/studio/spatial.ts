@@ -28,13 +28,9 @@ export class Spatial {
   private pose = "";
   constructor(private c: AudioContext) {
     const lim = c.createDynamicsCompressor();
-    lim.threshold.value = -14; lim.knee.value = 10; lim.ratio.value = 16; lim.attack.value = .001; lim.release.value = .14;
-    const master = G(c, 1.6); master.connect(lim);
-    // Soft clip after the compressor so overshoots saturate instead of hard clipping.
-    const clip = c.createWaveShaper(), curve = new Float32Array(2049);
-    for (let k = 0; k < curve.length; k++) curve[k] = Math.tanh(((k / 2048) * 2 - 1) * 1.2) / Math.tanh(1.2) * .95;
-    clip.curve = curve; clip.oversample = "none";
-    lim.connect(clip).connect(c.destination);
+    lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .14;
+    const master = G(c, 3); master.connect(lim);
+    lim.connect(c.destination);
     this.hallGain = G(c, 0);
     this.windowFilter = F(c, "lowpass", 20000);
     // Shape the programme only. The cue bus and measurement taps remain dry.
