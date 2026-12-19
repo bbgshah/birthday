@@ -1,135 +1,310 @@
 import * as T from "three";
-import { AUDITORIUM as A, CONTROL_ROOMS,DECK_Y,TIER_Y } from "./layout";
-import { decks,flights,stair,north,south,roof } from "./service-route";
+import { AUDITORIUM as A, CONTROL_ROOMS, DECK_Y, TIER_Y, WALL } from "./layout";
+import { decks, flights, stair, north, south, roof } from "./service-route";
 import { rails } from "./studio/objects";
-import { simple,motionFrame,soft } from "./studio/motion";
-import { fixtureFalloff } from "../mansion/fixture-energy";
+import { simple, motionFrame, soft } from "./studio/motion";
 import { housePower } from "../mansion/power";
+import { pm } from "./prop";
+import { Shell, fillet, merge, sweep, tex, tubeGeo, tubeIndex, tubeUV } from "./gallery-kit";
+import { KEYS, cabinetGeometry, cabinetMaterials, glandSide, glandTip, rigGeometry } from "./gallery-speaker";
 
-export function buildGallery(parent:T.Group){
-  const root=new T.Group(),small=simple(),matrix=new T.Matrix4(),temp=new T.Object3D();
+// Tints follow the auditorium palette (wall, timber, deck, brass) lifted a little for the baked-only gallery.
+const WALL_C = 0x6a4033, WOOD = 0x8b5740, BASE = 0x6a3d2d, CEIL = 0x5a382e, DECK = 0x84594a, UNDER = 0x5b3b2f;
+const BRASS = 0xf0b070, NICKEL = 0xb4c2cd, STEEL = 0xc8ccd2, DARK = 0x7a828a;
+type Rect = [number, number, number, number];
+
+function cut(r: Rect, h: Rect): Rect[] {
+  const [l, rr, t, b] = r, [hl, hr, ht, hb] = h;
+  if (hr <= l || hl >= rr || hb <= t || ht >= b) return [r];
+  const out: Rect[] = [];
+  if (ht > t) out.push([l, rr, t, ht]);
+  if (hb < b) out.push([l, rr, hb, b]);
+  const mt = Math.max(t, ht), mb = Math.min(b, hb);
+  if (hl > l) out.push([l, hl, mt, mb]);
+  if (hr < rr) out.push([hr, rr, mt, mb]);
+  return out;
+}
+const subtract = (r: Rect, holes: Rect[]) => holes.reduce<Rect[]>((list, h) => list.flatMap(x => cut(x, h)), [r]);
+
+export function buildGallery(parent: T.Group) {
+  const root = new T.Group();
+  root.name = "B • Speaker gallery";
   parent.add(root);
-  root.name="B • Speaker gallery";
-  const steel=new T.MeshBasicMaterial({color:0xffffff});
-  const fixtures:T.Vector3[]=[];
-  const parts:{m:T.Matrix4;color:number}[]=[];
-  const bronze=0xb88a57,graphite=0x303840,nickel=0x818e99;
-  function box(x:number,y:number,z:number,w:number,h:number,d:number,color=graphite,angle=0){
-    temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(0,0,angle);
-    temp.updateMatrix();parts.push({m:temp.matrix.clone(),color});
+  const small = simple(), t = tex(), shell = new Shell();
+  const timber = shell.material(t.wood), carpet = shell.material(t.carpet), metal = shell.material(t.steel), plain = shell.material();
+  const lampMat = new T.MeshBasicMaterial({ color: 0xffe8c0 }), led = pm().step;
+  const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
+  function lamp(x: number, y: number, z: number) {
+    shell.lamp(x, y, z);
+    shell.box(lampMat, 0xffffff, x, y, z, .88, .045, .14);
   }
-  function lamp(x:number,y:number,z:number){
-    fixtures.push(new T.Vector3(x,y,z));box(x,y,z,.88,.045,.14,0xffe8c0);
+
+  const movers = rails.map((rail, i) => ({ ...rail, i })).filter(r => r.travel).map(r => {
+    const rear = r.axis === "z", upper = r.home.y > A.height;
+    return { ...r, rear, upper, side: rear ? 1 : Math.sign(r.home.z - A.z) || 1 };
+  });
+  const holes: Rect[] = movers.filter(m => m.upper).map(m =>
+    [m.home.x - m.travel - .5, m.home.x + m.travel + .5, m.home.z - .36, m.home.z + .36]);
+
+  // ---- Walkways: carpet, timber fascia and a dark soffit; the ceiling deck opens around each overhead rail ----
+  for (const [l, r, tz, bz, y] of decks) {
+    const pieces = y === roof ? subtract([l, r, tz, bz], holes) : [[l, r, tz, bz] as Rect];
+    for (const [a, b, c, d] of pieces) {
+      shell.floor(carpet, DECK, a, b, c, d, y - .003, true, 1.15, 1.4);
+      shell.floor(plain, UNDER, a, b, c, d, y - .133, false, 2.5);
+    }
+    for (const z of [tz, bz]) shell.box(timber, WOOD, (l + r) / 2, y - .068, z, r - l, .13, .02);
+    for (const x of [l, r]) shell.box(timber, WOOD, x, y - .068, (tz + bz) / 2, .02, .13, bz - tz);
+    for (const z of [tz, bz]) shell.box(metal, BRASS, (l + r) / 2, y - .004, z, r - l, .008, .026);
   }
-  for(const [l,r,t,b,y] of decks){
-    const n=Math.ceil((r-l)/1.15),w=(r-l)/n;
-    for(let i=0;i<n;i++){
-      const x=l+w*(i+.5);
-      for(let z=t;z<b;z+=1.15){
-        const d=Math.min(1.15,b-z);
-        box(x,y-.068,z+d/2,w-.006,.13,d-.006,0x626b71);
-      }
+  for (const [x1, x2, z1, z2] of holes) {
+    const y = roof;
+    shell.wall(plain, 0x303338, "x", x1, z1, z2, y - .133, y - .003, 1);
+    shell.wall(plain, 0x303338, "x", x2, z1, z2, y - .133, y - .003, -1);
+    shell.wall(plain, 0x303338, "z", z1, x1, x2, y - .133, y - .003, 1);
+    shell.wall(plain, 0x303338, "z", z2, x1, x2, y - .133, y - .003, -1);
+    for (const z of [z1, z2]) shell.box(metal, BRASS, (x1 + x2) / 2, y + .004, z, x2 - x1 + .03, .014, .03);
+    for (const x of [x1, x2]) shell.box(metal, BRASS, x, y + .004, (z1 + z2) / 2, .03, .014, z2 - z1);
+  }
+  shell.floor(metal, DARK, A.x1, A.x2, A.z1, A.z2, 12.026, true, 2.4, .9);
+
+  // ---- Stairs ----
+  for (const { start, end, low, high, count } of flights) {
+    const run = (start - end) / count, rise = (high - low) / count, ang = -Math.atan2(high - low, start - end);
+    for (let i = 0; i < count; i++) {
+      const x = start - run * (i + .5), y = low + rise * (i + 1);
+      shell.box(timber, WOOD, x, y - .0275, stair, run, .055, 2);
+      shell.box(timber, BASE, x + run / 2 - .0125, y - rise / 2, stair, .025, rise, 2);
+      shell.box(metal, BRASS, x + run / 2 - .02, y + .001, stair, .04, .009, 1.98);
+      shell.box(led, 0xffffff, x + run / 2 - .035, y - .064, stair, .012, .012, 1.9);
+      if (i % 10 === 0) lamp(x, y + 2.4, stair);
+      if (i % 4 === 0) for (const side of [-1, 1]) shell.pin(metal, NICKEL, x, y + .52, stair + side * .98, "y", .011, 1.06, 6);
+    }
+    for (const side of [-1, 1]) {
+      const z = stair + side * .98;
+      shell.box(timber, UNDER, (start + end) / 2, (low + high) / 2 - .14, stair + side * 1.0, Math.hypot(start - end, high - low), .26, .05, 0, 0, ang);
+      shell.rod(metal, BRASS, V(start, low + 1.08, z), V(end, high + 1.08, z), .024, small ? 6 : 10);
+      shell.rod(metal, BRASS, V(start, low + .54, z), V(end, high + .54, z), .012, 6);
     }
   }
-  for(const {start,end,low,high,count} of flights){
-    const run=(start-end)/count,rise=(high-low)/count;
-    for(let i=0;i<count;i++){
-      const x=start-run*(i+.5),y=low+rise*(i+1);
-      box(x,y-rise/2,stair,run,rise,2);
-      box(x+run/2-.02,y,stair,.04,.009,2,bronze);
-      if(i%10===0)lamp(x,y+2.4,stair);
-      if(i%4===0)for(const side of [-1,1])box(x,y+.52,stair+side*.98,.036,1.06,.036,nickel);
-    }
-    for(const side of [-1,1])for(const h of [.54,1.08])
-      box((start+end)/2,(low+high)/2+h,stair+side*.98,Math.hypot(start-end,high-low),.04,.04,bronze,-Math.atan2(high-low,start-end));
+  function guard(l: number, r: number, z: number, y: number) {
+    for (let x = l; x <= r; x += 1.2) shell.pin(metal, NICKEL, x, y + .54, z, "y", .012, 1.08, 6);
+    for (const x of [l, r]) shell.pin(metal, BRASS, x, y + .55, z, "y", .022, 1.1, 8);
+    shell.rod(metal, BRASS, V(l, y + 1.08, z), V(r, y + 1.08, z), .024, small ? 6 : 10);
+    for (const h of [.09, .56]) shell.rod(metal, BRASS, V(l, y + h, z), V(r, y + h, z), .014, 6);
   }
-  function guard(l:number,r:number,z:number,y:number){
-    for(let x=l;x<=r;x+=1.2)box(x,y+.54,z,.04,1.08,.04,nickel);
-    for(const h of [.09,.56,1.08])box((l+r)/2,y+h,z,r-l,.045,.045,bronze);
+  guard(-29, -16, north - 1, DECK_Y); guard(-14, 2, north - 1, DECK_Y);
+  guard(-29, 2, south + 1, DECK_Y); guard(-31, -9, south, roof); guard(-31, -9, north, roof);
+  for (const z of [north, south]) for (let x = -28; x <= 2; x += 4) lamp(x, 6.12, z);
+  for (let z = north; z < south; z += 4) {
+    lamp(1, 6, z);
+    for (let x = -32; x < -8; x += 5) lamp(x, 15, z);
   }
-  guard(-29,-16,north-1,DECK_Y);guard(-14,2,north-1,DECK_Y);
-  guard(-29,2,south+1,DECK_Y);guard(-31,-9,south,roof);guard(-31,-9,north,roof);
-  for(const z of [north,south])for(let x=-28;x<=2;x+=4)lamp(x,6.12,z);
-  for(let z=north;z<south;z+=4){
-    lamp(1,6,z);
-    for(let x=-32;x<-8;x+=5)lamp(x,15,z);
+  lamp(-7, 2.7, north);
+
+  // ---- Enclosure: timber lined, with battens and brass bands like the hall walls ----
+  const wallN = stair - 1.15 + .08, wallS = south + 1.15 - .08, wallW = -33.45 + .07, wallE = 2.3 - .07, top = 15.52, bottom = -.21;
+  shell.wall(timber, WALL_C, "z", wallN, wallW, wallE, bottom, top, 1);
+  shell.wall(timber, WALL_C, "z", wallS, wallW, wallE, bottom, top, -1);
+  shell.wall(timber, WALL_C, "x", wallW, wallN, wallS, bottom, top, 1);
+  shell.wall(timber, WALL_C, "x", wallE, wallN, wallS, bottom, top, -1);
+  shell.floor(timber, CEIL, wallW, wallE, wallN, wallS, top, false, 2.4);
+  shell.floor(carpet, DECK, wallW, wallE, wallN, wallS, bottom, true, 2.4);
+  const step = small ? .9 : .45, mid = (top + bottom) / 2, tall = top - bottom;
+  for (let x = wallW + step; x < wallE; x += step) {
+    shell.box(timber, BASE, x, mid, wallN + .014, .05, tall, .026);
+    shell.box(timber, BASE, x, mid, wallS - .014, .05, tall, .026);
   }
-  lamp(-7,2.7,north);
-  // Enclosure isolates the service void from the estate above it.
-  for(const z of [stair-1.15,south+1.15])box(-15.5,7,z,36,18,.16);
-  for(const x of [-33.45,2.3])box(x,7,4,.14,18,28);
-  box(-15.55,15.6,4,36,.16,28);
-  box(-15.55,-.28,4,36,.14,28);
-  box(A.x,12.01,A.z,29,.03,19);
-  const movers=rails.map((rail,i)=>({...rail,i})).filter(r=>r.travel);
-  const rack=CONTROL_ROOMS[0],rx=(rack.x1+rack.x2)/2,rz=(rack.z1+rack.z2)/2+2;
-  // Ladder tray riser and common feed along the rear bulkhead.
-  box(rx,10,rz,.19,2*(10-TIER_Y-1),.26,nickel);
-  box((rx-3.9)/2,12.57,rz,-3.9-rx,.09,.22,nickel);
-  box(-3.9,12.57,A.z,.21,.08,21,nickel);
-  const drivers:T.InstancedMesh[]=[];
-  function instances(g:T.BufferGeometry,n:number,color:number){
-    const mesh=new T.InstancedMesh(g,new T.MeshStandardMaterial({color,roughness:.55,metalness:.26,emissive:color,emissiveIntensity:.38}),n);
-    mesh.frustumCulled=false;root.add(mesh);drivers.push(mesh);return mesh;
+  for (let z = wallN + step; z < wallS; z += step) {
+    shell.box(timber, BASE, wallW + .014, mid, z, .026, tall, .05);
+    shell.box(timber, BASE, wallE - .014, mid, z, .026, tall, .05);
   }
-  const cube=new T.BoxGeometry(),body=instances(cube,movers.length,0x24272b),shoe=instances(cube,movers.length,bronze);
-  const cone=instances(new T.CylinderGeometry(.145,.177,.055,small?8:32),movers.length,0x69737a);
-  const segments=small?3:14;
-  const wire=instances(new T.CylinderGeometry(.009,.009,1,small?4:8),segments*movers.length,0x995c32);
-  // A second bend follows the slack in the flexible lead as the shoe travels.
-  const loops=movers.map(({home:p,travel:t,axis})=>{
-    const rear=axis==="z",upper=p.y>A.height;
-    const h=p.y+(upper?.38:.49);
-    for(const offset of [-.12,.12])
-      box(p.x+(rear?offset:0),h,p.z+(rear?0:offset),rear?.045:2*t+.44,.065,rear?2*t+.44:.045,nickel);
-    const x=rear?p.x:p.x+t,z=rear?p.z+t:p.z;
-    box((x-3.9)/2,h,z,Math.abs(-3.9-x),.043,.064,bronze);
-    box(-3.9,(h+12.57)/2,z,.055,Math.abs(12.57-h)+.02,.045,bronze);
-    const path=new T.CatmullRomCurve3([new T.Vector3(x,h,z),new T.Vector3(),new T.Vector3(),new T.Vector3()]);
-    return {path,swing:0,last:p[axis]};
-  });
-  const batch=new T.InstancedMesh(cube,steel,parts.length),pos=new T.Vector3(),color=new T.Color();
-  parts.forEach(({m,color:c},i)=>{
-    batch.setMatrixAt(i,m);pos.setFromMatrixPosition(m);
-    let energy=.14;
-    for(const lamp of fixtures)energy+=fixtureFalloff(pos.distanceTo(lamp),5.6)*3.6;
-    batch.setColorAt(i,color.setHex(c).multiplyScalar(Math.min(1.4,energy)));
-  });
-  root.add(batch);
-  const up=new T.Vector3(0,1,0),a=new T.Vector3(),b=new T.Vector3(),dir=new T.Vector3();
-  let last=-1;
-  return (visible:boolean)=>{
-    root.visible=visible;
-    if(!visible)return;
-    const now=performance.now(),dt=Math.min(.05,(now-last)/1000);
-    if(now-last<(small?16:10))return;
-    last=now;
-    const f=motionFrame(),power=housePower.on("auditorium"),reduce=soft();
-    steel.color.setScalar(power?1:.12);
-    for(const mesh of drivers)(mesh.material as T.MeshStandardMaterial).emissiveIntensity=power?.38:.04;
-    movers.forEach(({i,axis},j)=>{
-      const x=f[i*3],y=f[i*3+1],z=f[i*3+2],rear=axis==="z",upper=y>A.height;
-      temp.rotation.set(0,0,0);temp.position.set(x,y,z);temp.scale.set(.46,.52,.46);
-      temp.updateMatrix();body.setMatrixAt(j,temp.matrix);
-      temp.position.y+=upper?.32:.42;temp.scale.set(.36,upper?.13:.32,.36);
-      temp.updateMatrix();shoe.setMatrixAt(j,temp.matrix);
-      dir.set(rear?-1:0,upper?-1:0,upper||rear?0:Math.sign(A.z-z));
-      temp.position.set(x,y,z).addScaledVector(dir,.26);temp.scale.setScalar(1);
-      temp.quaternion.setFromUnitVectors(up,dir);temp.updateMatrix();cone.setMatrixAt(j,temp.matrix);
-      const loop=loops[j],p=loop.path.points,value=rear?z:x;
-      loop.swing=small||reduce?0:Math.max(-.23,Math.min(.23,(loop.swing+value-loop.last)*Math.exp(-dt*4)));
-      loop.last=value;
-      p[3].set(x,y+.17,z);p[1].lerpVectors(p[0],p[3],.4);p[2].copy(p[3]);
-      p[1].y-=upper?.31:.73;p[2].y-=upper?.1:.27;
-      p[1][rear?"x":"z"]+=.33+loop.swing;p[2][rear?"x":"z"]+=.33;
-      a.copy(p[0]);
-      for(let k=0;k<segments;k++){
-        if(small)b.copy(p[k===0?1:k===1?2:3]);else loop.path.getPoint((k+1)/segments,b);
-        dir.subVectors(b,a);temp.scale.set(1,dir.length()+.003,1);temp.position.lerpVectors(a,b,.5);
-        temp.quaternion.setFromUnitVectors(up,dir.normalize());matrix.compose(temp.position,temp.quaternion,temp.scale);
-        wire.setMatrixAt(j*segments+k,matrix);a.copy(b);
+  for (const y of [1.1, DECK_Y + 1.1, roof + 1.1]) {
+    shell.box(metal, BRASS, (wallW + wallE) / 2, y, wallN + .03, wallE - wallW, .022, .018);
+    shell.box(metal, BRASS, (wallW + wallE) / 2, y, wallS - .03, wallE - wallW, .022, .018);
+    shell.box(metal, BRASS, wallW + .03, y, (wallN + wallS) / 2, .018, .022, wallS - wallN);
+    shell.box(metal, BRASS, wallE - .03, y, (wallN + wallS) / 2, .018, .022, wallS - wallN);
+  }
+
+  // ---- Cable ladders: riser at the rack, cross run and the long trunk tray that every speaker lead climbs to ----
+  const rack = CONTROL_ROOMS[0], rx = (rack.x1 + rack.x2) / 2, rz = (rack.z1 + rack.z2) / 2 + 2;
+  const ry = 2 * (10 - TIER_Y - 1);
+  for (const s of [-1, 1]) {
+    shell.box(metal, NICKEL, rx, 10, rz + s * .115, .19, ry, .03);
+    shell.box(metal, NICKEL, (rx - 3.9) / 2, 12.57, rz + s * .105, Math.abs(-3.9 - rx), .09, .03);
+    shell.box(metal, NICKEL, -3.9 + s * .095, 12.57, A.z, .03, .08, 21);
+  }
+  for (let y = 10 - ry / 2 + .15; y < 10 + ry / 2; y += .3) shell.box(metal, NICKEL, rx, y, rz, .19, .018, .24);
+  for (let x = Math.min(rx, -3.9) + .15; x < Math.max(rx, -3.9); x += .3) shell.box(metal, NICKEL, x, 12.57, rz, .03, .018, .21);
+  for (let z = A.z - 10.35; z < A.z + 10.5; z += .3) shell.box(metal, NICKEL, -3.9, 12.57, z, .19, .018, .03);
+
+  // ---- Rails, wall channels, portal frames, vents and cable runs ----
+  const cabMats = cabinetMaterials();
+  const staticCables: T.BufferGeometry[] = [];
+  const anchors: T.Vector3[] = [], alongs: T.Vector3[] = [];
+  const nLouvre = small ? 5 : 9, cableR = .009, radialStatic = small ? 5 : 8;
+  for (const m of movers) {
+    const p = m.home, tr = m.travel, rear = m.rear, upper = m.upper;
+    const u0 = rear ? p.z : p.x, c0 = rear ? p.x : p.z;
+    const s = upper ? -1 : m.side;
+    const P = (u: number, y: number, c: number): [number, number, number] => rear ? [c, y, u] : [u, y, c];
+    const boxA = (mat: T.Material, tint: number, u: number, y: number, c: number, lu: number, h: number, lc: number, tilt = 0) =>
+      shell.box(mat, tint, ...P(u, y, c), rear ? lc : lu, h, rear ? lu : lc, rear ? 0 : tilt, 0, rear ? tilt : 0);
+    const pinA = (mat: T.Material, tint: number, u: number, y: number, c: number, dir: "u" | "y" | "c", r: number, len: number) =>
+      shell.pin(mat, tint, ...P(u, y, c), dir === "y" ? "y" : (dir === "u") === rear ? "z" : "x", r, len, 6);
+    const yR = p.y + (upper ? .38 : .49), L = 2 * tr + .6;
+    // Vent grille on the gallery side of the hall opening.
+    if (upper) {
+      const yS = 12.026;
+      boxA(plain, 0x15161a, u0, yS + .007, c0, L, .014, .53);
+      for (const k of [-1, 1]) boxA(metal, BRASS, u0, yS + .012, c0 + k * .279, L + .06, .02, .028);
+      for (const k of [-1, 1]) boxA(metal, BRASS, u0 + k * (L / 2 + .014), yS + .012, c0, .028, .02, .586);
+      for (let k = 0; k < nLouvre; k++) boxA(metal, STEEL, u0, yS + .024, c0 - .215 + k * .43 / (nLouvre - 1), L - .05, .004, .034, .6);
+    } else {
+      const cf = rear ? A.x2 + WALL : s < 0 ? A.z1 - WALL : A.z2 + WALL, cv = cf + s * .008;
+      boxA(plain, 0x15161a, u0, p.y, cv, L, .53, .014);
+      for (const k of [-1, 1]) boxA(metal, BRASS, u0, p.y + k * .279, cv + s * .006, L + .06, .028, .02);
+      for (const k of [-1, 1]) boxA(metal, BRASS, u0 + k * (L / 2 + .014), p.y, cv + s * .006, .028, .586, .02);
+      for (let k = 0; k < nLouvre; k++) boxA(metal, STEEL, u0, p.y - .215 + k * .43 / (nLouvre - 1), cv + s * .014, L - .05, .034, .004, .6);
+      // Wall channel, brass edges and bolts carry the rails.
+      boxA(metal, STEEL, u0, yR, cf + s * .025, 2 * tr + .9, .1, .05);
+      for (const k of [-1, 1]) boxA(metal, BRASS, u0, yR + k * .056, cf + s * .025, 2 * tr + .9, .012, .054);
+      for (let u = u0 - tr - .35; u <= u0 + tr + .36; u += .5) pinA(metal, NICKEL, u, yR, cf + s * .053, "c", .014, .01);
+      for (const e of [-1, 1]) {
+        const far = c0 + s * .1625, near = cf + s * .05;
+        boxA(metal, STEEL, u0 + e * (tr + .235), yR, (far + near) / 2, .02, .09, Math.abs(far - near));
       }
+    }
+    for (const k of [-1, 1]) boxA(metal, STEEL, u0, yR, c0 + k * .12, 2 * tr + .44, .065, .045);
+    for (const e of [-1, 1]) {
+      const uE = u0 + e * (tr + .235);
+      for (const k of [-1, 1]) pinA(metal, NICKEL, uE + e * .016, yR, c0 + k * .12, "u", .012, .012);
+      if (!upper) continue;
+      boxA(metal, STEEL, uE, yR, c0, .02, .09, .6);
+      for (const k of [-1, 1]) {
+        const cp = c0 + k * .285, yB = 12.03;
+        pinA(metal, NICKEL, uE, (yB + yR - .045) / 2, cp, "y", .014, yR - .045 - yB);
+        pinA(metal, NICKEL, uE, yB + .004, cp, "y", .04, .008);
+        shell.rod(metal, NICKEL, V(...P(uE, yR - .25, cp)), V(...P(uE + e * .2, yB, cp)), .008, 6);
+      }
+    }
+    // Lead: tray -> riser -> rounded bend -> long run -> anchor beside the rail end, all one smooth tube.
+    const a = V(...P(u0 + tr + .3, yR + .07, c0 + s * .22));
+    const s1 = V(-3.9, a.y, a.z);
+    const path = fillet([a, s1, V(-3.9, 12.56, a.z)], .15, small ? 4 : 8);
+    staticCables.push(tubeGeo(path, cableR, radialStatic));
+    anchors.push(a);
+    alongs.push(a.clone().sub(s1).setY(0).normalize());
+    let run = 0;
+    for (let i = 1; i < path.length - 1; i++) {
+      run += path[i].distanceTo(path[i - 1]);
+      if (run < 1.2) continue;
+      run = 0;
+      shell.rod(metal, BRASS, path[i], path[i].clone().add(path[i + 1].clone().sub(path[i - 1]).setLength(.024)), cableR + .004, 6);
+    }
+  }
+  shell.flush(root);
+  if (staticCables.length) {
+    const mesh = new T.Mesh(merge(staticCables), cabMats.cable);
+    mesh.matrixAutoUpdate = false;
+    root.add(mesh);
+  }
+
+  // ---- Moving cabinets: instanced parts, trolleys and one flexible lead per speaker ----
+  const body = cabinetGeometry(small);
+  const dynamic: T.InstancedMesh[] = [];
+  const cabinets = KEYS.flatMap(key => {
+    const g = body[key];
+    if (!g) return [];
+    const mesh = new T.InstancedMesh(g, cabMats[key], movers.length);
+    mesh.frustumCulled = false;
+    root.add(mesh);
+    dynamic.push(mesh);
+    return [mesh];
+  });
+  const rigs = [false, true].map(upper => {
+    const list = movers.map((m, j) => ({ m, j })).filter(x => x.m.upper === upper);
+    const g = rigGeometry(upper ? .38 : .49, upper, small);
+    const meshes = KEYS.flatMap(key => {
+      const geo = g[key];
+      if (!geo || !list.length) return [];
+      const mesh = new T.InstancedMesh(geo, cabMats[key], list.length);
+      mesh.frustumCulled = false;
+      root.add(mesh);
+      dynamic.push(mesh);
+      return [mesh];
     });
-    for(const mesh of drivers)mesh.instanceMatrix.needsUpdate=true;
+    return { list, meshes };
+  });
+  const slot = movers.map((m, j) => rigs[m.upper ? 1 : 0].list.findIndex(e => e.j === j));
+  const quats = movers.map(m => {
+    const x = m.upper ? V(1, 0, 0) : m.rear ? V(0, 0, 1) : V(m.side, 0, 0);
+    const y = m.upper ? V(0, 0, 1) : V(0, 1, 0);
+    const z = m.upper ? V(0, -1, 0) : m.rear ? V(-1, 0, 0) : V(0, 0, m.side);
+    return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
+  });
+  const tipUp = glandTip(true), tipSide = glandTip(false), sideUp = glandSide(true), sideSide = glandSide(false);
+  const lats = movers.map((m, j) => (m.upper ? sideUp : sideSide).clone().applyQuaternion(quats[j]));
+  const tips = movers.map(m => (m.upper ? tipUp : tipSide));
+
+  const segs = small ? 8 : 20, radial = small ? 5 : 8, ring = radial + 1, rings = segs + 1, per = rings * ring;
+  const cablePos = new Float32Array(movers.length * per * 3), cableNor = new Float32Array(movers.length * per * 3);
+  const cableUv = new Float32Array(movers.length * per * 2), cableIdx: number[] = [];
+  const ringUv = tubeUV(rings, radial, .45);
+  const stride = tubeIndex(rings, radial);
+  movers.forEach((_, j) => {
+    cableUv.set(ringUv, j * per * 2);
+    for (const v of stride) cableIdx.push(v + j * per);
+  });
+  const cableGeo = new T.BufferGeometry();
+  const posAttr = new T.BufferAttribute(cablePos, 3).setUsage(T.DynamicDrawUsage);
+  const norAttr = new T.BufferAttribute(cableNor, 3).setUsage(T.DynamicDrawUsage);
+  cableGeo.setAttribute("position", posAttr);
+  cableGeo.setAttribute("normal", norAttr);
+  cableGeo.setAttribute("uv", new T.BufferAttribute(cableUv, 2));
+  cableGeo.setIndex(new T.BufferAttribute(cableIdx.length > 65535 ? new Uint32Array(cableIdx) : new Uint16Array(cableIdx), 1));
+  const cable = new T.Mesh(cableGeo, cabMats.cable);
+  cable.frustumCulled = false;
+  root.add(cable);
+
+  const pts = Array.from({ length: rings }, () => new T.Vector3());
+  const up = V(0, 1, 0), pos = new T.Vector3(), tip = new T.Vector3(), c1 = new T.Vector3(), c2 = new T.Vector3(), mat = new T.Matrix4();
+  const unit = V(1, 1, 1), swings = movers.map(() => 0), lasts = movers.map(m => m.home[m.axis]);
+  let last = -1;
+  return (visible: boolean) => {
+    root.visible = visible;
+    if (!visible) return;
+    const now = performance.now(), dt = Math.min(.05, (now - last) / 1000);
+    if (now - last < (small ? 16 : 10)) return;
+    last = now;
+    const f = motionFrame(), power = housePower.on("auditorium"), reduce = soft();
+    shell.mats.forEach(m => m.color.setScalar(power ? 1 : .12));
+    lampMat.color.setHex(power ? 0xffe8c0 : 0x2a2620);
+    for (const m of Object.values(cabMats)) m.emissiveIntensity = power ? .36 : .04;
+    movers.forEach((m, j) => {
+      const x = f[m.i * 3], y = f[m.i * 3 + 1], z = f[m.i * 3 + 2];
+      pos.set(x, y, z);
+      mat.compose(pos, quats[j], unit);
+      for (const mesh of cabinets) mesh.setMatrixAt(j, mat);
+      for (const mesh of rigs[m.upper ? 1 : 0].meshes) mesh.setMatrixAt(slot[j], mat);
+      // Service loop sways as the trolley runs, then settles.
+      const value = m.rear ? z : x;
+      swings[j] = small || reduce ? 0 : Math.max(-.2, Math.min(.2, (swings[j] + value - lasts[j]) * Math.exp(-dt * 4)));
+      lasts[j] = value;
+      tip.copy(tips[j]).applyQuaternion(quats[j]).add(pos);
+      const a = anchors[j], lat = lats[j], span = a.distanceTo(tip), slack = 1 - Math.min(1, span / (2 * m.travel + .9));
+      c1.copy(a).addScaledVector(alongs[j], .22 + .25 * (1 - slack)).addScaledVector(up, -.04 - (.1 + .3 * slack) * .7).addScaledVector(lat, swings[j] * .6);
+      c2.copy(tip).addScaledVector(up, .2).addScaledVector(lat, .2 + swings[j]);
+      for (let k = 0; k < rings; k++) {
+        const u = k / segs, w = 1 - u, b0 = w * w * w, b1 = 3 * w * w * u, b2 = 3 * w * u * u, b3 = u * u * u;
+        pts[k].set(
+          b0 * a.x + b1 * c1.x + b2 * c2.x + b3 * tip.x,
+          b0 * a.y + b1 * c1.y + b2 * c2.y + b3 * tip.y,
+          b0 * a.z + b1 * c1.z + b2 * c2.z + b3 * tip.z);
+      }
+      sweep(pts, cableR, radial, cablePos.subarray(j * per * 3, (j + 1) * per * 3), cableNor.subarray(j * per * 3, (j + 1) * per * 3));
+    });
+    for (const mesh of dynamic) mesh.instanceMatrix.needsUpdate = true;
+    posAttr.needsUpdate = norAttr.needsUpdate = true;
   };
 }
