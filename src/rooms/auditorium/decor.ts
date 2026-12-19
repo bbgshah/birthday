@@ -1,3 +1,4 @@
+import { Batch, cylG } from "./prop";
 import { PointLight } from "three";
 import { bakeFixture, type LightLayer } from "../mansion/light-fixtures";
 import { AUDITORIUM as hall, BACKDROP, CENTER, DECK_Y, MEZZANINE_THICKNESS, TIER_X, TIER_Y } from "./layout";
@@ -103,6 +104,10 @@ export function buildDecor(kit: Kit) {
   }
 
   // Suspended concentric chandelier at the centre of the ceiling: three brass rings with hanging lamp blades.
+  const pendant = new Batch();
+  const socket = cylG(.068, .054, .08, 12), prism = cylG(.052, .052, 1, 8);
+  const tip = cylG(.052, .006, .106, 8);
+  pendant.add(cylG(.54, .36, .13, 32), m.brass, [CENTER.x, H - .065, CENTER.z]);
   for (const radius of [1.1, 1.85, 2.6]) {
     const count = Math.round(radius * 19), y = H - 2.3 + radius * .59;
     band(CENTER, radius+.095, .096, y+.048, 0, Math.PI*2, m.brass);
@@ -112,11 +117,18 @@ export function buildDecor(kit: Kit) {
       const t = i * Math.PI * 2 / count;
       const x = CENTER.x + radius * Math.cos(t), z = CENTER.z + radius * Math.sin(t);
       const h = .42 + .22 * Math.cos(6 * t);
-      box(.08, h, .08, x, y - h / 2, z, m.lamp).rotation.y = -t;
-      box(.09, .08, .09, x, y - h, z, m.brass).rotation.y = -t;
-      if (i % 7 === 0) box(.02, H - y, .02, x, (H + y) / 2, z, m.brass);
+      pendant.add(socket, m.brass, [x, y - .032, z]);
+      pendant.add(prism, m.lamp, [x, y - h / 2, z], [0, -t, 0], [1, h, 1]);
+      pendant.add(socket, m.brass, [x, y - h, z]);
+      pendant.add(tip, m.lamp, [x, y - h - .093, z]);
+      if (i % 7 === 0) {
+        pendant.rod([x, y + .06, z], [x, H, z], .012, m.brass);
+        pendant.add(socket, m.brass, [x, H - .04, z]);
+        if (radius === 1.1) pendant.rod([x, y + .05, z], [CENTER.x, H, CENTER.z], .014, m.brass);
+      }
     }
   }
+  pendant.flush(parent, "Pendant prisms");
   wash(CENTER.x, H - 2.3, CENTER.z, 67, 13, "hallPendant");
   wash(CENTER.x, H - 1.2, CENTER.z, 8, 5, "hallPendant");
 }

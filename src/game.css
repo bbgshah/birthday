@@ -65,10 +65,10 @@
 #party-notices{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:calc(34px + env(safe-area-inset-top,0px));z-index:2147483000;max-width:min(260px,75vw);pointer-events:none;display:grid;gap:6px}
 #party-notices>div{background:#171719ec;color:#f5f5f7;border:1px solid #444447;border-radius:10px;padding:7px 11px;font:500 13px var(--dfont);overflow-wrap:anywhere}
 
-.house-breakers{width:min(92vw,550px);max-height:min(86dvh,780px);overflow:auto;background:#15202a;border:1px solid #72818c}
-.house-breakers::backdrop{background:#05090dd9}
+.house-breakers{width:min(92vw,550px);max-height:min(86dvh,780px);overflow:auto;background:#3d2135;border:1px solid #de98b5}
+.house-breakers::backdrop{background:#200e1bd9}
 .house-breaker-list{display:grid;gap:4px;margin-bottom:14px}
-.house-breaker-list button{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:42px;text-align:left;color:#e9f0f3;background:#253544;border:1px solid #526674;border-radius:6px;padding:6px 12px;cursor:pointer}
+.house-breaker-list button{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:42px;text-align:left;color:#fff2f7;background:#60354e;border:1px solid #a86682;border-radius:6px;padding:6px 12px;cursor:pointer}
 .house-breaker-list button strong{white-space:nowrap;color:#efb78e}
 .house-breaker-list button[data-supply="On"] strong{color:#a1e0be}
 .house-breaker-list button:first-child{margin-bottom:6px;font-weight:700}

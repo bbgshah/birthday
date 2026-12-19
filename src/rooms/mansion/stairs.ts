@@ -5,7 +5,7 @@ import type { Kit } from "./kit";
 
 // Sweep a rounded steel cross-section along the same helix as the treads.
 function silverGuard(side: number, radius: number) {
-  const half = .024, bevel = .009, bottom = -.075, top = 1.025, segments = 72;
+  const half = .024, bevel = .009, bottom = -.22, top = 1.025, segments = 72;
   const profile: [number, number][] = [];
   for (const [corner, x, y] of [
     [0,half-bevel,top-bevel], [1,-half+bevel,top-bevel],
@@ -55,6 +55,7 @@ export function buildStairs({ batch, materials: m }: Kit) {
   // Use the first-floor suite panels' finish on the solid stair borders.
   const railing = m.privacyGlass.clone();
   railing.transparent = false;
+  railing.depthWrite = true;
   railing.opacity = 1;
   railing.side = THREE.FrontSide;
   delete railing.userData.glazing;
@@ -74,9 +75,10 @@ export function buildStairs({ batch, materials: m }: Kit) {
     for (let i = 0; i < STAIR.steps; i++) {
       const outline = new THREE.Shape();
       const points: THREE.Vector2[] = [];
-      for (const radius of [STAIR.inner, STAIR.outer]) {
+      const inner = STAIR.inner + .055;
+      for (const radius of [inner, STAIR.outer - .055]) {
         for (let j = 0; j <= 4; j++) {
-          const t = (i + (radius === STAIR.inner ? j : 4 - j) / 4) / STAIR.steps;
+          const t = (i + (radius === inner ? j : 4 - j) / 4) / STAIR.steps;
           const p = stairPoint(side, t, radius);
           points.push(new THREE.Vector2(p.x - STAIR.x, STAIR.z - p.z));
         }

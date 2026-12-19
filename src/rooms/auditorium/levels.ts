@@ -52,10 +52,14 @@ export function buildLevels(kit: Kit) {
   for (const side of SIDE_STAIRS) {
     const inside = side.z1 < a.z ? side.z2 : side.z1;
     fence(kit, STAIR_X, inside, DECK_Y, TIER_X, inside, TIER_Y);
+    const run = TIER_X - STAIR_X, climb = TIER_Y - DECK_Y;
+    const shoeZ = inside + (inside < a.z ? -.055 : .055);
+    box(Math.hypot(run, climb), .32, .088, STAIR_X + run / 2,
+      DECK_Y + climb / 2 + .065, shoeZ, m.base).rotation.z = Math.atan2(climb, run);
     for (let i = 0; i < SIDE_STEPS; i++) {
       const rise = (TIER_Y - DECK_Y) * (i + 1) / SIDE_STEPS;
-      box(.052,.018,side.z2-side.z1-.06,STAIR_X+sideRun*i+.027,DECK_Y+rise+.008,(side.z1+side.z2)/2,m.brass);
-      box(sideRun, rise, side.z2 - side.z1,
+      box(.052,.018,side.z2-side.z1-.18,STAIR_X+sideRun*i+.027,DECK_Y+rise+.008,(side.z1+side.z2)/2,m.brass);
+      box(sideRun, rise, side.z2 - side.z1 - .14,
         STAIR_X + sideRun * (i + .5), DECK_Y + rise / 2, (side.z1 + side.z2) / 2, m.wood);
     }
   }

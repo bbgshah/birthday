@@ -240,7 +240,6 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     const face=arc(railR+.022,phi,label.y);
     plate(p.id+"   /   SCREEN","STAGE   •   FIXED",face.x,face.y,face.z,yaw+Math.PI,.84);
   }
-  plate("03   SCREEN   ↓","STAGE ACCESS   /   STAIRS",-32.05,13.68,17.85,Math.PI,1.7);
   for(const p of returns){
     const title=p.y===0?"00   LOOMS":p.y===level?"01   SCREEN":p.y===3*level?"03   UPPER":p.y===2*level?"02   TURN":"04   GALLERY";
     plate(title,"SERVICE   /   B",west+.075,p.y+1.54,(p.t+p.b)/2,Math.PI/2,1.02);

@@ -314,42 +314,44 @@ html.phvid #phscr *{-webkit-backdrop-filter:none!important;backdrop-filter:none!
 .gentle-flash :is(#ph,#win,.aud-console) *{animation-iteration-count:1!important}
 
 /* Home uses the same transport nodes as the studio and party host. */
-#phos .phone-home{background:radial-gradient(ellipse at top right,#924467,transparent 53%),linear-gradient(160deg,#48233c,#281627 70%);box-sizing:border-box}
+#phos .phone-home{background:#080808;color:#fff;box-sizing:border-box;accent-color:white}
+#phos .phone-home .home-switches button{padding:15px 16px;border-radius:13px;background:#202020}
+#phos .phone-home .home-switches button[aria-pressed=true],#phos .phone-home .cinema-transport button[aria-pressed=true]{background:#fff;color:#111}
+#phos .phone-home .cinema-transport [role=group] button[aria-pressed=true]{background:transparent}
 #phos .phone-home h1{letter-spacing:-1px;margin-bottom:0}
-#phos .phone-home .home-location{font-size:15px;color:#e5c8b4;text-transform:capitalize}
+#phos .phone-home .home-location{font-size:15px;color:#bbb;text-transform:capitalize}
 #phos .phone-home [hidden]{display:none!important}
-#phos .phone-home h2{font-size:19px;margin:21px 0 10px;color:#fff5eb}
+#phos .phone-home h2{font-size:19px;margin:21px 0 10px;color:#fff}
 #phos .phone-home button{transition:background-color .25s,color .25s,transform .18s;cursor:pointer}
 #phos .phone-home button:active{transform:scale(.965)}
 #phos .phone-home button:disabled{opacity:.48}
-#phos .home-cinema{padding:17px;border:1px solid #feb27346;border-radius:26px;background:linear-gradient(145deg,#8c456b,#47223b 70%);box-shadow:0 10px 26px #0003;animation:home-reveal .42s cubic-bezier(.2,.75,.25,1)}
-#phos .home-cinema header{display:flex;gap:10px;align-items:center;margin-bottom:13px;color:#ffca91}
-#phos .home-cinema small{display:block;font:700 10px system-ui;letter-spacing:2px}
+#phos .home-cinema{padding:15px;border-radius:18px;background:#191919;animation:home-reveal .42s cubic-bezier(.2,.75,.25,1)}
+#phos .home-cinema header{display:flex;gap:10px;align-items:center;margin-bottom:13px;color:#fff}
 #phos .home-cinema strong{display:block;font-size:21px;color:#fff}
 #phos .home-output{margin-left:auto;border-radius:16px;padding:5px 9px;background:#ffffff16;font-size:12px;font-weight:650;color:#fff;transition:background .35s}
 #phos .home-output:after{content:"Preview"}
-#phos .home-cinema:has([data-transmit][aria-pressed=true]) .home-output{color:#ffe7be;background:#994425}
+#phos .home-cinema:has([data-transmit][aria-pressed=true]) .home-output{color:#fff;background:#444}
 #phos .home-cinema:has([data-transmit][aria-pressed=true]) .home-output:after{content:"Hall"}
-#phos .home-cinema p{margin:0;font-size:15px;color:#ffefdf}
+#phos .home-cinema p{margin:0;font-size:15px;color:#fff}
 #phos .cinema-transport{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #phos .cinema-transport>div{display:contents}
 #phos .cinema-transport :is(section,[role=status],[role=group],.media-timeline,[data-enable]){grid-column:1/-1}
 #phos .cinema-transport [role=status]{overflow-wrap:anywhere}
 #phos .cinema-transport [role=status]:empty{display:none}
-#phos .cinema-transport [data-buffer]{color:#ffcc90;font-size:13px}
+#phos .cinema-transport [data-buffer]{color:#fff;font-size:13px}
 #phos .cinema-transport button{justify-content:center;font-size:15px;min-height:45px;padding:10px 6px;margin:0;border-radius:14px;background:#ffffff18}
 #phos .cinema-transport button:after{display:none}
-#phos .cinema-transport section{grid-row:2;background:#140f134d;border-radius:15px;padding:12px;animation:home-reveal .28s ease-out}
+#phos .cinema-transport section{grid-row:2;background:#111;border-radius:15px;padding:12px;animation:home-reveal .28s ease-out}
 #phos .cinema-transport section button{margin-top:7px}
-#phos .cinema-transport select{box-sizing:border-box;width:100%;height:44px;margin-top:9px;border-radius:10px;font:15px system-ui;color:#fff;background:#393138;border:1px solid #ffffff30}
+#phos .cinema-transport select{box-sizing:border-box;width:100%;height:44px;margin-top:9px;border-radius:10px;font:15px system-ui;color:#fff;background:#333;border:1px solid #ffffff30}
 #phos .cinema-transport [role=group]{display:flex;padding:4px;border-radius:17px;background:#0004;position:relative;isolation:isolate}
-#phos .cinema-transport [role=group]:before{content:"";position:absolute;inset:4px 50% 4px 4px;background:#ffd19d;border-radius:14px;transition:transform .32s cubic-bezier(.2,.8,.25,1);z-index:-1}
+#phos .cinema-transport [role=group]:before{content:"";position:absolute;inset:4px 50% 4px 4px;background:#fff;border-radius:14px;transition:transform .32s cubic-bezier(.2,.8,.25,1);z-index:-1}
 #phos .cinema-transport [role=group]:has([data-transmit][aria-pressed=true]):before{transform:translateX(100%)}
 #phos .cinema-transport [role=group] button{background:none;min-height:40px}
-#phos .cinema-transport [aria-pressed=true]{color:#402111}
-#phos .cinema-transport .media-timeline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;accent-color:#ffbd7a}
+#phos .cinema-transport [aria-pressed=true]{color:#111}
+#phos .cinema-transport .media-timeline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;accent-color:#fff}
 #phos .cinema-transport .media-timeline:has([data-play][hidden]){display:none}
-#phos .cinema-transport [data-play]{width:82px;background:#fff1dc;color:#281d1a}
+#phos .cinema-transport [data-play]{width:82px;background:#fff;color:#111}
 #phos .cinema-transport [data-seek]{flex:1;min-width:0;height:38px;touch-action:none}
 #phos .cinema-transport [data-times]{font:13px ui-monospace,monospace}
 #phos .cinema-transport [data-loop]{margin-left:auto;display:flex;align-items:center;gap:6px}
