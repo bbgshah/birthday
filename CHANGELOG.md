@@ -2,7 +2,7 @@
 
 ## 2026-12-20 · Zaina’s Blossom House (cute-update only)
 
-Added original floral artwork, separate kitten and petal phone backgrounds, five portrait slots and rose finishes for the suites, games, garden, cabin, cinema, studio racks and gallery. Updated the baked light colours and replaced outdoor direct lighting with a precomputed garden field. Kept L1 finishes separate. The four reflection captures are inherited from main.
+Added original floral artwork, separate kitten and petal phone backgrounds, five portrait slots and rose finishes for the suites, games, garden, cabin, cinema, studio racks and gallery. Updated the baked light colours and replaced outdoor direct lighting with a precomputed garden field. Kept L1 finishes separate. Recompiled all seven probe layers and rebuilt all 24 faces of the four reflection maps in headless Chromium.
 
 ## 2026-12-20 · Continuous gallery circuit and aligned playback
 
