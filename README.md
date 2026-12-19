@@ -79,7 +79,7 @@ Movies use the media element clock. WAV playback follows the AudioContext clock.
 
 ### Speaker gallery
 
-From the mansion lift at **B**, tap the right-hand door into the piano bay. Tap the signed service doors opposite to enter the gallery. Follow the stairs to the side and rear walkways, then the longer flight to the ceiling deck. At the first landing, follow either side to the graded link onto **01 SCREEN**. Both ends connect to form a circuit around the lift, with guards around the roof and trolley slots. Return through the same doors. Saves retain your last location outside the service space.
+From the mansion lift at **B**, tap the right-hand door into the piano bay. Tap the signed service doors opposite to enter the gallery. Follow the stairs to the side and rear walkways, then the longer flight to the ceiling deck. At the first landing, follow either side to the graded link onto **01 SCREEN**. The steel ramps pass outside the side walls. Both ends connect to form a circuit around the lift, with guards around the roof and trolley slots. Return through the same doors. Saves retain your last location outside the service space.
 
 **Behind the screen** · At the top of the long stair, follow the end wall all the way to **03 SCREEN ↓**. Cross the short metal landing and take the narrow switchback stairs down. **03 UPPER** leads to the upper cable run. At **01 SCREEN**, turn onto the curved service deck to inspect the backs of L, LC, C, RC and R. **00 LOOMS** reaches the bottom wiring run. Retrace the stairs to **04 GALLERY** to leave.
 
@@ -158,6 +158,6 @@ git diff --check
 The [bake script](scripts/bake-lighting.mjs) regenerates two tracked files. Commit them together. The Pages workflow builds from these files.
 
 - [mansion-lighting.bin](src/assets/mansion-lighting.bin) contains seven directional layers for fixed lighting, bedrooms, studio ceiling and strip lights, the foyer cove, the cinema screen and the hall pendant. The [gallery compiler](scripts/bake-gallery.ts) appends full and compact lighting data in the same file. No separate phone bake is needed.
-- [mansion-reflections.png](src/assets/mansion-reflections.png) contains four rows of six 112 × 112 cube faces for the ground floor, upper floor, cinema and control room.
+- [mansion-reflections.png](src/assets/mansion-reflections.png) contains four rows of six 128 × 128 cube faces for the ground floor, upper floor, cinema and control room.
 
 To check gallery loading, enter through the piano bay and inspect the gallery group's `userData.galleryLighting`. A value of `file` means the selected detail level matched the bake. A value of `fallback` means the gallery is using fixed shading. Check that the current binary was deployed with the matching geometry.

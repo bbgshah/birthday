@@ -3,7 +3,7 @@ import { createHouse } from "../src/house";
 import { AUDITORIUM, DECK_Y, TIER_Y, CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
 import { cinemaWorld } from "../src/rooms/mansion/basement";
 
-const SIZE = 112;
+const SIZE = 128;
 
 export function bakeReflections() {
   const scene = new THREE.Scene();
