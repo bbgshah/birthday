@@ -206,7 +206,8 @@ export function buildGallery(parent: T.Group) {
       shell.rod(metal, BRASS, path[i], path[i].clone().add(path[i + 1].clone().sub(path[i - 1]).setLength(.024)), cableR + .004, 6);
     }
   }
-  shell.flush(root, lightVolume(shell.lamps, occluders, [-34, -.4, -10.4], [3, 15.8, 18.6]));
+  const light = lightVolume(shell.lamps, occluders, [-34, -.4, -10.4], [3, 15.8, 18.6]);
+  shell.flush(root, light);
   if (staticCables.length) {
     const mesh = new T.Mesh(merge(staticCables), cabMats.cable);
     mesh.matrixAutoUpdate = false;
@@ -272,6 +273,7 @@ export function buildGallery(parent: T.Group) {
 
   const pts = Array.from({ length: rings }, () => new T.Vector3());
   const up = V(0, 1, 0), pos = new T.Vector3(), tip = new T.Vector3(), c1 = new T.Vector3(), c2 = new T.Vector3(), mat = new T.Matrix4();
+  const base = Object.values(cabMats).map(m => m.color.clone()), shade = new T.Color();
   const unit = V(1, 1, 1), swings = movers.map(() => 0), lasts = movers.map(m => m.home[m.axis]);
   let last = -1;
   return (visible: boolean) => {
@@ -283,13 +285,14 @@ export function buildGallery(parent: T.Group) {
     const f = motionFrame(), power = housePower.on("auditorium"), reduce = soft();
     shell.mats.forEach(m => m.color.setScalar(power ? 1 : .12));
     lampMat.color.setHex(power ? 0xffe8c0 : 0x2a2620);
-    for (const m of Object.values(cabMats)) m.emissiveIntensity = power ? .36 : .04;
+    Object.values(cabMats).forEach((m, i) => m.color.copy(base[i]).multiplyScalar(power ? 1 : .12));
     movers.forEach((m, j) => {
       const x = f[m.i * 3], y = f[m.i * 3 + 1], z = f[m.i * 3 + 2];
       pos.set(x, y, z);
       mat.compose(pos, quats[j], unit);
-      for (const mesh of cabinets) mesh.setMatrixAt(j, mat);
-      for (const mesh of rigs[m.upper ? 1 : 0].meshes) mesh.setMatrixAt(slot[j], mat);
+      shade.setScalar(Math.min(1.4, light(x, y, z, 0, 1, 0)));
+      for (const mesh of cabinets) { mesh.setMatrixAt(j, mat); mesh.setColorAt(j, shade); }
+      for (const mesh of rigs[m.upper ? 1 : 0].meshes) { mesh.setMatrixAt(slot[j], mat); mesh.setColorAt(slot[j], shade); }
       // Service loop sways as the trolley runs, then settles.
       const value = m.rear ? z : x;
       swings[j] = small || reduce ? 0 : Math.max(-.2, Math.min(.2, (swings[j] + value - lasts[j]) * Math.exp(-dt * 4)));
@@ -307,7 +310,7 @@ export function buildGallery(parent: T.Group) {
       }
       sweep(pts, cableR, radial, cablePos.subarray(j * per * 3, (j + 1) * per * 3), cableNor.subarray(j * per * 3, (j + 1) * per * 3));
     });
-    for (const mesh of dynamic) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of dynamic) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
     posAttr.needsUpdate = norAttr.needsUpdate = true;
   };
 }
