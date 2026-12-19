@@ -4,7 +4,7 @@ import { CHANNELS } from "./studio/channels";
 import { AUDITORIUM as hall, DECK_Y } from "./layout";
 import { north, south, roof, stair, rightStair, rearWall, access } from "./service-route";
 
-const walnut=0x633e32, lip=0xc4935d, bronze=0x93613c, reveal=0x211d1d;
+const walnut=0x994d72, lip=0xf9c2aa, bronze=0xc27872, reveal=0x492638;
 
 // Wall bays are aligned to the two walkable levels. Cloth sits behind the
 // raised stiles, with a shadow gap between the timber and the brass bead.
@@ -18,7 +18,7 @@ export function wallBays(shell:Shell, wood:T.Material, metal:T.Material, cloth:T
       for(const y of [DECK_Y,roof]){
         const cy=y+1.63;
         shell.box(wood,reveal,x,cy,z+side*.037,span-.09,2.96,.024);
-        shell.box(cloth,0x895c4b,x,cy,z+side*.053,span-.18,2.81,.016);
+        shell.box(cloth,0xc780a4,x,cy,z+side*.053,span-.18,2.81,.016);
         for(const sign of [-1,1]){
           const post=x+sign*(span/2-.06);
           shell.box(wood,walnut,post,cy,z+side*.059,.065,2.99,.066);

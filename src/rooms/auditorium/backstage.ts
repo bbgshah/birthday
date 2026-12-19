@@ -11,7 +11,7 @@ import type { plates } from "./gallery-trim";
 import type { Box } from "./gallery-light";
 
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
-const steel=0x969da5, black=0x292a30, gold=0xe5ad72, bronze=0x826049;
+const steel=0xf2d2df, black=0x49203b, gold=0xffd2b9, bronze=0xd28183;
 export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,materials:ReturnType<typeof cabinetMaterials>,
   metal:T.Material,light:T.Material,
   loom:ReturnType<typeof wiring>,plate:ReturnType<typeof plates>["plate"],blocks:Box[]){
@@ -34,7 +34,7 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
   }
   function strip(x:number,y:number,z:number,yaw=0){
     shell.box(metal,bronze,x,y+.04,z,.92,.078,.155,0,yaw);
-    shell.box(light,0xffedd5,x,y,z,.83,.018,.115,0,yaw);
+    shell.box(light,0xffdeef,x,y,z,.83,.018,.115,0,yaw);
     shell.lamp(x,y-.055,z);
   }
   for(const p of returns){

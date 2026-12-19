@@ -14,11 +14,15 @@ Separated the stair nosings, treads and risers, widened pendant cables and softe
 
 ## 2026-12-20 · Gallery guards and baked reflections
 
-Rerouted both links around the hall walls, closed the former openings, guarded the bottom return and finished the rails in brushed stainless steel. The screen back has a uniform matte black skin. Baked 128-pixel cube faces for both mansion floors, the auditorium and the studio, with distinct gloss levels for floors, hardware, glass and upholstery.
+Rerouted both links around the hall walls, closed the former openings, guarded the bottom return and finished the rails in rose-tinted stainless steel. The screen back has a uniform matte black skin. Baked 128-pixel cube faces for both mansion floors, the auditorium and the studio, with distinct gloss levels for floors, hardware, glass and upholstery.
+
+## 2026-12-20 · Zaina’s Blossom House
+
+Added original floral artwork, separate kitten and petal phone backgrounds, five portrait slots and rose finishes for the suites, games, garden, cabin, cinema, studio racks and gallery. Updated the baked light colours and replaced outdoor direct lighting with a precomputed garden field. Kept L1 finishes separate. Recompiled all seven probe layers and rebuilt all 24 faces of the four reflection maps in headless Chromium.
 
 ## 2026-12-20 · Continuous gallery circuit and aligned playback
 
-Joined both ends of the curved deck with graded links, guarded the roof and lift bypass, corrected the overhead trolley orientation and rebaked both gallery tiers. Metal uses the baked cinema map. Recompiled seven mansion probe layers and captured all 24 reflection faces in Chromium. Closed the landing header and continued the foyer carpet into the piano entrance. Enabled iOS WebGPU edge smoothing and up to 8× texture filtering. Removed the delayed room return, moving low-pass filters, rear phase rotation and unused notification artwork.
+Joined both ends of the curved deck with graded links, guarded the roof and lift bypass, corrected the overhead trolley orientation and rebaked both gallery tiers. Metal uses the baked cinema map. Retained the existing house probes and reflection atlas. Closed the landing header and continued the foyer carpet into the piano entrance. Enabled iOS WebGPU edge smoothing and up to 8× texture filtering. Removed the delayed room return, moving low-pass filters, rear phase rotation and unused notification artwork.
 
 ## 2026-12-20 · Black screen rigging, curved patch cables and refreshed gallery lighting
 

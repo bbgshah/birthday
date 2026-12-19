@@ -14,8 +14,8 @@ import { galleryBake, type Box } from "./gallery-light";
 import { KEYS, cabinetGeometry, cabinetMaterials, glandSide, glandTip, rigGeometry } from "./gallery-speaker";
 
 // Tints follow the auditorium palette (wall, timber, deck, brass) lifted a little for the baked-only gallery.
-const WALL_C = 0x6a4033, WOOD = 0x8b5740, BASE = 0x6a3d2d, CEIL = 0x5a382e, DECK = 0x84594a, UNDER = 0x5b3b2f;
-const BRASS = 0xf0b070, NICKEL = 0xb4c2cd, STEEL = 0xc8ccd2, DARK = 0x7a828a;
+const WALL_C = 0xad5f82, WOOD = 0xcc7295, BASE = 0x844560, CEIL = 0x925572, DECK = 0xd28aaa, UNDER = 0x793852;
+const BRASS = 0xffbd9b, NICKEL = 0xf3d0e4, STEEL = 0xffeaf3, DARK = 0x975e83;
 type Rect = [number, number, number, number];
 
 function cut(r: Rect, h: Rect): Rect[] {
@@ -34,7 +34,7 @@ const subtract = (r: Rect, holes: Rect[]) => holes.reduce<Rect[]>((list, h) => l
 export function galleryShell(small:boolean) {
   const t = tex(), shell = new Shell();
   const timber = shell.material(t.wood), carpet = shell.material(t.carpet), metal = shell.material(t.steel), plain = shell.material();
-  const lampMat = new T.MeshBasicMaterial({ color: 0xffe8c0 });
+  const lampMat = new T.MeshBasicMaterial({ color: 0xffdcec });
   const cloth=shell.material(t.cloth), identify=plates(shell,small);
   const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
   // A single U-shaped soffit over the side runs and rear bypass. Butt the
@@ -368,7 +368,7 @@ export function buildGallery(parent:T.Group) {
     if(powered!==power){
       powered=power;
       shell.mats.forEach(m => m.color.setScalar(power ? 1 : .12));
-      lampMat.color.setHex(power ? 0xffe8c0 : 0x2a2620);
+      lampMat.color.setHex(power ? 0xffdcec : 0x2a2620);
       materials.forEach((m, i) => m.color.copy(base[i]).multiplyScalar(power ? 1 : .12));
     }
     let dirty=false, moved=false;

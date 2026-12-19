@@ -5,7 +5,7 @@ import type { Interact, Kit } from "../kit";
 
 export function buildBilliards(root: THREE.Group, { box, block, materials: m }: Kit, interact: Interact) {
   const x=7.55,z=4.8;
-  const cloth=new THREE.MeshStandardMaterial({color:0x1f6250,roughness:.91,bumpMap:m.linen.bumpMap,bumpScale:.012});
+  const cloth=new THREE.MeshStandardMaterial({color:0x954470,roughness:.91,bumpMap:m.linen.bumpMap,bumpScale:.012});
   box(1.65,.25,2.85,[x,.72,z],m.walnut,.075);
   box(1.44,.045,2.66,[x,.835,z],cloth,.013);
   for (const side of [-1,1]) {

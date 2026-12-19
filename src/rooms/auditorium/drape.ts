@@ -17,7 +17,7 @@ export function screenDrape(kit:Kit) {
     Array.from({length:33},(_,i)=>{
       const a=outer*(i/16-1);
       return new THREE.Vector3(CENTER.x-(radius-.28)*Math.cos(a),top,CENTER.z+(radius-.28)*Math.sin(a));
-    })),64,.045,8),new THREE.MeshStandardMaterial({color:0xb38b54,metalness:.73,roughness:.27}));
+    })),64,.045,8),new THREE.MeshStandardMaterial({color:0xf7b49a,metalness:.73,roughness:.27}));
   kit.parent.add(rail);
 
   // Closely spaced hem rows hold the woven border when folds compress into the wings.
@@ -34,7 +34,7 @@ export function screenDrape(kit:Kit) {
     kit.parent.add(mesh);
     // Fixed conservative bounds cover the complete travel without per-frame scans.
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(CENTER.x-10,top-4,CENTER.z+side*4),8);
-    const fold=new THREE.Color(0x704734), gold=new THREE.Color(0xd6a15a);
+    const fold=new THREE.Color(0xae305f), gold=new THREE.Color(0xffb993);
     for (let j=0;j<rows.length;j++) for(let i=0;i<=columns;i++) {
       const edge=j===2 || j===14 || j===15 || i===1;
       const shade=.69+.31*Math.cos(i*Math.PI/6);

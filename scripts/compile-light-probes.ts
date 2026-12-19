@@ -11,7 +11,7 @@ import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansio
 const STEP = .8, RANGE = 24;
 const ORIGIN = new Vector3(-10, -15.2, -61.6);
 const NX = 78, NY = 38, NZ = 124;
-const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd, screen: 0xffffff, hallPendant: 0xffbe83 };
+const COLORS = { fixed: 0xffdee1, bedroom: 0xffc5df, studioCeiling: 0xffdbea, studioStrip: 0xffa9c4, foyerCove: 0xffbcb7, screen: 0xffffff, hallPendant: 0xffa6a0 };
 const smooth = MathUtils.smoothstep;
 
 const mezzanineSlab = new Box3().setFromPoints([

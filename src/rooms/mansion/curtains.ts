@@ -32,7 +32,7 @@ export function buildCurtain(root: THREE.Group, materials: Finish, interact: Int
   const { center: [x, floor, z], width, height, alongX, label, available, control } = track;
   const silver = materials.hardware;
   const fabric = materials.linen.clone();
-  fabric.color.setHex(0xc1c9d5);
+  fabric.color.setHex(floor===UPPER?0xf8acc9:0xc1c9d5);
   fabric.roughness=.32;
   fabric.metalness=.31;
   fabric.sheen=.65;

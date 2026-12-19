@@ -2,14 +2,15 @@ import { leatherTexture, fabricTexture } from "../auditorium/tex";
 import * as THREE from "three";
 import {Batch,cylG,rboxG} from "../auditorium/prop";
 
-let template:THREE.Group | undefined;
-export function gamingChair() {
+const templates:THREE.Group[]=[];
+export function gamingChair(rose=false) {
+  let template=templates[Number(rose)];
   if (template) return template.clone();
   const frame=new Batch();
-  const leather=new THREE.MeshStandardMaterial({color:0x08090b,roughness:.42,bumpMap:leatherTexture(),bumpScale:.0018});
-  const insert=new THREE.MeshStandardMaterial({color:0x111318,roughness:.73,bumpMap:fabricTexture(),bumpScale:.0012});
-  const shell=new THREE.MeshStandardMaterial({color:0x050607,roughness:.27,metalness:.48});
-  const trim=new THREE.MeshStandardMaterial({color:0x303338,metalness:.7,roughness:.35});
+  const leather=new THREE.MeshStandardMaterial({color:rose?0xe179a7:0x08090b,roughness:.42,bumpMap:leatherTexture(),bumpScale:.0018});
+  const insert=new THREE.MeshStandardMaterial({color:rose?0xffd4dd:0x111318,roughness:.73,bumpMap:fabricTexture(),bumpScale:.0012});
+  const shell=new THREE.MeshStandardMaterial({color:rose?0x843355:0x050607,roughness:.27,metalness:.48});
+  const trim=new THREE.MeshStandardMaterial({color:rose?0xf2b092:0x303338,metalness:.7,roughness:.35});
   frame.add(cylG(.026,.034,.34),trim,[0,.25,0]);
   frame.add(cylG(.05,.06,.14),shell,[0,.16,0]);
   for (let i=0;i<5;i++) {
@@ -56,7 +57,8 @@ export function gamingChair() {
     for(let j=0;j<3;j++) back.rod([side*.004,.70+j*.006,-.128],[side*(.02+j*.006),.71+j*.009,-.125],.0018,trim);
   }
   template=new THREE.Group();
-  template.name="Black racing chair";
+  templates[Number(rose)]=template;
+  template.name=rose?"Rose racing chair":"Black racing chair";
   frame.flush(template,template.name);
   template.position.z=.8;
   return template.clone();

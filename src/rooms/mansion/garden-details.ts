@@ -41,7 +41,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   const flower = new THREE.IcosahedronGeometry(.065, 0);
   const flowerMaterial = new THREE.MeshStandardMaterial({ roughness: .8, emissive: 0x361523 });
   const shades = [0x567339, 0x405c38, 0x657f48, 0x80974f];
-  const blooms = [0xf2ba73, 0xc75374, 0xbda0dc, 0xf0d4e1];
+  const blooms = [0xfff2d9, 0xff5694, 0xd69aff, 0xffacce];
   const place = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number,
     width: number, height: number, yaw: number, tint: number) => {
     dummy.position.set(x, y, z);
@@ -52,7 +52,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     mesh.setColorAt(i, color.setHex(tint));
   };
 
-  const mulch = new THREE.MeshStandardMaterial({ color: 0x564437, roughness: 1, emissive: 0x221b11 });
+  const mulch = new THREE.MeshStandardMaterial({ color: 0x784859, roughness: 1, emissive: 0x221b11 });
   function plantBed(x: number, z: number, width: number, depth: number) {
     const near = new THREE.InstancedMesh(closeLeaves, grassMaterial, 40);
     const far = new THREE.InstancedMesh(distantLeaves, grassMaterial, 12);
