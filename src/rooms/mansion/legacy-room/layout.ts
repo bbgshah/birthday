@@ -38,5 +38,4 @@ export const legacyDevices = {
   desk: [ORIGINAL_ORIGIN.x - 1, 0, ORIGINAL_ORIGIN.z + 3.45], deskYaw: Math.PI,
   tv: [ORIGINAL_ORIGIN.x - 3.91, 0, ORIGINAL_ORIGIN.z + .5], tvYaw: Math.PI / 2,
   hub: [ORIGINAL_ORIGIN.x + 2.06, .59, ORIGINAL_ORIGIN.z + 3.63], hubYaw: Math.PI,
-  phone: [ORIGINAL_ORIGIN.x + 2.9, .62, ORIGINAL_ORIGIN.z + 2.45],
 } as const;

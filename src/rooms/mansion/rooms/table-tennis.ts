@@ -1,3 +1,4 @@
+import { partyAction } from "../../../party-state";
 import { serve } from "./ball-motion";
 import * as THREE from "three";
 import type { Interact, Kit } from "../kit";
@@ -27,6 +28,7 @@ export function buildTableTennis(root: THREE.Group,{box,block,materials:m}:Kit,i
   root.add(ball);
   ball.position.set(x,.82,z+.88);
   const motion=serve(ball.position,x,z);
-  interact([1.5,.23,2.65],{x,y:.84,z},"Serve table tennis ball",2.65,p=>p.y<2.1,motion.launch);
+  const serveBall=partyAction("serve",motion.launch);
+  interact([1.5,.23,2.65],{x,y:.84,z},"Serve table tennis ball",2.65,p=>p.y<2.1,()=>serveBall());
   return motion.advance;
 }

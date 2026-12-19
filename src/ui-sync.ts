@@ -1,9 +1,8 @@
-// Replays taps and typing on the TV, phone and PC screens for everyone else.
+// Replays taps and typing on the TV and PC screens for everyone else.
 export type UiMsg = { k: 'ui'; root: string; path: number[]; tag: string; type: 'click' | 'input'; v?: string };
 
 const roots: Record<string, () => Element | null | undefined> = {
   tv: () => (window as any).SyncTVDoc?.body,
-  phone: () => document.querySelector('#ph'),
   pc: () => document.querySelector('#win'),
 };
 const hooked = new WeakSet<Element>();
@@ -22,7 +21,7 @@ export function startUiSync(send: (m: UiMsg) => void) {
           if (!sendUi || !e.isTrusted) return;
           let el = e.target as Element;
           const tag = el.tagName, v = (el as HTMLInputElement).value;
-          if ((el as HTMLInputElement).type === 'file') return;
+          if (el.matches('input[type=file],input[type=password],input[type=hidden]')) return;
           const path: number[] = [];
           while (el !== top && el.parentElement) {
             path.unshift([...el.parentElement.children].indexOf(el));
@@ -37,10 +36,11 @@ export function startUiSync(send: (m: UiMsg) => void) {
 }
 
 export function replay(m: UiMsg) {
+  if (m.root!=="pc" && m.root!=="tv") return;
   let el: Element | null | undefined = roots[m.root]?.();
   for (const i of m.path) el = el?.children[i];
   // Screens that have drifted apart are left alone.
-  if (!el || el.tagName !== m.tag) return;
+  if (!el || el.tagName !== m.tag || el.matches('input[type=file],input[type=password],input[type=hidden]')) return;
   const view = el.ownerDocument.defaultView as any;
   if (m.type === 'input') {
     (el as HTMLInputElement).value = m.v ?? '';

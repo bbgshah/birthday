@@ -8,7 +8,7 @@ First-person glass mansion with a garden, five bedrooms including the original L
 
 - **First visit** · Enter your username and the party PIN, then pick audio and display formats. Use Back to revise audio without losing the display selection. Reduced motion skips the introduction. Returning visits reuse those choices and restore your saved location.
 - **Controls** · WASD or arrows to move. Click to look and press Esc to release the mouse. On touch, drag to move or look and tap to interact. Use **Stand up** to leave a seat. Dining chairs stand you up into the outer aisle.
-- **House** · Kitchen and billiards to the west, bathroom, dining and table tennis to the east. Four suites and a front balcony upstairs. Each suite has a TV, phone, Home Hub and three-monitor PC. Use **0201** at the PC and the window arrows to move apps between screens.
+- **House** · Kitchen and billiards to the west, bathroom, dining and table tennis to the east. Four suites and a front balcony upstairs. Each suite has a TV, Home Hub and three-monitor PC. Your phone travels with you. Use **0201** at the PC and the window arrows to move apps between screens.
 - **Curtains** · Tap the side or back curtains in any upstairs suite to open or close that pair. The original L1 birthday balcony has two operable curtains as well. Curtain positions sync in a watch party.
 - **Outdoors** · Garden paths, fountains and a reflecting basin at ground level.
 - **Lift** · **1** upper gallery, **G** ground floor, **B** auditorium. Use the call button beside the landing doors.
@@ -42,7 +42,13 @@ Every stem uses the same 48 kHz sample clock and frame origin. The discrete WAV 
 
 For movies, picture and soundtrack share the browser media element's playback clock. The discrete WAV transport runs on the AudioContext timeline and has its own play, pause and seek controls. [Stem order, routing and diagnostics](docs/auditorium-audio.md)
 
-**Drive movies** lists audio and video from the shared folder. The host selects a title and presses **Transmit**. Each player fetches the file directly from Google Drive while playback controls sync. Audio-only files show the track and progress on the curved screen. [Drive setup](docs/drive-cinema.md)
+**Pocket phone** · Swipe up with two fingers on the game view, or press **P** while walking or seated. Use the existing phone close control or **P** to put it away. Players see each other raise the handset. Only its owner can use it. The party receives a small, read-only image of the in-game display up to twice a second. Visible text can be seen by others. Passcode feedback, input fields, camera feeds and embedded video are omitted. Browsers that block image export show a simplified view.
+
+**Screen curtains** · Tap the curved screen and choose **Close curtains** or **Open curtains** in cinema controls. Both pleated panels gather along the curved rail. The curtain position is shared and independent of playback.
+
+**Party state** includes doors, lift destinations, curtains, lights, breakers, drawers, the basin tap, candles, rack settings and patch cables. New arrivals receive current settings. Piano keys, billiards strikes and table tennis serves are live events. Cameras, local files, browser permissions and personal menus stay local.
+
+**Drive movies** lists audio and video from the shared folder. The host selects a title and presses **Transmit**. Each player fetches the file directly from Google Drive while playback controls sync. Preload shows the percentage of the next **10 seconds** buffered continuously on your device, capped at the remaining runtime. Party shows the lowest percentage and the ready count. Transmit, resume, a seek during playback or a new arrival waits for everyone. If anyone has under roughly a second buffered or stops reporting, playback pauses to refill. Tap **Enable playback** when prompted. A browser that cannot load the file can hold the party until it reconnects or leaves. Audio-only files show the track and progress on the curved screen. [Drive setup](docs/drive-cinema.md)
 
 ## Power
 

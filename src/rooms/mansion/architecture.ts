@@ -1,3 +1,4 @@
+import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
 import { LIFT } from "./basement";
 import * as THREE from "three";
@@ -154,6 +155,7 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
   door.flush(pivot, label);
   const swing = createMotion(0, .85, .98);
   let angle = 0, open = false;
+  sharedSwitch(`hinge:${x}:${floor}:${z}`,()=>open,v=>open=v);
   block(x, z, alongX ? width : .14, alongX ? .14 : width, floor, floor + 2.7, () => angle > 1.42);
   interact(alongX ? [width, 2.35, .4] : [.4, 2.35, width], { x, y: floor + 1.15, z }, label, 3,
     p => Math.abs(p.y - floor - EYE) < .48, () => { open = !open; });

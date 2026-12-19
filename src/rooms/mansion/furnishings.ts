@@ -1,3 +1,4 @@
+import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
 import * as THREE from "three";
 import { Batch, cylG, rboxG } from "../auditorium/prop";
@@ -170,6 +171,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
       parent.add(drawer);
       const glide = createMotion(0, .56, .65);
       let open = false, slide = 0;
+      sharedSwitch(`drawer:${suite.id}:${y}`,()=>open,v=>open=v);
       const hitX = cabinetX - Math.sin(cabinetYaw) * .34;
       interact([.72, .2, 1.5], { x: hitX, y: UPPER + y, z: cabinetZ }, "Guest dresser drawer", 2.2,
         p => Math.abs(p.y - UPPER - EYE) < .4 && (p.x - hitX) * -Math.sin(cabinetYaw) > -.04,

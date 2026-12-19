@@ -1,3 +1,4 @@
+import { sharedSwitch } from "../../../party-state";
 import * as THREE from "three";
 import { cylG } from "../../auditorium/prop";
 import type { Interact, Kit } from "../kit";
@@ -26,6 +27,7 @@ export function buildBathroom(root: THREE.Group, { batch, box, block, materials:
   water.position.set(x+.075,1.05,z);
   water.visible=false;
   root.add(water);
+  sharedSwitch("tap:bath",()=>water.visible,v=>water.visible=v);
   interact([.4,.55,.64],{x,y:1.04,z},"Basin tap",2.1,p=>p.y<2.2,()=>{water.visible=!water.visible});
   const showerX=28.8, showerZ=-8.6;
   box(1.4,.14,1.65,[showerX,.075,showerZ],m.stone,.047);

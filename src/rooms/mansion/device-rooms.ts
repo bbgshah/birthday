@@ -1,4 +1,4 @@
-import { Group, MeshStandardMaterial, Vector3, type Object3D } from "three";
+import { Group, MeshStandardMaterial, type Object3D } from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { legacyDevices } from "./legacy-room/layout";
 import { SUITES, UPPER, type Bounds } from "./layout";
@@ -12,7 +12,6 @@ const upperDevices = SUITES.map(s => {
     id: s.id, desk: [deskX, UPPER, deskZ], deskYaw: west ? -Math.PI / 2 : Math.PI / 2,
     tv: [tvX, UPPER, tvZ], tvYaw: west ? -Math.PI / 2 : Math.PI / 2,
     hub: [hubX, UPPER + .605, hubZ], hubYaw: rear ? 0 : Math.PI,
-    phone: [hubX + (west ? -.88 : .88), UPPER + .726, s.bedZ + (rear ? .37 : -.37)],
   } as const;
 });
 
@@ -29,8 +28,8 @@ export function guestDeviceBounds(): Bounds[] {
   });
 }
 
-type Rig = { desk: Group; tv: Group; hub: Group; phone: Object3D; phoneRest: Vector3 };
-export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
+type Rig = { desk: Group; tv: Group; hub: Group };
+export function mountDeviceRooms({ desk, tv, hub }: Rig) {
   const wood = new MeshStandardMaterial({ color: 0x75513b, roughness: .56 });
   const dark = new MeshStandardMaterial({ color: 0x222326, roughness: .48 });
   const placeholders = upperDevices.map(room => {
@@ -49,7 +48,6 @@ export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
     hubFrame.add(rboxG(.21, .19, .21, .035), wood, [-.16, .095, -.12]);
     hubFrame.add(rboxG(.26, .19, .26, .06), dark, [-.16, .35, -.12]);
     hubFrame.add(rboxG(.33, .22, .046, .017), dark, [.096, .18, .11], [-.16, 0, 0]);
-    build(room.phone).add(rboxG(.084, .015, .167, .007), dark, [0, 0, 0]);
     const group = new Group();
     group.name = `${room.id} device furniture`;
     batch.flush(group, group.name);
@@ -59,8 +57,8 @@ export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
   });
   let current: string | null = null;
   let previousZone: unknown;
-  for (const o of [desk,tv,hub,phone]) o.visible=false;
-  const controls = [desk, tv, hub, phone];
+  for (const o of [desk,tv,hub]) o.visible=false;
+  const controls = [desk, tv, hub];
   const reset = (o: Object3D, p: readonly number[], yaw?: number) => {
     o.position.set(p[0], p[1], p[2]);
     if (yaw !== undefined) o.rotation.y = yaw;
@@ -84,8 +82,6 @@ export function mountDeviceRooms({ desk, tv, hub, phone, phoneRest }: Rig) {
       reset(desk, room.desk, room.deskYaw);
       reset(tv, room.tv, room.tvYaw);
       reset(hub, room.hub, room.hubYaw);
-      reset(phone, room.phone);
-      phoneRest.copy(phone.position);
     },
   };
 }

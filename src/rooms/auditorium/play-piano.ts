@@ -1,3 +1,4 @@
+import { emitAction, partyAction } from "../../party-state";
 import * as THREE from "three";
 import { PIANO } from "./layout";
 import { frequency, keyboard, NOTES } from "./piano-notes";
@@ -129,6 +130,16 @@ export function installPiano(parent: THREE.Group) {
       board.append(el);
     });
   }
+  partyAction("piano",value=>{
+    const note=Math.abs(value);
+    if (!NOTES.includes(note) || [...active.values()].includes(note)) return;
+    move(note,value>0);
+    if (value<0) { sound?.release(note); return; }
+    for (let node:THREE.Object3D|null=parent;node;node=node.parent) if (!node.visible) return;
+    ctx ??= new AudioContext({latencyHint:"interactive"});
+    sound ??= instrument(ctx);
+    if (ctx.state==="running") sound.strike(note,.85);
+  });
   function up(id: string) {
     const n = active.get(id);
     if (n === undefined) return;
@@ -136,6 +147,7 @@ export function installPiano(parent: THREE.Group) {
     if ([...active.values()].includes(n)) return;
     keys.get(n)?.classList.remove("down");
     move(n,false);
+    emitAction("piano",-n);
     if (!sustain) sound.release(n);
   }
   function down(id: string, n: number, velocity = .85) {
@@ -147,6 +159,7 @@ export function installPiano(parent: THREE.Group) {
     keys.get(n)!.classList.add("down");
     move(n,true);
     sound.strike(n,velocity);
+    emitAction("piano",n);
   }
   function setPedal(on: boolean) {
     sustain = on;

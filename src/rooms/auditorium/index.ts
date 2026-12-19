@@ -1,3 +1,4 @@
+import { screenDrape } from "./drape";
 import * as THREE from "three";
 
 import { housePower } from "../mansion/power";
@@ -59,6 +60,8 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   buildDecor(kit);
   floorDetails(kit);
   const cinema = buildScreen(kit);
+  const drape=screenDrape(kit,cinema.controls);
+  drape();
   interact([.6, SCREEN.panelHeight, SCREEN.panelWidth],
     { x: SCREEN.apex + .5, y: SCREEN.bottom + SCREEN.panelHeight / 2, z: SCREEN.z },
     "Cinema controls", 24, p => housePower.on("cinemaAV") && inRoom(p) && p.x > SCREEN.apex + 1, cinema.open);
@@ -103,6 +106,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
     cinema,
     populate() { populateAuditorium(contents); wing.populate(cinema); },
     update(camera: THREE.Camera, zone: string) {
+      drape();
       studioCamera.projectionMatrix.copy(camera.projectionMatrix);
       studioCamera.position.copy(camera.position);
       studioCamera.position.y -= TIER_Y;

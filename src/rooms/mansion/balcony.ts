@@ -1,3 +1,4 @@
+import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
@@ -59,6 +60,7 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
 
   const move = createMotion(0, 1.15, 1.28);
   let open = false, progress = 0;
+  sharedSwitch("door:balcony",()=>open,v=>open=v);
   block(FRONT.x, z, width - panelWidth * 2, .24, UPPER, UPPER + height, () => progress > .99);
   interact([width - panelWidth * 2, height, .5], { x: FRONT.x, y: UPPER + 1.42, z },
     "Balcony glass doors", 3.15, p => Math.abs(p.y - EYE - UPPER) < .55 && Math.abs(p.z - z) < 2.7,

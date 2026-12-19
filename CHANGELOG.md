@@ -1,5 +1,14 @@
 # Changelog
 
+## Multiplayer, pocket phones and Drive playback
+
+- Replace bedside phones with a gesture or P shortcut. Animate the existing 3D handset in first person and on party avatars. Replace remote phone input replay with read-only display previews.
+- Add shared, reversible velvet curtains along the curved auditorium screen with controls inside the cinema panel.
+
+- Merge shared controls by field, synchronize additional doors, drawers, tap and candles, and relay piano and game interactions. Automatic auditorium doors respond to nearby players.
+- Coordinate host playback with ten seconds of contiguous media per player, local and party percentages, readiness counts, seek and join checks, stale report expiry, autoplay prompts and group rebuffering.
+- Exclude password, hidden and file inputs from shared screen events.
+
 ## iOS startup and rack playback
 
 - Avoid compiling the entire estate during mobile startup. Release graphics contexts on page exit, bound loading waits and allow successive context recoveries.

@@ -1,8 +1,13 @@
+import { capturePhone } from "./phone-view";
+import { changes, mergeState, receiveAction } from "./party-state";
+import { PRELOAD_SECONDS, bufferPercent, groupProgress } from "./drive-buffer";
+import { cinemaLocal } from "./rooms/mansion/basement";
+import { TIER_Y } from "./rooms/auditorium/layout";
 import type { DriveMovie } from "./rooms/auditorium/drive/source";
 import * as THREE from 'three';
 import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt-sync';
 import { replay, startUiSync, type UiMsg } from './ui-sync';
-import { createAvatar, disposeAvatar, moveAvatar, stepAvatar, type Pose } from './party-avatars';
+import { viewPhone, createAvatar, disposeAvatar, moveAvatar, stepAvatar, type Pose } from './party-avatars';
 
 // Load PeerJS asynchronously so signaling never blocks the mansion.
 type DataConnection = any;
@@ -19,11 +24,19 @@ const PEER_OPTIONS = { config: { iceServers: [
   relay('turn:global.relay.metered.ca:443'),
   relay('turns:global.relay.metered.ca:443?transport=tcp'),
 ] } };
-type Cine = { drive?: DriveMovie; demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
-type Msg = UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
+type Cine = { round?: number; waiting?: boolean; minimum?: number; ready?: number; total?: number; drive?: DriveMovie; demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
+type Msg = {k:"phone"; id:string; frame:string} | { k:"action"; key:string; value:number } | {k:"buffer"; id:string; round:number; percent:number} | UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 const room = () => (window as any).Room;
 const conns = new Set<DataConnection>();
+const positions = new Map<string,Pose>();
+(window as any).partyNearDoor = (near:(p:THREE.Vector3)=>boolean) => {
+  for (const p of positions.values()) {
+    const local=cinemaLocal(p);
+    if (near(new THREE.Vector3(local.x,local.y-TIER_Y,local.z))) return true;
+  }
+  return false;
+};
 const avatars = new Map<string, ReturnType<typeof createAvatar>>();
 const members = new Map<string, string>();
 let myName = '';
@@ -57,6 +70,7 @@ function drop(id: string, announce = true) {
   const name = members.get(id);
   if (name && announce) notice(name + " left");
   members.delete(id);
+  positions.delete(id);
   const avatar = avatars.get(id);
   if (!avatar) return;
   disposeAvatar(avatar);
@@ -67,10 +81,12 @@ function clearPlayers() {
   for (const avatar of avatars.values()) disposeAvatar(avatar);
   avatars.clear();
   members.clear();
+  positions.clear();
 }
 
 function pose(p: Pose) {
   if (!p || p.id === peer?.id || ![p.x, p.y, p.z, p.ry].every(Number.isFinite)) return;
+  positions.set(p.id,p);
   trackMember(p.id, p.n);
   const game = room();
   const name = members.get(p.id);
@@ -88,15 +104,15 @@ function pose(p: Pose) {
 };
 
 const cinema = () => (window as any).Cinema as {
-  video: HTMLVideoElement; controls: HTMLElement; active(): boolean; transmitting(): boolean;
+  readyForDrive():boolean; video: HTMLVideoElement; controls: HTMLElement; active(): boolean; transmitting(): boolean;
   output(on: boolean): void; drive(): DriveMovie | undefined; useSharedDrive(movie: DriveMovie): boolean; clearSharedDrive(): void;
 } | undefined;
 const snapshot = (): Cine => {
   const c = cinema()!, transmitting = c.transmitting();
-  return { transmitting, drive: hosting && transmitting ? c.drive() : undefined,
+  return { ...group, round, waiting, transmitting, drive: hosting && transmitting ? c.drive() : undefined,
     paused: c.video.paused, t: c.video.currentTime, at: Date.now() };
 };
-const target = (s: Cine) => s.t + (s.paused ? 0 : (Date.now() - s.at) / 1000);
+const target = (s: Cine) => s.t + (s.paused || s.waiting ? 0 : (Date.now() - s.at) / 1000);
 
 function apply() {
   const c = cinema(), s = last;
@@ -108,14 +124,21 @@ function apply() {
   if (s.demo || !c.active()) return;
   const v = c.video;
   if (!v.src) return;
+  if (s.drive && !hosting && s.transmitting && !c.transmitting()) c.output(true);
   const go = () => {
     if (last !== s || !c.active()) return;
     if (s.transmitting !== undefined && c.transmitting() !== s.transmitting) c.output(s.transmitting);
     const position = Math.max(0,Math.min(Number.isFinite(v.duration) ? v.duration : Infinity,target(s)));
-    if (Number.isFinite(position) && Math.abs(v.currentTime-position) > .7) v.currentTime = position;
-    if (s.paused) v.pause(); else void v.play().catch(() => status('Tap Play on the cinema screen'));
+    if (Number.isFinite(position) && Math.abs(v.currentTime-position) > (s.paused || s.waiting ? .06 : .45)) v.currentTime = position;
+    if (s.paused || s.waiting) v.pause();
+    else if (v.paused && !blocked) void v.play().catch(error => {
+      if (last?.drive?.id === s.drive?.id && error.name === "NotAllowedError") {
+        blocked=true;
+        notice("Open cinema controls and tap Enable playback");
+      }
+    });
   };
-  if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true });
+  if (v.readyState) go();
 }
 
 function publish() {
@@ -124,6 +147,62 @@ function publish() {
   // Stamp times on receipt, so differing device clocks do not matter.
   last = snapshot();
   send({ k: 'cine', s: last });
+}
+
+// The host freezes the shared playhead for each seek, join or underrun.
+let round=0, waiting=false, blocked=false, heartbeat=0;
+let group={minimum:0,ready:0,total:1};
+const reports=new Map<DataConnection,{percent:number;at:number}>();
+function hold() {
+  const c=cinema();
+  if (!hosting || !c?.drive() || !c.transmitting()) return;
+  round++;
+  reports.clear();
+  group={minimum:0,ready:0,total:conns.size+1};
+  waiting=true;
+  c.video.pause();
+  publish();
+}
+function driveTick() {
+  const c=cinema(), movie=c?.drive();
+  if (!c || !movie) return;
+  const v=c.video, now=performance.now();
+  const misaligned=!hosting && last?.waiting && Math.abs(v.currentTime-last.t)>.06;
+  const local=blocked || misaligned || (!hosting && !c.transmitting()) || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
+  if (hosting) {
+    group=groupProgress(conns,reports,local,now);
+    if (c.transmitting()) {
+      if (waiting && group.minimum===100) {
+        waiting=false;
+        void v.play().catch(error=>{
+          if (error.name==="NotAllowedError") { blocked=true; hold(); }
+        });
+        publish();
+      } else if (!waiting && !v.paused && group.minimum<10) hold();
+      else if (now>=heartbeat) { heartbeat=now+1000; publish(); }
+    } else waiting=false;
+  } else if (last?.drive?.id===movie.id) {
+    send({k:"buffer",id:movie.id,round:last.round??0,percent:local});
+  }
+  const summary=hosting ? group : last;
+  const label=c.controls.querySelector<HTMLElement>("[data-buffer]");
+  if (label) {
+    const message=v.error ? "Drive unavailable" : blocked ? "Tap Enable playback" :
+      "Preload "+local+"% · " + PRELOAD_SECONDS + "s target";
+    const text=message+(c.transmitting() ? " · Party "+(summary?.minimum??0)+"% · "+(summary?.ready??0)+"/"+(summary?.total??1)+" ready" : "");
+    if (label.textContent!==text) label.textContent=text;
+  }
+  const button=c.controls.querySelector<HTMLButtonElement>("[data-enable]");
+  const enable=blocked || (local===0 && !v.error && v.readyState<3 && v.paused);
+  if (button) {
+    if (enable && button.hidden && c.transmitting() && !blocked && !hosting)
+      notice("Drive loading. If it stalls, open cinema controls and tap Enable playback.");
+    button.hidden=!enable;
+  }
+  if (hosting && waiting) {
+    const play=c.controls.querySelector<HTMLButtonElement>("[data-play]");
+    if (play) { play.disabled=false; play.textContent="Pause"; }
+  }
 }
 
 // Shared state is compared a few times a second; only changes are sent.
@@ -147,7 +226,8 @@ const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
       const e = (window as any).StudioEngine;
       if (!e) return false;
       if (v?.patch !== e.patchVersion || !Array.isArray(v.c) || !v.s || typeof v.s !== 'object') return;
-      e.syncPatch(v.c);
+      const patch=e.cables.map((c:any)=>c.a.key+">"+c.b.key).sort();
+      if (JSON.stringify(patch)!==JSON.stringify(v.c)) e.syncPatch(v.c);
       for (const d of e.devs) for (const [id, n] of Object.entries(v.s[d.def.id] ?? {})) {
         if (d.def.id === 'ms' && id === 'play') continue;
         if (d.st[id] !== n) e.set(d, id, n);
@@ -155,23 +235,34 @@ const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
     },
   },
 };
-const known: Record<string, string> = {}, pending: Record<string, any> = {};
+const known: Record<string, string> = Object.create(null), pending: Record<string, any[]> = Object.create(null);
 function syncShared() {
   if (!conns.size) return;
-  for (const key in shared) {
-    const channel = shared[key];
-    const state = channel.get();
+  Object.assign(shared,(window as any).SyncShared);
+  for (const [key,channel] of Object.entries(shared)) {
+    const state=channel.get();
     if (!state) continue;
-    if (key in pending) {
-      if (channel.set(pending[key]) === false) continue;
-      delete pending[key];
-      known[key] = JSON.stringify(channel.get());
-      continue;
+    const now=JSON.stringify(state), before=known[key];
+    if (hosting && before===undefined) send({k:"state",key,v:state});
+    if (before!==undefined && before!==now) {
+      const delta=changes(JSON.parse(before),state);
+      if (Object.keys(delta).length) send({k:"state",key,v:delta});
     }
-    const now = JSON.stringify(state), before = known[key];
-    known[key] = now;
-    // The first reading is only a baseline, so a newcomer never overwrites the room.
-    if (before !== undefined && before !== now) send({ k: 'state', key, v: state });
+    known[key]=now;
+    const updates=pending[key];
+    if (!updates) continue;
+    let next=state;
+    for (const change of updates) next=mergeState(next,change);
+    if (channel.set(next)===false) continue;
+    delete pending[key];
+    known[key]=JSON.stringify(channel.get());
+    if (hosting) {
+      // Acknowledge contested fields even when the final value equals our baseline.
+      const accepted=channel.get(), reply:Record<string,unknown>=Object.create(null);
+      for (const change of updates) for (const field of Object.keys(change))
+        if (Object.hasOwn(accepted,field)) reply[field]=accepted[field];
+      send({k:"state",key,v:reply});
+    }
   }
 }
 
@@ -187,6 +278,38 @@ function hookRoom() {
   const c = cinema();
   if (!c || cinemaHooked) return;
   cinemaHooked = true;
+  if (last&&!hosting) apply();
+  c.video.addEventListener("loadedmetadata",()=>{if(!hosting)apply();});
+  c.controls.addEventListener("cinema-drive-clear",()=>{
+    blocked=waiting=false;
+    reports.clear();
+  });
+  c.controls.addEventListener("party-drive-start",event=>{
+    if (!hosting || !c.drive() || !c.transmitting()) return;
+    event.preventDefault();
+    hold();
+  });
+  c.controls.addEventListener("click",event=>{
+    const el=event.target as Element;
+    if (!c.drive()) return;
+    if (el.closest("[data-enable]")) {
+      blocked=false;
+      const paused=hosting?waiting||c.video.paused:last?.waiting||last?.paused;
+      void c.video.play().then(()=>{if(paused)c.video.pause();})
+        .catch(()=>{blocked=true;});
+      return;
+    }
+    if (!hosting && el.closest("[data-play],[data-transmit],[data-preview-mode],[data-open-media]")) {
+      event.stopImmediatePropagation(); notice("The host controls Drive playback"); return;
+    }
+    if (hosting && waiting && el.closest("[data-play]")) {
+      event.stopImmediatePropagation();waiting=false;c.video.pause();el.textContent="Play";publish();
+    }
+  },true);
+  c.controls.addEventListener("input",event=>{
+    if (!c.drive() || !(event.target as Element).matches("[data-seek]")) return;
+    if (!hosting) {event.stopImmediatePropagation();apply();}
+  },true);
   let wasPaused = true;
   c.controls.addEventListener('click', () => { wasPaused = c.video.paused; }, true);
   c.controls.addEventListener('click', e => {
@@ -196,8 +319,15 @@ function hookRoom() {
     if (el.matches('[data-play=video]') && wasPaused && last && !last.paused) apply();
     else if (el.matches('[data-play=video],[data-preview-mode],[data-transmit]') && c.active()) publish();
   });
-  c.controls.addEventListener('input', e => { if (peer && (e.target as HTMLElement).matches('[data-seek]') && c.controls.querySelector('[data-play=video]')) publish(); });
-  c.controls.addEventListener("cinema-drive-state", () => { if (hosting) publish(); });
+  c.controls.addEventListener('input', e => { if (!peer || !(e.target as HTMLElement).matches('[data-seek]') || !c.controls.querySelector('[data-play=video]')) return;
+    if (hosting && c.drive() && c.transmitting() && (!c.video.paused||waiting)) hold();
+    else publish();
+  });
+  c.controls.addEventListener("cinema-drive-state", () => {
+    if (!hosting) return;
+    if (c.transmitting() && c.drive() && !c.video.paused) hold();
+    else { waiting=false; reports.clear(); publish(); }
+  });
   for (const event of ["play","pause","seeked","ended"])
     c.video.addEventListener(event, () => { if (hosting && c.drive() && c.transmitting()) publish(); });
   c.video.addEventListener('loadeddata', () => { if (!hosting) apply(); });
@@ -221,15 +351,42 @@ function wire(c: DataConnection) {
       void c.send({ k: 'state', key, v });
     }
     status(hosting ? `Friends ${conns.size + 1}/${MAX}` : 'Joined');
-    if (hosting && cinema()?.active()) void c.send({ k: 'cine', s: snapshot() });
+    if (hosting && cinema()?.active()) {
+      const active=cinema()!;
+      if (active.drive() && active.transmitting() && (!active.video.paused||waiting)) hold();
+      else void c.send({ k: 'cine', s: snapshot() });
+    }
   });
   c.on('data', (d: any) => {
     if (!conns.has(c)) return;
     const m = d as Msg;
-    if (m.k === 'pose') pose(m.p);
+    if (!m || typeof m!=="object") return;
+    if (m.k==="buffer") {
+      if (hosting && m.round===round && m.id===cinema()?.drive()?.id && Number.isInteger(m.percent) && m.percent>=0 && m.percent<=100)
+        reports.set(c,{percent:m.percent,at:performance.now()});
+      return;
+    }
+    if (m.k==="phone") {
+      if (!positions.get(m.id)?.phone) return;
+      if ((hosting && m.id!==c.peer) || typeof m.frame!=="string" || m.frame.length>24000 ||
+          !m.frame.startsWith("data:image/jpeg;base64,")) return;
+      const avatar=avatars.get(m.id);
+      if (avatar) viewPhone(avatar,m.frame);
+    }
+    else if (m.k==="action") receiveAction(m.key,m.value);
+    else if (m.k === 'pose') {
+      if (hosting && m.p?.id!==c.peer) return;
+      pose(m.p);
+    }
     else if (m.k === 'hello') trackMember(m.id, m.name);
     else if (m.k === 'bye') drop(m.id);
-    else if (m.k === 'state') pending[m.key] = m.v;
+    else if (m.k === 'state') {
+      if (typeof m.key!=="string" || (!Object.hasOwn(shared,m.key) && !/^(cake:|curtain:|door:|hinge:|drawer:|desk:|tap:|lift$|housePower$)/.test(m.key)) || !m.v || typeof m.v!=="object") return;
+      const queue=pending[m.key]??=[];
+      if (queue.length>=64) queue.shift();
+      queue.push(m.v);
+      return;
+    }
     else if (m.k === 'yid' || m.k === 'yt') receive(m);
     else if (m.k === 'ui') replay(m);
     else if (m.k === 'cine') {
@@ -241,6 +398,7 @@ function wire(c: DataConnection) {
   });
   c.on('close', () => {
     if (!conns.delete(c)) return;
+    reports.delete(c);
     drop(c.peer);
     if (hosting) { send({ k: 'bye', id: c.peer }); status(`Friends ${conns.size + 1}/${MAX}`); }
     else retry();
@@ -253,6 +411,7 @@ const direction = new THREE.Vector3();
 function resetShared() {
   for (const key of Object.keys(known)) delete known[key];
   for (const key of Object.keys(pending)) delete pending[key];
+  waiting=blocked=false;reports.clear();
   last = null;
   cinema()?.clearSharedDrive();
 }
@@ -262,14 +421,23 @@ function tickPose() {
   const cam = room()?.camera;
   if (!cam) return;
   cam.getWorldDirection(direction);
-  send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z) } });
+  send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z), phone:Boolean((window as any).PHN?.held) } });
 }
 
 export function startParty(name: string) {
   myName = name;
   partyDialog.querySelector('[data-party-name]')!.textContent = name;
-  window.setInterval(syncShared, 300);
+  window.addEventListener("party:action",e=>send({k:"action",...(e as CustomEvent).detail}));
+  window.setInterval(syncShared, 100);
+  window.setInterval(driveTick, 250);
   window.setInterval(tickPose, 100);
+  window.setInterval(()=>{
+    const owner=peer;
+    if (!owner?.id || !conns.size || !(window as any).PHN?.held) return;
+    void capturePhone(frame=>{
+      if (peer===owner && (window as any).PHN.held) send({k:"phone",id:owner.id,frame});
+    });
+  },500);
   startYouTubeSync(send);
   startUiSync(send);
   void connect();

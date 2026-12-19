@@ -45,7 +45,7 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
     leaves,
     open: () => progress,
     update(player: Point, dt: number) {
-      hold = s.near(player) ? .42 : Math.max(0, hold - Math.min(dt, .05));
+      hold = s.near(player) || (window as any).partyNearDoor?.(s.near) ? .42 : Math.max(0, hold - Math.min(dt, .05));
       const next = move(hold > 0 ? 1 : 0, dt);
       if (next === progress) return;
       progress = next;

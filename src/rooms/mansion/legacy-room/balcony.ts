@@ -1,3 +1,4 @@
+import { sharedSwitch } from "../../../party-state";
 import * as THREE from "three";
 import { Batch, boxG, cylG, rboxG } from "../../auditorium/prop";
 import { paint } from "../../auditorium/tex";
@@ -107,6 +108,7 @@ export function dressBirthdayBalcony(
   flames.name = "Birthday cake candle flames";
   flameBatch.flush(flames, "Candle flame mesh");
   root.add(flames);
+  sharedSwitch("cake:flames",()=>flames.visible,v=>flames.visible=v);
   interact([.49, .33, .49], { x: tx, y: .96, z: tz }, "Blow out candles", 2.4,
     p => flames.visible && onBalcony(p), () => { flames.visible = false; });
 

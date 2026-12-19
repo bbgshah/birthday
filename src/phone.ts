@@ -1,10 +1,10 @@
 // @ts-nocheck
 import "./phone.css";
 export {};
-// Bedside phone: tapping the 3D phone on the bed raises runtime.ts' PHN model into a
+// Pocket access raises runtime.ts' PHN model into a
 // holding pose. The iPhone lock-screen DOM is drawn ON that model's screen: runtime.ts projects the four screen
 // corners every frame (PhoneIntro.place) and this file maps the DOM onto them with a matrix3d homography.
-// Double-tapping maximizes the held phone. The side control locks it or returns it to the room.
+// Double-tapping maximizes the held phone. The side control locks it or puts it away.
 (function () {
   var EW = 393, EH = 846; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
 
@@ -79,7 +79,7 @@ export {};
       row("laptop", "Desktop PC", "Sit at the desk and tap the centre monitor (PIN 0201). Use the arrow in each window title bar to move it to a side monitor."),
       row("cup", "Tea cup", "Tap to take a sip. Tap Keep to put it back; it refills when empty."),
       row("hub", "Home Hub", "Bedside panel: Home, Lights, Devices, Scenes and Graphics."),
-      row("phone", "Phone", "Pick it up from the bed. Double-tap to maximize or minimize; tap X to put it down."),
+      row("phone", "Phone", "Swipe up with two fingers or press P. Double-tap to maximize or minimize; tap X to put it down."),
       row("note", "Notifications", "A popout reminds you to check the phone for unread notifications.")
     ]) +
     sec("Furniture", [

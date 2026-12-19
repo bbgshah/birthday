@@ -39,6 +39,8 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     <p><button type="button" data-open-media>Open media</button>
       <input type="file" aria-label="Open local image, video or audio" accept="image/*,video/*,audio/*,audio/mpeg,.mp3,.flac,.mkv,.m4a,.m4v,.opus,.heic,.heif" hidden></p>
     <p data-media-status role="status">Choose a local image, video or audio file.</p>
+    <p data-buffer role="status"></p>
+    <button type="button" data-enable hidden>Enable playback</button>
     <p role="group" aria-label="Auditorium output">
       <button type="button" data-preview-mode aria-pressed="true">Preview</button>
       <button type="button" data-transmit aria-pressed="false">Transmit</button>
@@ -84,6 +86,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   };
   dialog.addEventListener("keydown", event => event.stopPropagation());
   const pick = () => {
+    if (remoteDrive) return;
     transport?.prepare();
     file.click();
   };
@@ -135,6 +138,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       transport?.setPlaying(true);
       return;
     }
+    if (driveMovie && transmitting && !controls.dispatchEvent(new Event("party-drive-start",{cancelable:true}))) return;
     void video.play().catch(error => {
       if (error.name !== "AbortError" && !video.error && current === video) status.textContent = "Press Play to start the video.";
     });
@@ -150,6 +154,8 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     imageURL = undefined;
   }
   function releaseVideo() {
+    if (driveMovie && !remoteDrive && transmitting) setOutput(false);
+    controls.dispatchEvent(new Event("cinema-drive-clear"));
     video.pause();
     if (video.hasAttribute("src")) {
       video.removeAttribute("src");
@@ -158,6 +164,9 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     video.removeAttribute("crossorigin");
     if (videoURL) URL.revokeObjectURL(videoURL);
     videoURL = undefined;
+    video.preload="metadata";
+    controls.querySelector<HTMLElement>("[data-buffer]")!.textContent="";
+    controls.querySelector<HTMLButtonElement>("[data-enable]")!.hidden=true;
     driveMovie = undefined;
     driveAudioCard = undefined;
     remoteDrive = false;
@@ -180,6 +189,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     current = video;
     label = movie.title;
     status.textContent = label;
+    video.preload="auto";
     video.crossOrigin = "anonymous";
     video.src = url;
     video.load();
@@ -201,11 +211,12 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   });
 
   function togglePlayback() {
+    if (remoteDrive) return;
     if (current instanceof HTMLAudioElement) { if (current.paused) start(); else transport?.setPlaying(false); }
     else if (current === video) { if (video.paused) start(); else video.pause(); }
   }
   play.onclick = togglePlayback;
-  seek.oninput = () => { const el = media(); if (el && !seek.disabled) el.currentTime = seek.valueAsNumber; };
+  seek.oninput = () => { if (remoteDrive) return; const el = media(); if (el && !seek.disabled) el.currentTime = seek.valueAsNumber; };
   seek.onblur = syncTransport;
   loop.onchange = () => transport?.setLoop(loop.checked);
   file.onchange = async () => {
@@ -262,7 +273,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     syncTransport();
   };
 
-  const pause = () => { if (!video.paused) video.pause(); };
+  const pause = () => { if (!video.paused && !(driveMovie && transmitting)) video.pause(); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
   let feedMesh: THREE.Mesh | undefined, feedTex: THREE.CanvasTexture | undefined;
 
@@ -302,6 +313,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
 
   (window as any).Cinema = {
     video, controls,
+    readyForDrive:()=>!transport?.playbackBlock(transmitting),
     active: () => current === video && Boolean(videoURL || driveMovie),
     drive: () => driveMovie,
     useSharedDrive: (movie: DriveMovie) => useDrive(movie,true),
@@ -311,10 +323,11 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   };
   return {
     pick,
+    controls,
     media,
     get title() { return label; },
     togglePlayback,
-    setOutput,
+    setOutput: (on:boolean)=>{ if (!remoteDrive) setOutput(on); },
     clearTransmission: () => setOutput(false),
     isAudio,
     signal,

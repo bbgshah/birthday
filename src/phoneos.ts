@@ -1,6 +1,6 @@
 // @ts-nocheck
 /// <reference types="vite/client" />
-// iOS layer for the bedside phone: passcode (0201), home screen, app windows, app switcher and apps.
+// iOS layer for the pocket phone: passcode (0201), home screen, app windows, app switcher and apps.
 // Lives inside #phscr (see phone.ts); the lock screen, status bar and Dynamic Island stay as they were.
 import tvCss from "./tvos.css?inline";
 import { setPhoneVideo } from "./video-render";
@@ -758,6 +758,7 @@ if (sc) (function () {
 
   // ---------- windows ----------
   const wins = new Map(); let cur = null, order = [], busy = false, noteOpen = false;
+  Object.defineProperty(sc,"visibleApp",{get:()=>cur?.d.n});
   function rel(el) { let x = 0, y = 0; for (let n = el; n && n !== os; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } if (el.closest(".pg")) x -= page * os.offsetWidth; return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
   const TINT = (bg) => { const m = (bg.match(/#[0-9a-f]{6}/i) || [])[0]; return m || "#444444"; };
   const OVR = "html,body{height:100%;background:#000!important}#app{display:block!important;position:absolute!important;inset:0;background:radial-gradient(120% 55% at 50% -8%,TINT77,#000 72%)!important}#app::before,#app .ic,#x{display:none!important}.body{opacity:1!important;translate:none!important;transition:none!important;padding:62px 14px 40px!important;position:absolute!important;inset:0;overflow:auto;scrollbar-width:none}.body::-webkit-scrollbar{display:none}";
