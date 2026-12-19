@@ -34,9 +34,9 @@ function weaveTexture() {
 function braidTexture() {
   return wrap(paint(32, 64, (c, w, h) => {
     c.fillStyle = "#8f8f96"; c.fillRect(0, 0, w, h);
-    c.strokeStyle = "#e4e4ea"; c.lineWidth = 3;
+    c.strokeStyle = "#bfc0c7"; c.lineWidth = 3;
     for (let i = -h; i < w + h; i += 8) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); }
-    c.strokeStyle = "#5a5a62"; c.lineWidth = 1.5;
+    c.strokeStyle = "#73747c"; c.lineWidth = 1.5;
     for (let i = 0; i < w + h; i += 8) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i - h, h); c.stroke(); }
   }));
 }

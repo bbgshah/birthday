@@ -4,7 +4,7 @@ import { BACKDROP,CENTER,polar } from "./layout";
 import { HALL } from "./hall-speakers";
 import { Shell,at } from "./gallery-kit";
 import { type cabinetGeometry,type cabinetMaterials,KEYS } from "./gallery-speaker";
-import { flightsBack,returns,edge,turn,entry,landing,platforms,rim,halfSpan,strips,west,level } from "./backstage-route";
+import { flightsBack,returns,edge,turn,entry,landing,platforms,rim,halfSpan,strips,west,level,topDeck as roof } from "./backstage-route";
 import type { wiring } from "./gallery-wiring";
 import type { plates } from "./gallery-trim";
 import type { Box } from "./gallery-light";
@@ -46,7 +46,8 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     if(p.y===0)guard(V(-37.6,0,entry),V(-36.3,0,entry));
     const z=(p.t+p.b)/2;
     strip(-36.25,p.y+2.47,z);
-    shell.box(metal,black,-37.2,p.y+2.52,z,1.82,.08,.09);
+    // Wall brackets stay over the landing, outside both stair flights.
+    shell.box(metal,black,(west-36.25)/2,p.y+2.585,z,-36.25-west,.075,.09);
   }
   deck(edge,-33.88,CENTER.z+halfSpan,entry,0);
   // Guard the outer edge of the bottom landing and its short approach.
@@ -55,10 +56,12 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     const dz=(f.to-f.from)/f.steps, rise=level/f.steps;
     for(let i=0;i<f.steps;i++){
       const y=f.high-(i+.5)*rise,z=f.from+(i+.5)*dz;
-      shell.box(metal,steel,f.x,y-.028,z,1.16,.056,Math.abs(dz));
-      shell.box(metal,black,f.x,y-rise/2,z+dz*.45,1.13,rise,.025);
-      shell.box(metal,gold,f.x,y+.004,z+dz*.405,1.155,.008,.031);
-      for(const k of [-1,1])shell.box(metal,black,f.x,y+.003,z+k*.032,1.03,.006,.012);
+      const direction=Math.sign(dz), depth=Math.abs(dz);
+      // Recess the riser below the tread. The leading strip occupies its
+      // own section of the step so it cannot shimmer against the steel.
+      shell.box(metal,steel,f.x,y-.028,z-direction*.02,1.16,.056,depth-.04);
+      shell.box(metal,gold,f.x,y-.028,z+direction*(depth-.04)/2,1.16,.056,.04);
+      shell.box(metal,black,f.x,y-(rise+.056)/2,z+direction*(depth/2-.018),1.13,rise-.056,.025);
     }
     for(const s of [-1,1]){
       const x=f.x+s*.573;
@@ -112,7 +115,11 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     for(let i=-2;i<=2;i++){
       const p=arc(14.4,i*.305,y+2.58);
       strip(p.x,p.y,p.z,Math.PI/2+i*.305);
-      shell.box(metal,black,(west+p.x)/2,p.y+.09,p.z,p.x-west,.065,.08);
+      // No transverse beams through the switchbacks. Suspend each strip
+      // from the next service deck, roof underside or outer ceiling.
+      const top=y===0?level-.127:y===level?3*level-.127:p.x<-33?15.52:roof-.133;
+      const base=p.y+.077;
+      shell.pin(metal,steel,p.x,(base+top)/2,p.z,"y",.022,top-base,8);
     }
   }
   // Three curved distribution rails share a riser at the north end.

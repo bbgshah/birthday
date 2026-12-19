@@ -6,7 +6,7 @@ import { LFE, HEIGHT } from "./studio/channels";
 
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const steel=0xc896ba, brass=0xffc5aa, liner=0x512440;
-export const cableRadius=.014;
+export const cableRadius=.018;
 export function wiring(shell:Shell,metal:T.Material,braid:T.Material,small:boolean){
   const id=new T.Matrix4(), radial=small?8:12;
   function lead(points:T.Vector3[],radius=cableRadius,tint=0xea93b2){
@@ -26,7 +26,7 @@ export function wiring(shell:Shell,metal:T.Material,braid:T.Material,small:boole
     part(0,-.036,0,len,.014,.19,liner);
     for(const s of [-1,1]){
       part(0,0,s*.092,len,.088,.012,steel);
-      part(0,.041,s*.084,len,.008,.022,brass);
+      part(0,.05,s*.084,len,.012,.022,brass);
     }
     for(const i of [-1,0,1]){
       const off=V(0,0,i).transformDirection(frame).multiplyScalar(.049);
