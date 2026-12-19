@@ -11,7 +11,7 @@
 #stand svg{position:absolute;inset:0;margin:auto;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 #escr{position:absolute;left:0;top:0;width:512px;height:320px;transform-origin:0 0;isolation:isolate;border-radius:28px;overflow:hidden;background:linear-gradient(160deg,#121217,#08080b);display:flex;flex-direction:column;color:#f5f5f7;font:500 14px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",Arial,sans-serif}
 @keyframes hrRise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
-@keyframes hrBump{40%{transform:scale(.93)}70%{transform:scale(1.035)}}@keyframes hrIco{from{opacity:0;transform:scale(.6) rotate(-20deg)}}
+@keyframes hrBump{40%{transform:scale(.93)}70%{transform:scale(1.035)}}
 #echo button{font-family:inherit;cursor:pointer;transition:transform .18s}#echo button:active{transform:scale(.94)}.bmp{animation:hrBump .42s cubic-bezier(.2,.9,.25,1.2)}
 .tl,.cd,.rw,#enav,#eexit{position:relative;background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.06),0 10px 28px rgba(0,0,0,.28)}
 .tl::before,.cd::before,.rw::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,0) 42%);pointer-events:none}
@@ -46,7 +46,6 @@
 .sg button{flex:1;border:0;background:none;color:#cfcfd8;border-radius:11px;padding:8px 4px;font-weight:600;font-size:12px;transition:background .3s,color .3s,transform .18s}.sg button.on{background:rgba(255,255,255,.9);color:#111}.gp{margin-bottom:10px}#epg.pg .gp{animation:hrRise .55s cubic-bezier(.2,.8,.2,1) both}
 #fpsm{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:96;display:none;font:600 11px ui-monospace,Menlo,monospace;color:#9fffb0;background:rgba(0,0,0,.45);padding:3px 7px;border-radius:8px;pointer-events:none}
 #echo{position:fixed;inset:0;z-index:95;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .3s,visibility 0s .3s}#echo.on{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .3s}
-.rsel{width:100%;padding:9px 10px;margin-bottom:10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#fff;font:600 12px/1.2 -apple-system,Helvetica,Arial,sans-serif;-webkit-appearance:none;appearance:none}.rsel option{color:#111}.rsel:disabled{opacity:.4}
 
 .party-dialog button{color:#f5f5f7;background:#202023;border:1px solid #454548;border-radius:9px;padding:10px 12px;font:inherit;cursor:pointer;font-weight:600}
 

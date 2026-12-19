@@ -1213,7 +1213,7 @@ export function createTVOS(
   const origin = new Vector4();
   const right = new Vector4();
   const bottom = new Vector4();
-  let { width, height } = screen.geometry.parameters;
+  const { width, height } = screen.geometry.parameters;
   const cornerU = [0, screenWidth, 0, screenWidth];
   const cornerV = [0, 0, screenHeight, screenHeight];
 
@@ -1324,14 +1324,6 @@ export function createTVOS(
   }
 
   return {
-    // One OS, several screens: point it at whichever screen the player is in front of.
-    setScreen(next: Mesh<PlaneGeometry>) {
-      if (next === screen) return;
-      screen = next;
-      ({ width, height } = next.geometry.parameters);
-      previousWidth = -1;
-      projected = false;
-    },
     update(camera: Camera, power: boolean, inFront: boolean, cursorFree: boolean, isNear = true) {
       const shown = power && inFront && project(camera) && !blocked(camera, performance.now());
       if (visible !== shown) box.style.visibility = shown ? "visible" : "hidden";

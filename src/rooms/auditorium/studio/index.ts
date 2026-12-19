@@ -14,7 +14,7 @@ import { paintNoSignal, paintVideo } from "./video";
 import type { VDesc } from "./types";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
-export interface StudioApi { interact: Interact; os: ReturnType<typeof createCinemaPlayer> }
+interface StudioApi { interact: Interact; os: ReturnType<typeof createCinemaPlayer> }
 
 export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) {
   const r = CONTROL_ROOMS[0], e = new Engine();

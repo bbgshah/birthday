@@ -5,7 +5,7 @@ import { housePower } from "../../mansion/power";
 // Control room finish: floating false ceiling, perimeter light strips and fabric acoustic panels.
 // Lit ceiling fixtures and static acoustic panels.
 type Interact = (size: [number, number, number], pos: { x: number; y: number; z: number }, label: string, range: number, available: (p: any) => boolean, action: () => void) => void;
-export interface LightOpts { doorX: number; toggleRack: () => void; rackOn: () => boolean; onRackChange: (update: () => void) => void; interact: Interact; inRoom: (p: any) => boolean }
+interface LightOpts { doorX: number; toggleRack: () => void; rackOn: () => boolean; onRackChange: (update: () => void) => void; interact: Interact; inRoom: (p: any) => boolean }
 
 export const STUDIO_CEILING_Y = 2.96;
 

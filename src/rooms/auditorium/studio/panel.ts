@@ -14,7 +14,7 @@ export function cableColor(p: Port) {
 }
 export const cableRadius = (p: Port) => (p.def.conn === "spk" ? .011 : p.def.conn === "hdmi" || p.def.conn === "pcm" ? .008 : .006);
 
-export interface Spot { x: number; y: number; r: number; cw: number; ch: number }
+interface Spot { x: number; y: number; r: number; cw: number; ch: number }
 // Connector positions on a rear panel (canvas px). Inputs left, outputs right.
 export function layoutRear(d: Dev): Map<string, Spot> {
   if (d.n._rl) return d.n._rl;

@@ -278,4 +278,4 @@
 #epg:not([data-p="home"]) .rw b { display: block; line-height: 1.2; }
 #epg:not([data-p="home"]) .rw small { font-size: clamp(8.5px, 1.7cqw, 11px); line-height: 1.25; }
 #epg:not([data-p="home"]) .gp { margin-bottom: 5px; }
-#epg:not([data-p="home"]) .sg button, #epg:not([data-p="home"]) .rsel { font-size: clamp(9px, 1.8cqw, 12px); padding: 5px 4px; }
+#epg:not([data-p="home"]) .sg button { font-size: clamp(9px, 1.8cqw, 12px); padding: 5px 4px; }

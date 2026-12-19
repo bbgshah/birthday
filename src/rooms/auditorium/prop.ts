@@ -10,14 +10,13 @@ export const OX = AUDITORIUM.x, OZ = AUDITORIUM.z;
 
 // ---- Geometry cache: identical shapes share one buffer until they are merged. ----
 const cache = new Map<string, THREE.BufferGeometry>();
-export function geo(key: string, make: () => THREE.BufferGeometry) {
+function geo(key: string, make: () => THREE.BufferGeometry) {
   let g = cache.get(key);
   if (!g) cache.set(key, (g = make()));
   return g;
 }
 export const boxG = (w: number, h: number, d: number) => geo(`b${w}|${h}|${d}`, () => new THREE.BoxGeometry(w, h, d));
 export const cylG = (rt: number, rb: number, h: number, s = 16) => geo(`c${rt}|${rb}|${h}|${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s));
-export const planeG = (w: number, h: number) => geo(`p${w}|${h}`, () => new THREE.PlaneGeometry(w, h));
 // Fully rounded cuboid, shared with the architectural kit so furniture catches highlights like L1's soft-edge geometry.
 export const rboxG = (w: number, h: number, d: number, r = .02) =>
   geo(`r${w}|${h}|${d}|${r}`, () => roundedBoxGeometry(w, h, d, r));
