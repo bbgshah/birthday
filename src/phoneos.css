@@ -309,3 +309,6 @@ html.phvid #phscr *{-webkit-backdrop-filter:none!important;backdrop-filter:none!
 #phos .house-app button{display:flex;align-items:center;justify-content:space-between;padding:18px;border:none;border-radius:18px;width:100%;margin-bottom:10px;color:white;background:#ffffff14;font:600 17px system-ui}
 #phos .house-app button::after{content:attr(data-value);font-size:15px;font-weight:500}
 #phos .house-app button[aria-pressed=true]{background:#fff2d2;color:#48310c}
+.gentle-motion :is(#ph,#win,.aud-console) *{animation-duration:1ms!important;transition-duration:1ms!important}
+.gentle-flash :is(#stage,.aud-console canvas,#ph video){filter:brightness(.8) contrast(.78)}
+.gentle-flash :is(#ph,#win,.aud-console) *{animation-iteration-count:1!important}

@@ -1,3 +1,4 @@
+import { comfort } from "./comfort";
 import { housePower, type Circuit } from "./rooms/mansion/power";
 
 export function instructions(container:HTMLElement) {
@@ -8,7 +9,9 @@ export function instructions(container:HTMLElement) {
     <h2>Rooms</h2><p>Use Home for lights, curtains and appliances. Sit at the desk and tap the monitor. Double-tap it to resize. Use PIN 0201 on the phone and PCs.</p>
     <h2>Lift</h2><p>1 goes upstairs, G to the main floor and B to the cinema. For L1, use 0201 on the rear keypad at G. Tap the door to enter or leave.</p>
     <h2>Cinema</h2><p>Go right for the piano. Tap the screen for curtains or media. Upstairs, sign in and open Media &amp; Drive. Choose a file and press Transmit. Drive waits for everyone to buffer 10 seconds.</p>
+    <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Open Movement on a studio PC for live positions, levels and test sounds.</p>
     <h2>Power</h2><p>If a room is dark, check the breakers upstairs in the auditorium electrical room.</p></div>`;
+  comfort(container.firstElementChild as HTMLElement);
 }
 
 type Switch={ name:string; on:()=>boolean; change:()=>void };
@@ -40,7 +43,7 @@ export function roomControls() {
       items.push({name,on:()=>!!game.state[key],change:()=>game.toggle(key)});
     for(const side of ["side","back"]) shared(side==="side"?"Side curtains":"Back curtains","curtain:"+zone+":"+(zone==="L1"?"balcony-":"")+side);
     power("Room supply",zone as Circuit);
-  } else if (zone==="auditorium") {
+  } else if (zone==="auditorium"||zone==="speaker-gallery") {
     power("Hall lights","auditorium");
     shared("Screen curtains","curtain:cinema");
     power("Screen and sound","cinemaAV");

@@ -2,6 +2,7 @@
 /// <reference types="vite/client" />
 // iOS layer for the pocket phone: passcode (0201), home screen, app windows, app switcher and apps.
 // Lives inside #phscr (see phone.ts); the lock screen, status bar and Dynamic Island stay as they were.
+import { EASE, EO, EC, SPV } from "./phone-springs";
 import { instructions, homeApp } from "./phone-house";
 import tvCss from "./tvos.css?inline";
 import { setPhoneVideo } from "./video-render";
@@ -30,12 +31,6 @@ const sc = $("#phscr");
 }
 if (sc) (function () {
   const PIN = "0201", ph = $("#ph"), lk = $("#phlk");
-  const EASE = "cubic-bezier(.32,.72,0,1)";
-  // iOS-style critically damped springs sampled into CSS linear() easings (compositor friendly, no overshoot jitter)
-  const SPR = (z, w, ms) => { const n = 72, o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * ms / 1000; let x; if (z >= 1) x = 1 - (1 + w * t) * Math.exp(-w * t); else { const wd = w * Math.sqrt(1 - z * z); x = 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)); } o.push(i === n ? 1 : +x.toFixed(4)); } return "linear(" + o.join(",") + ")"; };
-  const LIN = window.CSS?.supports("animation-timing-function", "linear(0,1)");
-  const SPV = (w, ms, v) => { if (!LIN) return EASE; const n = 72, o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * ms / 1000; o.push(i === n ? 1 : +(1 - (1 + (w - v) * t) * Math.exp(-w * t)).toFixed(4)); } return "linear(" + o.join(",") + ")"; };
-  const EO = LIN ? SPR(1, 13.5, 620) : EASE, EC = LIN ? SPR(1, 15, 520) : EASE;
   const CH = '<svg class="ch" viewBox="0 0 8 14"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg>';
   const CHL = '<svg viewBox="0 0 12 20"><path d="M10 2L2.5 10 10 18"/></svg>';
 

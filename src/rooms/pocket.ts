@@ -1,10 +1,14 @@
 // Reserve a short, paired upward stroke. Single-pointer look and walking stay unchanged.
+let pocketSession:AbortController|undefined;
 export function pocketControls(stage:HTMLElement, available:()=>boolean, cancelDrag:()=>void, toggle:()=>void) {
+  pocketSession?.abort();
+  pocketSession=new AbortController();
+  const {signal}=pocketSession;
   window.addEventListener("keydown",e=>{
     if (e.code!=="KeyP" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     if ((e.target as Element)?.closest?.("input,textarea,select,[contenteditable=true]")) return;
     toggle();
-  });
+  },{signal});
   const touches=new Map<number,{x:number;y:number;at:number;lift:number}>();
   let paired=false;
   stage.addEventListener("pointerdown",e=>{
@@ -15,7 +19,7 @@ export function pocketControls(stage:HTMLElement, available:()=>boolean, cancelD
     paired=true;
     cancelDrag();
     e.stopImmediatePropagation();
-  },true);
+  },{capture:true,signal});
   window.addEventListener("pointermove",e=>{
     if (!paired) return;
     const finger=touches.get(e.pointerId);
@@ -26,8 +30,8 @@ export function pocketControls(stage:HTMLElement, available:()=>boolean, cancelD
       paired=false;
       toggle();
     }
-  },true);
+  },{capture:true,signal});
   const end=(e:PointerEvent)=>{ if (touches.delete(e.pointerId)) paired=false; };
-  window.addEventListener("pointerup",end,true);
-  window.addEventListener("pointercancel",end,true);
+  window.addEventListener("pointerup",end,{capture:true,signal});
+  window.addEventListener("pointercancel",end,{capture:true,signal});
 }

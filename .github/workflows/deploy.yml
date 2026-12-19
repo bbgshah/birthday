@@ -33,8 +33,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run tests
+        run: npm test
+
       - name: Build with relative base path
         env:
+          VITE_TURN_ENDPOINT: ${{ vars.TURN_ENDPOINT }}
           VITE_DRIVE_API_KEY: ${{ vars.DRIVE_BROWSER_API_KEY }}
         run: npm run build -- --base=./
 

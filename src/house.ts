@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import type { RoomId } from "./rooms";
+import { SERVICE_ROOM, type RoomId } from "./rooms";
 import {
   AUDITORIUM, TIER_Y,
   buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
+import { access, serviceFloor, serviceWalk } from "./rooms/auditorium/service-route";
 import { GALLERY, GALLERY_Z } from "./rooms/auditorium/layout";
 import { createArchive } from "./rooms/mansion/archive";
 import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./rooms/mansion/legacy-room/layout";
@@ -19,7 +20,8 @@ const MARGIN = .28;
 let activeFloor = 0;
 let liftFloor = 0;
 let wingAccess = false;
-type HouseZone = EstateZone | "L1" | "elevator" | "archive" | "auditorium" | null;
+let visitingService=false;
+type HouseZone = typeof SERVICE_ROOM | EstateZone | "L1" | "elevator" | "archive" | "auditorium" | null;
 
 export function cinemaSurface(x: number, z: number, floor: number) {
   if (floor > BASEMENT_Y + TIER_Y + .3) return false;
@@ -30,6 +32,7 @@ export function cinemaSurface(x: number, z: number, floor: number) {
 const groundArchive = (x: number, z: number, floor: number) => wingAccess && Math.abs(floor) < .45 && archiveSurface(x, z);
 
 export function houseZone(x: number, z: number): HouseZone {
+  if(visitingService)return SERVICE_ROOM;
   if (within(LIFT, x, z)) return "elevator";
   if (groundArchive(x, z, activeFloor)) return inLegacyRoom(x, z) ? "L1" : "archive";
   if (cinemaSurface(x, z, activeFloor)) return "auditorium";
@@ -37,6 +40,10 @@ export function houseZone(x: number, z: number): HouseZone {
 }
 
 export function floorHeight(x: number, z: number, previous = activeFloor) {
+  if(visitingService){
+    const q=cinemaLocal({x,z,y:previous});
+    return activeFloor=BASEMENT_Y+(serviceFloor(q.x,q.z,.26,q.y)??q.y);
+  }
   if (within(LIFT, x, z)) return (activeFloor = liftFloor);
   if (groundArchive(x, z, previous)) return (activeFloor = 0);
   if (cinemaSurface(x, z, previous)) {
@@ -90,7 +97,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   const daylight = new EstateSun(0xffdec2, 0);
   root.add(daylight);
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
-    const inCinema = zone === "auditorium", inArchive = zone === "archive", inOriginal = zone === "L1";
+    const inCinema = zone === "auditorium" || visitingService, inArchive = zone === "archive", inOriginal = zone === "L1";
     const rearView = zone === "elevator" && lift.rearFraction > 0;
     legacyView.value = Number(inOriginal || inArchive || rearView);
     cinema.visible = inCinema || (zone === "elevator" && lift.visibleFloor === BASEMENT_Y);
@@ -104,7 +111,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       localCamera.position.set(local.x, local.y, local.z);
       localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
       localCamera.updateMatrixWorld(true);
-      aud.update(localCamera, zone);
+      aud.update(localCamera, zone ?? SERVICE_ROOM);
     } else {
       aud.update(camera, zone ?? "");
     }
@@ -120,6 +127,10 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     const feet = previous.y - EYE;
     const q = cinemaLocal({ x, y: feet, z });
     const oldCinema = cinemaSurface(previous.x, previous.z, feet);
+    if(visitingService || oldCinema && q.y<.45 && q.z<AUDITORIUM.z1+MARGIN && Math.abs(q.x-access)<.84){
+      if(q.y<.45 && Math.abs(q.z-AUDITORIUM.z1)<MARGIN) return Math.abs(q.x-access)<.84-MARGIN && aud.serviceOpen()>.96;
+      return serviceWalk(q.x,q.z,q.y,MARGIN);
+    }
     const fromCabin = within(LIFT, previous.x, previous.z);
     const toCabin = within(LIFT, x, z);
     const fromArchive = groundArchive(previous.x, previous.z, feet);
@@ -161,7 +172,8 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     get rearVisible() { return lift.rearFraction > 0; },
     get legacyReady() { return archive.ready; },
     bedroomLighting: archive.bedroomLighting,
-    inspectRoom(id: RoomId) {
+    inspectRoom(id: RoomId | typeof SERVICE_ROOM) {
+      if(id===SERVICE_ROOM)return {id,entrance:cinemaWorld({x:access,y:0,z:AUDITORIUM.z1})};
       if (id === "L1") return { id, ...ORIGINAL_ROOM, floor: 0, balcony: ORIGINAL_BALCONY };
       const room = SUITES.find(s => s.id === id);
       return room && { ...room, floor: UPPER };
@@ -172,13 +184,18 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
         if (!walkable(p.x, oldZ, previous)) p.x = oldX;
         if (!walkable(p.x, p.z, previous)) p.z = oldZ;
       }
+      if(visitingService||cinemaSurface(oldX,oldZ,p.y-EYE)){
+        const q=cinemaLocal(p);
+        if(Math.abs(q.x-access)<.84&&q.y<2.5)visitingService=q.z<AUDITORIUM.z1;
+        if(visitingService)return;
+      }
       if (within(LIFT, p.x, p.z)) wingAccess = false;
       else if (within(LIFT, oldX, oldZ) && p.z < LIFT.z1 && archiveSurface(p.x, p.z)) wingAccess = true;
     },
     step(p: Point, dt: number) {
       lift.step(dt);
       liftFloor = lift.height;
-      if (within(LIFT, p.x, p.z)) p.y = liftFloor + EYE;
+      if (!visitingService && within(LIFT, p.x, p.z)) p.y = liftFloor + EYE;
       archive.step(p, dt, wingAccess);
       aud.door.update(cinemaLocal(p), dt);
       mansion.step(p, dt);

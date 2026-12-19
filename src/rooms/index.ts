@@ -1,2 +1,5 @@
 export const ROOM_IDS = ["L1", "L2", "L3", "L4", "L5"] as const;
 export type RoomId = typeof ROOM_IDS[number];
+// Service spaces have no bedroom device or saved light slots.
+export const SERVICE_ROOM = "speaker-gallery" as const;
+export const WORLD_ROOMS = [...ROOM_IDS,SERVICE_ROOM] as const;

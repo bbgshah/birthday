@@ -120,25 +120,6 @@ test("interleaved WAV preserves all 42 slots plus the two optional bus lanes", a
   await assert.rejects(readPCM(new Blob([wave(CHANNEL_COUNT - 1, 1).buffer]), RATE), /42, 43 or 44/);
 });
 
-test("media surround has bounded sends to every derived feed across the 42-speaker layout", async () => {
-  const { mediaSends } = await import("../src/rooms/auditorium/studio/media-surround.ts");
-  for (let i = 0; i < CHANNEL_COUNT; i++) {
-    const sends = mediaSends(i);
-    if (i === 0 || i === 4) assert.deepEqual(sends, []);
-    else assert.ok(sends.length && sends.reduce((sum, [, gain]) => sum + Math.abs(gain), 0) <= .55);
-  }
-  for (let i = LFE; i < HEIGHT; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("bass")));
-  for (let i = HEIGHT; i < TOP; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("height") || feed === "upperRoom"));
-  for (let i = TOP; i < CHANNEL_COUNT; i++) assert.ok(mediaSends(i).every(([feed]) => feed.startsWith("top") || feed === "upperRoom"));
-  const bass = Array.from({ length: 4 }, (_, i) => mediaSends(LFE + i)[0][0]);
-  assert.equal(new Set(bass).size, 4);
-  assert.notDeepEqual(mediaSends(5), mediaSends(9));
-  assert.notDeepEqual(mediaSends(5), mediaSends(10));
-  assert.notDeepEqual(mediaSends(HEIGHT), mediaSends(HEIGHT + 4));
-  assert.notDeepEqual(mediaSends(HEIGHT), mediaSends(TOP));
-  assert.deepEqual(mediaSends(-1), []);
-  assert.deepEqual(mediaSends(CHANNEL_COUNT), []);
-});
 
 test("seated taps and swipes stay relative to the chair across full turns", async () => {
   const { seatedYaw, isLookDrag } = await import("../src/rooms/seated-look.ts");

@@ -1,5 +1,16 @@
 # Changelog
 
+## Motorized speaker gallery and object playback
+
+- Replaced the static media send matrix with a sample-clocked renderer, a 7.1 bed, six moving stereo bands and a bounded object pool. Retained the independent WAV banks, A/B supplies, clock, amplifiers, limiter and speaker patch.
+- Added 33 carriage assemblies, vent slots, cable trays, a service stair and catwalks. Added the MC-33 drive panel and Movement app with live speaker peaks, trails and three local demonstrations.
+- Added comfort settings and clipboard diagnostics, deployment tests, deferred assets, OS module splits and session cleanup. Removed static TURN credentials, obsolete media tests and the unused desktop image.
+
+### Decisions
+
+The lower piano bay connects to the service stairs, preserving saved room slots. Short PCM clips share the analyzer voice pool. The rack uses the existing patch lines and local drive telemetry. Gallery instances bake on first entry with the compiler's falloff kernel. Device budgets remain unmeasured.
+
+
 ## Pocket controls, studio desktops and gallery access
 
 - Replaced notification onboarding with a single guide, Instructions and room-aware Home controls.

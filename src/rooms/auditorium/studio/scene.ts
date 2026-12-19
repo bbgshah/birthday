@@ -59,6 +59,8 @@ function fit(cx: CanvasRenderingContext2D, w: number, h: number) {
 const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, color: 0xffffff, toneMapped: false });
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
+import { mobile } from "./motion";
+import { movementDisplay } from "./movement-display";
 export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; programmeFrame: () => HTMLCanvasElement | null; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
   const apple = isAppleTouchDevice(navigator);
   const cx0 = contents.position.x, cz0 = contents.position.z;
@@ -123,6 +125,32 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   controlSolid({ x1: cx0 + RX[0] - W / 2 - .04, x2: cx0 + RX[3] + W / 2 + .04, z1: cz0 + BZ, z2: cz0 + FZ });
 
   const auxHeight = AUX.devices.reduce((sum, id) => sum + (e.dev(id).def.U ?? 1) * U + GAP, 0);
+  const drive=movementDisplay(),display=drive.panel.querySelector("canvas")!;
+  if(mobile){display.width=420;display.height=315;display.getContext("2d")!.scale(.5,.5);}
+  const texture=new THREE.CanvasTexture(display);
+  texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;
+  const yDrive=AUX.base+auxHeight+.11;
+  trim.add(boxG(W,.84,.46),black,[AUX.x,yDrive+.42,AUX.front+.24]);
+  function faceplate(canvas:HTMLCanvasElement,map:THREE.CanvasTexture,y:number,height:number){
+    const plate=new THREE.Mesh(new THREE.PlaneGeometry(.74,height),plateMat(map));
+    plate.rotation.y=Math.PI;plate.position.set(AUX.x,y,AUX.front+.004);
+    plate.name=canvas.title;contents.add(plate);
+  }
+  display.title="Motion controller / 33 rail drives";
+  faceplate(display,texture,yDrive+.54,.55);
+  const patch=document.createElement("canvas");patch.title="Gallery cable patch";
+  patch.width=768;patch.height=220;
+  const ink=patch.getContext("2d")!;
+  ink.fillStyle="#202831";ink.fillRect(0,0,768,220);ink.font="bold 24px monospace";ink.fillStyle="#dcbe8b";
+  ink.fillText("MC-33  RAIL DRIVE   /   GALLERY PATCH",30,34);
+  for(let j=0;j<33;j++){
+    const x=45+j%11*67,y=65+Math.floor(j/11)*56;
+    ink.fillStyle="#91a7b7";ink.beginPath();ink.arc(x,y,13,0,2*Math.PI);ink.fill();
+    ink.fillStyle="#0a1017";ink.fillRect(x-9,y-7,18,14);
+    ink.font="16px monospace";ink.fillStyle="#e9c98d";ink.fillText(String(j+1).padStart(2,"0"),x-10,y+30);
+  }
+  faceplate(patch,new THREE.CanvasTexture(patch),yDrive+.125,.21);
+  let driveAt=0;
   const auxDepth = AUX.rear - AUX.front, auxZ = (AUX.rear + AUX.front) / 2;
   trim.add(boxG(W + .08, auxHeight + .13, auxDepth), black, [AUX.x, AUX.base + auxHeight / 2, auxZ]);
   for (const y of [AUX.base - .07, AUX.base + auxHeight + .065]) {
@@ -512,6 +540,11 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         return;
       }
       const now = performance.now();
+      const powered=!!e.dev("pdu").st.a||!!e.dev("pdu").st.b;
+      if(now>=driveAt){
+        if(powered)drive.draw();else display.getContext("2d")!.clearRect(0,0,840,630);
+        texture.needsUpdate=true;driveAt=now+125;
+      }
       if (!present) {
         present = true;
         next = now + 50;

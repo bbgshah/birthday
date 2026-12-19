@@ -2,7 +2,7 @@ import workletUrl from "../discrete-worklet.ts?worker&url";
 import { BANKS, BANK_WIDTH, CHANNEL_COUNT, HDMI_CHANNELS, LAYOUT, channelGroup, isSub } from "../channels";
 import type { Ctl, DevDef } from "../types";
 import { safeSample } from "../discrete";
-import { connectMediaSurround } from "../media-surround";
+import { renderer } from "../motion";
 import { DB, F, G, rmsPk } from "../util";
 import { face, knobArt, ladder, lcd, led, rr, txt } from "../gfx";
 import { pinkBuf } from "../audio";
@@ -125,7 +125,7 @@ const AVIN = ["HDMI 1", "HDMI 2", "HDMI 3", "HDMI 4", "COAX", "OPTICAL", `${CHAN
 const AVPORT = ["h1", "h2", "h3", "h4", "coax", "opt"];
 const TT = ["Off", "Cycle", ...OUT];
 export const AVP: DevDef = {
-  id: "avp", model: "Spatial DSP " + CHANNEL_COUNT, name: LAYOUT + " A/V Processor", U: 8, stage: 2, anim: true,
+  id: "avp", model: "Object Renderer " + CHANNEL_COUNT, name: LAYOUT + " A/V Processor", U: 8, stage: 2, anim: true,
   ports: [
     ...range(4, k => I("h" + (k + 1), "HDMI IN " + (k + 1), "hdmi", "hdmi", 8)),
     I("coax", "COAX IN", "rca", "digital", 2), I("opt", "OPTICAL IN", "toslink", "digital", 2),
@@ -136,7 +136,7 @@ export const AVP: DevDef = {
     ...range(BANKS, bank => O("p" + bank, "PCM OUT " + (bank + 1), "pcm", "digital", BANK_WIDTH)),
   ],
   ctls: [sel("in", "Input", AVIN, 0), knob("vol", "Volume", -80, 10, -30, "dB", { step: .5 }),
-    tog("mu", "Mute"), tog("surround", "Media surround", 1), knob("sub", "LFE trim", -12, 12, 0, "dB", { step: .5 }), sel("tt", "Test tone", TT),
+    tog("mu", "Mute"), tog("surround", "Object upmix", 1), knob("sub", "LFE trim", -12, 12, 0, "dB", { step: .5 }), sel("tt", "Test tone", TT),
     ...range(NOUT, i => knob("tr" + i, "Trim " + OUT[i], -12, 12, 0, "dB", { step: .5, grp: channelGroup(i) }))],
   init(d, e) {
     const c = e.ctx!, n = d.n, P = (i: string) => e.port(d, i).node;
@@ -157,8 +157,7 @@ export const AVP: DevDef = {
     digital.connect(videoSplit);
     // HDMI picture and sound always follow the same upstream media element.
     digital.connect(P("ho"));
-    // Native Web Audio keeps the media matrix working even when the
-    // independent stem worklet is unavailable.
+    // The stereo bypass is live until the object processor is connected.
     const curve = new Float32Array(4097);
     const limiterRange = 32;
     for (let i = 0; i < curve.length; i++) curve[i] = safeSample(limiterRange * (2 * i / (curve.length - 1) - 1));
@@ -179,10 +178,10 @@ export const AVP: DevDef = {
     stereo.forEach((gain, i) => {
       videoSplit.connect(gain, i);
       line[i].connect(gain);
-      gain.connect(media[HDMI_CHANNELS[i]]);
+
     });
     for (let i = 2; i < HDMI_CHANNELS.length; i++) videoSplit.connect(media[HDMI_CHANNELS[i]], i);
-    const surround = connectMediaSurround(c, stereo, media);
+    const surround = renderer(c, stereo, media);
     const calibration = G(c, 1, 1);
     const test = range(NOUT, i => {
       const gain = G(c, 0, 1);
@@ -224,7 +223,7 @@ export const AVP: DevDef = {
     n.live.forEach((g: GainNode) => S(e, g.gain, Number(on && !s.mu && s.tt > 0)));
     // The processor's reference volume is -30 dB. At reference, peak
     // media enters the virtual hall at -6 dB before speaker attenuation.
-    for (const gate of n.surround) S(e, gate.gain, Number(programme && s.in !== STEM_INPUT && s.surround && n.transmitting));
+    n.surround(Boolean(programme && s.in !== STEM_INPUT && s.surround && n.transmitting));
     for (let channel = 0; channel < NOUT; channel++) {
       const trim = n.media[channel] as GainNode;
       const gain = DB(s.vol + 24 + s["tr" + channel] + (isSub(channel) ? s.sub : 0));
@@ -264,7 +263,7 @@ export const AVP: DevDef = {
   },
   meters: (d, e) => range(NOUT, i => ({ n: OUT[i], v: e.lvl(e.port(d, "p" + Math.floor(i / BANK_WIDTH)), i % BANK_WIDTH) })),
   info: (d, e) => [power(e, d), AVIN[d.st.in], d.n.workState ?? "DSP on standby",
-    d.st.in !== STEM_INPUT && d.st.surround && d.n.transmitting ? `Media surround · ${CHANNEL_COUNT} speaker feeds` : "",
+    d.st.in !== STEM_INPUT && d.st.surround && d.n.transmitting ? `Object upmix · ${CHANNEL_COUNT} speaker feeds` : "",
     `${cabled(d, range(BANKS, i => "p" + i))}/${BANKS} PCM trunks patched`, d.st.tt ? "Test tone active" : ""].filter(Boolean),
   art(d, e, c, w, h) {
     face(c, w, h);

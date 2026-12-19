@@ -16,12 +16,15 @@ First-person glass mansion with a garden, five bedrooms including the original L
 
 ## Cinema and studio
 
+[Speaker gallery](#speaker-gallery) · [Movement and object audio](#movement-and-object-audio) · [Signal flow](docs/auditorium-audio.md) · [Deployment credentials](#deployment-credentials)
+
+
 | Task | What to do |
 | --- | --- |
 | Open media | Tap the curved screen at **B**, or sign into either upper studio monitor with **0201** and open **Media & Drive**. The desktop also has rack and individual equipment apps. Minimize to the taskbar, maximize, restore or close a window without interrupting transmission. Use **Open media** for a local image, video or audio file, or **Drive movies** on the right monitor. File playback depends on browser codec support. Bedroom TVs also play YouTube. |
 | Start the rack | Take the lift to **B**, climb to the seating deck, and take either side stair to the rear mezzanine. The studio and electrical room share the centre corridor, with walkways in front of and behind both rooms. Check **Main supply** and **Studio supply** in the electrical room. Press **Rack sequencer** in the studio and allow the startup sequence to finish. |
 | Piano | At **B**, turn right after leaving the lift. Walk through the automatic gallery door to the glass dome beneath the curved stairs. The right opening leads back to the aisle. Tap the grand or its bench. Play chords with multiple fingers, slide between notes, or use **A W S E D F T G Y H U J K O L P ;** in ascending order. Octave buttons cover A0–C8. Tap **Sustain** or hold Space. **Leave** or Esc returns to the gallery. The synthesized piano plays locally, independently of Transmit. |
-| Cue or play to the hall | **Preview** on the right monitor cues stereo at the desk. Local media opened from the curved screen selects **Transmit** automatically. In the studio, **Transmit** starts or resumes the selected media and sends it to the hall. Stereo MP3 and MP4 expand across the 42 outputs with **Media surround** enabled on the A/V matrix. Switch it off to hear the original channel mapping. If your browser asks for a playback gesture after rack startup, tap **Play**. **Screen + audio** must be on. The left monitor shows equipment, meters and patch settings. **Close** or Esc closes either monitor. On a phone held upright, the zoomed monitor turns sideways to fill the screen, like Home Hub. |
+| Cue or play to the hall | **Preview** on the right monitor cues stereo at the desk. Local media opened from the curved screen selects **Transmit** automatically. In the studio, **Transmit** starts or resumes the selected media and sends it to the hall. Stereo MP3 and MP4 expand across the 42 outputs with **Object upmix** enabled on the A/V matrix. Switch it off to hear the original channel mapping. If your browser asks for a playback gesture after rack startup, tap **Play**. **Screen + audio** must be on. The left monitor shows equipment, meters and patch settings. **Close** or Esc closes either monitor. The desktop adapts to portrait and landscape. |
 | Play discrete stems | On the left console, select **Open WAV stems**, load a 48 kHz interleaved 42–44 channel PCM WAV, then press **Play stems**. The transport selects the matrix's **42 PCM stems** input and enables Transmit. |
 | Read the rack displays | Stereo HDMI input, peak indicators for all 42 speaker lines, six seconds of RMS history, and sample-clock status on the opposite wall. |
 | Adjust hall volume | Open **Hall Volume** above the disc transport or on the left monitor. **Master** adjusts hall level and defaults to +2 dB. The speaker groups have individual trims and group mutes. At −60 dB a speaker is muted. Studio Preview has its own level. |
@@ -50,6 +53,16 @@ For movies, picture and soundtrack share the browser media element's playback cl
 
 **Drive movies** lists audio and video from the shared folder. The host selects a title and presses **Transmit**. Each player fetches the file directly from Google Drive while playback controls sync. Preload shows the percentage of the next **10 seconds** buffered continuously on your device, capped at the remaining runtime. Party shows the lowest percentage and the ready count. Transmit, resume, a seek during playback or a new arrival waits for everyone. If anyone has under roughly a second buffered or stops reporting, playback pauses to refill. Tap **Enable playback** when prompted. A browser that cannot load the file can hold the party until it reconnects or leaves. Audio-only files show the track and progress on the curved screen. [Drive setup](docs/drive-cinema.md)
 
+### Speaker gallery
+
+From the mansion lift at **B**, take the right-hand automatic door into the piano bay. Continue to the signed service doors opposite. Follow the stairs to the side and rear walkways, then the longer flight to the ceiling deck. Return through the same doors. Saves retain your last location outside the service space.
+
+### Movement and object audio
+
+Sign in at either studio PC, power the rack and select **Movement**. Choose **Flyover**, **Orbit** or **Rain** at a low listening level with Media routed to Transmit. Plan and elevation use the live worklet coordinates. The meters show object-renderer peaks before rack gain, not the separate WAV path. The processor's **Object upmix** switch selects a derived 7.1 bed with moving bands or original stereo. Discrete input routing is unchanged.
+
+Phone **Instructions** includes reduced motion, reduced flashes and **Copy bug report**. Diagnostics stay on the clipboard until you share them. Flash reduction lowers contrast and slows the display updates. It cannot make arbitrary videos safe.
+
 ## Power
 
 The **House power** panel in the upper auditorium electrical room controls the mains and every room circuit. The physical bank beside it uses the same state as the panel and the studio wall switches.
@@ -76,6 +89,10 @@ The **House power** panel in the upper auditorium electrical room controls the m
 - **Graphics** · WebGPU with WebGL 2 fallback. The graphics menu controls quality, dynamic resolution and reflections. Mobile and desktop use baked captures for the ground floor, upper floor, cinema and control room. Shared house finishes switch maps by eye height. Former Live settings use Baked. High also enables bloom and depth-based contact shading. All presets use a time-of-day sky with drifting clouds, a directional sun and stars. Dynamic resolution tolerates a single long frame and responds to sustained load.
 - **iPhone and iPad** · Use WebGL 2 and SDR with a 950,000-pixel drawing limit, up to 4× texture filtering, no multisampling and no bloom or depth post-processing. Reflection maps remain baked. Mobile loads visible geometry first.
 - **HDR** · Choose SDR, HDR10 or Dolby Vision during setup. HDR10 and Dolby Vision are preview presets. The game uses browser HDR when WebGPU, the display and the canvas support extended range. Other setups use SDR.
+
+### Deployment credentials
+
+VITE_DRIVE_API_KEY is browser-visible. Restrict the Drive API key by HTTP referrer to the deployed site and enable only Drive access. Rotate previously bundled relay credentials. Configure the GitHub Actions variable TURN_ENDPOINT with an HTTPS endpoint returning a JSON array of short-lived RTCIceServer records with single TURN URLs, usernames and credentials. Keep provider secrets on the issuing server. Without a relay, multiplayer uses direct ICE and may fail on restrictive networks.
 
 ## Development
 

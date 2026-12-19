@@ -1,3 +1,4 @@
+import { rails } from "./studio/objects";
 import { BackSide } from "three";
 import { AUDITORIUM as A, BACKDROP, CENTER, SCREEN } from "./layout";
 import { COVE, HALL } from "./hall-speakers";
@@ -29,10 +30,18 @@ export function buildSpeakerCove({ box, band, mats: m }: Kit) {
 
 export function buildSpeakers(b: Batch) {
   const m = pm();
-  for (const p of HALL) {
+  for (const [i,p] of HALL.entries()) {
+    if(rails[i].travel){
+      const length=2*rails[i].travel+.54;
+      const ceiling=p.surface==="ceiling";
+      const frame=b.frame(p.x-A.x,p.y,p.z-A.z,p.yaw,ceiling?Math.PI/2:0);
+      frame.add(boxG(length,.49,.018),m.black,[0,0,.011]);
+      for(let j=-6;j<=6;j++)frame.add(boxG(length-.035,.012,.023),m.steel,[0,j*.036,.029]);
+      continue;
+    }
     const sub = p.surface === "baffle";
     const w = sub ? .81 : .37, h = sub ? .64 : .45;
-    const frame = b.frame(p.x - A.x, p.y, p.z - A.z, p.yaw, p.surface === "ceiling" ? Math.PI / 2 : 0);
+    const frame = b.frame(p.x - A.x, p.y, p.z - A.z, p.yaw, 0);
     // Dark pocket, low-profile bezel and perforation slots share the static hall batch.
     // Only trim thickness sits proud of the architectural face.
     if (sub) frame.add(boxG(w + .22, h + .22, .24), m.walnut, [0, 0, -.12]);

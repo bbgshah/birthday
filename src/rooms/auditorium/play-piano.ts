@@ -194,13 +194,17 @@ export function installPiano(parent: THREE.Group) {
     else down(key,start+i);
   };
   screen.onkeyup = e => e.key === " " ? setPedal(false) : up(e.key.toLowerCase());
-  window.addEventListener("blur",reset);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
+  let session:AbortController|undefined;
   return () => {
+    session?.abort();
+    session=new AbortController();
+    const {signal}=session;
+    window.addEventListener("blur",reset,{signal});
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)reset();},{signal});
     ctx ??= new AudioContext({latencyHint:"interactive"});
     sound ??= instrument(ctx);
     void ctx.resume();
     draw();
-    window.dispatchEvent(new CustomEvent("studio:focus",{ detail:{mesh,screen,close:reset,pitch:-.39} }));
+    window.dispatchEvent(new CustomEvent("studio:focus",{ detail:{mesh,screen,close:()=>{session?.abort();reset();},pitch:-.39} }));
   };
 }

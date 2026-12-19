@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
 import { HALL } from "../hall-speakers";
+import { motionFrame, mobile } from "./motion";
+import { rails } from "./objects";
 import { HEIGHT, isSub } from "./channels";
 import { safeSample } from "./discrete";
 import { DB, G } from "./util";
@@ -67,6 +69,8 @@ export class Spatial {
   private inside = false;
   private readonly v = new THREE.Vector3();
   private pose = "";
+  private lastMotion=-1;
+  private movers:{index:number;node:PannerNode;filter:BiquadFilterNode}[]=[];
   constructor(private c: AudioContext) {
     const ceiling = c.createWaveShaper();
     const curve = new Float32Array(8193);
@@ -106,23 +110,15 @@ export class Spatial {
     this.hallVolume.connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
-    // Keep the patch feeds and trims independent. Eight overhead sectors
-    // add binaural elevation at the listener without running a convolver per height.
-    const elevationSector = (i: number) => Math.floor((i - HEIGHT) / 2);
-    const overhead = Array.from({ length: 8 }, (_, sector) => {
-      const speakers = HALL.filter((_, i) => i >= HEIGHT && elevationSector(i) === sector);
-      const mean = (axis: "x" | "y" | "z") => speakers.reduce((sum, speaker) => sum + speaker[axis], 0) / speakers.length;
-      const node = panner(c, { x: mean("x"), y: mean("y"), z: mean("z") }, 4, "HRTF", MAIN_DISTANCE.rolloff);
-      node.connect(this.hallGain);
-      return node;
-    });
-    this.hall = HALL.map((p, index) => {
-      const trim = G(c, 1, 1);
-      if (index >= HEIGHT) trim.connect(overhead[elevationSector(index)]);
-      else {
-        const { ref, rolloff } = distanceProfile(index);
-        trim.connect(panner(c, p, ref, "equalpower", rolloff)).connect(isSub(index) ? this.subGain : this.hallGain);
-      }
+    this.hall = HALL.map((_,index)=>{
+      const trim=G(c,1,1), {ref,rolloff}=distanceProfile(index);
+      const node=panner(c,rails[index].home,ref,index>=HEIGHT&&!mobile?"HRTF":"equalpower",rolloff);
+      if(rails[index].travel){
+        const filter=biq("lowpass",8400,0,.7);
+        this.movers.push({index,node,filter});
+        trim.connect(filter).connect(node);
+      }else trim.connect(node);
+      node.connect(isSub(index)?this.subGain:this.hallGain);
       return trim;
     });
   }
@@ -150,6 +146,17 @@ export class Spatial {
   update(cam: THREE.Camera, inside: boolean) {
     const L = this.c.listener, p = cam.position, f = cam.getWorldDirection(this.v);
     if (![p.x, p.y, p.z, f.x, f.y, f.z].every(Number.isFinite)) return;
+    if(this.c.currentTime-this.lastMotion>=.015){
+      this.lastMotion=this.c.currentTime;
+      const data=motionFrame(),outside=p.z<-4||p.z>15||p.x>-4.3||p.y>12;
+      for(const {index:i,node,filter} of this.movers){
+        const k=i*3,t=this.lastMotion;
+        node.positionX.setTargetAtTime(data[k],t,.009);
+        node.positionZ.setTargetAtTime(data[k+2],t,.009);
+        const range=Math.hypot(p.x-data[k],p.y-data[k+1],p.z-data[k+2]);
+        filter.frequency.setTargetAtTime(outside?22000:6400+14500/(1+.22*range*range),t,.018);
+      }
+    }
     const pose = `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)},${f.x.toFixed(3)},${f.y.toFixed(3)},${f.z.toFixed(3)}`;
     if (pose === this.pose) { if (inside !== this.inside) { this.inside = inside; this.syncOutput(); } return; }
     this.pose = pose;

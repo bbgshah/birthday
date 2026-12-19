@@ -32,6 +32,8 @@ type Controls = {
   inRoom: (player: Point) => boolean;
 };
 
+import { access } from "./service-route";
+import { buildSlider as serviceSlider } from "./door";
 export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial, glass: THREE.Material) {
   const kit = createKit(parent, stone);
   const { box, slab, mats: m } = kit;
@@ -44,7 +46,20 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   const zStart = a.z1 - WALL, zEnd = a.z2 + WALL;
   const xFrom = a.x1 - WALL, xTo = door.x + WALL / 2;
   box(WALL, H, zEnd - zStart, a.x1 - WALL / 2, H / 2, (zStart + zEnd) / 2, m.wall);
-  box(xTo - xFrom, H, WALL, (xFrom + xTo) / 2, H / 2, a.z1 - WALL / 2, m.wall);
+  const serviceZ=a.z1-WALL/2;
+  for(const [l,r] of [[xFrom,access-.84],[access+.84,xTo]])
+    box(r-l,H,WALL,(l+r)/2,H/2,serviceZ,m.wall);
+  box(1.68,H-2.4,WALL,access,(H+2.4)/2,serviceZ,m.wall);
+  const service=serviceSlider(kit,{x:access,z:serviceZ,height:2.4,width:1.68,axis:"x",leaves:2,
+    floor:0,name:"Speaker gallery",near:p=>!!gallery&&Math.abs(p.x-access)<1.26&&Math.abs(p.z-serviceZ)<1.8&&p.y<2.5});
+  let gallery:((visible:boolean)=>void)|undefined,loading=false;
+  const sign=document.createElement("canvas");
+  sign.width=512;sign.height=64;
+  const ink=sign.getContext("2d")!;
+  ink.fillStyle="#211d19";ink.fillRect(0,0,512,64);ink.fillStyle="#f6d698";ink.font="bold 33px sans-serif";
+  ink.fillText("B  /  SPEAKER GALLERY",38,44);
+  const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.62,.2025),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sign)}));
+  plaque.position.set(access,2.59,a.z1+.035);parent.add(plaque);
   box(xTo - xFrom, H, WALL, (xFrom + xTo) / 2, H / 2, a.z2 + WALL / 2, m.wall);
   const wall = (z1: number, z2: number, y1: number, y2: number) => box(WALL, y2 - y1, z2 - z1, door.x, (y1 + y2) / 2, (z1 + z2) / 2, m.wall);
   const lo = door.z - door.width / 2, hi = door.z + door.width / 2;
@@ -103,9 +118,19 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   }, stone);
   const studioCamera = new THREE.PerspectiveCamera();
   return {
-    cinema, galleryOpen: galleryDoor.open,
+    cinema, serviceOpen:service.open, galleryOpen: galleryDoor.open,
     populate() { populateAuditorium(contents); wing.populate(cinema); },
     update(camera: THREE.Camera, zone: string) {
+      const p=camera.position;
+      const visiting=zone==="speaker-gallery";
+      if(!loading&&!gallery&&(visiting||zone==="auditorium"&&p.y<3&&p.z<a.z1+4&&Math.abs(p.x-access)<4)){
+        loading=true;
+        void import("./speaker-gallery").then(module=>{gallery=module.buildGallery(parent);})
+          .catch(error=>{console.warn("Gallery load failed",error);setTimeout(()=>{loading=false;},5000);});
+      }
+      gallery?.(visiting||service.open()>0);
+      if(zone!=="auditorium"&&!visiting){wing.update(studioCamera,zone,camera);return;}
+      if(visiting)zone="auditorium";
       drape();
       studioCamera.projectionMatrix.copy(camera.projectionMatrix);
       studioCamera.position.copy(camera.position);
@@ -115,7 +140,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
       wing.update(studioCamera, zone, camera);
     },
     door: {
-      update(player: Point, dt: number) { galleryDoor.update(player,dt); wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },
+      update(player: Point, dt: number) { service.update(player,dt); galleryDoor.update(player,dt); wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },
     },
   };
 }

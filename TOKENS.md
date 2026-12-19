@@ -6,10 +6,10 @@ Estimated token usage per commit for `bbgshah/birthday`. **These are estimates, 
 
 | Metric | Tokens |
 |---|---:|
-| Commits | 830 |
-| Input | 400,000,000 |
-| Output | 3,320,000 |
-| **Total** | **403,320,000** |
+| Commits | 831 |
+| Input | 400,040,000 |
+| Output | 3,338,000 |
+| **Total** | **403,378,000** |
 
 ## Agent instructions
 
@@ -849,3 +849,4 @@ Update on every commit, or when the user asks. For each new commit: append one r
 | 828 | 5699a69 | Clear lift approaches, remove cinema frame and refine house finishes, physics and baked lighting | 386,510 | 3,770 | 390,280 | 402,793,473 |
 | 829 | 3747fe8 | Render a time-of-day sky, improve contact shading and stabilize walking and dynamic resolution | 223,712 | 1,842 | 225,554 | 403,019,027 |
 | 830 | 9142fad | Streamline animated setup, defer room styles and release preview resources before game startup | 285,866 | 15,107 | 300,973 | 403,320,000 |
+| 831 | HEAD | Build object audio, motorized speaker gallery and rack telemetry, retire static upmix and relay credentials | 40,000 | 18,000 | 58,000 | 403,378,000 |

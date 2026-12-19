@@ -19,6 +19,7 @@ type AudioTransport = {
   output(transmit: boolean): void;
 };
 
+let movieSession:AbortController|undefined;
 export function createCinemaPlayer(panel: THREE.Mesh) {
   const video = document.createElement("video");
   video.playsInline = true;
@@ -274,7 +275,9 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   };
 
   const pause = () => { if (!video.paused && !(driveMovie && transmitting)) video.pause(); };
-  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  movieSession?.abort();
+  movieSession=new AbortController();
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); },{signal:movieSession.signal});
   let feedMesh: THREE.Mesh | undefined, feedTex: THREE.CanvasTexture | undefined;
 
   function feed(source: HTMLCanvasElement | null) {

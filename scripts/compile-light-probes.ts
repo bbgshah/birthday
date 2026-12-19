@@ -1,4 +1,5 @@
 import { Color, ColorManagement, MathUtils, Scene, Vector3, Box3, Ray, type Group } from "three";
+import { fixtureFalloff } from "../src/rooms/mansion/fixture-energy";
 import { createHouse } from "../src/house";
 import { AUDITORIUM, CONTROL_HEIGHT, CONTROL_ROOMS, MEZZANINE, MEZZANINE_THICKNESS, TIER_Y } from "../src/rooms/auditorium/layout";
 import { BASEMENT_Y, cinemaLocal, cinemaWorld } from "../src/rooms/mansion/basement";
@@ -72,8 +73,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
               }
             }
           }
-          const cutoff = 1 - (distance / radius) ** 4;
-          const falloff = cutoff ** 2 / (distance ** 2 + .46);
+          const falloff = fixtureFalloff(distance,radius);
           // Limit the light on the ceiling immediately above the tape.
           const cove = layer === "foyerCove" ? .70 - .49 * Math.max(0, -delta.y) : 1;
           const focused = power * falloff * cone ** 2 * (3 - 2 * cone) * cove;

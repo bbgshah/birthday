@@ -10,20 +10,29 @@ import { replay, startUiSync, type UiMsg } from './ui-sync';
 import { viewPhone, createAvatar, disposeAvatar, moveAvatar, stepAvatar, type Pose } from './party-avatars';
 
 // Load PeerJS asynchronously so signaling never blocks the mansion.
-type DataConnection = any;
-let Peer: any;
-const loadPeer = async () => {
-  Peer = (await import('peerjs')).Peer;
-};
-// Metered TURN relay for players whose networks block a direct link. These values are public in the built game.
-const relay = (urls: string) => ({ urls, username: '98cdae8fc4fd091f69a29636', credential: 'pPKLqCVy/W4qa+sJ' });
-const PEER_OPTIONS = { config: { iceServers: [
-  { urls: 'stun:stun.relay.metered.ca:80' },
-  relay('turn:global.relay.metered.ca:80'),
-  relay('turn:global.relay.metered.ca:80?transport=tcp'),
-  relay('turn:global.relay.metered.ca:443'),
-  relay('turns:global.relay.metered.ca:443?transport=tcp'),
-] } };
+import type {DataConnection,Peer as PartyPeer} from "peerjs";
+let Peer:typeof import("peerjs").Peer;
+const PEER_OPTIONS={config:{iceServers:[{urls:"stun:stun.l.google.com:19302"}] as RTCIceServer[]}};
+async function loadPeer(){
+  Peer=(await import("peerjs")).Peer;
+}
+async function refreshRelay(){
+  PEER_OPTIONS.config.iceServers.length=1;
+  const endpoint=import.meta.env.VITE_TURN_ENDPOINT;
+  if(!endpoint)return;
+  try{
+    const url=new URL(endpoint,location.href);
+    if(url.protocol!=="https:")return;
+    const res=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(4000)});
+    if(!res.ok)return;
+    const servers:unknown=await res.json();
+    if(Array.isArray(servers))for(const server of servers){
+      if(typeof server?.urls==="string" && /^turns?:/.test(server.urls) &&
+         typeof server.username==="string" && typeof server.credential==="string")
+        PEER_OPTIONS.config.iceServers.push(server);
+    }
+  }catch{ /* Direct ICE remains available without a relay. */ }
+}
 type Cine = { round?: number; waiting?: boolean; minimum?: number; ready?: number; total?: number; drive?: DriveMovie; demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
 type Msg = {k:"phone"; id:string; frame:string} | { k:"action"; key:string; value:number } | {k:"buffer"; id:string; round:number; percent:number} | UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
@@ -42,7 +51,7 @@ const doorPoint=new THREE.Vector3();
 const avatars = new Map<string, ReturnType<typeof createAvatar>>();
 const members = new Map<string, string>();
 let myName = '';
-let peer: any, hosting = false, last: Cine | null = null;
+let peer: PartyPeer|undefined, hosting = false, last: Cine | null = null;
 (window as Window & { isCinemaPartyHost?: () => boolean }).isCinemaPartyHost = () => hosting && Boolean(peer?.open);
 
 const partyDialog = document.querySelector<HTMLDialogElement>('.party-dialog')!;
@@ -360,7 +369,7 @@ function wire(c: DataConnection) {
       else void c.send({ k: 'cine', s: snapshot() });
     }
   });
-  c.on('data', (d: any) => {
+  c.on('data', (d: unknown) => {
     if (!conns.has(c)) return;
     const m = d as Msg;
     if (!m || typeof m!=="object") return;
@@ -428,25 +437,30 @@ function tickPose() {
   send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z), phone:Boolean((window as any).PHN?.held) } });
 }
 
+let partyStarted=false;
 export function startParty(name: string) {
   myName = name;
   partyDialog.querySelector('[data-party-name]')!.textContent = name;
+  if(partyStarted)return;
+  partyStarted=true;
   window.addEventListener("party:action",e=>send({k:"action",...(e as CustomEvent).detail}));
   window.setInterval(driveTick, 250);
-  startYouTubeSync(send);
-  startUiSync(send);
+
   void connect();
 }
 
+let stopYT:(()=>void)|undefined, stopUI:(()=>void)|undefined;
 let syncTimer=0, phoneTimer=0;
 function updateTimers() {
   if (!conns.size) {
+    stopYT?.();stopUI?.();
     clearInterval(syncTimer);
     clearInterval(phoneTimer);
     syncTimer=phoneTimer=0;
     return;
   }
   if (syncTimer) return;
+  stopYT=startYouTubeSync(send);stopUI=startUiSync(send);
   syncTimer=window.setInterval(()=>{ syncShared(); tickPose(); },100);
   phoneTimer=window.setInterval(()=>{
     if (document.hidden) return;
@@ -462,6 +476,7 @@ async function connect() {
   status('Connecting…');
   try {
     if (!Peer) await loadPeer();
+    await refreshRelay();
     // The first player takes the room ID. Subsequent players connect to that host.
     open(true);
   } catch {
@@ -481,7 +496,7 @@ function open(asHost: boolean) {
   if (asHost) p.on('connection', wire);
   // Without the signaling server nobody new can reach this player.
   p.on('disconnected', () => { if (p === peer && !p.destroyed) p.reconnect(); });
-  p.on('error', (e: any) => {
+  p.on('error', (e) => {
     if (p !== peer) return;
     if (asHost && e.type === 'unavailable-id') { p.destroy(); open(false); }
     else retry();

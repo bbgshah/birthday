@@ -1,0 +1,37 @@
+import {AUDITORIUM as A,DECK_Y,LOWER_BAYS} from "./layout";
+import {rails} from "./studio/objects";
+export const access=LOWER_BAYS[0].x1+3.25;
+export const north=A.z1-2,south=A.z2+2,stair=north-2.7,roof=A.height+.14;
+export const flights=[
+  {start:-8,end:-14,low:0,high:DECK_Y,count:20},
+  {start:-16,end:-31,low:DECK_Y,high:roof,count:51}
+];
+export const decks=[
+  [-8,-6,stair-1,A.z1,0],[-16,-14,stair-1,north+1,DECK_Y],
+  [-29,2,north-1,north+1,DECK_Y],[-29,2,south-1,south+1,DECK_Y],
+  [0,2,north+1,south-1,DECK_Y],
+  [-3.55,0,north+1,A.z-2.32,DECK_Y],[-3.55,0,A.z+2.32,south-1,DECK_Y],
+  [-33,-31,stair-1,south,roof],[-31,-9,north,south,roof]
+];
+export function serviceFloor(x:number,z:number,m=.26,level=0){
+  for(const r of flights) if(Math.abs(z-stair)<=1-m && x<=r.start && x>=r.end)
+    return r.low+(r.high-r.low)*(r.start-x)/(r.start-r.end);
+  for(const [l,r,t,b,h] of decks){
+    if(Math.abs(level-h)>.6||x<l||x>r||z<t||z>b)continue;
+    if(h===roof)for(const rail of rails){
+      const p=rail.home;
+      if(p.y>A.height&&Math.abs(z-p.z)<.32+m&&Math.abs(x-p.x)<rail.travel+.32+m)return;
+    }
+    return h;
+  }
+}
+export function serviceWalk(x:number,z:number,h:number,m:number){
+  const y=serviceFloor(x,z,m,h);
+  if(y===undefined||Math.abs(y-h)>.35)return false;
+  for(const [dx,dz] of [[m,0],[-m,0],[0,m],[0,-m]]){
+    if(z+dz>A.z1 && Math.abs(x-access)<.83-m && y===0)continue;
+    const v=serviceFloor(x+dx,z+dz,0,h);
+    if(v===undefined||Math.abs(y-v)>.36)return false;
+  }
+  return true;
+}

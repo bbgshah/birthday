@@ -73,6 +73,7 @@ export function studioDesktop(screen:HTMLElement, engine:Engine, right:boolean,
     apps.append(b);
   }
   shortcut("overview",right?"Video console":"Audio console","▥");
+  shortcut("motion","Movement","◎");
   shortcut("media","Media & Drive","▶");
   shortcut("pcm","WAV stems","≋");
   shortcut("rack","Rack controls","☷");

@@ -11,6 +11,7 @@ import type { Mesh } from "three";
 const videoDevices = new Set(["ms", "tpg", "vmx", "vsc", "dpx", "mon"]);
 const audioPreviews = new Set(["avp", "dcp", "dac", "rta", "vu", "cue", "fosi"]);
 
+import { movementDisplay } from "./movement-display";
 export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   movie: ReturnType<typeof createCinemaPlayer>, feed: HTMLCanvasElement, stems: ReturnType<typeof createStemTransport>,
   monitorFrame?: HTMLCanvasElement) {
@@ -83,6 +84,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   select.onchange = selectDevice;
   e.subs.add(() => {
     if (!desktop.visible()) return;
+    if(!movement.panel.hidden){movement.draw();return;}
     get("[data-power]").textContent = main.st.main ? "Power off" : "Power on";
     selection?.update();
   });
@@ -114,9 +116,15 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   }
   const drawMeters = right ? () => {} : createMeterDisplay(e, canvas);
 
+  const movement=movementDisplay();
+  const article=screen.querySelector("article")!;
+
+  movement.panel.style.cssText="overflow:auto;min-height:0;padding:12px";
+  movement.panel.hidden=true;
   function draw() {
     drawMeters();
     if (!desktop.visible()) return;
+    if(!movement.panel.hidden){movement.draw();return;}
     if (!stemPanel.hidden) updateStems();
     const d = e.dev(select.value);
     const video = videoDevices.has(d.def.id);
@@ -144,6 +152,8 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   }
 
   function setup(app:string) {
+    article.hidden=app==="motion";movement.panel.hidden=!article.hidden;
+    if(article.hidden){movement.draw();return;}
     const overview=app==="overview", media=app==="media", pcm=app==="pcm";
     const rack=app==="rack";
     get("article").classList.toggle("single",media||pcm);
@@ -169,6 +179,8 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
 
   const desktop=studioDesktop(screen,e,right,()=>e.ensure(),setup,leave);
 
+  article.after(movement.panel);
+  movement.panel.style.flex="1";
   function open(mesh: Mesh, close: () => void = () => movie.mount()) {
     desktop.boot();
     window.dispatchEvent(new CustomEvent("studio:focus", {

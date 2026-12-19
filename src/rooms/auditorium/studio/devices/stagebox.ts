@@ -14,7 +14,7 @@ export const PCM_SOURCE: DevDef = {
 };
 
 export const STAGEBOX: DevDef = {
-  id: "io", model: "Stagebox " + CHANNEL_COUNT, name: `${CHANNEL_COUNT}-channel I/O and Patch Panel`, U: 6, stage: 2,
+  id: "io", model: "Stagebox " + CHANNEL_COUNT, name: `${CHANNEL_COUNT}-channel I/O · Gallery cable patch`, U: 6, stage: 2,
   ports: [
     ...range(BANKS, i => I("b" + i, "PCM IN " + (i + 1), "pcm", "digital", BANK_WIDTH)),
     ...CHANNELS.map((name, i) => O("o" + (i + 1), "XLR " + name, "xlr", "line")),
