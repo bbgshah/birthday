@@ -4,6 +4,7 @@ import {
   AUDITORIUM, TIER_Y,
   buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
+import { GALLERY, GALLERY_Z } from "./rooms/auditorium/layout";
 import { createArchive } from "./rooms/mansion/archive";
 import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./rooms/mansion/legacy-room/layout";
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
@@ -45,11 +46,22 @@ export function floorHeight(x: number, z: number, previous = activeFloor) {
   return (activeFloor = estateFloor(x, z, previous));
 }
 
+// Three traverses invisible children for world transforms even when culled.
+// Refresh the full subtree once on return, including any moving parts.
+class FloorGroup extends THREE.Group {
+  private skipped = false;
+  override updateMatrixWorld(force?: boolean) {
+    if (!this.visible) { this.skipped = true; return; }
+    super.updateMatrixWorld(force || this.skipped);
+    this.skipped = false;
+  }
+}
+
 type Controls = { root: THREE.Scene; interact: Interact; interactInside?: Interact; sit?: (spot: Seating) => void };
 
 export function createHouse({ root, interact, interactInside = interact, sit }: Controls) {
   shareHousePower();
-  const estate = new THREE.Group(), cinema = new THREE.Group();
+  const estate = new FloorGroup(), cinema = new FloorGroup();
   estate.name = "Glass mansion";
   cinema.name = "Underground auditorium";
   placeCinema(cinema);
@@ -79,9 +91,10 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   root.add(daylight);
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
     const inCinema = zone === "auditorium", inArchive = zone === "archive", inOriginal = zone === "L1";
-    legacyView.value = Number(inOriginal);
+    const rearView = zone === "elevator" && lift.rearFraction > 0;
+    legacyView.value = Number(inOriginal || inArchive || rearView);
     cinema.visible = inCinema || (zone === "elevator" && lift.visibleFloor === BASEMENT_Y);
-    estate.visible = !inCinema && !inOriginal && (zone !== "elevator" ||
+    estate.visible = !inCinema && !legacyView.value && (zone !== "elevator" ||
       lift.visibleFloor === 0 || lift.visibleFloor === UPPER);
     archive.view(camera, inArchive, inOriginal, zone === "elevator");
     if (estate.visible && !inArchive) mansion.updateGarden(camera, day?.strength ?? 1);
@@ -129,6 +142,8 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     if (!oldCinema && land !== undefined && within(LIFT, x, z, -MARGIN) &&
       !(z > LIFT_PORTAL && frontOpen())) return false;
     if (oldCinema) {
+      if (q.y < .6 && Math.abs(q.z-GALLERY_Z)<MARGIN && Math.abs(q.x-GALLERY.doorX)<.85 &&
+          aud.galleryOpen()<.95) return false;
       if (z <= LIFT_PORTAL + .43 && frontOpen()) return true;
       return within(AUDITORIUM, q.x, q.z, MARGIN) && !isBlocked(q.x, q.z, MARGIN);
     }
@@ -143,6 +158,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       wingAccess = saved && Math.abs(floor) < .45 && archiveSurface(x, z);
     },
     setOccupied: archive.setOccupied,
+    get rearVisible() { return lift.rearFraction > 0; },
     get legacyReady() { return archive.ready; },
     bedroomLighting: archive.bedroomLighting,
     inspectRoom(id: RoomId) {

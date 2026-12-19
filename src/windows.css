@@ -108,10 +108,6 @@
 @keyframes wfadein{from{opacity:0}to{opacity:.92}}
 @keyframes wbob{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(-6px);opacity:1}}
 @keyframes wshake{0%,100%{transform:translateX(0)}18%{transform:translateX(-12px)}36%{transform:translateX(10px)}54%{transform:translateX(-8px)}72%{transform:translateX(5px)}}
-#winmsg{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:82;max-width:62vw;padding:10px 14px;border-radius:16px;color:#fff;font:500 14px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;background:rgba(60,60,67,.38);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:0;transform:translateY(-8px);transition:opacity .5s,transform .5s;pointer-events:none}
-#winmsg{display:flex;align-items:center;gap:10px}
-#winmsg.on{opacity:1;transform:none;pointer-events:auto}
-#winmsg button{flex:none;width:22px;height:22px;padding:0;border:0;border-radius:50%;color:#fff;background:rgba(255,255,255,.18);font:600 13px/22px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* No CSS filters/backdrop-filters while #win sits under the per-frame perspective matrix3d: Chrome re-rasters them at unbounded scale -> GPU context loss (stutter, HDR drop, freeze) */
 #win.scr{will-change:transform;contain:layout paint style}
 #win.scr *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -126,3 +122,21 @@
 :is(#win,.win-extension) .wm{margin-inline-start:auto;border:0;background:transparent;border-radius:6px;padding:6px 14px;font-size:16px;color:inherit;cursor:pointer}
 :is(#win,.win-extension) .wm:hover{background:#f8b6d1}
 #win.fl .wm{display:none}
+#win.fl{touch-action:manipulation}
+#win.fl .x{opacity:1;pointer-events:auto;z-index:6;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:44px;height:44px}
+#win.fl .icons{overflow:auto;align-content:flex-start;flex-flow:row wrap;padding:56px 12px 12px;touch-action:pan-y}
+#win.fl .sm{max-height:calc(100% - 80px);overflow:auto;touch-action:pan-y}
+#win.fl .wt{touch-action:none;height:46px}
+#win.fl .wx{height:44px;width:44px;flex:none}
+#win.fl .wb{touch-action:pan-y}
+#win.fl .wnd{top:50%;max-height:85%}
+#win.fl .tb{height:calc(52px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+#win.fl .wl{bottom:calc(52px + env(safe-area-inset-bottom))}
+#win.fl .sm{bottom:calc(60px + env(safe-area-inset-bottom))}
+@media(max-height:650px){
+ #win.fl .av,#win.fl .un{display:none}
+ #win.fl .kp{grid-template-columns:repeat(3,56px);gap:6px}
+ #win.fl .kp button{height:clamp(44px,14dvh,56px)}
+ #win.fl .pm{margin:6px 0}
+ #win.fl .lt{font-size:20dvh}
+}

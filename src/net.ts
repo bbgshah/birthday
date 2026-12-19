@@ -30,10 +30,12 @@ const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 const room = () => (window as any).Room;
 const conns = new Set<DataConnection>();
 const positions = new Map<string,Pose>();
-(window as any).partyNearDoor = (near:(p:THREE.Vector3)=>boolean) => {
+const doorPoint=new THREE.Vector3();
+(window as any).partyNearDoor = (near:(p:THREE.Vector3)=>boolean, floor=TIER_Y) => {
+  if (!positions.size) return false;
   for (const p of positions.values()) {
     const local=cinemaLocal(p);
-    if (near(new THREE.Vector3(local.x,local.y-TIER_Y,local.z))) return true;
+    if (near(doorPoint.set(local.x,local.y-floor,local.z))) return true;
   }
   return false;
 };
@@ -341,6 +343,7 @@ function wire(c: DataConnection) {
     if (peer !== owner) { c.close(); return; }
     if (hosting && conns.size >= MAX - 1) { c.close(); return; }
     conns.add(c);
+    updateTimers();
     if (peer?.id) void c.send({ k: "hello", id: peer.id, name: myName });
     if (hosting) for (const [id, name] of members) void c.send({ k: "hello", id, name });
     if (hosting) for (const m of ytState()) void c.send(m);
@@ -398,6 +401,7 @@ function wire(c: DataConnection) {
   });
   c.on('close', () => {
     if (!conns.delete(c)) return;
+    updateTimers();
     reports.delete(c);
     drop(c.peer);
     if (hosting) { send({ k: 'bye', id: c.peer }); status(`Friends ${conns.size + 1}/${MAX}`); }
@@ -428,19 +432,30 @@ export function startParty(name: string) {
   myName = name;
   partyDialog.querySelector('[data-party-name]')!.textContent = name;
   window.addEventListener("party:action",e=>send({k:"action",...(e as CustomEvent).detail}));
-  window.setInterval(syncShared, 100);
   window.setInterval(driveTick, 250);
-  window.setInterval(tickPose, 100);
-  window.setInterval(()=>{
+  startYouTubeSync(send);
+  startUiSync(send);
+  void connect();
+}
+
+let syncTimer=0, phoneTimer=0;
+function updateTimers() {
+  if (!conns.size) {
+    clearInterval(syncTimer);
+    clearInterval(phoneTimer);
+    syncTimer=phoneTimer=0;
+    return;
+  }
+  if (syncTimer) return;
+  syncTimer=window.setInterval(()=>{ syncShared(); tickPose(); },100);
+  phoneTimer=window.setInterval(()=>{
+    if (document.hidden) return;
     const owner=peer;
     if (!owner?.id || !conns.size || !(window as any).PHN?.held) return;
     void capturePhone(frame=>{
       if (peer===owner && (window as any).PHN.held) send({k:"phone",id:owner.id,frame});
     });
   },500);
-  startYouTubeSync(send);
-  startUiSync(send);
-  void connect();
 }
 
 async function connect() {
@@ -480,6 +495,7 @@ function retry() {
   const previous = peer;
   peer = undefined;
   conns.clear();
+  updateTimers();
   previous?.destroy();
   resetShared();
   clearPlayers();

@@ -67,7 +67,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
     "Cinema controls", 24, p => housePower.on("cinemaAV") && inRoom(p) && p.x > SCREEN.apex + 1, cinema.open);
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
-  buildCovers(kit, glass);
+  const galleryDoor=buildCovers(kit, glass);
   housePower.listen(() => {
     const on = housePower.on("auditorium");
     m.lamp.color.setHex(on ? 0xffce95 : 0x38352e);
@@ -103,7 +103,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   }, stone);
   const studioCamera = new THREE.PerspectiveCamera();
   return {
-    cinema,
+    cinema, galleryOpen: galleryDoor.open,
     populate() { populateAuditorium(contents); wing.populate(cinema); },
     update(camera: THREE.Camera, zone: string) {
       drape();
@@ -115,7 +115,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
       wing.update(studioCamera, zone, camera);
     },
     door: {
-      update(player: Point, dt: number) { wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },
+      update(player: Point, dt: number) { galleryDoor.update(player,dt); wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },
     },
   };
 }

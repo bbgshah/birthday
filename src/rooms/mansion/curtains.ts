@@ -32,7 +32,12 @@ export function buildCurtain(root: THREE.Group, materials: Finish, interact: Int
   const { center: [x, floor, z], width, height, alongX, label, available, control } = track;
   const silver = materials.hardware;
   const fabric = materials.linen.clone();
-  fabric.color.setHex(0xd5d0c8);
+  fabric.color.setHex(0xc1c9d5);
+  fabric.roughness=.32;
+  fabric.metalness=.31;
+  fabric.sheen=.65;
+  fabric.sheenColor.setHex(0xe4ecff);
+  fabric.envMap=materials.polishedSteel.envMap;
   fabric.side = THREE.DoubleSide;
   const frame = new THREE.Group();
   frame.name = label;
@@ -49,34 +54,25 @@ export function buildCurtain(root: THREE.Group, materials: Finish, interact: Int
 
   const bottom = .08;
   const span = width / 2 + .012;
-  const folds = Math.max(7, Math.round(span * 3.7));
-  const tape = silver.clone();
-  tape.side = THREE.DoubleSide;
+  const folds = Math.max(7, Math.round(span * 2.45));
   const panels = [-1, 1].map(side => {
     const panel = new THREE.Group();
     panel.position.x = side * width / 2;
     frame.add(panel);
-    const parts = new Batch();
-    const depth = (u: number, v: number) => Math.sin(u * folds * Math.PI * 2 + .38 * Math.sin(v * Math.PI)) * (.042 + .022 * (1 - v));
-    function strip(left: number, right: number, low: number, high: number, material: THREE.Material, lift = 0) {
-      const cloth = new THREE.PlaneGeometry(right - left, high - low, Math.max(1, Math.round((right - left) / span * folds * 6)), 6);
-      const vertices = cloth.getAttribute("position");
-      for (let i = 0; i < vertices.count; i++) {
-        const px = vertices.getX(i) + (left + right) / 2;
-        const y = vertices.getY(i) + (low + high) / 2;
-        vertices.setXYZ(i, -side * px, y, depth(px / span, (y - bottom) / (height - bottom)) + lift);
-      }
-      cloth.computeVertexNormals();
-      parts.add(cloth, material, [0, 0, 0]);
-      cloth.dispose();
+    const cloth=new THREE.PlaneGeometry(span,height-bottom,folds*14,8);
+    const positions=cloth.getAttribute("position");
+    const colors=new THREE.BufferAttribute(new Float32Array(positions.count*3),3);
+    for(let i=0;i<positions.count;i++){
+      const u=positions.getX(i)/span+.5, v=positions.getY(i)/(height-bottom)+.5;
+      const wave=Math.sin(u*folds*Math.PI*2+.54*Math.sin(v*Math.PI)+.19*Math.sin(u*12+v*3));
+      positions.setXYZ(i,-side*u*span,bottom+v*(height-bottom)+.012*wave*(1-v),wave*(.054+.022*(1-v)));
+      const shade=.87+.13*wave;
+      colors.setXYZ(i,shade,shade,shade);
     }
-    // Silver woven tape follows the folds along the leading edge and bottom hem.
-    strip(0, span, bottom, height, fabric);
-    for (const offset of [-.006, .006]) {
-      strip(0, span, bottom + .055, bottom + .085, tape, offset);
-      strip(span - .042, span - .018, bottom, height, tape, offset);
-    }
-    parts.flush(panel, "Pleated curtain");
+    cloth.setAttribute("color",colors);
+    cloth.computeVertexNormals();
+    fabric.vertexColors=true;
+    panel.add(new THREE.Mesh(cloth,fabric));
     return panel;
   });
   const size: V3 = alongX ? [width, height - .22, .20] : [.20, height - .22, width];

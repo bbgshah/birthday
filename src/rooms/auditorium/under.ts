@@ -58,6 +58,9 @@ export function buildUnder(kit: Kit) {
     const y = (k + 1) * rise;
     tread(steps, ro - run, ro, y, -A, A);
     wall(steps, ro, y - .056, y, -A, A);
+    // Real lower faces and rear edges for the view from the piano.
+    tread(steps, ro, ro-run, y-.056, -A, A);
+    wall(steps, ro-run, y, y-.056, -A, A);
     tread(nosing, ro-.046, ro+.004, y+.003, -A, A);
     wall(nosing, ro+.004, y-.018, y+.003, -A, A);
   }

@@ -19,6 +19,7 @@ export function startUiSync(send: (m: UiMsg) => void) {
         top.addEventListener(type, e => {
           // Replayed events are untrusted, so they are never echoed back.
           if (!sendUi || !e.isTrusted) return;
+          if (root==="pc" && top.getAttribute("data-s")!=="dsk") return;
           let el = e.target as Element;
           const tag = el.tagName, v = (el as HTMLInputElement).value;
           if (el.matches('input[type=file],input[type=password],input[type=hidden]')) return;
@@ -38,6 +39,7 @@ export function startUiSync(send: (m: UiMsg) => void) {
 export function replay(m: UiMsg) {
   if (m.root!=="pc" && m.root!=="tv") return;
   let el: Element | null | undefined = roots[m.root]?.();
+  if (m.root==="pc" && el?.getAttribute("data-s")!=="dsk") return;
   for (const i of m.path) el = el?.children[i];
   // Screens that have drifted apart are left alone.
   if (!el || el.tagName !== m.tag || el.matches('input[type=file],input[type=password],input[type=hidden]')) return;

@@ -2,7 +2,8 @@ import { AmbientLight, Data3DTexture, LinearFilter, type Group, type Scene } fro
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
 import { float, If, normalWorld, positionWorld, texture3D, vec3 } from "three/tsl";
 import lightingUrl from "../../assets/mansion-lighting.bin?url";
-import { bakedSupply, housePower } from "./power";
+import { ORIGINAL_ORIGIN } from "./legacy-room/layout";
+import { legacyView, legacyCeiling, bakedSupply, housePower } from "./power";
 import { LIGHT_LAYERS, type LightLayer } from "./light-fixtures";
 import { BAKED_SCREEN_GAIN, createScreenGlow, screenTint, setAnalyticScreenLight } from "./screen-light";
 
@@ -10,6 +11,28 @@ import { BAKED_SCREEN_GAIN, createScreenGlow, screenTint, setAnalyticScreenLight
 type Triple = [number, number, number];
 type Volume = { layer: LightLayer; origin: Triple; size: Triple; step: number; colors: Triple; bytes: number };
 const RANGE = 24;
+
+// Precompute separate fill and switchable lamp channels once. L1 overlaps
+// the garden in world space, so it cannot share the outdoor probe values.
+const origin = [ORIGINAL_ORIGIN.x - 5, -.5, ORIGINAL_ORIGIN.z - 5] as Triple;
+const extentL1: Triple = [14, 4, 14];
+function bakeLegacy() {
+  const pixels = new Uint8Array(28 * 8 * 28 * 4);
+  let i = 0;
+  for (let z=0;z<28;z++) for (let y=0;y<8;y++) for (let x=0;x<28;x++) {
+    const u=(x+.5)*.5-5, v=(y+.5)*.5-.5, w=(z+.5)*.5-5;
+    const lamp=(dx:number,h:number,dz:number,power:number) =>
+      power/(1+(u-dx)**2+(v-h)**2+(w-dz)**2);
+    pixels[i++] = Math.min(255,16*(1.35+lamp(5.9,2.28,-2.1,8)+lamp(-3.02,2.5,5.3,12)));
+    pixels[i++] = Math.min(255,16*lamp(0,2.54,0,21));
+    i+=2;
+  }
+  const field = new Data3DTexture(pixels,28,8,28);
+  field.minFilter = field.magFilter = LinearFilter;
+  field.needsUpdate = true;
+  return field;
+}
+const legacyField = bakeLegacy();
 
 class ProbeLight extends AmbientLight {
   constructor(readonly field: Data3DTexture, readonly volume: Volume) {
@@ -42,7 +65,12 @@ class ProbeLightNode extends AmbientLightNode {
       // Only the fixed volume spans the estate. Skip unrelated room samples.
       If(supply.greaterThan(0).and(uv.greaterThanEqual(0).all()).and(uv.lessThanEqual(1).all()), illuminate);
     } else {
-      illuminate();
+      If(legacyView.greaterThan(0), () => {
+        const coord = positionWorld.sub(vec3(...origin)).div(vec3(...extentL1));
+        const sample = texture3D(legacyField,coord).level(float(0)).toVar();
+        const energy = sample.r.add(sample.g.mul(legacyCeiling)).mul(16).mul(housePower.level("L1"));
+        context.irradiance.addAssign(vec3(1,.79,.71).mul(energy));
+      }).Else(illuminate);
     }
     return null;
   }

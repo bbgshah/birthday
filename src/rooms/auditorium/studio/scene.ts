@@ -186,7 +186,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     });
   const dashboard = tex(960, 540);
   const consoleUI = createConsole(e, dashboard.cv, api.movie, api.feed, api.stems);
-  const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false, true);
+  const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false);
+  left.material.fog=false;
   api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, () => consoleUI.open(left));
   let monitor: ReturnType<typeof createConsole> | undefined;
   const monitorFrame = document.createElement("canvas");
@@ -268,7 +269,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const rk = apple ? .5 : d.def.id === "mon" ? 1 : .75, pl: Plate = { d, rp, r: tex(Math.round(rearSize(d).w * rk), Math.round(rearSize(d).h * rk)) };
     if (rk < 1) pl.r.cx.scale(rk, rk);
     if (fp) { const s = frontSize(d), k = apple ? .75 : d.def.id === "avp" || d.def.id === "pa" ? .75 : 1; pl.f = tex(Math.round(s.w * k), Math.round(s.h * k)); if (k < 1) pl.f.cx.scale(k, k); }
-    const front = fp && mkPlane(pl.f!.t, fp, flat, d.def.id === "mon"), back = mkPlane(pl.r.t, rp, false);
+    const front = fp && mkPlane(pl.f!.t, fp, flat, false), back = mkPlane(pl.r.t, rp, false);
     pl.mesh = front;
     if (fp && !desk) {
       const aux = AUX.devices.includes(d.def.id);
@@ -299,6 +300,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     }
     plates.push(pl);
     if (d.def.id === "mon") {
+      front!.material.fog=false;
       api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 - .62 }, "Audi Screen 1", 3, api.inRoom, () => monitor!.open(front!));
       monitor = createConsole(e, dashboard.cv, api.movie, api.feed, api.stems, monitorFrame);
     } else if (front) touch(d, fp!, flat, front, false);
@@ -414,6 +416,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     if ((all || now >= nextConsole) && (all || consoleUI.active() || frustum.intersectsObject(left))) {
       nextConsole = now + 100;
       consoleUI.draw();
+      left.material.color.setHex(e.dev("pow").st.main ? 0xffffff : 0);
       dashboard.t.needsUpdate = true;
     }
     // Rotate through animated faces so a rack filling the viewport cannot
@@ -440,6 +443,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         nextMonitor = now + 84;
         const { cx, t } = p.f;
         fit(cx, 640, 360);
+        const lit = e.pwr(p.d);
+        (p.mesh!.material as THREE.MeshBasicMaterial).color.setHex(lit ? 0xffffff : 0);
         const input = p.d.ports[0];
         const signal = e.pwr(p.d) ? e.video(input) : null;
         // A blank screen is static, so skip the repaint and texture upload until its state changes.

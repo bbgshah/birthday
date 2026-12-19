@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { rboxG } from "../auditorium/prop";
 
-const DISPLAYS = [
+export const standby = new THREE.MeshBasicMaterial({color:0, fog:false, toneMapped:false});
+export const DISPLAYS = [
   { x: 0, y: 1.19, z: -.20, width: .56, height: .35, yaw: 0 },
   { x: -.54, y: 1.19, z: -.17, width: .50, height: .3125, yaw: .2 },
   { x: .44, y: 1.22, z: -.17, width: .30, height: .48, yaw: -.22 },
@@ -9,7 +10,6 @@ const DISPLAYS = [
 
 export function buildWorkstation(desk: THREE.Group, camera: THREE.PerspectiveCamera, viewportHeight: () => number) {
   const graphite = new THREE.MeshStandardMaterial({ color: 0x171a21, roughness: .38, metalness: .4 });
-  const standby = new THREE.MeshBasicMaterial({ color: 0x080a0d, toneMapped: false });
   const box = (parent: THREE.Group, w: number, h: number, d: number, x: number, y: number, z: number) => {
     const mesh = new THREE.Mesh(rboxG(w, h, d, .007), graphite);
     mesh.position.set(x, y, z);

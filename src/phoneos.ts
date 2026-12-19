@@ -2,6 +2,7 @@
 /// <reference types="vite/client" />
 // iOS layer for the pocket phone: passcode (0201), home screen, app windows, app switcher and apps.
 // Lives inside #phscr (see phone.ts); the lock screen, status bar and Dynamic Island stay as they were.
+import { instructions, homeApp } from "./phone-house";
 import tvCss from "./tvos.css?inline";
 import { setPhoneVideo } from "./video-render";
 import phoneStyles from "./phoneos.css?inline";
@@ -28,7 +29,7 @@ const sc = $("#phscr");
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(fixU))).observe(sc, { childList: true, subtree: true });
 }
 if (sc) (function () {
-  const PIN = "0201", ph = $("#ph"), lk = $("#phlk"), ntf = $("#phntf"), phapp = $("#phapp");
+  const PIN = "0201", ph = $("#ph"), lk = $("#phlk");
   const EASE = "cubic-bezier(.32,.72,0,1)";
   // iOS-style critically damped springs sampled into CSS linear() easings (compositor friendly, no overshoot jitter)
   const SPR = (z, w, ms) => { const n = 72, o = []; for (let i = 0; i <= n; i++) { const t = (i / n) * ms / 1000; let x; if (z >= 1) x = 1 - (1 + w * t) * Math.exp(-w * t); else { const wd = w * Math.sqrt(1 - z * z); x = 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)); } o.push(i === n ? 1 : +x.toFixed(4)); } return "linear(" + o.join(",") + ")"; };
@@ -43,7 +44,7 @@ if (sc) (function () {
   os.innerHTML = '<div class="hg" id="pho-hg"><div class="pgs"></div><div class="gd"><div class="dots"></div><div class="dock"></div></div></div>' +
     '<div id="pho-wins"></div><div id="pho-sw"><div class="swr"></div></div>' +
     '<div id="pho-sb"><span class="tm"></span><div class="r"></div></div><div id="pho-hb"><i></i></div>';
-  sc.insertBefore(os, phapp);
+  sc.append(os);
   const pc = E("div"); pc.id = "phpc";
   sc.insertBefore(pc, os);
   const dim = E("div"); dim.id = "pho-dim"; sc.appendChild(dim);
@@ -66,7 +67,7 @@ if (sc) (function () {
     keys += `<button class="pk nofit" data-d="${d}" style="left:${63.5 + col * 95}u;top:${250 + row * 92}u"><b>${d}</b><small>${d === 0 ? "+" : LET[d - 1] || "&nbsp;"}</small></button>`;
   });
   pc.innerHTML = `<div class="col"><div class="pct">Enter Passcode</div><div class="pcd"><i></i><i></i><i></i><i></i></div>${keys}<button class="pcb nofit pce" style="left:101.5u">Emergency</button><button class="pcb nofit pcc" style="left:291.5u">Cancel</button></div>`;
-  let digits = "", locked = true, pending = null, welcomed = false;
+  let digits = "", locked = true;
   const pcd = $(".pcd", pc), pcc = $(".pcc", pc);
   function pcDots() { pcd.querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i < digits.length)); pcc.textContent = digits ? "Delete" : "Cancel"; }
   function pcKey(d) {
@@ -87,19 +88,17 @@ if (sc) (function () {
     else if (e.key === "Escape") { e.stopImmediatePropagation(); closePc(); }
   }, true);
   function openPc() { if (!locked) return; digits = ""; pcDots(); sc.classList.add("pc"); }
-  function closePc() { sc.classList.remove("pc"); pending = null; digits = ""; pcDots(); }
+  function closePc() { sc.classList.remove("pc"); digits = ""; pcDots(); }
   function unlock() {
     locked = false; sc.classList.remove("pc"); sc.classList.add("os"); digits = ""; pcDots();
     hg.classList.add("on", "in"); setTimeout(() => hg.classList.remove("in"), 650); tick();
-    if (!welcomed) { welcomed = true; setTimeout(() => say("Press the side button (or Esc) to lock the phone"), 900); }
-    if (pending === "note") { pending = null; setTimeout(launchNote, 700); }
+    window.dispatchEvent(new Event("guide:unlocked"));
   }
   const leaveRoom = () => { try { window.PhoneIntro.close(); } catch (e) {} };
   function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove("on"), 3800); }
   function lockPhone() {
     killAll(); sc.classList.remove("os", "pc"); hg.classList.remove("on", "in"); closeSw(true); locked = true; digits = ""; pcDots(); page = 0; setPage(0, true); hg.style.transform = ""; hg.style.opacity = "";
   }
-  ntf.addEventListener("click", (e) => { if (locked) { e.stopImmediatePropagation(); e.preventDefault(); pending = "note"; openPc(); } }, true);
   new MutationObserver(() => { if (!ph.classList.contains("on") && (!locked || sc.classList.contains("pc"))) lockPhone(); }).observe(ph, { attributes: true, attributeFilter: ["class"] });
 
   // ---------- status bar ----------
@@ -711,13 +710,14 @@ if (sc) (function () {
   N("settings", "Settings", "linear-gradient(#c3c5cc,#8a8d94)", SVG('<path fill="#2c2c2e" fill-rule="evenodd" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L14.9 3h-4l-.4 3a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1l.4 3h4l.4-3c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4zM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>'), settingsApp);
   N("clock", "Clock", "#000", "", clockApp, "clk");
   N("calendar", "Calendar", "#fff", "", calendarApp, "cal");
-  N("notes", "Notes", "#fff", "", null, "nts");
+  N("instructions","Instructions","linear-gradient(150deg,#58caff,#1857de)",SVG('<path fill="white" d="M3 4h8v16H3zm10 0h8v16h-8z"/>'),c=>{ window.dispatchEvent(new Event("guide:done")); instructions(c); });
+  N("home","Home","linear-gradient(150deg,#ffce5e,#f26c13)",SVG('<path fill="white" d="M2 11 12 2l10 9v10h-7v-7H9v7H2z"/>'),homeApp);
   N("youtube", "YouTube", "#fff", '<svg viewBox="0 0 24 24" style="width:66%;height:66%"><rect x="1" y="5" width="22" height="14" rx="4" fill="#f00"/><path d="M10 9v6l5-3z" fill="#fff"/></svg>', youtubeApp);
   N("shorts", "Shorts", "linear-gradient(#ff4e50,#c4002b)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="4"/><path d="M10.5 9v6l4.5-3z" fill="#fff"/></svg>', shortsApp);
   N("radio", "Radio", "linear-gradient(#7f5af0,#3b2bb5)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="#fff"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>', radioApp);
   N("netflix", "Netflix", "#000", '<b style="color:#e50914;font-size:30u;font-weight:900">N</b>', netflixApp);
   N("room", "Room", "linear-gradient(#ff8fb4,#e2487f)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:62%;height:62%"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg>', null);
-  const PAGES = [["calendar", "photos", "camera", "maps", "weather", "clock", "notes", "settings", "youtube", "netflix", "shorts", "radio", "calculator", "news", "wikipedia", "markets", "room"], ["space", "timer", "tictactoe", "memory", "twitch", "pets", "jokes"]], DOCK = ["phone", "safari", "messages", "music"];
+  const PAGES = [["instructions", "home", "calendar", "photos", "camera", "maps", "weather", "clock", "settings", "youtube", "netflix", "shorts", "radio", "calculator", "news", "wikipedia", "markets", "room"], ["space", "timer", "tictactoe", "memory", "twitch", "pets", "jokes"]], DOCK = ["phone", "safari", "messages", "music"];
   const iconEls = {}; let page = 0, pageN = PAGES.length;
   function mkIcon(d) {
     const b = E("button", "ic nofit"); b.dataset.id = d.id; b.innerHTML = `<div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div><span>${d.n}</span>`;
@@ -757,7 +757,7 @@ if (sc) (function () {
   hg.addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); return; } const b = e.target.closest(".ic"); if (b) b.dataset.id === "room" ? leaveRoom() : launch(b.dataset.id); }, true);
 
   // ---------- windows ----------
-  const wins = new Map(); let cur = null, order = [], busy = false, noteOpen = false;
+  const wins = new Map(); let cur = null, order = [], busy = false;
   Object.defineProperty(sc,"visibleApp",{get:()=>cur?.d.n});
   function rel(el) { let x = 0, y = 0; for (let n = el; n && n !== os; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } if (el.closest(".pg")) x -= page * os.offsetWidth; return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
   const TINT = (bg) => { const m = (bg.match(/#[0-9a-f]{6}/i) || [])[0]; return m || "#444444"; };
@@ -782,7 +782,7 @@ if (sc) (function () {
   }
   const hook = (w, k) => { const c = w.cl; if (c && typeof c === "object" && c[k]) try { c[k](); } catch (e) {} };
   function destroy(w) { const c = w.cl; try { typeof c === "function" ? c() : c && c.destroy && c.destroy(); } catch (e) {} w.el.remove(); wins.delete(w.id); order = order.filter((x) => x !== w.id); }
-  function killAll() { [...wins.values()].forEach(destroy); cur = null; busy = false; noteOpen = false; hg.style.cssText = ""; }
+  function killAll() { [...wins.values()].forEach(destroy); cur = null; busy = false; hg.style.cssText = ""; }
   function zoomKf(r) {
     const W = os.offsetWidth, H = os.offsetHeight, p = W / 393, s = r.w / W, ins = (H - W) / 2;
     return { from: { transform: `translate(${r.x}px,${r.y - s * ins}px) scale(${s})`, clipPath: `inset(${ins}px 0px ${ins}px 0px round ${(r.rad || 13.6) * p / s}px)` }, to: { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` } };
@@ -790,7 +790,7 @@ if (sc) (function () {
   function homeFx(away, dur) { hg.getAnimations().forEach((a) => a.cancel()); const k = [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.14)", opacity: 0 }]; return hg.animate(away ? k : k.slice().reverse(), { duration: dur || 520, easing: away ? EO : EC, fill: "both" }); }
   function launch(id, fromRect) {
     if (busy || cur) return; const d = defs[id]; if (!d) return;
-    if (id === "notes") return launchNote();
+
     busy = true; let w = wins.get(id); const fresh = !w; if (!w) w = mkWin(d);
     order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid"); fit();
     const r = fromRect || rel($(".ib", iconEls[id])); const kf = zoomKf(r);
@@ -807,12 +807,6 @@ if (sc) (function () {
     hg.animate([hf || { transform: "scale(1.14)", opacity: 0 }, { transform: "scale(1.07)", opacity: 1, offset: 0.45 }, { transform: "scale(1)", opacity: 1 }], { duration: D, easing: ez, fill: "both" });
     a.onfinish = () => { w.el.classList.add("hid"); w.el.getAnimations().forEach((x) => x.cancel()); w.c.getAnimations().forEach((x) => x.cancel()); busy = false; };
   }
-  function launchNote() {
-    if (busy || cur || !window.PhoneIntro || !PhoneIntro.noteOpen) return; const r = rel($(".ib", iconEls.notes)), p = os.offsetWidth / 393;
-    noteOpen = true; homeFx(true, 420); PhoneIntro.noteOpen({ left: r.x, top: r.y, width: r.w, height: r.h, rad: 13.6 * p });
-  }
-  new MutationObserver(() => { if (noteOpen && !sc.classList.contains("app")) { noteOpen = false; homeFx(false, 460); } }).observe(sc, { attributes: true, attributeFilter: ["class"] });
-
   // ---------- app switcher ----------
   function openSw() {
     swr.innerHTML = ""; const ids = order.filter((x) => wins.has(x));
@@ -875,7 +869,8 @@ if (sc) (function () {
     if (!cur) return;
     if (busy) return;
     const w = cur, W = os.offsetWidth, H = os.offsetHeight, p = W / 393;
-    if (tap || d.dy < 10) { w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; homeFx(true, 1); return; }
+    if (tap) { closeToHome(); return; }
+    if (d.dy < 10) { w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; homeFx(true, 1); return; }
     const from = { transform: w.el.style.transform, clipPath: w.el.style.clipPath };
     if (d.v > 0.45 || d.dy > 260) { w.el.style.transform = ""; w.el.style.clipPath = ""; const hf = { transform: hg.style.transform || "scale(1.14)", opacity: hg.style.opacity || "0" }; hg.style.transform = ""; hg.style.opacity = ""; cur = w; closeToHome(from, true, Math.max(0, d.v) * 1000 / (H / p) * 1.4, hf); }
     else if (d.dy > 90) {

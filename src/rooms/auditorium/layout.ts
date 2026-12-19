@@ -126,7 +126,7 @@ function surfaces(x: number, z: number): number[] {
     s.push(DECK_Y + ((x - STAIR_X) / (TIER_X - STAIR_X)) * (TIER_Y - DECK_Y));
   }
   if (x >= MEZZANINE.x1 && x <= MEZZANINE.x2 && z >= MEZZANINE.z1 && z <= MEZZANINE.z2) s.push(TIER_Y);
-  if (x <= CTRL_X && x >= PIANO.x - 1.65) s.push(0);
+  if (x <= CTRL_X && (x >= PIANO.x - 2.1 || (fan && r < 6.95))) s.push(0);
   return s.length ? s : [0];
 }
 export function floorAt(x: number, z: number, previous = level) {
@@ -152,11 +152,20 @@ for (const z of [zN, zS]) {
 for (const { x, z, width, depth } of MEZZANINE_POSTS) {
   solid({ x1: x - width / 2, x2: x + width / 2, z1: z - depth / 2, z2: z + depth / 2 }, 0, TIER_Y - .2);
 }
-// The gallery is open below the deck. Only the southern service bay is glazed.
+// Shared dimensions keep the glass, openings and player collision aligned.
+export const DOME={x:PIANO.x+.4,z:PIANO.z,r:2.3,opening:.41};
+export const GALLERY=LOWER_BAYS[0];
+export const GALLERY_Z=controlDoorZ(GALLERY);
+export const PASSAGE=1.6;
+const gap=.85;
 solid({ x1: PIANO.x - 1.34, x2: PIANO.x + 1.31, z1: PIANO.z - .73, z2: PIANO.z + .73 }, 0, 1);
 solid({ x1: PIANO.x + 1.67, x2: PIANO.x + 2.03, z1: PIANO.z - .5, z2: PIANO.z + .5 }, 0, 1);
 const SOUTH = LOWER_BAYS[1];
 export const COVERS: [number, number, number, number][] = [
+  [CTRL_X,GALLERY_Z,GALLERY.doorX-gap,GALLERY_Z],
+  [GALLERY.doorX+gap,GALLERY_Z,eastX,GALLERY_Z],
+  [CTRL_X,GALLERY.z1,CTRL_X,PASSAGE-gap],
+  [CTRL_X,PASSAGE+gap,CTRL_X,GALLERY_Z],
   [CTRL_X, controlDoorZ(SOUTH), eastX, controlDoorZ(SOUTH)],
   [CTRL_X, SOUTH.z1, CTRL_X, SOUTH.z2],
 ];
@@ -205,6 +214,17 @@ const near = (b: Bounds, lo: number, hi: number) => { NEAR.push({ ...b, lo, hi }
 
 export function isBlocked(x: number, z: number, margin: number) {
 
+  if (level<.5 && x<FRONT_X+1) {
+    const dx=x-DOME.x, dz=z-DOME.z;
+    const radius=Math.hypot(dx,dz);
+    if (Math.abs(radius-DOME.r)<margin+.025) {
+      const gap=DOME.r*Math.sin(DOME.opening)-margin;
+      if (!(dx>0 && Math.abs(dz)<gap) && !(dz<0 && Math.abs(dx)<gap)) return true;
+    }
+    // Stop before the fan drops below head height.
+    if (Math.abs(Math.atan2(z-CENTER.z,CENTER.x-x))<=UNDER.half &&
+        Math.hypot(x-CENTER.x,z-CENTER.z)>6.65-margin && Math.hypot(x-CENTER.x,z-CENTER.z)<7.2) return true;
+  }
   if (x < FRONT_X + .5 && hit(NEAR, x, z, margin)) return true;
   return hit(BLOCKS, x, z, margin);
 }

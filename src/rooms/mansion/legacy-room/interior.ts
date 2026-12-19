@@ -206,12 +206,6 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
 
   const wire = grey(0x3f3540), bulb = new THREE.MeshBasicMaterial({ color: 0xffe7ba, toneMapped: false });
   const warm = new THREE.SphereGeometry(.035, 8, 6);
-  const ceilingLight = new THREE.PointLight(0xffdfc5, 21, 8);
-  ceilingLight.position.set(cx, 2.54, cz);
-  const balconyLight = new THREE.PointLight(0xffe1d0, 8, 6);
-  balconyLight.position.set(cx + 5.9, 2.28, cz - 2.1);
-  const fill = new THREE.HemisphereLight(0xffe3eb, 0xdfacba, 1.35);
-  root.add(fill, ceilingLight, balconyLight);
   for (const edge of [-1, 1]) {
     frame.rod([-3.9, 3.03, edge * 3.9], [3.9, 3.03, edge * 3.9], .014, wire);
     frame.rod([edge * 3.9, 3.03, -3.9], [edge * 3.9, 3.03, 3.9], .014, wire);
@@ -223,7 +217,6 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   }
   const updateCurtains = dressBirthdayBalcony(root, batch, m, blocks, shadow, interact, curtains, sit);
   batch.flush(root, "Original L1 bedroom and birthday balcony");
-  let previousStrength = NaN;
   return {
     root, blocks, updateCurtains,
     async loadRug(signal: AbortSignal) {
@@ -246,14 +239,8 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
         if (!signal.aborted) console.warn("L1 rug could not load", error);
       }
     },
-    bedroomLighting(strength: number, powered: boolean) {
+    bedroomLighting(powered: boolean) {
       bulb.color.setHex(powered ? 0xffe7ba : 0x50473f);
-      fill.intensity = powered ? 1.35 : .04;
-      balconyLight.intensity = powered ? 8 : 0;
-      strength = powered ? strength : 0;
-      if (previousStrength === strength) return;
-      previousStrength = strength;
-      ceilingLight.intensity = 21 * strength;
     },
   };
 }

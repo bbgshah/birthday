@@ -1,5 +1,12 @@
 # Changelog
 
+## Pocket controls, studio desktops and gallery access
+
+- Replaced notification onboarding with a single guide, Instructions and room-aware Home controls.
+- Added racing chairs, black standby displays, mobile PC sizing and PIN-protected studio desktops with window controls.
+- Updated the silver bedroom curtains, bronze cinema drape and rectangular lift buttons. Added an automatic gallery entrance and glass piano dome with separate lower-floor collision.
+- Prepared L1 during keypad access, retained the landing during rear-door travel and precomputed room lighting. Reduced hidden scene traversal, idle TV updates and solo networking work.
+
 ## Lift doors and controls
 
 - Replaced four telescoping leaves at each opening with two centre-opening steel panels. Removed the raised door insets and cabin wall strips.

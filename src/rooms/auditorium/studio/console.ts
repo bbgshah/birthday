@@ -1,3 +1,4 @@
+import { studioDesktop } from "./console/desktop";
 import type { createStemTransport } from "./stem-transport";
 import { paintVideo } from "./video";
 import { frontSize } from "./panel";
@@ -19,22 +20,22 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   screen.className = "aud-console";
   screen.innerHTML = `
     <style>
-      .aud-console{position:fixed;left:50%;top:50%;width:960px;height:537px;overflow:hidden;
+      .aud-console{position:fixed;inset:0;height:100dvh;overflow:hidden;
         z-index:2147483646;outline:none;background:#091420;color:#e1f3f8;font:18px system-ui;color-scheme:dark}
       .aud-console[hidden],.aud-console [hidden]{display:none!important}
-      .aud-console header{display:flex;align-items:center;gap:16px;padding:10px 18px;background:#162636;height:62px;box-sizing:border-box}
-      .aud-console header strong{margin-right:auto;letter-spacing:2px;color:#7ee4c3}
+      .aud-console header{display:flex;align-items:center;background:#162636}
+      .aud-console header strong{margin-right:auto;color:#7ee4c3}
       .aud-console :is(button,select,input){font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #465666;background:#223244;color:white;max-width:100%;box-sizing:border-box}
       .aud-console :is(button,select){cursor:pointer}
       .aud-console :is(button:hover,button:focus-visible){background:#36526b}
       .aud-console [aria-pressed=true]{border-color:#7ee4c3;color:#a7f5df}
-      .aud-console article{height:475px;overflow:auto;touch-action:pan-y;box-sizing:border-box;padding:14px;display:grid;grid-template-columns:54% 1fr;gap:18px}
+      .aud-console article{overflow:auto;touch-action:pan-y;box-sizing:border-box;gap:18px}
       .aud-console article>div{min-width:0}
       .aud-console canvas{width:100%;display:block}
       .aud-console [data-preview]{background:#0c1c2b}
       .aud-console [data-equipment]{border-left:2px solid var(--equipment-accent,#7ee4c3);padding:12px;margin-top:12px;background:#102031}
       .aud-console h2{font-size:22px;margin:0 0 6px}
-      .aud-console fieldset{border:0;padding:8px 0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .aud-console fieldset{border:0;min-width:0;padding:8px 0;margin:0;display:grid;gap:10px}
       .aud-console legend{color:var(--equipment-accent,#7ee4c3);font-size:15px}
       .aud-console fieldset label{display:grid;gap:5px;color:#bcd1df;min-width:0}
       .aud-console input[type=range]{accent-color:#76dfc0;touch-action:none;width:100%}
@@ -46,7 +47,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       .aud-console [data-channel]{display:grid;grid-template-columns:5ch 1fr;align-items:center;gap:10px}
       .aud-console [data-channel] meter{width:100%;height:14px}
     </style>
-    <header><strong></strong><button data-power type="button"></button><button data-close type="button" aria-label="Close">✕ Close</button></header>
+    <header><strong></strong><button data-power type="button"></button><button data-min aria-label="Minimize">−</button><button data-max aria-label="Maximize">□</button><button data-close aria-label="Close">✕</button></header>
     <article>
       <div><canvas data-preview width="480" height="270"></canvas><label data-matrix-preview hidden>Preview output <select aria-label="Preview matrix output"><option value="oa">Output A</option><option value="ob">Output B</option></select></label><div data-movie></div><section data-stems hidden aria-label="Discrete PCM transport">
         <p><button type="button" data-stem-open>Open WAV stems</button> <button type="button" data-stem-play disabled>Play stems</button>
@@ -64,9 +65,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   const equipment = get("[data-equipment]");
   const main = e.dev("pow");
   const leave = () => window.dispatchEvent(new Event("studio:leave"));
-  get("[data-close]").onclick = leave;
   get("[data-power]").onclick = () => { e.ensure(); e.set(main, "main", Number(!main.st.main)); };
-  screen.onkeydown = event => { event.stopPropagation(); if (event.key === "Escape") leave(); };
   const right = !!monitorFrame;
   let selection: ReturnType<typeof mountEquipmentControls> | undefined;
   const remembered = { audio: "mx", video: "ms" };
@@ -74,21 +73,23 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   function selectDevice() {
     const d = e.dev(select.value);
     if (!d) return;
-    if (right) remembered.video = select.value;
-    else remembered.audio = select.value;
+    if (!select.hidden && videoDevices.has(select.value)===right) {
+      if (right) remembered.video=select.value;
+      else remembered.audio=select.value;
+    }
     get("[data-matrix-preview]").hidden = d.def.id !== "vmx";
     selection = mountEquipmentControls(e, d, equipment);
   }
   select.onchange = selectDevice;
   e.subs.add(() => {
-    if (screen.hidden) return;
+    if (!desktop.visible()) return;
     get("[data-power]").textContent = main.st.main ? "Power off" : "Power on";
     selection?.update();
   });
   const stemPanel = get("[data-stems]"), stemFile = stemPanel.querySelector<HTMLInputElement>('[type="file"]')!;
   const stemPlay = get<HTMLButtonElement>("[data-stem-play]"), stemSeek = get<HTMLInputElement>("[data-stem-seek]");
   const stemStatus = get("[data-stem-status]");
-  stemPanel.hidden = right;
+
   get("[data-stem-open]").onclick = () => stemFile.click();
   stemFile.onchange = () => {
     const file = stemFile.files?.[0];
@@ -115,17 +116,18 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
 
   function draw() {
     drawMeters();
-    if (screen.hidden) return;
-    if (!right) updateStems();
+    if (!desktop.visible()) return;
+    if (!stemPanel.hidden) updateStems();
     const d = e.dev(select.value);
-    const output = right && d !== e.dev("ms") && d !== e.dev("mon")
+    const video = videoDevices.has(d.def.id);
+    const output = video && d !== e.dev("ms") && d !== e.dev("mon")
       ? (d.def.id === "vmx" ? e.port(d, matrixPreview.value) : d.ports.find(port => port.def.dir === "out" && port.def.sig === "hdmi")) : undefined;
     if (monitorFrame && d.def.id === "mon") {
       preview.drawImage(monitorFrame, 0, 0, preview.canvas.width, preview.canvas.height);
     } else if (output) {
       const signal = e.pwr(d) ? d.def.video?.(d, e, output.def.id) ?? null : null;
       paintVideo(preview, preview.canvas.width, preview.canvas.height, signal);
-    } else if (!right && audioPreviews.has(d.def.id) && d.def.art) {
+    } else if (!video && audioPreviews.has(d.def.id) && d.def.art) {
       const { w, h } = frontSize(d);
       if (face.canvas.width !== w || face.canvas.height !== h) { face.canvas.width = w; face.canvas.height = h; }
       d.def.art(d, e, face, w, h);
@@ -133,7 +135,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       preview.fillStyle = "#091420";
       preview.fillRect(0, 0, width, height);
       preview.drawImage(face.canvas, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
-    } else if (!right || main.st.main) preview.drawImage(right ? feed : canvas, 0, 0, preview.canvas.width, preview.canvas.height);
+    } else if (!video || main.st.main) preview.drawImage(video ? feed : canvas, 0, 0, preview.canvas.width, preview.canvas.height);
     else {
       preview.fillStyle = "#0b1119";
       preview.fillRect(0, 0, preview.canvas.width, preview.canvas.height);
@@ -141,26 +143,36 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
     selection?.readings();
   }
 
-  function setup() {
-    get("header strong").textContent = right ? "Audi Screen 1" : "Auditorium Audio Console";
+  function setup(app:string) {
+    const overview=app==="overview", media=app==="media", pcm=app==="pcm";
+    const rack=app==="rack";
+    get("article").classList.toggle("single",media||pcm);
+    get("[data-movie]").hidden=!(overview||media);
+    stemPanel.hidden=!(pcm || (overview&&!right));
+    select.parentElement!.hidden=media||pcm;
+    select.hidden=!(overview||rack);
+    get("[data-power]").hidden=!(overview||rack);
+
     get("[data-power]").textContent = main.st.main ? "Power off" : "Power on";
     select.replaceChildren();
     for (const d of e.devs) {
-      if (d === main || videoDevices.has(d.def.id) !== right) continue;
+      if (d === main || (overview && videoDevices.has(d.def.id) !== right)) continue;
       select.add(new Option(d.def.name + " · " + d.def.model, d.def.id));
     }
-    select.value = right ? remembered.video : remembered.audio;
+    select.value = overview || rack ? (right ? remembered.video : remembered.audio) : media ? "ms" : pcm ? "mx" : app;
+    if (!select.value) select.selectedIndex=0;
     movie.mount(get("[data-movie]"));
     selectDevice();
     movie.syncTransport();
     get("article").scrollTop = 0;
   }
 
+  const desktop=studioDesktop(screen,e,right,()=>e.ensure(),setup,leave);
+
   function open(mesh: Mesh, close: () => void = () => movie.mount()) {
-    e.ensure();
-    setup();
+    desktop.boot();
     window.dispatchEvent(new CustomEvent("studio:focus", {
-      detail: { mesh, screen, close },
+      detail: { mesh, screen, close:()=>{desktop.reset();close();} },
     }));
   }
 

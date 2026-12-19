@@ -1,3 +1,4 @@
+import { legacyCeiling } from "./power";
 import { createMotion } from "../motion";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
@@ -115,6 +116,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   }
   function openKeypad() {
     if (dialog.open) return;
+    if (!content && !loading && performance.now() >= retryAt) load();
     if (document.pointerLockElement) document.exitPointerLock();
     pin.value = "";
     displayedAccess = undefined;
@@ -184,21 +186,22 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   const inLanding = (p: Point) => onGround(p) && within(ORIGINAL_LANDING, p.x, p.z);
   const inRoom = (p: Point) => onGround(p) && inLegacyRoom(p.x, p.z);
   interact([width, 2.42, .36], { x, y: 1.23, z }, "Original L1 door", 2.8,
-    p => inLanding(p) || inRoom(p), () => { requested = !requested; });
+    p => angle < .8 && (inLanding(p) || inRoom(p)), () => { requested = true; });
+  interact([.32, 2.42, width], { x: x-width/2, y: 1.23, z: z-width/2 }, "Close L1 door", 2.8,
+    p => angle >= .8 && (inLanding(p) || inRoom(p)), () => { requested = false; });
   interact([.34, .45, .27], RETURN_BUTTON,
     "Return to lift", 2.8, inLanding, () => { returning = true; });
 
   let occupied = false;
   let content: ReturnType<typeof import("./legacy-room/interior").buildLegacyRoom> | undefined;
-  let loading = false, retryAt = 0, warmed = false, rugRequest: AbortController | undefined;
+  let loading = false, retryAt = 0, rugRequest: AbortController | undefined;
 
   // The interior builds while the player is still on the landing, so crossing the door never hitches.
   function load() {
     loading = true;
     void import("./legacy-room/interior").then(({ buildLegacyRoom }) => {
-      if (!occupied) return;
       content = buildLegacyRoom(materials, interactInside, curtains, sit);
-      attachRoom();
+      if (occupied) attachRoom();
     }).catch(error => {
       console.error("L1 could not load. Retrying shortly.", error);
       retryAt = performance.now() + 3000;
@@ -231,13 +234,10 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
       if (occupied && !content && !loading && performance.now() >= retryAt) load();
     },
     bedroomLighting(strength: number) {
-      if (occupied) content?.bedroomLighting(strength, housePower.on("L1"));
+      legacyCeiling.value = strength;
+      if (occupied) content?.bedroomLighting(housePower.on("L1"));
     },
     view(camera: THREE.Camera, inLanding: boolean, inRoom: boolean, inCabin: boolean) {
-      if (!warmed && inCabin && lift.rearFraction > 0) {
-        warmed = true;
-        void import("./legacy-room/interior").catch(() => { warmed = false; });
-      }
       if (inCabin) {
         const access = lift.rearAccess;
         positionKeypadTap(camera, !dialog.open && (access === "locked" || access === "otherFloor"));
@@ -251,7 +251,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
         return !!content && angle > 1.39 && Math.abs(px - x) < width / 2 - margin;
       }
       if (within(ORIGINAL_LANDING, px, pz, margin)) return true;
-      if (!content) return legacyWalkable(px, pz, margin, []);
+      if (!content) return false;
       return legacyWalkable(px, pz, margin, content.blocks);
     },
     step(player: Point, dt: number, access: boolean) {

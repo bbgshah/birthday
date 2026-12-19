@@ -8,6 +8,7 @@ type Spec = {
   x: number; z: number; y?: number; width: number; height: number;
   axis: "x" | "z";            // direction the leaves slide along
   leaves: 1 | 2; slide?: 1 | -1; // one leaf slides toward `slide`, two leaves part outward
+  floor?: number;
   near: (player: Point) => boolean; name: string;
 };
 
@@ -45,7 +46,7 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
     leaves,
     open: () => progress,
     update(player: Point, dt: number) {
-      hold = s.near(player) || (window as any).partyNearDoor?.(s.near) ? .42 : Math.max(0, hold - Math.min(dt, .05));
+      hold = s.near(player) || (window as any).partyNearDoor?.(s.near, s.floor) ? .42 : Math.max(0, hold - Math.min(dt, .05));
       const next = move(hold > 0 ? 1 : 0, dt);
       if (next === progress) return;
       progress = next;

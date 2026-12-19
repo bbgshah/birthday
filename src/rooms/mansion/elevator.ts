@@ -2,7 +2,7 @@ import { createMotion, travel } from "../motion";
 import * as THREE from "three";
 import { paint } from "../auditorium/tex";
 import { AUDITORIUM } from "../auditorium/layout";
-import { Batch, cylG, rboxG } from "../auditorium/prop";
+import { Batch, rboxG } from "../auditorium/prop";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL } from "./basement";
 import type { Finish, Interact } from "./kit";
 import { housePower } from "./power";
@@ -100,8 +100,8 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     const on = powered();
     warmLight.intensity = on ? 7 : 0;
     cabinLamp.color.setHex(on ? 0xe7b982 : 0x3d3430);
-    const idle = on ? 0x8295ab : 0x25282b;
-    const arrived = 0x52ffac, requested = 0xffad32;
+    const idle = on ? 0x42464d : 0x151515;
+    const arrived = 0x883336, requested = 0xff101c;
     STOPS.forEach(({ floor }, i) => {
       const selected = on && floor === target;
       lamps[i].color.setHex(selected ? phase === "docked" ? arrived : requested : idle);
@@ -111,13 +111,12 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   housePower.listen(indicators);
   indicators();
 
-  const ring = new THREE.RingGeometry(.064, .073, 40);
+  const edge = rboxG(.185,.126,.015,.007);
   function button(batch: Batch, x: number, y: number, z: number, facing: number,
                   label: string, lamp: THREE.MeshBasicMaterial) {
     const face = batch.frame(x, y, z, facing);
-    face.add(cylG(.083,.085,.019,40), m.hardware, [0,0,-.01], [Math.PI/2,0,0]);
-    face.add(ring, lamp, [0,0,0]);
-    face.add(cylG(.062,.064,.009,40), m.iron, [0,0,.003], [Math.PI/2,0,0]);
+    face.add(edge,lamp,[0,0,-.004]);
+    face.add(rboxG(.169,.110,.012,.005),m.iron,[0,0,.005]);
     const glyph = new THREE.MeshBasicMaterial({ map: paint(128,128,(c,w,h) => {
       c.fillStyle = "#171d24";
       c.fillRect(0,0,w,h);
@@ -127,7 +126,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
       c.fillStyle = "#faf6eb";
       c.fillText(label,w/2,h/2);
     }) });
-    face.add(new THREE.CircleGeometry(.061,40), glyph, [0,0,.008]);
+    face.add(new THREE.PlaneGeometry(.092,.092), glyph, [0,0,.012]);
   }
 
   const inCabin = (p: Point) => within(LIFT, p.x, p.z);
@@ -166,7 +165,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
 
   const panelX = center + (WIDTH + opening) / 4;
   const callY = 1.16, callZ = z2 + .165;
-  piece(body, .285, .79, .032, panelX, 1.27, z2 - .118, m.iron);
+  piece(body, .227, .68, .032, panelX, 1.27, z2 - .118, m.iron);
   STOPS.forEach(({ floor, name, label, arrow }, index) => {
     doors(LIFT_PORTAL + .055, floor, root, floor);
     for (const side of [-1, 1]) {
@@ -174,15 +173,15 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     }
     piece(shaft, WIDTH, .15, .24, center, floor + 2.79, z2, steel);
     piece(shaft, WIDTH, .16, .42, center, floor - .09, z2 + .18, m.marble);
-    piece(shaft, .26, .32, .03, panelX, floor + callY, z2 + .13, m.iron);
+    piece(shaft, .218, .16, .03, panelX, floor + callY, z2 + .13, m.iron);
     button(shaft, panelX, floor + callY, callZ, 0, arrow, lamps[index]);
     interact([.34, .38, .09], { x: panelX, y: floor + callY, z: callZ }, `Call lift · ${name}`, 2.8,
       p => powered() && phase === "docked" && target !== floor && liftLanding(p.y - EYE) === floor && !inCabin(p), () => request(floor));
 
-    const y = 1.51 - index * .24, z = z2 - .154;
+    const y = 1.48 - index * .21, z = z2 - .154;
     button(body, panelX, y, z, Math.PI, label, lamps[index]);
     for (const { floor: departure } of STOPS) {
-      interact([.32, .22, .085], { x: panelX, y: departure + y, z }, `Go to ${name}`, 3.5,
+      interact([.32, .20, .085], { x: panelX, y: departure + y, z }, `Go to ${name}`, 3.5,
         p => powered() && phase === "docked" && target === departure && departure !== floor && liftLanding(p.y - EYE) === departure && inCabin(p),
         () => request(floor));
     }
@@ -202,7 +201,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   for (const dx of [-.057,0,.057]) for (const dy of [-.106,-.049,.008])
     piece(body,.036,.036,.014,keypadX+dx,keypadY+dy,keypadZ,rearLamp);
   const back = RETURN_BUTTON;
-  piece(shaft,.26,.32,.03,back.x,back.y,back.z+.035,m.iron);
+  piece(shaft,.218,.16,.03,back.x,back.y,back.z+.035,m.iron);
   button(shaft,back.x,back.y,back.z,Math.PI,"↔",rearLamp);
   shaft.flush(root, "Glazed lift shaft and silver landings");
   body.flush(cab, "Silver cabin and floor selector");

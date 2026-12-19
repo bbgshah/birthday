@@ -20,6 +20,7 @@ export const breakerTitles = { master: "Main supply", ...circuits };
 const breakers = Object.keys(breakerTitles) as Breaker[];
 const levels = Object.fromEntries(breakers.map(key => [key, uniform(1)])) as Record<Breaker, ReturnType<typeof uniform<"float">>>;
 const branchTrips = uniform(0);
+export const legacyCeiling = uniform(1);
 export const legacyView = uniform(0);
 const callbacks = new Set<() => void>();
 const state = Object.fromEntries(breakers.map(key => [key, true])) as Record<Breaker, boolean>;

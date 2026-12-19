@@ -15,14 +15,24 @@ function styles() {
     "*{box-sizing:border-box;transition:none!important;animation:none!important}#phscr{--p:1px;font-family:Arial,sans-serif;color:white}";
 }
 
+// Avoid copying the DOM of minimized phone apps on every multiplayer frame.
+function cloneVisible(node:Element):Node {
+  if (node.id!=="phos" && node.id!=="pho-wins" && !node.querySelector("#pho-wins")) return node.cloneNode(true);
+  const copy=node.cloneNode(false);
+  for (const child of node.childNodes) {
+    if (child instanceof Element && child.matches(".pw.hid")) continue;
+    copy.appendChild(child instanceof Element ? cloneVisible(child) : child.cloneNode(true));
+  }
+  return copy;
+}
+
 function screenSVG(screen:HTMLElement) {
   const copy=screen.cloneNode(false) as HTMLElement;
   // Skip hidden app trees, particularly the large home grid and inactive windows.
   for (const child of screen.children) {
     if (child.id==="phos" && !screen.classList.contains("os")) continue;
-    if (child.id==="phapp" && !screen.classList.contains("app")) continue;
     if (child.id==="phpc" && !screen.classList.contains("pc")) continue;
-    copy.append(child.cloneNode(true));
+    copy.append(cloneVisible(child));
   }
   copy.querySelectorAll("script,style,link,object,embed,iframe,video,audio,canvas,img,input,textarea,select,[contenteditable],.pw.hid").forEach(el=>el.remove());
   // Do not expose passcode entry or keypad feedback.

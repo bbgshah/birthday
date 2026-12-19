@@ -1,17 +1,17 @@
 // @ts-nocheck
 // Windows-style OS running on the desk laptop's 3D screen (off by default): boot > lock > PIN > welcome > desktop.
-// Double-tap the screen for the fullscreen landscape view.
+// Double-tap the screen for the fullscreen view.
 // Files committed to /desktop appear on the desktop automatically.
 import "./windows.css";
 
-const PIN = "0201";
+import { PIN, LOGO } from "./windows-common";
 const USER = "Zaina";
 const FILES = import.meta.glob("/desktop/*", { eager: true, query: "?url", import: "default" });
 const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
 const SW = 1280, SH = 800; // logical size of the OS screen (PC monitor is ~16:10)
-const LOGO = '<svg class="lg" viewBox="0 0 88 88" fill="currentColor"><rect x="4" y="4" width="38" height="38" rx="4"/><rect x="46" y="4" width="38" height="38" rx="4"/><rect x="4" y="46" width="38" height="38" rx="4"/><rect x="46" y="46" width="38" height="38" rx="4"/></svg>';
 
-let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", wallBlur = "", lastTap = 0, pend = 0, lastOn = 0, msg = null, msgOff = false, msgEnd = 0, msgWas = false, lx = 0, ly = 0, on = false, full = false, lq = null;
+
+let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, wallUrl = "", wallBlur = "", lastTap = 0, lx = 0, ly = 0, on = false, full = false, lq = null;
 
 const $ = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
 const q = (s) => root.querySelector(s);
@@ -130,13 +130,6 @@ function build() {
     display.layer = panel.firstElementChild;
     document.body.appendChild(panel);
   });
-  msg = $('<div id="winmsg"><span>Double-tap the screen to maximize / minimize it</span><button type="button" aria-label="Dismiss hint">\u00d7</button></div>');
-  document.body.appendChild(msg);
-  const mx = msg.querySelector("button");
-  mx.addEventListener("click", () => { msgOff = true; msg.classList.remove("on"); });
-  ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach((t) => mx.addEventListener(t, (e) => e.stopPropagation()));
-  // the hint closes 6s after the last touch on the PC monitor
-  root.addEventListener("pointerdown", () => { if (msgWas) msgEnd = Date.now() + 6000; });
   window.addEventListener("resize", sync);
 
   ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup", "wheel", "contextmenu", "dblclick"]
@@ -144,7 +137,7 @@ function build() {
 
   root.addEventListener("click", (e) => {
     const t = e.target;
-    if ((full || inQuad(e.clientX, e.clientY)) && !t.closest(full ? "button, .sm, .x" : "button, .wnd, .sm")) {
+    if ((full || inQuad(e.clientX, e.clientY)) && !t.closest("button, .wnd, .sm, input, select")) {
       const now = Date.now();
       if (now - lastTap < 350 && Math.hypot(e.clientX - lx, e.clientY - ly) < 40) { lastTap = 0; return toggleFull(); }
       lastTap = now; lx = e.clientX; ly = e.clientY;
@@ -196,6 +189,7 @@ function closeWins() {
 function reset() {
   clr(); pin = ""; busy = false;
   root.classList.add("nt");
+  projectedTransform = "";
   full = false; root.classList.remove("fl", "hid", "tiny", "sw"); root.classList.add("scr");
   root.style.width = ""; root.style.height = ""; root.style.transform = "";
   setS("boot"); dots(); closeWins(); sm.classList.remove("open");
@@ -270,10 +264,11 @@ function openFile(k) {
   });
   bar.addEventListener("pointermove", (e) => {
     if (!on) return;
-    const dx = (e.clientX - sx) / fullscreenScale;
-    const dy = (e.clientY - sy) / fullscreenScale;
-    w.style.left = (l0 + (fullscreenRotated ? dy : dx)) + "px";
-    w.style.top = (t0 + (fullscreenRotated ? -dx : dy)) + "px";
+    const rect=w.parentElement.getBoundingClientRect();
+    const dx=(e.clientX-sx)*w.parentElement.clientWidth/Math.max(1,rect.width);
+    const dy=(e.clientY-sy)*w.parentElement.clientHeight/Math.max(1,rect.height);
+    w.style.left = (Math.max(0,Math.min(l0+dx,w.parentElement.clientWidth-w.offsetWidth))) + "px";
+    w.style.top = (Math.max(0,Math.min(t0+dy,w.parentElement.clientHeight-bar.offsetHeight))) + "px";
   });
   const end = () => { on = false; };
   bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
@@ -312,41 +307,30 @@ function place() {
   }
   lq = ok ? q : null;
   root.classList.toggle("hid", !ok); root.classList.toggle("tiny", tiny);
-  const want = ok && state !== "boot" && !msgOff, t = Date.now();
-  if (want && !msgWas) msgEnd = t + 6000;
-  msgWas = want;
-  msg.classList.toggle("on", want && t < msgEnd);
 }
-// Fullscreen view: fixed 800px logical height; rotated 90° when the viewport is portrait.
-let fullscreenRotated = false, fullscreenScale = 1;
+// Use viewport coordinates directly so touch, scrolling and dragging share one axis.
 function layoutFull() {
-  const width = innerWidth, height = LVH();
-  fullscreenRotated = height > width;
-  fullscreenScale = (fullscreenRotated ? width : height) / SH;
-  root.style.width = (fullscreenRotated ? height : width) / fullscreenScale + "px";
-  root.style.height = SH + "px";
-  root.style.transform = fullscreenRotated
-    ? "translate(" + width + "px,0) rotate(90deg) scale(" + fullscreenScale + ")"
-    : "scale(" + fullscreenScale + ")";
+  root.style.width = "100%";
+  root.style.height = "100dvh";
+  root.style.transform = "none";
+  for (const w of wl.children) w.style.left = w.style.top = w.style.translate = "";
 }
 function setFull(f) {
   full = f;
   (window as unknown as { WINFULL?: boolean }).WINFULL = f; // l1.ts stops rendering the 3D scene while the OS covers the screen
   root.classList.toggle("fl", f); root.classList.toggle("scr", !f);
-  if (f) msg.classList.remove("on");
   root.classList.remove("hid", "tiny", "sw"); void root.offsetWidth; root.classList.add("sw");
   if (f) {
     projectedTransform = "";
     layoutFull();
   } else {
-    fullscreenRotated = false;
-    fullscreenScale = 1;
+
     root.style.width = "";
     root.style.height = "";
     place();
   }
 }
-// Double-tap the screen: maximize in-page (landscape layout, rotated when the viewport is portrait). No Fullscreen API / screen lock (unsupported on iPhone Safari).
+// Double-tap the screen: maximize in-page. No Fullscreen API / screen lock (unsupported on iPhone Safari).
 function toggleFull() {
   if (full) return exitFull();
   for (const display of extensions) {
@@ -395,13 +379,14 @@ function powerOn() {
   window.addEventListener("keydown", kd, true);
   window.addEventListener("keyup", ku, true);
   window.LAPF = place; place();
+  if (matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints>0) toggleFull();
   requestAnimationFrame(() => root.classList.remove("off"));
   at(3600, () => setS("lock"));
 }
 function shut() {
   if (!on) return;
   on = false;
-  try { window.AU && AU.shut({ x: 0, y: .95, z: 3.4 }); } catch (e) {} window.LAPF = null; exitFull(); window.WINFULL = false; msgWas = false; msg.classList.remove("on"); clearTimeout(pend); pend = 0;
+  try { window.AU && AU.shut({ x: 0, y: .95, z: 3.4 }); } catch (e) {} window.LAPF = null; exitFull(); window.WINFULL = false;
   clr(); clearInterval(clockT);
   window.removeEventListener("keydown", kd, true);
   window.removeEventListener("keyup", ku, true);
@@ -410,13 +395,8 @@ function shut() {
   placeExtensions();
 }
 
-// Off by default. Tapping the primary monitor (while seated) toggles power, double-tapping maximizes; the OS then runs on the 3D screen itself.
-// A double-tap on the primary monitor must maximize, not power-cycle: when on, a lone tap powers off after 350ms; a second tap in that window maximizes instead.
 window.addEventListener("room:computer", () => {
-  const now = Date.now();
-  if (!on) { powerOn(); lastOn = now; return; }
-  if (now - lastOn < 700) return;
-  if (pend) { clearTimeout(pend); pend = 0; return toggleFull(); }
-  pend = setTimeout(() => { pend = 0; shut(); }, 350);
+  if (!on) powerOn();
+  else if (!full) toggleFull();
 });
 window.WinOS = { open: powerOn, close: shut };
