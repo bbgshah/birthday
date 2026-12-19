@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { bakeFixture } from "../mansion/light-fixtures";
 import { buildSlider } from "./door";
-import { DOME, GALLERY, GALLERY_Z, LOWER_BAYS, COVERS, FRONT_X, PIANO, DECK_Y as H } from "./layout";
+import { GALLERY, GALLERY_Z, LOWER_BAYS, COVERS, FRONT_X, PIANO, DECK_Y as H } from "./layout";
 import type { Kit } from "./kit";
 
 export function buildCovers(kit:Kit, glass: THREE.Material) {
@@ -38,16 +38,5 @@ export function buildCovers(kit:Kit, glass: THREE.Material) {
   });
   box(1.7,height-2.44,thick,GALLERY.doorX,2.44+(height-2.44)/2,GALLERY_Z,glass);
   rbox(1.75,.055,.09,GALLERY.doorX,2.46,GALLERY_Z,m.brass,.01);
-
-  // Two walk-through openings face the approach and the right-hand return aisle.
-  const {x,z,r,opening}=DOME, spring=1.89;
-  const dome=new THREE.SphereGeometry(1,48,12,0,Math.PI*2,0,Math.PI/2);
-  dome.scale(r,.48,r);
-  kit.add(dome,glass,x,spring,z);
-  for(const [start,end] of [[opening,Math.PI/2-opening],[Math.PI/2+opening,2*Math.PI-opening]]) {
-    kit.band(DOME,r,spring,spring/2,Math.PI/2+start,end-start,glass);
-    for(const a of [start,end]) rbox(.045,spring,.045,x+r*Math.cos(a),spring/2,z-r*Math.sin(a),m.brass,.009);
-  }
-  kit.band(DOME,r+.008,.034,spring,0,2*Math.PI,m.brass);
   return entry;
 }
