@@ -1,5 +1,10 @@
 # Changelog
 
+## Device screen stability
+
+- Schedule the next room frame before updating devices. Isolate overlay errors, align phone, hub and TV projections with rendered frames and keep the room running during maximized phone video.
+- Recover a persistently stalled mobile GPU queue using WebGL 2. Ignore background time and stop TV occlusion rays after the first visible blocker.
+
 ## Baked floor reflections
 
 - Bake separate six-face reflections for the ground floor and upper gallery alongside the cinema and studio. Remove live cube renders and migrate Live preferences to Baked.

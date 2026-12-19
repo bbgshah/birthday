@@ -1272,9 +1272,16 @@ export function createTVOS(
       ray.set(rayFrom, rayDir.divideScalar(dist || 1));
       ray.near = .1;
       ray.far = dist - .12;
-      hits.length = 0;
-      ray.intersectObjects(blockers, false, hits);
-      if (hits.some(hit => shownInScene(hit.object)) && ++count === needed) return (occluded = true);
+      // Only presence matters. Stop at the first visible blocker instead
+      // of collecting and sorting every triangle hit across all furniture.
+      for (const mesh of blockers) {
+        if (!mesh.layers.test(ray.layers) || !shownInScene(mesh)) continue;
+        hits.length = 0;
+        mesh.raycast(ray, hits);
+        if (!hits.length) continue;
+        if (++count === needed) return (occluded = true);
+        break;
+      }
     }
     return (occluded = false);
   }

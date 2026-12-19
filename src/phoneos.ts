@@ -541,7 +541,6 @@ if (sc) (function () {
       stopPlayback();
       pl.classList.remove("on");
       root.classList.remove("pl", "pls");
-      window.PHVID = 0;
       document.documentElement.classList.remove("phvid");
       clearTimeout(dimTimer);
       clearTimeout(tm);
@@ -554,7 +553,7 @@ if (sc) (function () {
       fr.style.backgroundImage = `url(https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg),url(${thumb(x.id)})`;
       attachVideo(x.id);
       paint(x, 1); cm.style.display = "none"; pu.innerHTML = related.map((y, i) => (y.id === x.id ? "" : card(y, i))).join(""); root.classList.add("pl"); pl.classList.add("on"); pl.scrollTop = 0;
-      window.PHVID = 1; document.documentElement.classList.add("phvid");
+      document.documentElement.classList.add("phvid");
       clearTimeout(dimTimer); dimTimer = setTimeout(() => root.classList.add("pls"), 560);
       info(x.id).then(({ d, k }) => {
         if (n !== w) return;
@@ -646,7 +645,6 @@ if (sc) (function () {
       homeFeed.request++;
       searchFeed.request++;
       w++;
-      window.PHVID = 0;
       document.documentElement.classList.remove("phvid");
       clearTimeout(tm);
       clearTimeout(dimTimer);

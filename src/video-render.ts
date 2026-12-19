@@ -91,3 +91,32 @@ export function createFrameMeter() {
     },
   };
 }
+
+// Lost or stalled GPU completions must not permanently gate room rendering.
+// Count only consecutive visible, blocked time, never time in a background tab.
+export function createDrawWatchdog() {
+  let since: number | undefined;
+  return (now: number, blocked: boolean) => {
+    if (!blocked) {
+      since = undefined;
+      return false;
+    }
+    since ??= now;
+    return now - since >= 2500;
+  };
+}
+
+// Device UI lives outside the canvas. One broken overlay must not stop the
+// scene, trigger GPU replacement or flood the console on every frame.
+export function protectOverlay(name: string, update: (now: number) => void) {
+  let retryAt = 0;
+  return (now: number) => {
+    if (now < retryAt) return;
+    try {
+      update(now);
+    } catch (error) {
+      retryAt = now + 250;
+      console.warn(name + " overlay update failed", error);
+    }
+  };
+}
