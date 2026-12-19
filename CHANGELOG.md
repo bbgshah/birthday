@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 · Studio monitors use the bedroom desktop
+
+- Replaced the studio monitors' separate desktop with the bedroom PC desktop: same boot, lock, PIN and welcome animations, wallpaper, icons, Start menu, taskbar and draggable windows. The Video console, Audio console, Movement, Media & Drive, WAV stems, Rack controls and every equipment app are launched from it unchanged.
+- Tapping a monitor zooms the camera onto the 3D screen as before. Double-tap the background for full screen (rotated to landscape on portrait phones) and double-tap again to return.
+- Moved the wallpaper generator and shared constants into `windows-common.ts` so both desktops use one copy. Scoped `windows.css` so either root can use it.
 ## 2026-12-19 · Stereo upmix tuning
 
 - Slightly widened the upper stereo image and lifted treble using the existing shelf filters. Preserved the four sub feeds, direct stereo, discrete WAV playback and rack calibration.
