@@ -1,6 +1,6 @@
 # Birthday Mansion
 
-[Play](https://bbgshah.github.io/birthday/) · [Changelog](CHANGELOG.md)
+[Play](https://bbgshah.github.io/birthday/) · [Changelog](CHANGELOG.md) · [Lighting and reflection bake](#lighting-and-reflection-bake)
 
 First-person glass mansion with a garden, five bedrooms including the original L1, and an underground cinema. Up to six players.
 
@@ -76,7 +76,7 @@ From the mansion lift at **B**, tap the right-hand door into the piano bay. Tap 
 
 Numbered plates identify the 33 moving cabinets. Follow each braided lead from the tray to its carriage. The gallery uses timber acoustic panels, brass trim, recessed grilles and suspended diffusers.
 
-Run `node scripts/bake-lighting.mjs` after changing the gallery geometry or fixtures. The same `mansion-lighting.bin` stores both detail levels, including static vertex lighting and 65 lighting samples along each rail for the cabinets, mounts and flexible leads. Older files use fixed shading until rebaked. Gameplay adds no gallery lights or shadow rays.
+The shipped [lighting bake](#lighting-and-reflection-bake) covers both gallery detail levels. Static surfaces use baked vertex lighting. As each carriage moves, its cabinet, mounts and flexible lead interpolate between 65 lighting samples along the rail. The gallery adds no live lights or shadow rays. **Hall lights** controls the gallery as well as the cinema.
 
 ### Movement and object audio
 
@@ -106,7 +106,7 @@ The **House power** panel in the upper auditorium electrical room controls the m
 - **Watch party** in Home Hub shows your name and connection status. The first player hosts. Named avatars, house power, doors, lift, rack settings and cables, and supported device controls sync.
 - Bedroom TV YouTube shares playback state. For local cinema playback, everyone opens the same file. Position and transport sync. Local files stay on each device.
 - **Interiors** · Both lift approaches are open. The ground-floor lift keeps its ceiling lighting. Upstairs uses the original ceiling and slim glass joints. The cinema picture runs to the edge of the curved surface. Table tennis and billiards use fixed simulation steps for consistent bounces and collisions.
-- **Lighting** · Baked directional probes light the rooms, stairs and cinema. L1 precomputes a separate light volume at startup, so entering the room does not add live lights. Hidden house and cinema groups skip world transform traversal until they reappear. With the hall lights off, the screen picture lights the hall: its average colour tints the room and lifts reflections on glossy surfaces and the timber walls, ceiling and decks, and a very dim floor keeps textures visible. It uses the baked `screen` layer once rebaked, and a live analytic glow until then (`src/rooms/mansion/screen-light.ts`). The entrance has a recessed tray and a crystal-style candle chandelier with a glass-like chain. A suspended concentric chandelier hangs at the centre of the auditorium ceiling. Auditorium stairs and decks use frameless glass guards, half height along the deck edge facing the screen. Both curved stair borders match the upstairs wall panels. Room and studio breakers still control their lighting.
+- **Lighting** · Baked directional probes light the rooms, stairs and cinema. L1 precomputes a separate light volume at startup, so entering the room does not add live lights. Hidden house and cinema groups skip world transform traversal until they reappear. With the hall lights off, the screen picture lights the hall: its average colour tints the room and lifts reflections on glossy surfaces and the timber walls, ceiling and decks, and a very dim floor keeps textures visible. The picture drives the baked `screen` layer. An analytic glow is available for older files without that layer. The entrance has a recessed tray and a crystal-style candle chandelier with a glass-like chain. A suspended concentric chandelier hangs at the centre of the auditorium ceiling. Auditorium stairs and decks use frameless glass guards, half height along the deck edge facing the screen. Both curved stair borders match the upstairs wall panels. Room and studio breakers still control their lighting.
 - **Graphics** · WebGPU with WebGL 2 fallback. The graphics menu controls quality, dynamic resolution and reflections. Mobile and desktop use baked captures for the ground floor, upper floor, cinema and control room. Shared house finishes switch maps by eye height. Former Live settings use Baked. High also enables bloom and depth-based contact shading. All presets use a time-of-day sky with drifting clouds, a directional sun and stars. Dynamic resolution tolerates a single long frame and responds to sustained load.
 - **iPhone and iPad** · Use WebGPU when available (WebGL 2 only as fallback) and SDR with a 950,000-pixel drawing limit, up to 4× texture filtering, no multisampling and no bloom or depth post-processing. Reflection maps remain baked. Mobile loads visible geometry first.
 - **HDR** · Choose SDR, HDR10 or Dolby Vision during setup. HDR10 and Dolby Vision are preview presets. The game uses browser HDR when WebGPU, the display and the canvas support extended range. Other setups use SDR.
@@ -127,7 +127,24 @@ npm run build -- --base=./
 ```
 
 - **Startup** · Vite splits dynamic imports automatically. The production build checks that the red bow entry does not import the game or phone interfaces before setup. The phone shell must load before the phone OS. Desktop WebGPU prepares the starting view. WebGL compiles on demand without waiting for hidden rooms.
-- **Rebake lighting and reflections** with `node scripts/bake-lighting.mjs` after moving fixed fixtures or changing reflective surfaces. The script replaces both generated assets in `src/assets`. It bakes a `screen` light layer from the fixtures in front of the curved screen; rebake after moving the screen or changing the hall shell. Commit them together. Set `BIRTHDAY_CHROME` if Chromium is outside PATH.
 - **Code map** · [Navigation](src/house.ts) · [Mansion rooms](src/rooms/mansion/) · [Legacy L1](src/rooms/mansion/legacy-room/) · [Cinema and studio](src/rooms/auditorium/) · [Screen light](src/rooms/mansion/screen-light.ts) · [Power](src/rooms/mansion/power.ts) · [Panel](src/rooms/auditorium/power-panel.ts) · [Renderer](src/rooms/renderer.ts) · [Party sync](src/net.ts)
 - **Shared TV and phone apps** · The launcher registry lives in [shared-apps.ts](src/tvos/shared-apps.ts). Each app downloads on first open.
 - **Debug** · `Room.rooms.current()`, `Room.rooms.ids`, `Room.rooms.inspect("L2")`. Keep L1 collision bounds available before its interior loads.
+
+### Lighting and reflection bake
+
+The published game already includes both assets. Run the bake from the repository root after changing fixed lights, the screen, room geometry, gallery meshes or rails, or reflective surfaces. Use the Node version above, install dependencies with `npm ci` and make sure Chromium is available. Set `BIRTHDAY_CHROME` to the executable path if the command `chromium` is unavailable.
+
+```sh
+node scripts/bake-lighting.mjs
+npm test
+npm run build -- --base=./
+git diff --check
+```
+
+The [bake script](scripts/bake-lighting.mjs) regenerates two tracked files. Commit them together. The Pages workflow builds from these files.
+
+- [mansion-lighting.bin](src/assets/mansion-lighting.bin) contains seven directional layers for fixed lighting, bedrooms, studio ceiling and strip lights, the foyer cove, the cinema screen and the hall pendant. The [gallery compiler](scripts/bake-gallery.ts) appends full and compact lighting data in the same file. No separate phone bake is needed.
+- [mansion-reflections.png](src/assets/mansion-reflections.png) contains four rows of six 112 × 112 cube faces for the ground floor, upper floor, cinema and control room.
+
+To check gallery loading, enter through the piano bay and inspect the gallery group's `userData.galleryLighting`. A value of `file` means the selected detail level matched the bake. A value of `fallback` means the gallery is using fixed shading. Check that the current binary was deployed with the matching geometry.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19 · Mansion lighting and reflections
+
+- Regenerated the seven directional lighting layers and the four-room reflection atlas with the current house and auditorium geometry.
+- Shipped the first gallery lighting block for both detail levels. Each of the 33 rails has 65 samples for moving equipment. The gallery no longer needs the original fixed-shading fallback with these assets.
+- Extended the published asset test to check both gallery sections, rail brightness and the exact file length.
+- Verified that both detail levels selected the file-backed lighting and that the cinema screen layer loaded in Chromium. Documented the rebuild and verification steps in the [README](README.md#lighting-and-reflection-bake).
+
 ## Speaker gallery, phone rotation and desktop input
 
 - Added cabinet hardware, acoustic wall detailing, labelled drives, suspension wires and rail stops. Corrected cabinet orientation and deck cutout collision.

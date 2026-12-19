@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { loadGraphics, presetForDevice } from "../src/graphics-settings.ts";
+import { GALLERY_FORMAT, TRACK_SAMPLES, readGalleryBake, galleryBake } from "../src/rooms/auditorium/gallery-light.ts";
 import { createResolution, pixelRatio } from "../src/rooms/resolution.ts";
 
 const ultra = { ...presetForDevice("ultra", true), drs: 1 };
@@ -89,6 +90,23 @@ test("the published probe volume contains populated, bounded lighting layers", (
     assert.equal(data[offset + 3], 0);
     assert.ok(data.subarray(offset, offset + layer.bytes).some((value, index) => index % 4 === 3 && value > 0));
     offset += layer.bytes;
+  }
+  assert.equal(data.readUInt32LE(offset), GALLERY_FORMAT);
+  const sizes = [data.readUInt32LE(offset + 4), data.readUInt32LE(offset + 8)];
+  readGalleryBake(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), offset);
+  offset += 12;
+  for (const [tier, size] of sizes.entries()) {
+    const vertices = size - 33 * TRACK_SAMPLES;
+    assert.ok(vertices > 0);
+    const bake = galleryBake(tier === 1, vertices, 33);
+    assert.ok(bake?.vertices.some(value => value > 0));
+    for (let rail = 0; rail < 33; rail++) {
+      for (const position of [0, 0.5, 1]) {
+        const light = bake.rail(rail, position);
+        assert.ok(light > 0 && light <= 1.5);
+      }
+    }
+    offset += size;
   }
   assert.equal(offset, data.length);
 });
