@@ -1,5 +1,9 @@
 # Changelog
 
+## Red bow startup fix
+
+- Restored automatic chunking so setup runs before the game and handset interfaces. Production builds now check the static imports of the splash page.
+
 ## Motorized speaker gallery and object playback
 
 - Replaced the static media send matrix with a sample-clocked renderer, a 7.1 bed, six moving stereo bands and a bounded object pool. Retained the independent WAV banks, A/B supplies, clock, amplifiers, limiter and speaker patch.
