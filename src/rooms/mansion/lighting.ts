@@ -1,9 +1,25 @@
-import { type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
-import { EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder } from "three/webgpu";
-import { materialEmissive, materialOpacity, normalView, positionViewDirection, vec3 } from "three/tsl";
-import { bakedSupply } from "./power";
+import { DirectionalLight, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
+import { DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder } from "three/webgpu";
+import { materialEmissive, materialOpacity, min, normalView, positionViewDirection, positionWorld, smoothstep, vec3 } from "three/tsl";
+import { CORE } from "./layout";
+import { bakedSupply, legacyView } from "./power";
 
-// The fixed probes and garden field supply diffuse light.
+const low = vec3(CORE.x1, -.28, CORE.z1);
+const high = vec3(CORE.x2, 8.85, CORE.z2);
+const edge = min(positionWorld.sub(low), high.sub(positionWorld));
+const indoors = smoothstep(-.16, .18, min(edge.x, min(edge.y, edge.z)));
+const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyView).oneMinus());
+
+export class EstateSun extends DirectionalLight {}
+class EstateSunNode extends DirectionalLightNode {
+  setupDirect(builder: NodeBuilder) {
+    const light = super.setupDirect(builder);
+    return light && { ...light, lightColor: vec3(light.lightColor as ReturnType<typeof vec3>).mul(outdoors) };
+  }
+}
+EstateSun.registerNode(EstateSunNode);
+
+// Environment maps contribute specular reflections. Surface illumination comes from fixtures and the outdoor sun.
 class SpecularEnvironment extends EnvironmentNode {
   setup(builder: NodeBuilder) {
     const context = builder.context as { iblIrradiance: unknown };
@@ -64,9 +80,9 @@ export function keepFixtureLights(scene: Scene, fixed: Group[], moving: Object3D
     if ("target" in source && "target" in proxy) proxy.target = source.target;
     scene.add(proxy);
   }
-  return (legacy: boolean) => {
+  return () => {
     for (const { source, proxy, followVisibility } of pending) {
-      proxy.intensity = followVisibility && (!legacy || !source.parent?.visible) ? 0 : source.intensity;
+      proxy.intensity = followVisibility && !source.parent?.visible ? 0 : source.intensity;
       if (proxy.intensity !== 0) {
         source.getWorldPosition(proxy.position);
         proxy.color.copy(source.color);

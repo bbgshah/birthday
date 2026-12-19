@@ -1,10 +1,6 @@
-# Zaina’s Blossom House
+# Birthday Mansion
 
-This edition uses rose enamel, pearl trim, pink velvet, floral frames and a bow-wearing kitten on the phone. The original L1 keeps its own finishes. The phone, PC and rack controls retain the same positions and actions.
-
-**Adding photos** · Place portrait JPEGs in `src/rooms/portraits/` as `L2.jpg`, `L3.jpg`, `L4.jpg`, `L5.jpg` or `piano.jpg` and rebuild. Each photo fills a 4:5 opening with a centred crop. Missing files leave the illustrated cards in place. Photos in a public repository or Pages build will be publicly accessible.
-
-[Play main](https://bbgshah.github.io/birthday/) · [Changelog](CHANGELOG.md) · [Lighting and reflection bake](#lighting-and-reflection-bake)
+[Play](https://bbgshah.github.io/birthday/) · [Changelog](CHANGELOG.md) · [Lighting and reflection bake](#lighting-and-reflection-bake)
 
 First-person glass mansion with a garden, five bedrooms including the original L1, and an underground cinema. Up to six players.
 
@@ -12,8 +8,8 @@ First-person glass mansion with a garden, five bedrooms including the original L
 
 - **First visit** · Enter your username and the party PIN, then watch the original bow and hardware introduction and pick audio and display formats. Use Back to revise audio without losing the display selection. Reduced motion skips the introduction. Returning visits reuse those choices and restore your saved location.
 - **Controls** · WASD or arrows to move. Click to look and press Esc to release the mouse. On touch, drag to move or look and tap to interact. Use **Stand up** to leave a seat. Dining chairs stand you up into the outer aisle.
-- **House** · Kitchen and billiards to the west, bathroom, dining and table tennis to the east. Four suites and a front balcony upstairs. Each suite has a TV, Home Hub and single-monitor PC. Rose racing chairs face the desks. Double-tap a monitor to resize it. Powered-off screens are black. Use **0201** at the PC and the window arrows to move apps between screens.
-- **Curtains** · Tap the blush pleated side or back curtains in any upstairs suite to open or close that pair. The original L1 birthday balcony has two operable curtains as well. Curtain positions sync in a watch party.
+- **House** · Kitchen and billiards to the west, bathroom, dining and table tennis to the east. Four suites and a front balcony upstairs. Each suite has a TV, Home Hub and single-monitor PC. Black racing chairs face the desks. Double-tap a monitor to resize it. Powered-off screens are black. Use **0201** at the PC and the window arrows to move apps between screens.
+- **Curtains** · Tap the silver pleated side or back curtains in any upstairs suite to open or close that pair. The original L1 birthday balcony has two operable curtains as well. Curtain positions sync in a watch party.
 - **Outdoors** · Garden paths, fountains and a reflecting basin at ground level.
 - **Lift** · **1** upper gallery, **G** ground floor, **B** auditorium. Tap the arrow beside the twin steel doors to call the lift. The rectangular buttons glow red around the edges when called.
 - **Ground floor** · Tap glass doors to open the garden, kitchen, games rooms and lounges. The rear sliding pair serves the veranda.
@@ -91,7 +87,7 @@ The black screen backing carries paired tension drums, service boxes and wiring 
 
 The rack riser feeds open wall channels with smooth, thicker cable jackets, clips and junctions. Cable loops have individual lengths at the screen, bass baffles and moving cabinets. Carriage loops take up slack as the speaker travels. Separate branches reach the four bass baffles and the curved screen installation. These are physical models of the existing 42 lines. They do not change speaker assignments or levels.
 
-Numbered plates identify the 33 rose moving cabinets. The cabinets and fixed speaker faces are 6% larger, with unchanged rail travel and acoustic positions. The gallery applies your **Texture Sharpness** setting on first entry and skips hidden seating and studio geometry while you are inside. Follow each smooth lead from the tray to its carriage. The gallery uses timber acoustic panels, brass trim, recessed grilles and suspended diffusers.
+Numbered plates identify the 33 matte-black moving cabinets. The cabinets and fixed speaker faces are 6% larger, with unchanged rail travel and acoustic positions. The gallery applies your **Texture Sharpness** setting on first entry and skips hidden seating and studio geometry while you are inside. Follow each smooth lead from the tray to its carriage. The gallery uses timber acoustic panels, brass trim, recessed grilles and suspended diffusers.
 
 The shipped [lighting bake](#lighting-and-reflection-bake) covers both gallery detail levels. Static surfaces use baked vertex lighting. As each carriage moves, its cabinet, mounts and flexible lead interpolate between 65 lighting samples along the rail. The gallery adds no live lights or shadow rays. **Hall lights** controls the gallery as well as the cinema.
 
@@ -124,7 +120,7 @@ The **House power** panel in the upper auditorium electrical room controls the m
 - Bedroom TV YouTube shares playback state. For local cinema playback, everyone opens the same file. Position and transport sync. Local files stay on each device.
 - **Interiors** · Both lift approaches are open. The ground-floor lift keeps its ceiling lighting. Upstairs uses the original ceiling and slim glass joints. The cinema picture runs to the edge of the curved surface. Table tennis and billiards use fixed simulation steps for consistent bounces and collisions.
 - **Lighting** · Baked directional probes light the rooms, stairs and cinema. L1 precomputes a separate light volume at startup, so entering the room does not add live lights. Hidden house and cinema groups skip world transform traversal until they reappear. With the hall lights off, the screen picture lights the hall: its average colour tints the room and lifts reflections on glossy surfaces and the timber walls, ceiling and decks, and a very dim floor keeps textures visible. The picture drives the baked `screen` layer. An analytic glow is available for older files without that layer. The entrance has a recessed tray and a crystal-style candle chandelier with a glass-like chain. A suspended concentric chandelier hangs at the centre of the auditorium ceiling. Auditorium stairs and decks use frameless glass guards, half height along the deck edge facing the screen. Both curved stair borders match the upstairs wall panels. Room and studio breakers still control their lighting.
-- **Graphics** · WebGPU with WebGL 2 fallback. The graphics menu controls quality, dynamic resolution and reflections. Mobile and desktop use baked captures for the ground floor, upper floor, cinema and control room. Shared house finishes switch maps by eye height. Former Live settings use Baked. High also enables bloom and depth-based contact shading. All presets use a time-of-day sky with drifting clouds, a precomputed garden light field and stars. Dynamic resolution tolerates a single long frame and responds to sustained load.
+- **Graphics** · WebGPU with WebGL 2 fallback. The graphics menu controls quality, dynamic resolution and reflections. Mobile and desktop use baked captures for the ground floor, upper floor, cinema and control room. Shared house finishes switch maps by eye height. Former Live settings use Baked. High also enables bloom and depth-based contact shading. All presets use a time-of-day sky with drifting clouds, a directional sun and stars. Dynamic resolution tolerates a single long frame and responds to sustained load.
 - **iPhone and iPad** · Use WebGPU when available (WebGL 2 only as fallback) and SDR with a 950,000-pixel drawing limit, up to 8× texture filtering, 4× edge smoothing on the normal WebGPU path (disabled during WebGL recovery) and no bloom or depth post-processing. Reflection maps remain baked. Mobile loads visible geometry first.
 - **HDR** · Choose SDR, HDR10 or Dolby Vision during setup. HDR10 and Dolby Vision are preview presets. The game uses browser HDR when WebGPU, the display and the canvas support extended range. Other setups use SDR.
 

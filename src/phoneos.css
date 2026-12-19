@@ -314,7 +314,7 @@ html.phvid #phscr *{-webkit-backdrop-filter:none!important;backdrop-filter:none!
 .gentle-flash :is(#ph,#win,.aud-console) *{animation-iteration-count:1!important}
 
 /* Home uses the same transport nodes as the studio and party host. */
-#phos .phone-home{background:radial-gradient(ellipse at top right,#924467,transparent 53%),linear-gradient(160deg,#48233c,#281627 70%);box-sizing:border-box}
+#phos .phone-home{background:radial-gradient(ellipse at top right,#593832,transparent 53%),linear-gradient(160deg,#292534,#121217 70%);box-sizing:border-box}
 #phos .phone-home h1{letter-spacing:-1px;margin-bottom:0}
 #phos .phone-home .home-location{font-size:15px;color:#e5c8b4;text-transform:capitalize}
 #phos .phone-home [hidden]{display:none!important}
@@ -322,7 +322,7 @@ html.phvid #phscr *{-webkit-backdrop-filter:none!important;backdrop-filter:none!
 #phos .phone-home button{transition:background-color .25s,color .25s,transform .18s;cursor:pointer}
 #phos .phone-home button:active{transform:scale(.965)}
 #phos .phone-home button:disabled{opacity:.48}
-#phos .home-cinema{padding:17px;border:1px solid #feb27346;border-radius:26px;background:linear-gradient(145deg,#8c456b,#47223b 70%);box-shadow:0 10px 26px #0003;animation:home-reveal .42s cubic-bezier(.2,.75,.25,1)}
+#phos .home-cinema{padding:17px;border:1px solid #feb27346;border-radius:26px;background:linear-gradient(145deg,#573126,#241f24 70%);box-shadow:0 10px 26px #0003;animation:home-reveal .42s cubic-bezier(.2,.75,.25,1)}
 #phos .home-cinema header{display:flex;gap:10px;align-items:center;margin-bottom:13px;color:#ffca91}
 #phos .home-cinema small{display:block;font:700 10px system-ui;letter-spacing:2px}
 #phos .home-cinema strong{display:block;font-size:21px;color:#fff}

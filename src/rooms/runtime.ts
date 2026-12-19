@@ -641,7 +641,7 @@ updateSky(day,now);
 scene.fog.color.copy(day.sky);
 
 home.view(camera,zone,day);
-updateFixtures(inLegacy);
+updateFixtures();
 setBedroomProbeStrength(bedroomStrength);
 roomReflections.update(camera.position.y);
 try{
@@ -786,7 +786,7 @@ return {
     // WebGL compiles on first draw. Never force hidden rooms into the render list.
     if(output.native&&!mobileVideoBudget){
       home.view(camera,houseZone(camera.position.x,camera.position.z),daySample(performance.now()));
-      updateFixtures(houseZone(camera.position.x,camera.position.z)==="L1");
+      updateFixtures();
       try{await renderer.compileAsync(scene,camera)}
       catch(error){console.warn("Starting view warm-up incomplete",error)}
     }

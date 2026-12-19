@@ -133,8 +133,8 @@ export function glandSide(upper: boolean) {
 export function cabinetMaterials() {
   const t = tex();
   return {
-    shell: litMat(0xc9779b), cloth: litMat(0x70364e, t.cloth), cone: litMat(0x934f77, t.weave),
-    rubber: litMat(0x382034), steel: litMat(0xffeaf3, t.steel), brass: litMat(0xffb48d, t.steel),
-    cable: litMat(0xa55080),
+    shell: litMat(0x242528), cloth: litMat(0x333438, t.cloth), cone: litMat(0x4a4a50, t.weave),
+    rubber: litMat(0x1a1a1d), steel: litMat(0xc8ccd2, t.steel), brass: litMat(0xf0b070, t.steel),
+    cable: litMat(0x55555c),
   };
 }

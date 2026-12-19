@@ -32,8 +32,8 @@ export function guestDeviceBounds(): Bounds[] {
 
 type Rig = { desk: Group; tv: Group; hub: Group };
 export function mountDeviceRooms({ desk, tv, hub }: Rig) {
-  const wood = new MeshStandardMaterial({ color: 0xbb7391, roughness: .56 });
-  const dark = new MeshStandardMaterial({ color: 0x542743, roughness: .48 });
+  const wood = new MeshStandardMaterial({ color: 0x75513b, roughness: .56 });
+  const dark = new MeshStandardMaterial({ color: 0x222326, roughness: .48 });
   const placeholders = upperDevices.map(room => {
     const batch = new Batch();
     const build = (p: readonly number[], yaw = 0) => batch.frame(p[0], p[1], p[2], yaw);
@@ -53,7 +53,7 @@ export function mountDeviceRooms({ desk, tv, hub }: Rig) {
     const swivel=new Group();
     swivel.position.set(...room.desk);
     swivel.rotation.y=room.deskYaw;
-    swivel.add(gamingChair(true));
+    swivel.add(gamingChair());
     group.add(swivel);
     desk.parent?.add(group);
     group.visible = false;

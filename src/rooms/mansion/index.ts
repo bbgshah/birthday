@@ -24,18 +24,6 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const blocks: Block[] = guestDeviceBounds().map(b => ({ ...b, bottom: UPPER, top: UPPER + 2.25 }));
   const kit = buildKit(batch, finishes(), blocks);
   const { materials: m } = kit;
-  // L1 receives its own original finishes, sharing the texture data.
-  const archiveMaterials = { ...m };
-  const tints = {
-    plaster:0xffdfe6, limestone:0xe88fa6, trim:0xfff3eb, marble:0xffe4ef,
-    stone:0xffecf4, walnut:0xb96385, brass:0xe8a186, iron:0x733552,
-    steel:0xf6b9ce, polishedSteel:0xffdaeb, hardware:0xffc9bc, linen:0xffd7e8,
-    glass:0xffcfe2, visionGlass:0xc8aad8, privacyGlass:0xedb4cb, glow:0xffcadd
-  };
-  for(const key of Object.keys(tints) as (keyof typeof tints)[]){
-    Object.assign(archiveMaterials, { [key]: m[key].clone() });
-    m[key].color.setHex(tints[key]);
-  }
   mansionShell(kit);
   buildStairs(kit);
   const exterior = new Batch();
@@ -77,7 +65,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   batch.flush(root, "Mansion architecture", 14);
 
   return {
-    archiveMaterials, materials: m,
+    materials: m,
     bakeOccluders: blocks,
     updateGarden,
     step(p: Point, dt: number) {
