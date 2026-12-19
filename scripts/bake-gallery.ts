@@ -64,7 +64,7 @@ function lightVolume(lamps: T.Vector3[], boxes: Box[], lo: [number, number, numb
 // never the occlusion volume or the fixture list, are shipped to the game.
 function bakeTier(small: boolean) {
   const {shell, occluders, movers} = galleryShell(small);
-  const light = lightVolume(shell.lamps, occluders, [-38.5,-.4,-10.4], [3,15.8,18.6], .4);
+  const light = lightVolume(shell.lamps, occluders, [-38.5,-.4,-10.4], [4.5,15.8,21.2], .4);
   const values = new Uint8Array(shell.vertexCount() + TRACK_SAMPLES * movers.length);
   const encode = (energy: number) => Math.round(170 * Math.max(.16, Math.min(1.5, energy)));
   let offset = 0;

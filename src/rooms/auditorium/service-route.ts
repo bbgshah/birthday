@@ -3,9 +3,15 @@ import {rails} from "./studio/objects.ts";
 import { edge,backstageFloor,topDeck,level as screenLevel,halfSpan } from "./backstage-route.ts";
 export const access=LOWER_BAYS[0].x1+3.25;
 export const north=A.z1-2,south=A.z2+2,stair=north-2.7,roof=topDeck;
+export const rightStair=south+2.7;
+// Local lift shaft ends at x=-.55. Mount the gallery hardware outside it.
+// Acoustic coordinates remain on the auditorium wall.
+export const rearWall=-.35, rearTrack=rearWall+.36, guardX=1.1, outerX=3.7;
+export const aisleX=(guardX+outerX)/2;
+const climb={start:-16,end:-31,low:DECK_Y,high:roof,count:51};
 export const flights=[
-  {start:-8,end:-14,low:0,high:DECK_Y,count:20},
-  {start:-16,end:-31,low:DECK_Y,high:roof,count:51}
+  {start:-8,end:-14,low:0,high:DECK_Y,count:20,z:stair},
+  {...climb,z:stair},{...climb,z:rightStair}
 ];
 // Graded links bridge the 365 mm offset to the curved screen run.
 // Stay between the switchback columns and the outside of the end wall.
@@ -16,10 +22,10 @@ export const links=[-1,1].map(side=>({
 }));
 export const decks=[
   [-8,-6,stair-1,A.z1,0],[-16,-14,stair-1,north-1,DECK_Y],
-  [linkLeft,2,north-1,north+1,DECK_Y],[linkLeft,2,south-1,south+1,DECK_Y],
-  [-.18,2,north+1,south-1,DECK_Y],
-  [-3.55,-.18,north+1,A.z-2.32,DECK_Y],[-3.55,-.18,A.z+2.32,south-1,DECK_Y],
-  [-33,-31,stair-1,south,roof],[-31,-9,north,south,roof]
+  [-16,-14,south+1,rightStair+1,DECK_Y],
+  [linkLeft,outerX,north-1,north+1,DECK_Y],[linkLeft,outerX,south-1,south+1,DECK_Y],
+  [guardX,outerX,north+1,south-1,DECK_Y],
+  [-33,-31,stair-1,rightStair+1,roof],[-31,-9,north,south,roof]
 ];
 export function serviceFloor(x:number,z:number,m=.26,level=0){
   for(const link of links){
@@ -30,7 +36,7 @@ export function serviceFloor(x:number,z:number,m=.26,level=0){
   }
   const back=backstageFloor(x,z,level);
   if(back!==undefined)return back;
-  for(const r of flights) if(Math.abs(z-stair)<=1-m && x<=r.start && x>=r.end)
+  for(const r of flights) if(Math.abs(z-r.z)<=1-m && x<=r.start && x>=r.end)
     return r.low+(r.high-r.low)*(r.start-x)/(r.start-r.end);
   for(const [l,r,t,b,h] of decks){
     if(Math.abs(level-h)>.6||x<l||x>r||z<t||z>b)continue;

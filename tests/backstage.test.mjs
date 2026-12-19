@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { links, serviceFloor, serviceWalk, roof, stair } from "../src/rooms/auditorium/service-route.ts";
+import { aisleX, guardX, rearWall, rearTrack, outerX, flights, rightStair, links, serviceFloor, serviceWalk, roof, stair } from "../src/rooms/auditorium/service-route.ts";
 import { flightsBack, returns, level, edge, rim } from "../src/rooms/auditorium/backstage-route.ts";
 import { AUDITORIUM, WALL } from "../src/rooms/auditorium/layout.ts";
 import { HALL } from "../src/rooms/auditorium/hall-speakers.ts";
@@ -43,7 +43,7 @@ test("walk from the gallery stairhead to each screen deck and back without chang
 
 test("the service circuit joins both ends of the curved deck around the lift",()=>{
   const path=[[-15,-6],[-34.24,-6],[-34.24,-3.1],[-34.52,-3.1],
-    [-34.52,14],[-34.24,14],[-34.24,17],[1,17],[1,-6],[-15,-6]];
+    [-34.52,14],[-34.24,14],[-34.24,17],[aisleX,17],[aisleX,-6],[-15,-6]];
   let h=3.4;
   for(const points of [path,[...path].reverse()]){
     let [x,z]=points[0];
@@ -69,5 +69,30 @@ test("screen links clear the hall walls and stair columns with room for guards",
     const z=(start+end)/2;
     assert.equal(serviceWalk(-32.2,z,level,.28),false);
     assert.equal(serviceWalk((l+r)/2,z,level,.28),true);
+  }
+});
+
+test("rear cabinets stay outside the lift shaft and clear of the 2.6 m aisle",()=>{
+  assert.ok(rearWall-.12>-.55);
+  assert.ok(rearTrack-.3>rearWall);
+  assert.ok(guardX-rearTrack>.9 && outerX-guardX>=2.6);
+  for(let z=-6;z<=17;z+=.08)assert.ok(serviceWalk(aisleX,z,3.4,.28));
+});
+
+test("the right stair connects the side deck and roof in both directions",()=>{
+  const f=flights.find(r=>r.z===rightStair);
+  for(const up of [true,false]){
+    let h=up?f.low:f.high;
+    const path=[[-15,17],[-15,f.z],[-32,f.z],[-32,16]];
+    if(!up)path.reverse();
+    for(let i=1;i<path.length;i++){
+      const [x,z]=path[i-1], [u,v]=path[i];
+      for(let j=0;j<=250;j++){
+        const a=x+(u-x)*j/250,b=z+(v-z)*j/250;
+        assert.ok(serviceWalk(a,b,h,.28),`blocked at ${a},${b}`);
+        h=serviceFloor(a,b,.26,h);
+      }
+    }
+    assert.equal(h,up?roof:f.low);
   }
 });

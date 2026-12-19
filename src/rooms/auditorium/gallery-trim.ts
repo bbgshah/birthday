@@ -2,7 +2,7 @@ import * as T from "three";
 import { at, Shell } from "./gallery-kit";
 import { CHANNELS } from "./studio/channels";
 import { AUDITORIUM as hall, DECK_Y } from "./layout";
-import { north, south, roof, stair, access } from "./service-route";
+import { north, south, roof, stair, rightStair, rearWall, access } from "./service-route";
 
 const walnut=0x633e32, lip=0xc4935d, bronze=0x93613c, reveal=0x211d1d;
 
@@ -49,8 +49,8 @@ export function wallBays(shell:Shell, wood:T.Material, metal:T.Material, cloth:T
 // One texture and one batch for all etched channel and wayfinding plates.
 export function plates(shell:Shell,compact:boolean) {
   const canvas=document.createElement("canvas");
-  const w=compact?384:512,h=w/4;
-  canvas.width=w*4;canvas.height=h*12;
+  const w=compact?384:512,h=w/4,rows=13;
+  canvas.width=w*4;canvas.height=h*rows;
   const ctx=canvas.getContext("2d")!;
   const texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;
@@ -68,18 +68,21 @@ export function plates(shell:Shell,compact:boolean) {
     }
     ctx.restore();
     const g=new T.PlaneGeometry(width,width/4),uv=g.getAttribute("uv");
-    for(let i=0;i<uv.count;i++)uv.setXY(i,(col+uv.getX(i))/4,(11-row+uv.getY(i))/12);
+    for(let i=0;i<uv.count;i++)uv.setXY(i,(col+uv.getX(i))/4,(rows-1-row+uv.getY(i))/rows);
     shell.add(g,mat,0xffffff,at(x,y,z,flat?-Math.PI/2:0,yaw,0));
     g.dispose();
   }
   plate("SPEAKER GALLERY","B   /   RETURN TO HALL",access,2.62,hall.z1-.225,Math.PI,1.54);
   plate("01    SURROUNDS","02   /   OVERHEAD   →",-15,DECK_Y+1.74,stair-1.15+.19,0,1.48);
   plate("02    OVERHEAD","←   01   /   SURROUNDS",-32,roof+1.7,stair-1.15+.19,0,1.5);
+  plate("01    SURROUNDS","←   02   /   OVERHEAD",-15,DECK_Y+1.74,rightStair+.96,Math.PI,1.48);
+  plate("02    OVERHEAD","01   /   SURROUNDS   →",-32,roof+1.7,rightStair+.96,Math.PI,1.5);
+  const firstDrive=index;
   return Object.assign((i:number,rear:boolean,upper:boolean,side:number,x:number,y:number,z:number)=>{
     const title=CHANNELS[i]+"   /   "+(upper?"OVERHEAD":rear?"REAR":"SIDE");
-    const sub="MC-33   •   DRIVE "+String(index-2).padStart(2,"0");
+    const sub="MC-33   •   DRIVE "+String(index-firstDrive+1).padStart(2,"0");
     if(upper)plate(title,sub,x,roof+.009,z+.53,0,.53,true);
-    else if(rear)plate(title,sub,hall.x2+.214,y-.47,z,Math.PI/2,.54);
+    else if(rear)plate(title,sub,rearWall+.014,y-.47,z,Math.PI/2,.54);
     else plate(title,sub,x,y-.47,(side>0?hall.z2:hall.z1)+side*.214,side>0?0:Math.PI,.54);
   },{plate});
 }

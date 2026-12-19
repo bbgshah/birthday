@@ -381,7 +381,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       const route = points.filter((p,i)=>!i || p.distanceToSquared(points[i-1])>1e-8);
       if (route.length<2) continue;
       const path = fillet(route,.082,mobile?4:7);
-      const g = tubeGeo(path,cableRadius(cb.a),mobile?7:10), col = new THREE.Color(cableColor(cb.a));
+      const g = tubeGeo(path,1.12*cableRadius(cb.a),mobile?7:10), col = new THREE.Color(cableColor(cb.a));
       const n = g.getAttribute("position").count, arr = new Float32Array(n * 3); for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
       g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts.push(g);
     }
