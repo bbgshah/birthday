@@ -103,3 +103,25 @@ test("one loading stall preserves detail but repeated late frames reduce it", ()
   for (let i=0;i<18;i++) controller.observe(i%5===0 ? 55 : 16.7,500+i*20,60);
   assert.ok(ratio()<full);
 });
+
+test("reflection atlas covers both floors, cinema and studio", () => {
+  const png = readFileSync(new URL("../src/assets/mansion-reflections.png", import.meta.url));
+  const face = png.readUInt32BE(16)/6;
+  assert.ok(Number.isInteger(face) && face > 0);
+  assert.equal(png.readUInt32BE(20),4*face);
+});
+
+test("old live reflection preferences and High quality use baked captures", t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+    else delete globalThis.localStorage;
+  });
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true, value: {getItem: () => JSON.stringify({q:"high", reflections:"live"})},
+  });
+  for (const mobile of [false,true]) {
+    assert.equal(loadGraphics(mobile).reflections,"baked");
+    assert.equal(presetForDevice("high",mobile).reflections,"baked");
+  }
+});

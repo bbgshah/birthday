@@ -1,11 +1,11 @@
 import { setDisplayReflectionMode } from "./display-glass";
 import { bakedReflection } from "./baked-reflections";
 import * as THREE from "three";
-import { CubeRenderTarget, type WebGPURenderer } from "three/webgpu";
+import { UPPER } from "./layout";
 import type { Reflections } from "../../graphics-settings";
 
 const finishes = {
-  // Roughness and reflection strength for Live and High.
+  // Roughness and reflection strength for Baked and High.
   floor: [[.21, .82], [.13, 1.28]],
   wall: [[.56, .23], [.39, .44]],
   glass: [[.15, 1.1], [.105, 1.48]],
@@ -19,7 +19,7 @@ const baseFinishes = new WeakMap<THREE.MeshStandardMaterial, {
   roughness: number;
 }>();
 
-export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, lift: THREE.Group, renderer: WebGPURenderer, scene: THREE.Scene, mobile: boolean) {
+export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, lift: THREE.Group) {
   type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; zone: "estate" | "cinema";
     map: THREE.Texture | null; intensity: number; roughness: number };
   const materials = new Map<THREE.MeshStandardMaterial, Reflective>();
@@ -43,110 +43,38 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
     }
   });
 
-  type Capture = { targets: CubeRenderTarget[]; write: number; refresh: number; position: THREE.Vector3 };
-  const captures = new Map<"estate" | "cinema", Capture>();
-  const cube = new THREE.CubeCamera(.12, 90, new CubeRenderTarget(1));
-  cube.renderTarget.dispose();
-  const sample = new THREE.Vector3();
-  let selected: "estate" | "cinema" | undefined;
-  let face = -1, mode: Reflections = "off", settle = 0;
-  let initialized = false;
-  function reset() {
-    for (const { material, map, intensity, roughness } of materials.values()) {
-      const target = mode === "off" && material.metalness < .3 ? null : map;
-      if (material.envMap !== target) {
-        material.envMap = target;
-        material.needsUpdate = true;
-      }
-      material.envMapIntensity = intensity;
-      material.roughness = roughness;
-    }
-    face = -1;
-    selected = undefined;
-  }
+  const ground = bakedReflection("estate");
+  const upper = bakedReflection("upper");
+  const floorMaterials = Array.from(materials.values()).filter(entry =>
+    entry.zone === "estate" && entry.map === ground);
+  let upstairs = false;
+  let mode: Reflections | undefined;
   return {
     setMode(quality: Reflections) {
-      if (initialized && quality === mode) return;
-      initialized = true;
+      if (quality === mode) return;
       mode = quality;
       setDisplayReflectionMode(mode);
-      reset();
-      for (const capture of captures.values()) capture.targets.forEach(target => target.dispose());
-      captures.clear();
-      if (mode !== "off" && (mobile || mode === "baked")) {
-        for (const { material, kind, roughness, intensity } of materials.values()) {
-          const [sharpness, gain] = finishes[kind][mode === "high" ? 1 : 0];
-          material.roughness = kind === "glass" && roughness >= .4 ? roughness : Math.min(roughness, sharpness);
-          material.envMapIntensity = Math.min(gain, intensity * (mode === "high" ? 1.18 : 1));
-        }
+      for (const { material, map, intensity, roughness, kind, zone } of materials.values()) {
+        const target = mode === "off" && material.metalness < .3 ? null :
+          upstairs && zone === "estate" && map === ground ? upper : map;
+        if (!!material.envMap !== !!target) material.needsUpdate = true;
+        material.envMap = target;
+        const [sharpness, gain] = finishes[kind][mode === "high" ? 1 : 0];
+        material.roughness = mode === "off" || (kind === "glass" && roughness >= .4)
+          ? roughness : Math.min(roughness, sharpness);
+        material.envMapIntensity = mode === "off" ? intensity :
+          Math.min(gain, intensity * (mode === "high" ? 1.18 : 1));
       }
     },
-    update(camera: THREE.Camera, zone: string | null, now: number, moving: boolean) {
-      if ((mode !== "live" && mode !== "high") || mobile) return;
-      if (zone === "elevator" || zone === "archive" || zone === "L1" || !zone) {
-        selected = undefined;
-        face = -1;
-        return;
+    update(eyeY: number) {
+      // Shared finishes follow the occupied floor. Hysteresis avoids repeated
+      // texture switches from head bob while walking on the staircase.
+      const next = eyeY > UPPER + (upstairs ? -.25 : .25);
+      if (next === upstairs) return;
+      upstairs = next;
+      for (const { material } of floorMaterials) {
+        if (material.envMap) material.envMap = upstairs ? upper : ground;
       }
-      const inCinema = zone === "auditorium";
-      const key = inCinema ? "cinema" : "estate";
-      if (key !== selected) {
-        selected = key;
-        settle = now + 2100;
-        face = -1;
-      }
-      // Never publish a cube assembled across two camera positions.
-      if (moving) { settle = now + 2100; face = -1; return; }
-      if (face >= 0 && sample.distanceToSquared(camera.position) > .0025) face = -1;
-      if (now < settle) return;
-      let capture = captures.get(key);
-      if (!capture) {
-        const size = mode === "high" ? 128 : 64;
-        capture = { targets: [0, 1].map(() => new CubeRenderTarget(size, { minFilter: THREE.LinearFilter })),
-          write: 0, refresh: 0, position: new THREE.Vector3() };
-        captures.set(key, capture);
-      }
-      if (face < 0) {
-        if (now < capture.refresh && camera.position.distanceToSquared(capture.position) < 16) return;
-        sample.copy(camera.position);
-        cube.position.copy(sample);
-        if (cube.coordinateSystem !== renderer.coordinateSystem) {
-          cube.coordinateSystem = renderer.coordinateSystem;
-          cube.updateCoordinateSystem();
-        }
-        cube.updateMatrixWorld(true);
-        face = 0;
-      }
-
-      const target = capture.targets[capture.write];
-      const previous = renderer.getRenderTarget(), oldFace = renderer.getActiveCubeFace(), oldMip = renderer.getActiveMipmapLevel();
-      const oldXR = renderer.xr.enabled;
-      renderer.xr.enabled = false;
-      try {
-        renderer.setRenderTarget(target, face);
-        renderer.render(scene, cube.children[face] as THREE.Camera);
-      } finally {
-        renderer.setRenderTarget(previous, oldFace, oldMip);
-        renderer.xr.enabled = oldXR;
-      }
-      if (++face < 6) return;
-
-      target.texture.needsPMREMUpdate = true;
-      for (const { material, kind, zone: materialZone, roughness } of materials.values()) {
-        if (materialZone !== key) continue;
-        const [sharpness, intensity] = finishes[kind][mode === "high" ? 1 : 0];
-        material.roughness = kind === "glass" && roughness >= .4 ? roughness : Math.min(roughness, sharpness);
-        if (material.envMap !== target.texture) {
-          const needsVariant = !material.envMap;
-          material.envMap = target.texture;
-          if (needsVariant) material.needsUpdate = true;
-        }
-        material.envMapIntensity = intensity;
-      }
-      capture.write = 1 - capture.write;
-      capture.position.copy(sample);
-      capture.refresh = now + 15000;
-      face = -1;
     },
   };
 }

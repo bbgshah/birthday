@@ -50,7 +50,7 @@ export function bakeReflections() {
   renderer.setSize(SIZE, SIZE, false);
   const atlas = document.createElement("canvas");
   atlas.width = SIZE * 6;
-  atlas.height = SIZE * 3;
+  atlas.height = SIZE * 4;
   const pixels = atlas.getContext("2d")!;
   // Use Three's cube face orientation with a 2D readback target for each face.
   const orientation = new THREE.WebGLCubeRenderTarget(1);
@@ -60,18 +60,18 @@ export function bakeReflections() {
   const hall = cinemaWorld({ x: AUDITORIUM.x + 2, y: DECK_Y + 1.6, z: AUDITORIUM.z });
   const room = CONTROL_ROOMS[0];
   const studio = cinemaWorld({ x: (room.x1 + room.x2)/2, y: TIER_Y + 1.55, z: (room.z1 + room.z2)/2 });
-  const views = [[18, 3.05, 4.6], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z]];
+  const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z]];
   for (const [row, position] of views.entries()) {
-    house.estate.visible = row === 0;
-    house.liftShaft.visible = row === 0;
-    house.cinema.visible = row !== 0;
-    if (row === 1) {
+    house.estate.visible = row < 2;
+    house.liftShaft.visible = row < 2;
+    house.cinema.visible = row >= 2;
+    if (row === 2) {
       scene.background.setHex(0x262531);
       ambient.color.setHex(0xffdfbd);
       ambient.intensity = 1.15;
       key.intensity = .55;
     }
-    if (row === 2) {
+    if (row === 3) {
       ambient.color.setHex(0xffe1c3);
       ambient.intensity = 1.08;
       key.intensity = .2;

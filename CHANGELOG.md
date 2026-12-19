@@ -1,5 +1,10 @@
 # Changelog
 
+## Baked floor reflections
+
+- Bake separate six-face reflections for the ground floor and upper gallery alongside the cinema and studio. Remove live cube renders and migrate Live preferences to Baked.
+- Rebuild static illumination and skip room-specific probe reads outside their volumes. Keep the moving lift, original bedroom controls, changing sun and screen response dynamic.
+
 ## First-floor ceiling and glazing
 
 - Remove added upper-floor downlights, gallery strips and their baked light. Restore the slim glass joints and remove added steel surrounds. Keep the original glass barriers, chandelier, ground-floor fixtures and cinema.

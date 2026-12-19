@@ -38,8 +38,8 @@ class ProbeLightNode extends AmbientLightNode {
       const light = colorNode.mul(irradiance.mul(supply));
       context.irradiance.addAssign(layer === "screen" ? light.mul(screenTint).mul(BAKED_SCREEN_GAIN) : light);
     };
-    if (layer === "foyerCove" || layer === "hallPendant") {
-      // Skip the extra texture fetch outside the fixture volume.
+    if (layer !== "fixed") {
+      // Only the fixed volume spans the estate. Skip unrelated room samples.
       If(supply.greaterThan(0).and(uv.greaterThanEqual(0).all()).and(uv.lessThanEqual(1).all()), illuminate);
     } else {
       illuminate();
