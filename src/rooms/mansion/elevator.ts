@@ -2,7 +2,7 @@ import { createMotion, travel } from "../motion";
 import * as THREE from "three";
 import { paint } from "../auditorium/tex";
 import { AUDITORIUM } from "../auditorium/layout";
-import { Batch, rboxG } from "../auditorium/prop";
+import { Batch, cylG, rboxG } from "../auditorium/prop";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL } from "./basement";
 import type { Finish, Interact } from "./kit";
 import { housePower } from "./power";
@@ -12,11 +12,12 @@ const WIDTH = LIFT.x2 - LIFT.x1;
 const DEPTH = LIFT.z2 - LIFT.z1;
 const CENTRE_Z = (LIFT.z1 + LIFT.z2) / 2;
 const HEIGHT = 2.85;
-export const REAR_KEYPAD = { x: LIFT.center + 1.30, y: 1.23, z: LIFT.z1 + .185 };
+export const REAR_KEYPAD = { x: LIFT.center + 1.35, y: 1.23, z: LIFT.z1 + .185 };
+export const RETURN_BUTTON = { x: LIFT.center + 1.35, y: 1.16, z: LIFT.z1 - .25 };
 const STOPS = [
-  { floor: UPPER, name: "Upper gallery", label: "1" },
-  { floor: 0, name: "Ground floor", label: "G" },
-  { floor: BASEMENT_Y, name: "Auditorium", label: "B" },
+  { floor: UPPER, name: "Upper gallery", label: "1", arrow: "↓" },
+  { floor: 0, name: "Ground floor", label: "G", arrow: "↕" },
+  { floor: BASEMENT_Y, name: "Auditorium", label: "B", arrow: "↑" },
 ] as const;
 type Floor = typeof STOPS[number]["floor"];
 
@@ -32,19 +33,20 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     batch.add(rboxG(w, h, d, .016), mat, [x, y, z]);
   const { x1, x2, z1, z2, center, opening } = LIFT;
   const top = UPPER + HEIGHT;
-  const landingLamp = m.glow.clone();
+  const steel = m.polishedSteel.clone();
+  steel.roughnessMap = null;
+  steel.roughness = .24;
+  const cabinLamp = m.glow.clone();
   const powered = () => housePower.on("lift");
-  const glow = () => landingLamp.color.setHex(powered() ? 0xe7b982 : 0x3d3430);
-  housePower.listen(glow);
   function glass(x: number, y: number, z: number, width: number, height: number, yaw = 0) {
     shaft.add(new THREE.PlaneGeometry(width, height), m.glass, [x, y, z], [0, yaw, 0]);
   }
   for (const x of [x1, x2]) {
     glass(x, (top + BASEMENT_Y) / 2, CENTRE_Z, DEPTH, top - BASEMENT_Y, Math.PI / 2);
-    for (const z of [z1, z2]) piece(shaft, .072, top - BASEMENT_Y, .072, x, (top + BASEMENT_Y) / 2, z, m.polishedSteel);
-    piece(body, .09, HEIGHT, DEPTH - .12, x - Math.sign(x - center) * .07, HEIGHT / 2, CENTRE_Z, m.polishedSteel);
-    body.rod([x - Math.sign(x - center) * .14, 1.02, z1 + .28], [x - Math.sign(x - center) * .14, 1.02, z2 - .28], .025, m.polishedSteel);
-    piece(body, .048, .025, DEPTH - .44, x - Math.sign(x - center) * .19, HEIGHT - .1, CENTRE_Z, landingLamp);
+    for (const z of [z1, z2]) piece(shaft, .072, top - BASEMENT_Y, .072, x, (top + BASEMENT_Y) / 2, z, steel);
+    piece(body, .09, HEIGHT, DEPTH - .12, x - Math.sign(x - center) * .07, HEIGHT / 2, CENTRE_Z, steel);
+    body.rod([x - Math.sign(x - center) * .19, 1.02, z1 + .28], [x - Math.sign(x - center) * .19, 1.02, z2 - .28], .025, steel);
+    piece(body, .048, .025, DEPTH - .44, x - Math.sign(x - center) * .19, HEIGHT - .1, CENTRE_Z, cabinLamp);
   }
   for (const [bottom, end] of [[BASEMENT_Y, 0], [HEIGHT, top]]) {
     glass(center, (end + bottom) / 2, z1 - .1, WIDTH, end - bottom);
@@ -57,14 +59,13 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   for (const [bottom, end] of frontSpans) {
     glass(center, (end + bottom) / 2, z2 + .1, WIDTH, end - bottom);
   }
-  piece(shaft, WIDTH + .2, .17, DEPTH + .18, center, top + .07, CENTRE_Z, m.polishedSteel);
-  piece(body, WIDTH - .06, .16, DEPTH - .04, center, -.08, CENTRE_Z, m.polishedSteel);
-  piece(body, WIDTH - .06, .13, DEPTH - .04, center, HEIGHT, CENTRE_Z, m.polishedSteel);
-  // Flush cabin light tray, brushed panel reveals and a ribbed sliding threshold.
+  piece(shaft, WIDTH + .2, .17, DEPTH + .18, center, top + .07, CENTRE_Z, steel);
+  piece(body, WIDTH - .06, .16, DEPTH - .04, center, -.08, CENTRE_Z, steel);
+  piece(body, WIDTH - .06, .13, DEPTH - .04, center, HEIGHT, CENTRE_Z, steel);
+  // Flush light tray and ribbed sliding thresholds.
   piece(body,WIDTH-.25,.055,DEPTH-.28,center,HEIGHT-.03,CENTRE_Z,m.iron);
   for (const side of [-1,1]) {
-    piece(body,.065,.018,DEPTH-.67,center+side*1.19,HEIGHT-.065,CENTRE_Z,landingLamp);
-    for (let i=-2;i<=2;i++) piece(body,.012,2.64,.019,center+side*1.532,1.38,CENTRE_Z+i*.646,m.iron);
+    piece(body,.065,.018,DEPTH-.67,center+side*1.19,HEIGHT-.065,CENTRE_Z,cabinLamp);
     piece(body,.026,.098,DEPTH-.29,center+side*1.52,.052,CENTRE_Z,m.steel);
     for (let i=0;i<4;i++) piece(body,opening,.009,.012,center,.005,CENTRE_Z+side*(DEPTH/2-.029-i*.029),m.steel);
     for (let i=-1;i<=1;i++) body.rod([center+side*1.515,1.02,CENTRE_Z+i*1.24],[center+side*1.46,1.02,CENTRE_Z+i*1.24],.019,m.hardware);
@@ -72,35 +73,61 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   const warmLight = new THREE.PointLight(0xffedda, 7, 4.6, 2);
   warmLight.position.set(center, 2.61, CENTRE_Z);
   cab.add(warmLight);
-  housePower.listen(() => { warmLight.intensity = powered() ? 7 : 0; });
 
-  const sign = (text: string) => new THREE.MeshBasicMaterial({ map: paint(384, 64, (c, w, h) => {
-    c.fillStyle = "#323941";
-    c.fillRect(0, 0, w, h);
-    c.font = "600 27px system-ui";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillStyle = "#f3e6d3";
-    c.fillText(text, w / 2, h / 2);
-  }) });
 
   let height = 0, target: Floor = 0, origin: Floor = 0, time = 0, gate = 1, rear = 0, rearTarget = 0;
   const frontSlide = createMotion(1, 1.14, 1.26), rearSlide = createMotion(0, 1.12, 1.24);
   let phase: "docked" | "closing" | "sealed" | "moving" | "levelling" | "opening" = "docked";
-  const movers: { mesh: THREE.Group; floor: Floor | "cabin" | "archive"; side: number; track: number }[] = [];
+  // Separate cabin and landing tracks. Model only the exposed part of each
+  // leaf plus a short overlap behind the jamb so it never exits the glass shaft.
+  const half = opening / 2, overlap = .035, seam = .003;
+  const leafGeometry = rboxG(half + overlap - seam, 2.698, .036, .005);
+  const movers: { mesh: THREE.Mesh; floor: Floor | "cabin" | "archive"; side: number }[] = [];
   function doors(z: number, floor: Floor | "cabin" | "archive", parent: THREE.Group, y: number) {
-    // Two rigid panels per side telescope into the narrow jamb. The cabin
-    // and landing use the same stroke, on separate parallel tracks.
-    const width = opening / 4;
-    for (const side of [-1, 1]) for (const track of [0, 1]) {
-      const leaf = new THREE.Group(), frame = new Batch();
-      piece(frame, width - .008, 2.7, .032, 0, 1.35, 0, m.polishedSteel);
-      piece(frame, width - .075, 2.52, .039, 0, 1.37, 0, m.polishedSteel);
-      frame.flush(leaf, "Silver lift leaf");
-      leaf.position.set(center + side * width * (track + .5), y, z + (track - .5)*.05);
-      parent.add(leaf);
-      movers.push({ mesh: leaf, floor, side, track });
+    for (const side of [-1, 1]) {
+      const mesh = new THREE.Mesh(leafGeometry, steel);
+      mesh.name = "Lift door " + floor + (side < 0 ? " left" : " right");
+      mesh.position.set(center, y + 1.35, z);
+      parent.add(mesh);
+      movers.push({ mesh, floor, side });
     }
+  }
+
+  // The status lamps are shared between each landing and its matching cabin key.
+  const lamps = STOPS.map(() => new THREE.MeshBasicMaterial());
+  const rearLamp = new THREE.MeshBasicMaterial();
+  function indicators() {
+    const on = powered();
+    warmLight.intensity = on ? 7 : 0;
+    cabinLamp.color.setHex(on ? 0xe7b982 : 0x3d3430);
+    const idle = on ? 0x8295ab : 0x25282b;
+    const arrived = 0x52ffac, requested = 0xffad32;
+    STOPS.forEach(({ floor }, i) => {
+      const selected = on && floor === target;
+      lamps[i].color.setHex(selected ? phase === "docked" ? arrived : requested : idle);
+    });
+    rearLamp.color.setHex(on && rearTarget ? rear === 1 ? arrived : requested : idle);
+  }
+  housePower.listen(indicators);
+  indicators();
+
+  const ring = new THREE.RingGeometry(.064, .073, 40);
+  function button(batch: Batch, x: number, y: number, z: number, facing: number,
+                  label: string, lamp: THREE.MeshBasicMaterial) {
+    const face = batch.frame(x, y, z, facing);
+    face.add(cylG(.083,.085,.019,40), m.hardware, [0,0,-.01], [Math.PI/2,0,0]);
+    face.add(ring, lamp, [0,0,0]);
+    face.add(cylG(.062,.064,.009,40), m.iron, [0,0,.003], [Math.PI/2,0,0]);
+    const glyph = new THREE.MeshBasicMaterial({ map: paint(128,128,(c,w,h) => {
+      c.fillStyle = "#171d24";
+      c.fillRect(0,0,w,h);
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = "600 80px system-ui";
+      c.fillStyle = "#faf6eb";
+      c.fillText(label,w/2,h/2);
+    }) });
+    face.add(new THREE.CircleGeometry(.061,40), glyph, [0,0,.008]);
   }
 
   const inCabin = (p: Point) => within(LIFT, p.x, p.z);
@@ -110,6 +137,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     origin = target;
     target = floor;
     phase = "closing";
+    indicators();
   }
   ((window as any).SyncShared ??= {}).lift = {
     get: () => ({ stop: target, rearOpen: rearTarget === 1 }),
@@ -120,9 +148,9 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
       request(stop);
       if (stop === 0 && rearOpen) {
         if (phase !== "docked") return false;
-        rearTarget = 1;
+        setRear(true);
       } else if (rearOpen === false) {
-        rearTarget = 0;
+        setRear(false);
       }
     },
   };
@@ -130,44 +158,52 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   doors(z2 - .06, "cabin", cab, 0);
   doors(z1 + .06, "archive", cab, 0);
   doors(z1 - .055, "archive", root, 0);
-  for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 + .06, m.polishedSteel);
-  piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z1 + .06, m.polishedSteel);
+  for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 + .06, steel);
+  piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z1 + .06, steel);
   // Close the front beside and above the doors, so passing floors stay hidden while moving.
-  for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z2 - .06, m.polishedSteel);
-  piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z2 - .06, m.polishedSteel);
+  for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z2 - .06, steel);
+  piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z2 - .06, steel);
 
-  for (const { floor, name } of STOPS) {
+  const panelX = center + (WIDTH + opening) / 4;
+  const callY = 1.16, callZ = z2 + .165;
+  piece(body, .285, .79, .032, panelX, 1.27, z2 - .118, m.iron);
+  STOPS.forEach(({ floor, name, label, arrow }, index) => {
     doors(LIFT_PORTAL + .055, floor, root, floor);
     for (const side of [-1, 1]) {
-      piece(shaft, (WIDTH - opening) / 2, HEIGHT, .23, center + side * (WIDTH + opening) / 4, floor + HEIGHT / 2, z2, m.polishedSteel);
+      piece(shaft, (WIDTH - opening) / 2, HEIGHT, .23, center + side * (WIDTH + opening) / 4, floor + HEIGHT / 2, z2, steel);
     }
-    piece(shaft, WIDTH, .15, .24, center, floor + 2.79, z2, m.polishedSteel);
+    piece(shaft, WIDTH, .15, .24, center, floor + 2.79, z2, steel);
     piece(shaft, WIDTH, .16, .42, center, floor - .09, z2 + .18, m.marble);
-    piece(shaft, .22, .30, .09, center + 1.34, floor + 1.24, z2 + .16, m.polishedSteel);
-    piece(shaft, .085, .085, .025, center + 1.34, floor + 1.24, z2 + .217, landingLamp);
-    interact([.32, .42, .28], { x: center + 1.34, y: floor + 1.24, z: z2 + .20 }, `Call lift · ${name}`, 2.5,
+    piece(shaft, .26, .32, .03, panelX, floor + callY, z2 + .13, m.iron);
+    button(shaft, panelX, floor + callY, callZ, 0, arrow, lamps[index]);
+    interact([.34, .38, .09], { x: panelX, y: floor + callY, z: callZ }, `Call lift · ${name}`, 2.8,
       p => powered() && phase === "docked" && target !== floor && liftLanding(p.y - EYE) === floor && !inCabin(p), () => request(floor));
-  }
 
-  const { x: keypadX, y: keypadY, z: keypadZ } = REAR_KEYPAD;
-  piece(body, .23, .30, .09, keypadX, keypadY, keypadZ - .055, m.polishedSteel);
-  body.add(new THREE.PlaneGeometry(.17, .085), sign("L1 PIN"), [keypadX, keypadY + .05, keypadZ]);
-  for (const dx of [-.046, 0, .046]) for (const dy of [-.06, -.02]) {
-    piece(body, .025, .025, .016, keypadX + dx, keypadY + dy, keypadZ, landingLamp);
-  }
-  piece(shaft, .22, .30, .09, center + 1.28, 1.22, z1 - .17, m.polishedSteel);
-  piece(shaft, .075, .075, .02, center + 1.28, 1.22, z1 - .223, landingLamp);
-  const panelX = center + 1.30;
-  piece(body, .43, .97, .14, panelX, 1.31, z2 - .22, m.polishedSteel);
-  STOPS.forEach(({ floor, label, name }, index) => {
-    const y = 1.64 - index * .22;
-    body.add(new THREE.PlaneGeometry(.195, .10), sign(label), [panelX, y, z2 - .299], [0, Math.PI, 0]);
+    const y = 1.51 - index * .24, z = z2 - .154;
+    button(body, panelX, y, z, Math.PI, label, lamps[index]);
     for (const { floor: departure } of STOPS) {
-      interact([.32, .16, .22], { x: panelX, y: departure + y, z: z2 - .34 }, `Go to ${name}`, 3.3,
+      interact([.32, .22, .085], { x: panelX, y: departure + y, z }, `Go to ${name}`, 3.5,
         p => powered() && phase === "docked" && target === departure && departure !== floor && liftLanding(p.y - EYE) === departure && inCabin(p),
         () => request(floor));
     }
   });
+
+  const { x: keypadX, y: keypadY, z: keypadZ } = REAR_KEYPAD;
+  piece(body, .25, .35, .08, keypadX, keypadY, keypadZ - .045, m.iron);
+  const pin = new THREE.MeshBasicMaterial({map: paint(256,96,c=>{
+    c.fillStyle="#14191e";
+    c.fillRect(0,0,256,96);
+    c.font="600 54px system-ui";
+    c.textAlign="center";
+    c.fillStyle="#ffffff";
+    c.fillText("L1 PIN",128,68);
+  })});
+  body.add(new THREE.PlaneGeometry(.21,.08), pin, [keypadX,keypadY+.088,keypadZ]);
+  for (const dx of [-.057,0,.057]) for (const dy of [-.106,-.049,.008])
+    piece(body,.036,.036,.014,keypadX+dx,keypadY+dy,keypadZ,rearLamp);
+  const back = RETURN_BUTTON;
+  piece(shaft,.26,.32,.03,back.x,back.y,back.z+.035,m.iron);
+  button(shaft,back.x,back.y,back.z,Math.PI,"↔",rearLamp);
   shaft.flush(root, "Glazed lift shaft and silver landings");
   body.flush(cab, "Silver cabin and floor selector");
 
@@ -177,11 +213,20 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     if (phase === "moving" || phase === "sealed") return undefined;
     return phase === "closing" ? origin : target;
   }
+  function setRear(open: boolean) {
+    const next = open && powered() && phase === "docked" && target === 0 ? 1 : 0;
+    if (rearTarget === next) return;
+    rearTarget = next;
+    indicators();
+  }
   function updateDoors() {
     const served = visibleLanding();
-    for (const { mesh, floor, side, track } of movers) {
+    for (const { mesh, floor, side } of movers) {
       const fraction = floor === "archive" ? rear : (floor === "cabin" || served === floor) ? gate : 0;
-      mesh.position.x = center + side * opening/4 * (track + .5 + (2-track)*fraction);
+      const edge = seam + (half - seam) * fraction;
+      mesh.position.x = center + side * (half + overlap + edge) / 2;
+      mesh.scale.x = (half + overlap - edge) / (half + overlap - seam);
+      mesh.visible = fraction < 1;
     }
   }
   updateDoors();
@@ -204,7 +249,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
           p => powered() && phase === "docked" && target === floor && liftLanding(p.y - EYE) === floor && inCabin(p), open);
       }
     },
-    openRear(open: boolean) { rearTarget = open && powered() && phase === "docked" && target === 0 ? 1 : 0; },
+    openRear: setRear,
     clearPortal(y: number, x: number, margin: number) {
       return phase === "docked" && target === y && Math.abs(x - center) < opening / 2 - margin;
     },
@@ -212,7 +257,9 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
       if (phase === "docked" && rear === rearTarget) return;
       if (!Number.isFinite(dt) || dt <= 0) return;
       dt = Math.min(dt, .05);
+      const previousRear = rear;
       rear = rearSlide(rearTarget, dt);
+      if (rear === 1 && previousRear !== 1) indicators();
       if (phase === "closing") {
         gate = frontSlide(0, dt);
         if (gate === 0 && rear === 0) { phase = "sealed"; time = 0; }
@@ -229,7 +276,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
         if (time >= .22) phase = "opening";
       } else if (phase === "opening") {
         gate = frontSlide(1, dt);
-        if (gate === 1) phase = "docked";
+        if (gate === 1) { phase = "docked"; indicators(); }
       }
       updateDoors();
     },

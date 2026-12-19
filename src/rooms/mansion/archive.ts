@@ -9,7 +9,7 @@ import { housePower } from "./power";
 import { curtainControl } from "./curtains";
 import { bakeFixture } from "./light-fixtures";
 import { LIFT } from "./basement";
-import { REAR_KEYPAD, type buildElevator } from "./elevator";
+import { REAR_KEYPAD, RETURN_BUTTON, type buildElevator } from "./elevator";
 import type { Interact, Finish, Seating } from "./kit";
 import { EYE, within, type Point } from "./layout";
 
@@ -185,7 +185,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   const inRoom = (p: Point) => onGround(p) && inLegacyRoom(p.x, p.z);
   interact([width, 2.42, .36], { x, y: 1.23, z }, "Original L1 door", 2.8,
     p => inLanding(p) || inRoom(p), () => { requested = !requested; });
-  interact([.34, .45, .27], { x: x + 1.28, y: 1.22, z: front - .22 },
+  interact([.34, .45, .27], RETURN_BUTTON,
     "Return to lift", 2.8, inLanding, () => { returning = true; });
 
   let occupied = false;

@@ -11,7 +11,7 @@ First-person glass mansion with a garden, five bedrooms including the original L
 - **House** · Kitchen and billiards to the west, bathroom, dining and table tennis to the east. Four suites and a front balcony upstairs. Each suite has a TV, Home Hub and three-monitor PC. Your phone travels with you. Use **0201** at the PC and the window arrows to move apps between screens.
 - **Curtains** · Tap the side or back curtains in any upstairs suite to open or close that pair. The original L1 birthday balcony has two operable curtains as well. Curtain positions sync in a watch party.
 - **Outdoors** · Garden paths, fountains and a reflecting basin at ground level.
-- **Lift** · **1** upper gallery, **G** ground floor, **B** auditorium. Use the call button beside the landing doors.
+- **Lift** · **1** upper gallery, **G** ground floor, **B** auditorium. Tap the arrow beside the twin steel doors to call the lift. The matching rings on the landing and cabin buttons turn amber while the lift travels and green when the doors are fully open.
 - **Original L1** · At **G**, tap the cabin’s rear **L1 PIN** keypad and enter **0201**, then open the door at the rear landing. The room has an enclosed pink balcony with a cake, tappable candles and two seats. Approach the rear lift doors to call the cabin and reopen them. **Return to lift** also works.
 
 ## Cinema and studio

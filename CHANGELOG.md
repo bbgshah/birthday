@@ -1,5 +1,10 @@
 # Changelog
 
+## Lift doors and controls
+
+- Replaced four telescoping leaves at each opening with two centre-opening steel panels. Removed the raised door insets and cabin wall strips.
+- Aligned call and floor selectors with their touch targets. Added illuminated rings for requests, arrival and loss of power, plus matching indicators for rear access.
+
 ## Multiplayer, pocket phones and Drive playback
 
 - Replace bedside phones with a gesture or P shortcut. Animate the existing 3D handset in first person and on party avatars. Replace remote phone input replay with read-only display previews.
