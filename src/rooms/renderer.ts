@@ -29,9 +29,9 @@ function roomToneMapping(hdr: boolean, p3: boolean) {
 
 export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   const apple = isAppleTouchDevice(navigator);
-  let forceWebGL = apple || Boolean(display.forceWebGL);
+  let forceWebGL = Boolean(display.forceWebGL);
   try { forceWebGL ||= sessionStorage.getItem("mansion-gpu-reset") === "1"; } catch { /* storage may be unavailable */ }
-  const canHDR = Boolean(!forceWebGL && navigator.gpu && display.mode &&
+  const canHDR = Boolean(!apple && !forceWebGL && navigator.gpu && display.mode &&
     matchMedia("(dynamic-range: high)").matches);
   const renderer = new WebGPURenderer({
     canvas,
