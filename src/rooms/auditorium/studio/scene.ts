@@ -65,9 +65,9 @@ import { movementDisplay } from "./movement-display";
 export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; programmeFrame: () => HTMLCanvasElement | null; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
   const apple = isAppleTouchDevice(navigator);
   const cx0 = contents.position.x, cz0 = contents.position.z;
-  const dark = new THREE.MeshStandardMaterial({ color: 0x22272e, emissive: 0x070b12, roughness: .7, metalness: .3 });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x503127, emissive: 0x1f120d, roughness: .6 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x505761, emissive: 0x15191f, roughness: .5, metalness: .6 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x803b62, emissive: 0x210d19, roughness: .7, metalness: .3 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0xab6285, emissive: 0x361127, roughness: .6 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xd892ac, emissive: 0x3d1e31, roughness: .5, metalness: .6 });
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); contents.add(mesh); return mesh;
   };
@@ -77,9 +77,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
 
   // Powder-coated rails and rack ears share a single static batch.
   const trim = new Batch();
-  const nickel = new THREE.MeshStandardMaterial({ color: 0xb8c0c9, metalness: .55, roughness: .29, emissive: 0x292e33 });
-  const signalWire = new THREE.MeshStandardMaterial({ color: 0x257f8d, emissive: 0x0b292c });
-  const black = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: .94, emissive: 0x040405 });
+  const nickel = new THREE.MeshStandardMaterial({ color: 0xffcaba, metalness: .55, roughness: .29, emissive: 0x432531 });
+  const signalWire = new THREE.MeshStandardMaterial({ color: 0xab70ca, emissive: 0x0b292c });
+  const black = new THREE.MeshStandardMaterial({ color: 0x421c37, roughness: .94, emissive: 0x040405 });
   function mount(x: number, y: number, h: number, z = FZ, side = 1) {
     for (const sign of [-1, 1]) {
       const rail = x + sign * .402;
@@ -337,6 +337,15 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   }
 
   for (const y of [.395,STUDIO_CEILING_Y-.01]) trim.add(boxG(3.48,.016,.055),nickel,[.53,y,FZ]);
+  // Enamel blossoms on the blank upper vent corners, clear of patch sockets.
+  for(const x of RX){
+    for(let i=0;i<5;i++){
+      const a=i*2*Math.PI/5;
+      trim.add(rboxG(.043,.023,.012,.006),metal,
+        [x+.344+.031*Math.cos(a),2.865+.031*Math.sin(a),FZ+.029],[0,0,a]);
+    }
+    trim.add(cylG(.016,.016,.014,12),nickel,[x+.344,2.865,FZ+.034],[Math.PI/2,0,0]);
+  }
   trim.flush(contents, "Rack trim and monitor loom");
   // Covered trunks along the skirting, below the patch bays.
   add(4.28, .21, .13, -.69, .17, -2.968, dark);

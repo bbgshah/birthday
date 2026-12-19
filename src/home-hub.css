@@ -1,13 +1,13 @@
 #escr {
   container-type: size;
-  background: #1a2c39;
+  background: #44233c;
 }
 
 #escr:has(#epg[data-p="home"]) {
   background:
-    linear-gradient(165deg, #233d5345, #07121b22 48%, #07121b80),
+    linear-gradient(165deg, #dc76966b, #90386540 48%, #3c092b98),
     url("./assets/home-hub.webp") center / cover no-repeat,
-    #3e596d;
+    #8d5175;
 }
 
 #etop {

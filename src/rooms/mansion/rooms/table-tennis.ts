@@ -5,7 +5,7 @@ import type { Interact, Kit } from "../kit";
 
 export function buildTableTennis(root: THREE.Group,{box,block,materials:m}:Kit,interact:Interact) {
   const x=28.55,z=5.75;
-  const blue=new THREE.MeshStandardMaterial({color:0x264b72,roughness:.77});
+  const blue=new THREE.MeshStandardMaterial({color:0x85509a,roughness:.77});
   box(1.525,.075,2.74,[x,.76,z],blue,.019);
   for(const side of [-1,1]) {
     box(.018,.006,2.72,[x+side*.735,.801,z],m.trim);

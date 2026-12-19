@@ -70,9 +70,8 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     for (let i=0;i<4;i++) piece(body,opening,.009,.012,center,.005,CENTRE_Z+side*(DEPTH/2-.029-i*.029),m.steel);
     for (let i=-1;i<=1;i++) body.rod([center+side*1.515,1.02,CENTRE_Z+i*1.24],[center+side*1.46,1.02,CENTRE_Z+i*1.24],.019,m.hardware);
   }
-  const warmLight = new THREE.PointLight(0xffedda, 7, 4.6, 2);
-  warmLight.position.set(center, 2.61, CENTRE_Z);
-  cab.add(warmLight);
+  // Constant rose bounce travels with the cabin, without a moving point source.
+  steel.emissive.setHex(0x341a25);
 
 
   let height = 0, target: Floor = 0, origin: Floor = 0, time = 0, gate = 1, rear = 0, rearTarget = 0;
@@ -98,9 +97,9 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   const rearLamp = new THREE.MeshBasicMaterial();
   function indicators() {
     const on = powered();
-    warmLight.intensity = on ? 7 : 0;
-    cabinLamp.color.setHex(on ? 0xe7b982 : 0x3d3430);
-    const idle = on ? 0x42464d : 0x151515;
+    steel.emissiveIntensity = on ? 1 : 0;
+    cabinLamp.color.setHex(on ? 0xffd2e4 : 0x3d3430);
+    const idle = on ? 0x984567 : 0x151515;
     const arrived = 0x883336, requested = 0xff101c;
     STOPS.forEach(({ floor }, i) => {
       const selected = on && floor === target;

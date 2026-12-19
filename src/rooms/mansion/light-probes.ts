@@ -35,6 +35,26 @@ function bakeLegacy() {
 }
 const legacyField = bakeLegacy();
 
+// One static outdoor irradiance field. Include the mansion shadow and a soft
+// falloff under the front balcony. Its zero bottom slice keeps the hall dark.
+function bakeGarden(){
+  const size=96, height=16;
+  const bytes=new Uint8Array(size*height*size*4);
+  let i=0;
+  for(let z=0;z<size;z++)for(let y=0;y<height;y++)for(let x=0;x<size;x++){
+    const u=x-29.5,v=y-2.5,w=z-45.5;
+    const inside=u>4&&u<32&&w>-10&&w<20&&v<9;
+    const shade=u>11&&u<25&&w>=20&&w<23&&v<4;
+    bytes[i]=v<-.6||inside?0:shade?68:142;
+    i+=4;
+  }
+  const field=new Data3DTexture(bytes,size,height,size);
+  field.minFilter=field.magFilter=LinearFilter;
+  field.needsUpdate=true;
+  return field;
+}
+const gardenField=bakeGarden();
+
 class ProbeLight extends AmbientLight {
   constructor(readonly field: Data3DTexture, readonly volume: Volume) {
     super();
@@ -71,7 +91,12 @@ class ProbeLightNode extends AmbientLightNode {
         const sample = texture3D(legacyField,coord).level(float(0)).toVar();
         const energy = sample.r.add(sample.g.mul(legacyCeiling)).mul(16).mul(housePower.level("L1"));
         context.irradiance.addAssign(vec3(1,.79,.71).mul(energy));
-      }).Else(illuminate);
+      }).Else(()=>{
+        illuminate();
+        const gardenUV=positionWorld.add(vec3(30,3,46)).div(vec3(96,16,96));
+        const sky=texture3D(gardenField,gardenUV).level(float(0)).r;
+        context.irradiance.addAssign(vec3(1,.78,.86).mul(sky));
+      });
     }
     return null;
   }

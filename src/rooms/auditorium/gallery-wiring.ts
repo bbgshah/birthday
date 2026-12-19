@@ -5,11 +5,11 @@ import { HALL } from "./hall-speakers";
 import { LFE, HEIGHT } from "./studio/channels";
 
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
-const steel=0x808992, brass=0xd3a269, liner=0x29292c;
+const steel=0xc896ba, brass=0xffc5aa, liner=0x512440;
 export const cableRadius=.014;
 export function wiring(shell:Shell,metal:T.Material,braid:T.Material,small:boolean){
   const id=new T.Matrix4(), radial=small?8:12;
-  function lead(points:T.Vector3[],radius=cableRadius,tint=0x777986){
+  function lead(points:T.Vector3[],radius=cableRadius,tint=0xea93b2){
     const path=fillet(points,.095,small?4:8);
     shell.add(tubeGeo(path,radius,radial,6),braid,tint,id);
   }
@@ -30,7 +30,7 @@ export function wiring(shell:Shell,metal:T.Material,braid:T.Material,small:boole
     }
     for(const i of [-1,0,1]){
       const off=V(0,0,i).transformDirection(frame).multiplyScalar(.049);
-      lead([a.clone().add(off),b.clone().add(off)],.021,i===0?0x805548:0x545765);
+      lead([a.clone().add(off),b.clone().add(off)],.021,i===0?0x994b78:0x9274a8);
     }
     const spans=Math.ceil(len/1.35);
     for(let i=0;i<=spans;i++){

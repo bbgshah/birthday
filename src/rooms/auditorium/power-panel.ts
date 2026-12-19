@@ -11,7 +11,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const room = CONTROL_ROOMS[1];
   const x = (room.x1 + room.x2) / 2, z = room.z2 - .21, y = 1.48;
   const enclosure = new Batch();
-  const face = new MeshBasicMaterial({ color: 0x202935 });
+  const face = new MeshBasicMaterial({ color: 0x623652 });
   enclosure.add(rboxG(1.20, .88, .15, .05), kit.silver, [x, y, z + .028]);
   enclosure.add(rboxG(1.08, .764, .045, .035), face, [x, y, z - .066]);
   const label = paint(360, 128, (c, w, h) => {
@@ -37,7 +37,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const bankX = x - 1.6;
   const bank = new Batch();
   const cable = new Map<Breaker, MeshBasicMaterial>();
-  const terminal = new MeshStandardMaterial({ color: 0x857351, metalness: .55, roughness: .44 });
+  const terminal = new MeshStandardMaterial({ color: 0xecac91, metalness: .55, roughness: .44 });
   bank.add(rboxG(1.61,1.27,.125,.025),kit.silver,[bankX,y - .175,z + .028]);
   bank.add(rboxG(1.50,1.18,.04,.02),face,[bankX,y - .175,z-.048]);
   const wireZ = z - .088;

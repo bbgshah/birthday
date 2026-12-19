@@ -70,7 +70,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     shadow(7.55+a*.58,0,4.8+b*1.07,.55,.55);
     shadow(28.55+a*.56,0,5.75+b*1.04,.34,.34);
   }
-  const darkLinen = m.linen.clone(); darkLinen.color.setHex(0x9b9d99);
+  const darkLinen = m.linen.clone(); darkLinen.color.setHex(0xda82ae);
   sofa(6.1, 15.4, 0, 2.65, -Math.PI / 2, darkLinen);
   table(8.25, 15.6, 0, 1.42, .76, .48);
   // The west sitting room doubles as a quiet games lounge.

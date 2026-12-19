@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Zaina’s Blossom House (cute-update only)
+
+Added original floral artwork, separate kitten and petal phone backgrounds, five portrait slots and rose finishes for the suites, games, garden, cabin, cinema, studio racks and gallery. Updated the baked light colours and replaced outdoor direct lighting with a precomputed garden field. Kept L1 finishes separate. The four reflection captures are inherited from main.
+
 ## 2026-12-20 · Continuous gallery circuit and aligned playback
 
 Joined both ends of the curved deck with graded links, guarded the roof and lift bypass, corrected the overhead trolley orientation and rebaked both gallery tiers. Metal uses the baked cinema map. Retained the existing house probes and reflection atlas. Closed the landing header and continued the foyer carpet into the piano entrance. Enabled iOS WebGPU edge smoothing and up to 8× texture filtering. Removed the delayed room return, moving low-pass filters, rear phase rotation and unused notification artwork.
