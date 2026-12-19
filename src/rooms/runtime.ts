@@ -517,6 +517,7 @@ function leaveStudioMonitor(){
   if(!studioFocus)return;
   var view=studioFocus;
   studioFocus=null;
+  if(!view.screen.hidden)view.freeze?.();
   view.screen.hidden=true;
   view.close();
   goTo(view.previous,420,function(){awake=true});
@@ -525,6 +526,7 @@ addEventListener("studio:focus",function(event){
   if(studioFocus||tw||!awake)return;
   if(document.pointerLockElement)document.exitPointerLock();
   studioFocus=event.detail;
+  studioFocus.focus?.();
   studioFocus.previous={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:yaw,pitch:pitch,rz:roll,fz:fz};
   awake=false;
   releaseMovement();
@@ -571,6 +573,7 @@ function tick(now){
 requestAnimationFrame(tick);
 var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo());
 var limit=videoBudget?30:(+G.fps||0);
+if(mobileVideoBudget&&studioFocus&&!tw)limit=Math.min(limit||30,30);
 var canDraw=!document.hidden&&(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL;
 if(!canDraw){
   frameMeter.reset();

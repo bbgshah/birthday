@@ -12,7 +12,7 @@ const keypad = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}<
 // Keep a single logical canvas across rotations and visits.
 // A monitor owns its session. The rack and media transports outlive its windows.
 export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolean,
-  start: () => void, show: (id: string) => void, leave: () => void) {
+  start: () => void, show: (id: string) => void, leave: () => void, freeze: () => void) {
   const header = screen.querySelector("header")!, article = screen.querySelector("article")!;
   const title = header.querySelector("strong")!, maximize = header.querySelector<HTMLElement>("[data-max]")!;
   const win = document.createElement("div");
@@ -46,7 +46,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
   let current = "", state = "boot", digits = "", busy = false;
   let clock = 0, hideTimer = 0, timers: number[] = [];
   const at = (ms: number, run: () => void) => { timers.push(window.setTimeout(run, ms)); };
-  const setState = (next: string) => { state = next; screen.dataset.s = next; };
+  const setState = (next: string) => { state = next; screen.dataset.s = next; if (screen.hidden) freeze(); };
   const dots = () => screen.querySelectorAll(".dots i").forEach((dot, i) => dot.classList.toggle("on", i < digits.length));
 
   function tick() {
@@ -194,7 +194,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
   }
   function reset() {
     timers.forEach(clearTimeout); timers = [];
-    clearInterval(clock);
+    clearTimeout(clock);
     clearTimeout(hideTimer);
     screen.classList.add("nt");
 
@@ -246,7 +246,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     at(3600, () => setState("lock"));
   }
   let powered = housePower.on("studio");
-  if (powered) boot();
+  if (powered) boot(); else freeze();
   housePower.listen(() => {
     const next = housePower.on("studio");
     if (powered === next) return;
@@ -265,11 +265,17 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
         q(".wpb").style.backgroundImage = `url(${wall.blur})`;
       }
       tick();
-      clearInterval(clock);
-      clock = window.setInterval(() => { if (!document.hidden) tick(); }, 1000);
+      clearTimeout(clock);
+      const scheduleClock = () => {
+        clock = window.setTimeout(() => {
+          if (!document.hidden && !screen.hidden) tick();
+          scheduleClock();
+        }, 60000 - Date.now() % 60000);
+      };
+      scheduleClock();
       if (current) show(current);
     },
-    blur() { clearInterval(clock); dragging=false; sm.classList.remove("open"); },
+    blur() { clearTimeout(clock); dragging=false; sm.classList.remove("open"); },
     visible: () => !!current && !screen.hidden,
   };
 }
