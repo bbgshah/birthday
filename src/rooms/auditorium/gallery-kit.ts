@@ -1,6 +1,6 @@
 import * as T from "three";
 import { broadloom } from "./finishes";
-import { fabricTexture, paint, rng, woodTexture } from "./tex";
+import { paint, rng, woodTexture } from "./tex";
 
 // Shared finishes for the speaker gallery. Textures come from the auditorium's own generators so both spaces match.
 const wrap = (t: T.Texture) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 1); return t; };
@@ -42,13 +42,13 @@ function braidTexture() {
 }
 let textures: ReturnType<typeof make> | undefined;
 function make() {
-  return { wood: woodTexture(), carpet: wrap(broadloom()), fabric: fabricTexture(), steel: brushedSteel(), cloth: clothTexture(), weave: weaveTexture(), braid: braidTexture() };
+  return { wood: woodTexture(), carpet: wrap(broadloom()), steel: brushedSteel(), cloth: clothTexture(), weave: weaveTexture(), braid: braidTexture() };
 }
 export const tex = () => (textures ??= make());
 
 // Unlit material: shading is baked into vertex colours and the gallery light volume tints each instance.
 export function litMat(color: number, map?: T.Texture, vertexColors = true) {
-  return new T.MeshBasicMaterial({ color, map, vertexColors, side: T.DoubleSide });
+  return new T.MeshBasicMaterial({ color, map: map ?? null, vertexColors, side: T.DoubleSide });
 }
 
 // ---- Geometry ----
@@ -185,11 +185,11 @@ export function tubeGeo(pts: T.Vector3[], radius: number, radial: number, vPerMe
 
 // ---- Baked static architecture. Colours carry tint and a directional lamp bake; no live lights. ----
 export class Shell {
-  private bins = new Map<T.Material, T.BufferGeometry[]>();
+  readonly bins = new Map<T.Material, T.BufferGeometry[]>();
   readonly lamps: T.Vector3[] = [];
   readonly mats: T.MeshBasicMaterial[] = [];
   material(map?: T.Texture) {
-    const m = new T.MeshBasicMaterial({ map, vertexColors: true, side: T.DoubleSide });
+    const m = new T.MeshBasicMaterial({ map: map ?? null, vertexColors: true, side: T.DoubleSide });
     this.mats.push(m);
     return m;
   }
@@ -235,15 +235,22 @@ export class Shell {
   }
   lamp(x: number, y: number, z: number) { this.lamps.push(new T.Vector3(x, y, z)); }
   // `energy` samples the gallery light volume at a point for a surface normal.
-  flush(parent: T.Object3D, energy: (x: number, y: number, z: number, nx: number, ny: number, nz: number) => number) {
+  vertexCount() {
+    let n=0;
+    for(const mat of this.mats) for(const g of this.bins.get(mat) ?? []) n+=g.getAttribute("position").count;
+    return n;
+  }
+  flush(parent: T.Object3D, bake?: Uint8Array) {
+    let index=0;
     for (const [mat, list] of this.bins) {
       const g = merge(list);
-      const pos = g.getAttribute("position"), nor = g.getAttribute("normal"), col = g.getAttribute("color") as T.BufferAttribute;
-      for (let i = 0; i < pos.count; i++) {
-        const nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i);
-        // Step off the surface so thin decks do not leak light from the cell on the far side.
-        const s = Math.min(1.4, energy(pos.getX(i) + nx * .3, pos.getY(i) + ny * .3, pos.getZ(i) + nz * .3, nx, ny, nz));
-        col.setXYZ(i, col.getX(i) * s, col.getY(i) * s, col.getZ(i) * s);
+      if(this.mats.includes(mat as T.MeshBasicMaterial)){
+        const col=g.getAttribute("color"), normal=g.getAttribute("normal");
+        for(let i=0;i<col.count;i++){
+          // Older files have no gallery trailer. Use a simple fixed studio key until rebaked.
+          const value=bake ? bake[index++]/170 : .55+.29*normal.getY(i)+.12*normal.getZ(i);
+          col.setXYZ(i,col.getX(i)*value,col.getY(i)*value,col.getZ(i)*value);
+        }
       }
       const mesh = new T.Mesh(g, mat);
       mesh.matrixAutoUpdate = false;

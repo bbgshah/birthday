@@ -44,3 +44,12 @@
  .studio-window [data-equipment]{padding:8px}
 }
 @media(max-height:390px){.studio-login strong{font-size:17px}.studio-login output{margin:3px}}
+.studio-login{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.studio-login [data-login]{margin:auto}
+.studio-window.large{left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+.studio-desk footer,.studio-apps{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.studio-window>section{touch-action:pan-y;overscroll-behavior:contain;overflow-wrap:anywhere}
+@media(max-height:360px){
+  .studio-pad{gap:4px}
+  .aud-console .studio-pad button{width:44px;padding:2px}
+}

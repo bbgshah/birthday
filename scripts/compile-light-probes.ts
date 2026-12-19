@@ -1,3 +1,4 @@
+import { bakeGallery } from "./bake-gallery";
 import { Color, ColorManagement, MathUtils, Scene, Vector3, Box3, Ray, type Group } from "three";
 import { fixtureFalloff } from "../src/rooms/mansion/fixture-energy";
 import { createHouse } from "../src/house";
@@ -160,7 +161,8 @@ function compileProbes(roots: Group[], blocks: Block[]) {
   });
   const volumes = LIGHT_LAYERS.map(layer => bakeLayer(layers.get(layer) ?? [], layer, occluders));
   const header = new TextEncoder().encode(JSON.stringify(volumes.map(v => v.layout)));
-  const output = new Uint8Array(volumes.reduce((size, v) => size + v.data.length, header.length + 4));
+  const gallery = bakeGallery();
+  const output = new Uint8Array(gallery.length + volumes.reduce((size, v) => size + v.data.length, header.length + 4));
   new DataView(output.buffer).setUint32(0, header.length, true);
   output.set(header, 4);
   let offset = header.length + 4;
@@ -168,6 +170,7 @@ function compileProbes(roots: Group[], blocks: Block[]) {
     output.set(data, offset);
     offset += data.length;
   }
+  output.set(gallery, offset);
   return output;
 }
 

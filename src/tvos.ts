@@ -1022,18 +1022,26 @@ function mountTV(frame: HTMLIFrameElement) {
       open(fr * COLS + fc);
     }
   });
+  let swipeId: number | null = null;
   let px: number | null = null,
     py = 0;
   let wheelDelta = 0;
   let lastWheel = -Infinity;
   let lastWheelStep = -Infinity;
   win.addEventListener("pointerdown", (e) => {
+    if (!interactive || cur != null || !e.isPrimary || e.button !== 0) return;
+    swipeId = e.pointerId;
     px = e.clientX;
     py = e.clientY;
     swiped = false;
   });
+  const cancelSwipe = () => { swipeId = null; px = null; swiped = false; };
+  win.addEventListener("blur", cancelSwipe);
+  win.addEventListener("pointercancel", e => { if (e.pointerId === swipeId) cancelSwipe(); });
   win.addEventListener("pointerup", (e) => {
-    if (cur != null || px == null) return;
+    if (e.pointerId !== swipeId) return;
+    swipeId = null;
+    if (!interactive || cur != null || px == null) return;
     const dx = e.clientX - px,
       dy = e.clientY - py;
     px = null;

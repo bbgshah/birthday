@@ -311,20 +311,27 @@ function place() {
 // Use viewport coordinates directly so touch, scrolling and dragging share one axis.
 function layoutFull() {
   root.style.width = "100%";
-  root.style.height = "100dvh";
+  root.style.height = CSS.supports("height","100dvh") ? "100dvh" : "100vh";
   root.style.transform = "none";
-  for (const w of wl.children) w.style.left = w.style.top = w.style.translate = "";
+  // Keep the user’s window position on resize, but keep the title bar reachable.
+  for (const w of wl.children) {
+    if (w.style.translate !== "none") continue;
+    w.style.left = Math.max(0, Math.min(w.offsetLeft, wl.clientWidth - w.offsetWidth)) + "px";
+    w.style.top = Math.max(0, Math.min(w.offsetTop, wl.clientHeight - w.offsetHeight)) + "px";
+  }
 }
 function setFull(f) {
   full = f;
-  (window as unknown as { WINFULL?: boolean }).WINFULL = f; // l1.ts stops rendering the 3D scene while the OS covers the screen
+  (window as unknown as { WINFULL?: boolean }).WINFULL = f;
   root.classList.toggle("fl", f); root.classList.toggle("scr", !f);
   root.classList.remove("hid", "tiny", "sw"); void root.offsetWidth; root.classList.add("sw");
   if (f) {
+    if(document.pointerLockElement)document.exitPointerLock();
     projectedTransform = "";
     layoutFull();
   } else {
 
+    for (const w of wl.children) w.style.left = w.style.top = w.style.translate = "";
     root.style.width = "";
     root.style.height = "";
     place();
@@ -355,7 +362,7 @@ function kd(e) {
   if (e.key === "Escape") {
     e.preventDefault();
     if (sm.classList.contains("open")) sm.classList.remove("open");
-    else if (wl.lastElementChild) { const w = wl.lastElementChild; w.classList.remove("in"); setTimeout(() => w.remove(), 360); }
+    else if (wl.lastElementChild) { const w = [...wl.children].reduce((front,item)=>+item.style.zIndex>+front.style.zIndex?item:front); w.classList.remove("in"); setTimeout(() => w.remove(), 360); }
     else shut();
     return;
   }
@@ -379,7 +386,7 @@ function powerOn() {
   window.addEventListener("keydown", kd, true);
   window.addEventListener("keyup", ku, true);
   window.LAPF = place; place();
-  if (matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints>0) toggleFull();
+  if (matchMedia("(pointer:coarse)").matches || (navigator.maxTouchPoints>0 && !matchMedia("(any-pointer:fine)").matches)) toggleFull();
   requestAnimationFrame(() => root.classList.remove("off"));
   at(3600, () => setS("lock"));
 }

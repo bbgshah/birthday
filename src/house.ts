@@ -82,7 +82,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   const aud = buildAuditorium(cinema, {
     interact: (size, p, label, range, allowed, action) => {
       return interact([size[2], size[1], size[0]], cinemaWorld(p), label, range,
-        player => cinemaSurface(player.x, player.z, player.y - EYE) && allowed(cinemaLocal(player)), action);
+        player => (visitingService ? label === "Speaker gallery door" : cinemaSurface(player.x, player.z, player.y - EYE)) && allowed(cinemaLocal(player)), action);
     },
     sit: sit && (spot => {
       const p = cinemaWorld(spot), out = cinemaWorld({ ...spot.out, y: 0 });

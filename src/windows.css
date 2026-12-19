@@ -140,3 +140,7 @@
  #win.fl .pm{margin:6px 0}
  #win.fl .lt{font-size:20dvh}
 }
+#win.fl .wl,#win.fl .tb,#win.fl .icons{left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+#win.fl .wl{top:env(safe-area-inset-top)}
+#win.fl .pin{overflow:auto;touch-action:pan-y;justify-content:safe center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#win.fl .pin>*{flex-shrink:0}

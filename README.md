@@ -14,6 +14,13 @@ First-person glass mansion with a garden, five bedrooms including the original L
 - **Lift** · **1** upper gallery, **G** ground floor, **B** auditorium. Tap the arrow beside the twin steel doors to call the lift. The rectangular buttons glow red around the edges when called.
 - **Original L1** · At **G**, tap the cabin’s rear **L1 PIN** keypad and enter **0201**, then open the door at the rear landing. The room has an enclosed pink balcony with a cake, tappable candles and two seats. Approach the rear lift doors to call the cabin and reopen them. **Return to lift** also works.
 
+### Phone and desktop views
+
+- On phones, rotate between portrait and landscape. The camera and touch targets resize with the visible game area. The sign-in panel can scroll when the keyboard is open.
+- Bedroom PCs open full-screen on touch-first devices. On desktop, double-click the monitor background to enlarge it. Drag windows by the title bar. Esc closes the Start menu or the frontmost window first.
+- On the studio desktop, use the taskbar to restore minimized apps. The PIN pad and window controls leave space for the display cutout and home indicator.
+- If the browser blocks mouse capture, click and drag to look around. Releasing the cursor clears held movement keys.
+
 ## Cinema and studio
 
 [Speaker gallery](#speaker-gallery) · [Movement and object audio](#movement-and-object-audio) · [Signal flow](docs/auditorium-audio.md) · [Deployment credentials](#deployment-credentials)
@@ -23,7 +30,7 @@ First-person glass mansion with a garden, five bedrooms including the original L
 | --- | --- |
 | Open media | Tap the curved screen at **B**, or sign into either upper studio monitor with **0201** and open **Media & Drive**. The desktop also has rack and individual equipment apps. Minimize to the taskbar, maximize, restore or close a window without interrupting transmission. Use **Open media** for a local image, video or audio file, or **Drive movies** on the right monitor. File playback depends on browser codec support. Bedroom TVs also play YouTube. |
 | Start the rack | Take the lift to **B**, climb to the seating deck, and take either side stair to the rear mezzanine. The studio and electrical room share the centre corridor, with walkways in front of and behind both rooms. Check **Main supply** and **Studio supply** in the electrical room. Press **Rack sequencer** in the studio and allow the startup sequence to finish. |
-| Piano | At **B**, turn right after leaving the lift. Walk through the automatic gallery door to the piano beneath the curved stairs. Tap the grand or its bench. Play chords with multiple fingers, slide between notes, or use **A W S E D F T G Y H U J K O L P ;** in ascending order. Octave buttons cover A0–C8. Tap **Sustain** or hold Space. **Leave** or Esc returns to the gallery. The synthesized piano plays locally, independently of Transmit. |
+| Piano | At **B**, turn right after leaving the lift. Tap the gallery door and walk through to the piano beneath the curved stairs. Tap the grand or its bench. Play chords with multiple fingers, slide between notes, or use **A W S E D F T G Y H U J K O L P ;** in ascending order. Octave buttons cover A0–C8. Tap **Sustain** or hold Space. **Leave** or Esc returns to the gallery. The synthesized piano plays locally, independently of Transmit. |
 | Cue or play to the hall | **Preview** on the right monitor cues stereo at the desk. Local media opened from the curved screen selects **Transmit** automatically. In the studio, **Transmit** starts or resumes the selected media and sends it to the hall. Stereo MP3 and MP4 expand across the 42 outputs with **Object upmix** enabled on the A/V matrix. Switch it off to hear the original channel mapping. If your browser asks for a playback gesture after rack startup, tap **Play**. **Screen + audio** must be on. The left monitor shows equipment, meters and patch settings. Esc minimizes the active window. Use **Leave PC** to exit. The desktop adapts to portrait and landscape. |
 | Play discrete stems | In the studio WAV app, select **Open WAV stems**, load a 48 kHz interleaved 42–44 channel PCM WAV, then press **Play stems**. The transport selects the matrix's **42 PCM stems** input and enables Transmit. |
 | Read the rack displays | Stereo HDMI input, peak indicators for all 42 speaker lines, six seconds of RMS history, and sample-clock status on the opposite wall. |
@@ -65,7 +72,11 @@ Movies use the media element clock. WAV playback follows the AudioContext clock.
 
 ### Speaker gallery
 
-From the mansion lift at **B**, take the right-hand automatic door into the piano bay. Continue to the signed service doors opposite. Follow the stairs to the side and rear walkways, then the longer flight to the ceiling deck. Return through the same doors. Saves retain your last location outside the service space.
+From the mansion lift at **B**, tap the right-hand door into the piano bay. Tap the signed service doors opposite to enter the gallery. Follow the stairs to the side and rear walkways, then the longer flight to the ceiling deck. Return through the same doors. Saves retain your last location outside the service space.
+
+Numbered plates identify the 33 moving cabinets. Follow each braided lead from the tray to its carriage. The gallery uses timber acoustic panels, brass trim, recessed grilles and suspended diffusers.
+
+Run `node scripts/bake-lighting.mjs` after changing the gallery geometry or fixtures. The same `mansion-lighting.bin` stores both detail levels, including static vertex lighting and 65 lighting samples along each rail for the cabinets, mounts and flexible leads. Older files use fixed shading until rebaked. Gameplay adds no gallery lights or shadow rays.
 
 ### Movement and object audio
 
@@ -115,7 +126,7 @@ npm run dev
 npm run build -- --base=./
 ```
 
-- **Startup** · Vite splits dynamic imports automatically. The production build checks that the red bow entry does not import the game or phone interfaces before setup. The phone shell must load before the phone OS.
+- **Startup** · Vite splits dynamic imports automatically. The production build checks that the red bow entry does not import the game or phone interfaces before setup. The phone shell must load before the phone OS. Desktop WebGPU prepares the starting view. WebGL compiles on demand without waiting for hidden rooms.
 - **Rebake lighting and reflections** with `node scripts/bake-lighting.mjs` after moving fixed fixtures or changing reflective surfaces. The script replaces both generated assets in `src/assets`. It bakes a `screen` light layer from the fixtures in front of the curved screen; rebake after moving the screen or changing the hall shell. Commit them together. Set `BIRTHDAY_CHROME` if Chromium is outside PATH.
 - **Code map** · [Navigation](src/house.ts) · [Mansion rooms](src/rooms/mansion/) · [Legacy L1](src/rooms/mansion/legacy-room/) · [Cinema and studio](src/rooms/auditorium/) · [Screen light](src/rooms/mansion/screen-light.ts) · [Power](src/rooms/mansion/power.ts) · [Panel](src/rooms/auditorium/power-panel.ts) · [Renderer](src/rooms/renderer.ts) · [Party sync](src/net.ts)
 - **Shared TV and phone apps** · The launcher registry lives in [shared-apps.ts](src/tvos/shared-apps.ts). Each app downloads on first open.

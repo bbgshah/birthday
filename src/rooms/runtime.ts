@@ -10,6 +10,7 @@ import { buildWorkstation } from "./mansion/workstation";
 import * as THREE from "three";
 import { AU } from "../audio";
 import { mountRoomHaptics } from "../haptics";
+import { watchView, typing } from "./view-input";
 import { WORLD_ROOMS } from "./index";
 import { createHouse, cinemaSurface, floorHeight, houseZone } from "../house";
 import { UPPER } from "./mansion/layout";
@@ -24,7 +25,7 @@ import { createDaylight } from "./mansion/daylight";
 import { createTVOS } from "../tvos";
 import { appleRenderScale, createDrawWatchdog, protectOverlay, createFrameMeter, createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "../video-render";
 import { ClippingGroup } from "three/webgpu";
-import { applyTextureFiltering, createRoomRenderer, roomEffects, warmRoomPipelines } from "./renderer";
+import { applyTextureFiltering, createRoomRenderer, roomEffects } from "./renderer";
 import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics } from "../graphics-settings";
 
 import { createResolution } from "./resolution";
@@ -453,7 +454,7 @@ function hubFly(a){var b=$("#ebig");if(a&&b&&a.w){var z=hubOff(b),s=b.style;s.tr
 function hubGate(){if(!housePower.on(deviceRooms.active)||!(awake||sitting)||tw||cupBusy||window.WINFULL||(window.PHN&&PHN.held)||!deviceRooms.isBedroom(houseZone(camera.position.x,camera.position.z)))return!1;var d=camera.position.clone().sub(ep.getWorldPosition(new THREE.Vector3));return d.length()<6&&d.dot(new THREE.Vector3(0,0,1).applyQuaternion(ep.getWorldQuaternion(new THREE.Quaternion)))>0}
 function hubStep(){if(!echoOpen){var hn=performance.now();if(hn-hubT<250)return;hubT=hn}ep.updateWorldMatrix(!0,!1);camera.updateMatrixWorld();if(!echoOpen){var on=hubGate()&&[[-1,1],[1,1],[1,-1],[-1,-1]].every(function(c){return new THREE.Vector3(.1535*c[0],.096*c[1],0).applyMatrix4(ep.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z<-camera.near});hubShow(on);return}var W=innerWidth,H=LVH(),q=[[-1,1],[1,1],[1,-1],[-1,-1]].map(function(c){var v=new THREE.Vector3(.1535*c[0],.096*c[1],0).applyMatrix4(ep.matrixWorld).project(camera);return[(.5*v.x+.5)*W,(.5-.5*v.y)*H]}),p0=q[0],p1=q[1],p2=q[2],p3=q[3],dx1=p1[0]-p2[0],dx2=p3[0]-p2[0],dx3=p0[0]-p1[0]+p2[0]-p3[0],dy1=p1[1]-p2[1],dy2=p3[1]-p2[1],dy3=p0[1]-p1[1]+p2[1]-p3[1],den=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/den,k=(dx1*dy3-dx3*dy1)/den;if(!Number.isFinite(g)||!Number.isFinite(k)||Math.abs(den)<.001)return;$("#escr").style.transform="matrix3d("+[(p1[0]-p0[0]+g*p1[0])/512,(p1[1]-p0[1]+g*p1[1])/512,0,g/512,(p3[0]-p0[0]+k*p3[0])/320,(p3[1]-p0[1]+k*p3[1])/320,0,k/320,0,0,1,0,p0[0],p0[1],0,1].join(",")+")"}
 function openEcho(){if(!(echoOpen||tw||sitting)){var fa=hubIdle&&hubIW?{x:(512-hubIW)/2,y:90.47,w:hubIW}:null;hubShow(!1);$("#escr").style.filter="";echoOpen=!0;awake=!1;standBtn.style.display="none";echoSave={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:yaw,pitch:pitch};AU.chime();ePage="home";epg.dataset.p="";render();hubStep();eEl.classList.add("on");hubFly(fa);goTo(hubPose(),1200)}}function hubBack(){var b=$("#ebig");eEl.classList.add("bk");if(!b||!hubIW)return;var z=hubOff(b),t=b.style;t.transformOrigin="0 0";t.transition="transform .95s cubic-bezier(.65,0,.35,1)";t.transform="translate("+((512-hubIW)/2-z.x)+"px,"+(90.47-z.y)+"px) scale("+hubIW/z.w+")"}
-function closeEcho(){if(echoOpen&&!tw){AU.click();var s=echoSave;hubBack();goTo({x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,rz:0,fz:1},1100,function(){eEl.classList.remove("on","bk");var b=$("#ebig");b&&(b.style.transition=b.style.transform=b.style.transformOrigin="");echoOpen=!1;awake=!0;pvx=pvz=0})}}$("#eexit").onclick=closeEcho;eEl.addEventListener("click",function(e){e.target===eEl&&closeEcho()});addEventListener("keydown",function(event){if(event.key==="Escape"&&eEl.classList.contains("on"))closeEcho()});function resize(){var w=innerWidth,h=LVH(),a=w/h;sizeBuffer(w,h);camera.aspect=a;fovBase=a<1?Math.min(104,2*Math.atan(Math.tan(.7)/a)*180/Math.PI):70;setFov();sitting&&"chair"===sitting.k&&!tw&&(chairFit(sitting),goTo({x:sitting.x,y:sitting.y,z:sitting.z,yaw:sitting.yaw,pitch:sitting.pitch},500))}addEventListener("resize",resize);addEventListener("resize",function(){echoOpen&&goTo(hubPose(),300)});addEventListener("keydown",function(e){e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||(keys[e.code]=!0)});addEventListener("keyup",function(e){delete keys[e.code]});addEventListener("blur",releaseMovement);var acceptedHapticTap=false;
+function closeEcho(){if(echoOpen&&!tw){AU.click();var s=echoSave;hubBack();goTo({x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,rz:0,fz:1},1100,function(){eEl.classList.remove("on","bk");var b=$("#ebig");b&&(b.style.transition=b.style.transform=b.style.transformOrigin="");echoOpen=!1;awake=!0;pvx=pvz=0})}}$("#eexit").onclick=closeEcho;eEl.addEventListener("click",function(e){e.target===eEl&&closeEcho()});addEventListener("keydown",function(event){if(event.key==="Escape"&&eEl.classList.contains("on"))closeEcho()});function resize(){var w=innerWidth,h=LVH(),a=w/h;sizeBuffer(w,h);camera.aspect=a;fovBase=a<1?Math.min(104,2*Math.atan(Math.tan(.7)/a)*180/Math.PI):70;setFov();sitting&&"chair"===sitting.k&&!tw&&(chairFit(sitting),goTo({x:sitting.x,y:sitting.y,z:sitting.z,yaw:sitting.yaw,pitch:sitting.pitch},500))}addEventListener("keydown",function(e){if(!typing(e)&&!studioFocus&&!echoOpen&&!window.WINFULL&&!PHN.held)keys[e.code]=!0});addEventListener("keyup",function(e){delete keys[e.code]});addEventListener("blur",releaseMovement,{signal:runtimeSignal});addEventListener("room:computer",releaseMovement,{signal:runtimeSignal});var acceptedHapticTap=false;
 var hapticLayer=AVx.plat==="ios"?mountRoomHaptics(stage,function(){
   var accepted=acceptedHapticTap;
   acceptedHapticTap=false;
@@ -469,12 +470,12 @@ pocketControls(stage,canDrawPhone,()=>{td=drag=null},()=>{
   if(PHN.held){phone.close();return}
   if(!canDrawPhone())return;
   if(document.pointerLockElement===stage)document.exitPointerLock();
-  td=drag=null;
+  releaseMovement();
   AU.click();
   PHN.held=1;
   phone.open(()=>{PHN.held=0});
 });
-stage.addEventListener("pointerdown",function(e){if(td&&td.id!==e.pointerId)return;acceptedHapticTap=false;if("mouse"===e.pointerType&&mlOk&&(awake||sitting)&&!echoOpen&&!tw){if(document.pointerLockElement===stage){var br=stage.getBoundingClientRect(),hh=pick(br.left+br.width/2,br.top+br.height/2),nn=hh&&hh.object.userData&&hh.object.userData.n||"";tap(br.left+br.width/2,br.top+br.height/2);/phone|tv|laptop|hub|screen|echo|note|card|photo/i.test(nn)&&setTimeout(function(){document.exitPointerLock()},60)}else{try{stage.requestPointerLock()}catch(x){}}return}td={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,haptic:e.target===hapticLayer};if(awake||sitting){drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{(td.haptic?hapticLayer:stage).setPointerCapture(e.pointerId)}catch(x){}}});stage.addEventListener("pointermove",function(e){if(drag&&td&&td.id===e.pointerId){drag.x=e.clientX;drag.y=e.clientY;if(isLookDrag(drag.x-drag.x0,drag.y-drag.y0))td.look=true}});var mdx=0,mdy=0,mlOk=matchMedia("(pointer:fine)").matches&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);document.addEventListener("pointerlockchange",function(){mdx=mdy=0});document.addEventListener("mousemove",function(e){document.pointerLockElement===stage&&(mdx+=e.movementX,mdy+=e.movementY)});["pointerup","pointercancel"].forEach(function(n){addEventListener(n,function(e){if(!td||td.id!==e.pointerId)return;
+stage.addEventListener("pointerdown",function(e){if(e.button!==0||td&&td.id!==e.pointerId)return;acceptedHapticTap=false;if("mouse"===e.pointerType&&mlOk&&(awake||sitting)&&!echoOpen&&!tw){if(document.pointerLockElement===stage){var br=stage.getBoundingClientRect(),hh=pick(br.left+br.width/2,br.top+br.height/2),nn=hh&&hh.object.userData&&hh.object.userData.n||"";tap(br.left+br.width/2,br.top+br.height/2);/phone|tv|laptop|hub|screen|echo|note|card|photo/i.test(nn)&&setTimeout(function(){document.exitPointerLock()},60)}else{try{stage.requestPointerLock()?.catch(()=>{mlOk=false})}catch(x){mlOk=false}}return}td={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,haptic:e.target===hapticLayer};if(awake||sitting){drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{(td.haptic?hapticLayer:stage).setPointerCapture(e.pointerId)}catch(x){}}});stage.addEventListener("pointermove",function(e){if(drag&&td&&td.id===e.pointerId){drag.x=e.clientX;drag.y=e.clientY;if(isLookDrag(drag.x-drag.x0,drag.y-drag.y0))td.look=true}});var mdx=0,mdy=0,mlOk=matchMedia("(pointer:fine)").matches&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);document.addEventListener("pointerlockchange",function(){mdx=mdy=0;if(document.pointerLockElement!==stage)keys={};},{signal:runtimeSignal});document.addEventListener("mousemove",function(e){document.pointerLockElement===stage&&(mdx+=e.movementX,mdy+=e.movementY)});["pointerup","pointercancel"].forEach(function(n){addEventListener(n,function(e){if(!td||td.id!==e.pointerId)return;
   var touch=td;
   td=null;
   drag=null;
@@ -514,8 +515,7 @@ addEventListener("studio:focus",function(event){
   studioFocus=event.detail;
   studioFocus.previous={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:yaw,pitch:pitch,rz:roll,fz:fz};
   awake=false;
-  pvx=pvz=mdx=mdy=0;
-  drag=null;
+  releaseMovement();
   var view=studioFocus;
   goTo(fitStudioMonitor(),460,function(){
     if(studioFocus!==view)return;
@@ -524,7 +524,11 @@ addEventListener("studio:focus",function(event){
   });
 });
 addEventListener("studio:leave",leaveStudioMonitor);
-addEventListener("resize",function(){
+watchView(stage,runtimeSignal,function(){
+  drag=td=null;
+  mdx=mdy=0;
+  resize();
+  if(echoOpen)goTo(hubPose(),300);
   if(!studioFocus)return;
   var pose=fitStudioMonitor();
   if(tw)tw.t=pose;
@@ -533,7 +537,8 @@ addEventListener("resize",function(){
 var roomDrawDue=createRoomDrawGate(), frameMeter=createFrameMeter(), wasLegacy=false, roomHadPower=false;
 var previousFrameStats=frameMeter.stats;
 function releaseMovement(){
-  keys={};drag=td=null;mdx=mdy=pvx=pvz=roll=0;
+  keys={};drag=td=null;mdx=mdy=pvx=pvz=0;
+  if(!studioFocus&&!tw&&!echoOpen)roll=0;
 }
 document.addEventListener("visibilitychange",function(){
   releaseMovement();
@@ -709,7 +714,7 @@ function recoverRenderer(){
 attachEffects();
 applyAniso();applyDetail();fpsEl.style.display=G.meter?"block":"none";
 requestAnimationFrame(tick);
-var RES=null,svT=0,warmup;
+var svT=0;
 var lastRoomSave="",lastStoredSave="";
 function saveRoom(){
   if(!awake||sitting||echoOpen||["speaker-gallery","elevator"].includes(houseZone(camera.position.x,camera.position.z)))return;
@@ -755,6 +760,38 @@ function resumeRoom(r){
   }
   home.restoreWing(rx,rz,savedFloor,r.version===4||r.wing===true);
   camera.position.set(rx,EYE+floorHeight(rx,rz,savedFloor),rz);
-  stage.style.filter="none";stage.style.transition="none";black.style.opacity=0;sitting=null;tw=null;awake=!0;lastPh=Math.floor(headBob/Math.PI);try{refresh()}catch(e){}hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Drag to turn or walk. Tap to interact.";hint.style.opacity=1;setTimeout(function(){if(!output.lost)hint.style.opacity=0},3500)}return{start:async function(state){if(state?.st?.a)AU.setFmt(state.st.a.k);RES=state&&state.resume?state.resume:null;startSaver();awake=!1;AU.init();AU.amb(1);black.style.transition="none";black.style.opacity=1;black.offsetWidth;black.style.transition="";if(!mobileVideoBudget)warmup ||= warmRoomPipelines(renderer,scene,camera,[...home.groups,...deviceRooms.roots],updateFixtures,G.reflections==="high"?effects.bloomTarget:undefined)
-  .catch(error=>console.warn("Room pipeline warm-up incomplete",error));
-if(warmup)await warmup;resolution.reset(performance.now());black.style.opacity=0;resumeRoom(RES||{})}}}}();
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
+  camera.updateMatrixWorld();
+}
+return {
+  async start(state){
+    if(state?.st?.a)AU.setFmt(state.st.a.k);
+    awake=false;
+    AU.init();
+    AU.amb(1);
+    resumeRoom(state?.resume||{});
+    // WebGL compiles on first draw. Never force hidden rooms into the render list.
+    if(output.native&&!mobileVideoBudget){
+      home.view(camera,houseZone(camera.position.x,camera.position.z),daySample(performance.now()));
+      updateFixtures();
+      try{await renderer.compileAsync(scene,camera)}
+      catch(error){console.warn("Starting view warm-up incomplete",error)}
+    }
+    resolution.reset(performance.now());
+    stage.style.filter="none";
+    stage.style.transition="none";
+    black.style.opacity=0;
+    sitting=null;
+    tw=null;
+    awake=true;
+    lastPh=Math.floor(headBob/Math.PI);
+    startSaver();
+    try{refresh()}catch(e){}
+    hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Drag to turn or walk. Tap to interact.";
+    hint.style.opacity=1;
+    setTimeout(function(){if(!output.lost)hint.style.opacity=0},3500);
+  }
+};
+}
+}();

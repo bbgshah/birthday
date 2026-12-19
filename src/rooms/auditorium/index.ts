@@ -122,7 +122,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   }, stone);
   const studioCamera = new THREE.PerspectiveCamera();
   return {
-    cinema, serviceOpen:service.open, galleryOpen: galleryDoor.open,
+    cinema, serviceOpen:()=>gallery ? service.open() : 0, galleryOpen: galleryDoor.open,
     populate() { populateAuditorium(contents); wing.populate(cinema); },
     update(camera: THREE.Camera, zone: string) {
       const p=camera.position;
@@ -132,7 +132,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
         void import("./speaker-gallery").then(module=>{gallery=module.buildGallery(parent);})
           .catch(error=>{console.warn("Gallery load failed",error);setTimeout(()=>{loading=false;},5000);});
       }
-      gallery?.(visiting||service.open()>0);
+      gallery?.(visiting || (zone==="auditorium" && service.open()>0 && p.y<3 && p.z<a.z1+8 && Math.abs(p.x-access)<6));
       if(zone!=="auditorium"&&!visiting){wing.update(studioCamera,zone,camera);return;}
       if(visiting)zone="auditorium";
       drape();

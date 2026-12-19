@@ -1,5 +1,5 @@
 import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
-import type { Camera, Mesh, MeshStandardMaterial, Object3D, RenderTarget, Scene, Texture } from "three";
+import type { Camera, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
 import { Fn, dot, mat3, pass, vec3, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
@@ -149,7 +149,6 @@ function createBloom(renderer: WebGPURenderer, scene: Scene, camera: Camera, mob
   })();
   const pipeline = new RenderPipeline(renderer, main.getTextureNode().mul(shade).add(highlights));
   return {
-    target: main.renderTarget,
     render: () => pipeline.render(),
     dispose() {
       pipeline.dispose();
@@ -181,34 +180,5 @@ export function roomEffects(renderer: WebGPURenderer, scene: Scene, camera: Came
     }
     renderer.render(scene, camera);
   }
-  return { draw, dispose, get bloomTarget() { return getBloom().target; } };
-}
-
-// Warm each material and upload geometry once, while the game is still behind the startup curtain.
-export async function warmRoomPipelines(
-  renderer: WebGPURenderer, scene: Scene, camera: Camera, groups: Object3D[], syncLights: () => void, bloomTarget?: RenderTarget,
-) {
-  const visibility = groups.map(group => group.visible);
-  const culled: Object3D[] = [];
-  const previous = renderer.getRenderTarget();
-  try {
-    for (const group of groups) group.visible = true;
-    scene.traverseVisible(object => {
-      if (object.frustumCulled) {
-        culled.push(object);
-        object.frustumCulled = false;
-      }
-    });
-    syncLights();
-    await renderer.compileAsync(scene, camera);
-    if (bloomTarget) {
-      renderer.setRenderTarget(bloomTarget);
-      await renderer.compileAsync(scene, camera);
-    }
-  } finally {
-    renderer.setRenderTarget(previous);
-    for (const object of culled) object.frustumCulled = true;
-    groups.forEach((group, i) => { group.visible = visibility[i]; });
-    syncLights();
-  }
+  return { draw, dispose };
 }

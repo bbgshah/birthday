@@ -4,9 +4,9 @@ import { decks, flights, stair, north, south, roof } from "./service-route";
 import { rails } from "./studio/objects";
 import { simple, motionFrame, soft } from "./studio/motion";
 import { housePower } from "../mansion/power";
-import { pm } from "./prop";
-import { Shell, fillet, merge, sweep, tex, tubeGeo, tubeIndex, tubeUV } from "./gallery-kit";
-import { lightVolume, type Box } from "./gallery-light";
+import { plates, wallBays } from "./gallery-trim";
+import { Shell, fillet, sweep, tex, tubeGeo, tubeIndex, tubeUV } from "./gallery-kit";
+import { galleryBake, type Box } from "./gallery-light";
 import { KEYS, cabinetGeometry, cabinetMaterials, glandSide, glandTip, rigGeometry } from "./gallery-speaker";
 
 // Tints follow the auditorium palette (wall, timber, deck, brass) lifted a little for the baked-only gallery.
@@ -27,17 +27,30 @@ function cut(r: Rect, h: Rect): Rect[] {
 }
 const subtract = (r: Rect, holes: Rect[]) => holes.reduce<Rect[]>((list, h) => list.flatMap(x => cut(x, h)), [r]);
 
-export function buildGallery(parent: T.Group) {
-  const root = new T.Group();
-  root.name = "B • Speaker gallery";
-  parent.add(root);
-  const small = simple(), t = tex(), shell = new Shell();
+export function galleryShell(small:boolean) {
+  const t = tex(), shell = new Shell();
   const timber = shell.material(t.wood), carpet = shell.material(t.carpet), metal = shell.material(t.steel), plain = shell.material();
-  const lampMat = new T.MeshBasicMaterial({ color: 0xffe8c0 }), led = pm().step;
+  const lampMat = new T.MeshBasicMaterial({ color: 0xffe8c0 });
+  const cloth=shell.material(t.cloth), identify=plates(shell,small);
   const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
   function lamp(x: number, y: number, z: number) {
     shell.lamp(x, y, z);
-    shell.box(lampMat, 0xffffff, x, y, z, .88, .045, .14);
+    // Suspended brass channel with inset diffuser, folded edges and suspension wires.
+    const high=y>14, mount=high?15.51:Math.min(15.5,y+1.8);
+    shell.box(metal, DARK, x,y+.034,z,.98,.066,.182);
+    shell.box(lampMat, 0xffffff,x,y-.001,z,.87,.013,.13);
+    for(const side of [-1,1]){
+      shell.box(metal, BRASS,x,y+.014,z+side*.086,.99,.054,.014);
+      const end=x+side*.39;
+      shell.pin(metal,STEEL,end,(mount+y+.068)/2,z,"y",.004,mount-y-.068,6);
+      shell.pin(metal,BRASS,end,y+.078,z,"y",.014,.028,8);
+      shell.pin(metal,NICKEL,end,mount,z,"y",.037,.019,8);
+    }
+    if(!high){
+      const target=z<north-1?stair-1.02:z<=north?north-1.94:z>=south?south+.99:z;
+      const wx=target===z?2.19:x;
+      shell.box(metal,DARK,(x+wx)/2,mount+.02,(z+target)/2,Math.abs(wx-x)+.91,.048,Math.abs(target-z)+.088);
+    }
   }
 
   const movers = rails.map((rail, i) => ({ ...rail, i })).filter(r => r.travel).map(r => {
@@ -79,7 +92,7 @@ export function buildGallery(parent: T.Group) {
       shell.box(timber, WOOD, x, y - .0275, stair, run, .055, 2);
       shell.box(timber, BASE, x + run / 2 - .0125, y - rise / 2, stair, .025, rise, 2);
       shell.box(metal, BRASS, x + run / 2 - .02, y + .001, stair, .04, .009, 1.98);
-      shell.box(led, 0xffffff, x + run / 2 - .035, y - .064, stair, .012, .012, 1.9);
+      shell.box(lampMat, 0xffffff, x + run / 2 - .035, y - .064, stair, .012, .012, 1.9);
       if (i % 10 === 0) lamp(x, y + 2.4, stair);
       if (i % 4 === 0) for (const side of [-1, 1]) shell.pin(metal, NICKEL, x, y + .52, stair + side * .98, "y", .011, 1.06, 6);
     }
@@ -113,6 +126,7 @@ export function buildGallery(parent: T.Group) {
   shell.wall(timber, WALL_C, "x", wallE, wallN, wallS, bottom, top, -1);
   shell.floor(timber, CEIL, wallW, wallE, wallN, wallS, top, false, 2.4);
   shell.floor(carpet, DECK, wallW, wallE, wallN, wallS, bottom, true, 2.4);
+  wallBays(shell,timber,metal,cloth,wallW,wallE,wallN,wallS,small);
   const step = small ? .9 : .45, mid = (top + bottom) / 2, tall = top - bottom;
   for (let x = wallW + step; x < wallE; x += step) {
     shell.box(timber, BASE, x, mid, wallN + .014, .05, tall, .026);
@@ -142,14 +156,14 @@ export function buildGallery(parent: T.Group) {
   for (let z = A.z - 10.35; z < A.z + 10.5; z += .3) shell.box(metal, NICKEL, -3.9, 12.57, z, .19, .018, .03);
 
   // ---- Rails, wall channels, portal frames, vents and cable runs ----
-  const cabMats = cabinetMaterials();
-  const staticCables: T.BufferGeometry[] = [];
+  const braid = shell.material(t.braid);
   const anchors: T.Vector3[] = [], alongs: T.Vector3[] = [];
   const nLouvre = small ? 5 : 9, cableR = .009, radialStatic = small ? 5 : 8;
   for (const m of movers) {
     const p = m.home, tr = m.travel, rear = m.rear, upper = m.upper;
     const u0 = rear ? p.z : p.x, c0 = rear ? p.x : p.z;
     const s = upper ? -1 : m.side;
+    identify(m.i,rear,upper,m.side,p.x,p.y,p.z);
     const P = (u: number, y: number, c: number): [number, number, number] => rear ? [c, y, u] : [u, y, c];
     const boxA = (mat: T.Material, tint: number, u: number, y: number, c: number, lu: number, h: number, lc: number, tilt = 0) =>
       shell.box(mat, tint, ...P(u, y, c), rear ? lc : lu, h, rear ? lu : lc, rear ? 0 : tilt, 0, rear ? tilt : 0);
@@ -178,7 +192,28 @@ export function buildGallery(parent: T.Group) {
         boxA(metal, STEEL, u0 + e * (tr + .235), yR, (far + near) / 2, .02, .09, Math.abs(far - near));
       }
     }
-    for (const k of [-1, 1]) boxA(metal, STEEL, u0, yR, c0 + k * .12, 2 * tr + .44, .065, .045);
+    for (const k of [-1, 1]) {
+      const c=c0+k*.12;
+      boxA(metal,DARK,u0,yR,c,2*tr+.44,.055,.038);
+      boxA(metal,STEEL,u0,yR+.029,c,2*tr+.44,.009,.046);
+      // Round running surface, oil groove and captive end bumpers.
+      pinA(metal,NICKEL,u0,yR-.027,c,"u",.009,2*tr+.4);
+      boxA(metal,BRASS,u0,yR,c+k*.021,2*tr+.4,.006,.004);
+      for(const sign of [-1,1]){
+        const end=u0+sign*(tr+.195);
+        boxA(plain,0x282529,end,yR+.048,c,.027,.031,.039);
+        pinA(metal,BRASS,end,yR+.067,c,"y",.009,.008);
+      }
+    }
+    // Motor casing, reduction gear, indexing bands and cable strain relief.
+    const motor=u0-tr-.228;
+    boxA(metal,DARK,motor,yR+.072,c0,.142,.134,.16);
+    pinA(metal,NICKEL,motor,yR+.072,c0,"c",.058,.198);
+    for(const side of [-1,1]){
+      pinA(metal,BRASS,motor,yR+.072,c0+side*.103,"c",.032,.014);
+      pinA(plain,0x161719,motor,yR+.072,c0+side*.112,"c",.016,.008);
+    }
+    if(!small)for(let f=-3;f<=3;f++)boxA(metal,STEEL,motor+f*.018,yR+.144,c0,.006,.012,.135);
     for (const e of [-1, 1]) {
       const uE = u0 + e * (tr + .235);
       for (const k of [-1, 1]) pinA(metal, NICKEL, uE + e * .016, yR, c0 + k * .12, "u", .012, .012);
@@ -195,7 +230,7 @@ export function buildGallery(parent: T.Group) {
     const a = V(...P(u0 + tr + .3, yR + .07, c0 + s * .22));
     const s1 = V(-3.9, a.y, a.z);
     const path = fillet([a, s1, V(-3.9, 12.56, a.z)], .15, small ? 4 : 8);
-    staticCables.push(tubeGeo(path, cableR, radialStatic));
+    shell.add(tubeGeo(path,cableR,radialStatic),braid,0x656776,new T.Matrix4());
     anchors.push(a);
     alongs.push(a.clone().sub(s1).setY(0).normalize());
     let run = 0;
@@ -206,13 +241,19 @@ export function buildGallery(parent: T.Group) {
       shell.rod(metal, BRASS, path[i], path[i].clone().add(path[i + 1].clone().sub(path[i - 1]).setLength(.024)), cableR + .004, 6);
     }
   }
-  const light = lightVolume(shell.lamps, occluders, [-34, -.4, -10.4], [3, 15.8, 18.6]);
-  shell.flush(root, light);
-  if (staticCables.length) {
-    const mesh = new T.Mesh(merge(staticCables), cabMats.cable);
-    mesh.matrixAutoUpdate = false;
-    root.add(mesh);
-  }
+  return { shell, lampMat, movers, anchors, alongs, occluders, cableR };
+}
+
+export function buildGallery(parent:T.Group) {
+  const small=simple(), root=new T.Group();
+  const {shell,lampMat,movers,anchors,alongs,cableR}=galleryShell(small);
+  const bake=galleryBake(small,shell.vertexCount(),movers.length);
+  shell.flush(root,bake?.vertices);
+  const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
+  const cabMats=cabinetMaterials();
+  root.name="B • Speaker gallery";
+  root.userData.galleryLighting=bake?"file":"fallback";
+  parent.add(root);
 
   // ---- Moving cabinets: instanced parts, trolleys and one flexible lead per speaker ----
   const body = cabinetGeometry(small);
@@ -242,9 +283,9 @@ export function buildGallery(parent: T.Group) {
   });
   const slot = movers.map((m, j) => rigs[m.upper ? 1 : 0].list.findIndex(e => e.j === j));
   const quats = movers.map(m => {
-    const x = m.upper ? V(1, 0, 0) : m.rear ? V(0, 0, 1) : V(m.side, 0, 0);
+    const x = m.upper ? V(1, 0, 0) : m.rear ? V(0, 0, 1) : V(-m.side, 0, 0);
     const y = m.upper ? V(0, 0, 1) : V(0, 1, 0);
-    const z = m.upper ? V(0, -1, 0) : m.rear ? V(-1, 0, 0) : V(0, 0, m.side);
+    const z = m.upper ? V(0, -1, 0) : m.rear ? V(-1, 0, 0) : V(0, 0, -m.side);
     return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
   });
   const tipUp = glandTip(true), tipSide = glandTip(false), sideUp = glandSide(true), sideSide = glandSide(false);
@@ -267,6 +308,9 @@ export function buildGallery(parent: T.Group) {
   cableGeo.setAttribute("normal", norAttr);
   cableGeo.setAttribute("uv", new T.BufferAttribute(cableUv, 2));
   cableGeo.setIndex(new T.BufferAttribute(cableIdx.length > 65535 ? new Uint32Array(cableIdx) : new Uint16Array(cableIdx), 1));
+  const cableLight = new T.BufferAttribute(new Float32Array(cablePos.length), 3).setUsage(T.DynamicDrawUsage);
+  cableGeo.setAttribute("color", cableLight);
+  cabMats.cable.vertexColors = true;
   const cable = new T.Mesh(cableGeo, cabMats.cable);
   cable.frustumCulled = false;
   root.add(cable);
@@ -275,7 +319,10 @@ export function buildGallery(parent: T.Group) {
   const up = V(0, 1, 0), pos = new T.Vector3(), tip = new T.Vector3(), c1 = new T.Vector3(), c2 = new T.Vector3(), mat = new T.Matrix4();
   const base = Object.values(cabMats).map(m => m.color.clone()), shade = new T.Color();
   const unit = V(1, 1, 1), swings = movers.map(() => 0), lasts = movers.map(m => m.home[m.axis]);
-  let last = -1;
+  const positionViews=movers.map((_,i)=>cablePos.subarray(i*per*3,(i+1)*per*3));
+  const normalViews=movers.map((_,i)=>cableNor.subarray(i*per*3,(i+1)*per*3));
+  const materials=Object.values(cabMats);
+  let last = -1, first=true, powered:boolean|undefined;
   return (visible: boolean) => {
     root.visible = visible;
     if (!visible) return;
@@ -283,18 +330,25 @@ export function buildGallery(parent: T.Group) {
     if (now - last < (small ? 16 : 10)) return;
     last = now;
     const f = motionFrame(), power = housePower.on("auditorium"), reduce = soft();
-    shell.mats.forEach(m => m.color.setScalar(power ? 1 : .12));
-    lampMat.color.setHex(power ? 0xffe8c0 : 0x2a2620);
-    Object.values(cabMats).forEach((m, i) => m.color.copy(base[i]).multiplyScalar(power ? 1 : .12));
+    if(powered!==power){
+      powered=power;
+      shell.mats.forEach(m => m.color.setScalar(power ? 1 : .12));
+      lampMat.color.setHex(power ? 0xffe8c0 : 0x2a2620);
+      materials.forEach((m, i) => m.color.copy(base[i]).multiplyScalar(power ? 1 : .12));
+    }
+    let dirty=false;
     movers.forEach((m, j) => {
       const x = f[m.i * 3], y = f[m.i * 3 + 1], z = f[m.i * 3 + 2];
+      const value=m.rear?z:x;
+      if(!first && Math.abs(value-lasts[j])<.0001 && Math.abs(swings[j])<.0001)return;
+      dirty=true;
       pos.set(x, y, z);
       mat.compose(pos, quats[j], unit);
-      shade.setScalar(Math.min(1.4, light(x, y, z, 0, 1, 0)));
+      shade.setScalar(bake?.rail(j,.5+(value-m.base)/(2*m.travel)) ?? .83);
+      cableLight.array.fill(shade.r, j*per*3, (j+1)*per*3);
       for (const mesh of cabinets) { mesh.setMatrixAt(j, mat); mesh.setColorAt(j, shade); }
       for (const mesh of rigs[m.upper ? 1 : 0].meshes) { mesh.setMatrixAt(slot[j], mat); mesh.setColorAt(slot[j], shade); }
       // Service loop sways as the trolley runs, then settles.
-      const value = m.rear ? z : x;
       swings[j] = small || reduce ? 0 : Math.max(-.2, Math.min(.2, (swings[j] + value - lasts[j]) * Math.exp(-dt * 4)));
       lasts[j] = value;
       tip.copy(tips[j]).applyQuaternion(quats[j]).add(pos);
@@ -308,9 +362,11 @@ export function buildGallery(parent: T.Group) {
           b0 * a.y + b1 * c1.y + b2 * c2.y + b3 * tip.y,
           b0 * a.z + b1 * c1.z + b2 * c2.z + b3 * tip.z);
       }
-      sweep(pts, cableR, radial, cablePos.subarray(j * per * 3, (j + 1) * per * 3), cableNor.subarray(j * per * 3, (j + 1) * per * 3));
+      sweep(pts, cableR, radial, positionViews[j], normalViews[j]);
     });
+    first=false;
+    if(!dirty)return;
     for (const mesh of dynamic) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
-    posAttr.needsUpdate = norAttr.needsUpdate = true;
+    cableLight.needsUpdate = posAttr.needsUpdate = norAttr.needsUpdate = true;
   };
 }

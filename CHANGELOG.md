@@ -1,5 +1,17 @@
 # Changelog
 
+## Speaker gallery, phone rotation and desktop input
+
+- Added cabinet hardware, acoustic wall detailing, labelled drives, suspension wires and rail stops. Corrected cabinet orientation and deck cutout collision.
+- Moved gallery occlusion and fixture calculations into the mansion bake. Older files retain a fallback until rebaked.
+- Allow the service door to reopen from inside and wait for the gallery floor before crossing.
+- Decisions — Store both gallery detail levels in the existing lighting file so one bake covers phones and desktops.
+
+- Removed full-house shader compilation from startup. Desktop WebGPU prepares the initial camera view and WebGL compiles on demand.
+- Fit the setup screens to short displays, keep the sign-in field visible above mobile keyboards and match the canvas to the visible viewport.
+- Split viewport and input helpers out of the room runtime. Cancel stale gestures on resize, ignore movement shortcuts while typing and fall back to dragging if pointer lock fails.
+- Keep PC title bars reachable across resizes, close the frontmost window on Esc and ignore cancelled or secondary TV swipes. Added safe-area spacing for studio and bedroom PC controls.
+
 ## Rack and onboarding cleanup
 
 - Replaced the fixed rack coverage map with live speaker coordinates. Coverage weights are created on demand and reused for movements under 10 cm.

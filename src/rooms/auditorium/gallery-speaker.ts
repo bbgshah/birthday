@@ -53,11 +53,33 @@ export function cabinetGeometry(small: boolean) {
   add("brass", boxGeo(.22, .04, .006), at(0, -.24, z0 + .006));
   for (const s of [-1, 1]) add("brass", boxGeo(.006, h - .1, .006), at(s * (w / 2 - .02), 0, zf));
   add("brass", boxGeo(.06, .014, .004), at(.16, .215, zf + .002));
+  // The service face is visible from the catwalk: vented amp cassette,
+  // perimeter gasket, carry cups and recessed fasteners.
+  const back=-z0;
+  add("rubber",roundedBoxGeometry(.36,.384,.009,.004),at(0,.002,back-.003));
+  add("steel",roundedBoxGeometry(.346,.369,.008,.003),at(0,.002,back-.009));
+  add("rubber",boxGeo(.311,.145,.012),at(0,.093,back-.017));
+  const fins=small?8:16;
+  for(let i=0;i<fins;i++){
+    const x=(i/(fins-1)-.5)*.288;
+    add("steel",boxGeo(.006,.132,.024),at(x,.093,back-.032));
+  }
+  for(const side of [-1,1]){
+    add("rubber",roundedBoxGeometry(.012,.154,.099,.005),at(side*.23,0,0));
+    add("steel",boxGeo(.013,.12,.016),at(side*.238,0,.028));
+    for(const y of [-.17,.17]){
+      add("rubber",cylGeo(.008,.008,.004,8),at(side*.159,y,back-.015,quarter));
+      add("brass",cylGeo(.004,.004,.003,6),at(side*.159,y,back-.018,quarter));
+    }
+    add("rubber",boxGeo(.046,.102,.01),at(side*.115,-.099,back-.018));
+    for(let j=0;j<5;j++)add("steel",boxGeo(.04,.003,.004),at(side*.115,-.133+j*.017,back-.025));
+  }
+  add("brass",boxGeo(.076,.018,.004),at(0,-.207,back-.003));
   // Rear terminal plate with binding posts.
-  add("steel", boxGeo(.14, .16, .008), at(0, -.1, -z0 - .004));
+  add("steel", boxGeo(.14, .16, .008), at(0, -.1, -z0 - .017));
   for (const s of [-1, 1]) {
-    add("brass", cylGeo(.011, .011, .03, 10).clone().rotateX(quarter), at(s * .035, -.07, -z0 - .022));
-    add("steel", cylGeo(.007, .007, .006, 8).clone().rotateX(quarter), at(s * .035, -.135, -z0 - .011));
+    add("brass", cylGeo(.011, .011, .03, 10).clone().rotateX(quarter), at(s * .035, -.07, -z0 - .035));
+    add("steel", cylGeo(.007, .007, .006, 8).clone().rotateX(quarter), at(s * .035, -.135, -z0 - .024));
   }
   return finish(parts);
 }
@@ -65,12 +87,18 @@ export function cabinetGeometry(small: boolean) {
 // Hanger rods, threaded fittings, wheeled trolley and cable gland. Built with +y toward the rails; `upper` cabinets face
 // down, so the same rig is turned to hang from their back.
 export function rigGeometry(rail: number, upper: boolean, small: boolean) {
-  const parts = blank(), add = builder(parts, upper ? at(0, 0, 0, -quarter) : new T.Matrix4());
-  const top = .263, bar = rail - .0725, seg = small ? 6 : 10;
+  const parts = blank(), add = builder(parts, upper ? at(0, 0, 0, quarter) : new T.Matrix4());
+  const top = upper ? .225 : .263, bar = rail - .0725, seg = small ? 6 : 10;
   add("steel", boxGeo(.34, .006, .22), at(0, top, 0));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add("steel", cylGeo(.009, .009, .008, 8), at(sx * .07, top + .006, sz * .08));
   const rodTop = rail - .04;
   for (const sx of [-.14, .14]) {
+    if(upper)add("rubber",cylGeo(.017,.017,.055,seg),at(sx,.197,0));
+    for(const y of [top+.023,bar-.023]){
+      add("brass",cylGeo(.011,.011,.006,6),at(sx,y,0));
+      if(!small)for(let k=1;k<=4;k++)
+        add("steel",cylGeo(.0076,.0076,.0012,8),at(sx,y+(y<bar-.025?1:-1)*k*.003,0));
+    }
     add("steel", cylGeo(.0065, .0065, rodTop - top, 8), at(sx, (top + rodTop) / 2, 0));
     add("steel", cylGeo(.0125, .0125, .011, 6), at(sx, top + .0085, 0));
     add("steel", cylGeo(.017, .017, .003, seg), at(sx, top + .0045, 0));
@@ -90,13 +118,13 @@ export function rigGeometry(rail: number, upper: boolean, small: boolean) {
 }
 // Where the cable enters the gland, in the cabinet's own frame.
 export function glandTip(upper: boolean) {
-  const v = new T.Vector3(0, .318, -.09);
-  return upper ? v.applyMatrix4(at(0, 0, 0, -quarter)) : v;
+  const v = new T.Vector3(0, upper ? .278 : .318, -.09);
+  return upper ? v.applyMatrix4(at(0, 0, 0, quarter)) : v;
 }
 // Out-of-the-way side for the service loop, in the cabinet's own frame.
 export function glandSide(upper: boolean) {
   const v = new T.Vector3(0, 0, -1);
-  return upper ? v.applyMatrix4(at(0, 0, 0, -quarter)) : v;
+  return upper ? v.applyMatrix4(at(0, 0, 0, quarter)) : v;
 }
 
 export function cabinetMaterials() {

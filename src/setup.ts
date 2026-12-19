@@ -1,3 +1,4 @@
+import { fitSignIn } from "./viewport";
 import type { DisplayFormat } from './av-onboarding';
 
 const PARTY_KEY = 'birthday-party';
@@ -161,6 +162,7 @@ async function enter() {
 
   splash.hidden = true;
   gate.hidden = false;
+  const releaseGate = fitSignIn(gate);
   let attempt = 0;
   user.focus();
   user.addEventListener('keydown', event => { if (event.key === 'Enter') pin.focus(); });
@@ -187,6 +189,7 @@ async function enter() {
       pin.value = '';
       displayPin('');
       if (valid) {
+        releaseGate();
         pin.blur();
         void finishSetup(name);
         return;

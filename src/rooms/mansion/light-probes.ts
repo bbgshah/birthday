@@ -1,3 +1,4 @@
+import { readGalleryBake } from "../auditorium/gallery-light";
 import { AmbientLight, Data3DTexture, LinearFilter, type Group, type Scene } from "three";
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
 import { float, If, normalWorld, positionWorld, texture3D, vec3 } from "three/tsl";
@@ -84,7 +85,7 @@ async function loadProbes() {
   const headerLength = new DataView(data).getUint32(0, true);
   const volumes = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, headerLength))) as Volume[];
   let offset = 4 + headerLength;
-  return volumes.map(volume => {
+  const probes = volumes.map(volume => {
     if (!LIGHT_LAYERS.includes(volume.layer) ||
         volume.bytes !== volume.size.reduce((a, b) => a * b, 4) || offset + volume.bytes > data.byteLength) {
       throw new Error("Invalid mansion probe volume");
@@ -95,6 +96,8 @@ async function loadProbes() {
     field.needsUpdate = true;
     return new ProbeLight(field, volume);
   });
+  readGalleryBake(data,offset);
+  return probes;
 }
 
 export async function installLightProbes(scene: Scene, roots: Group[]) {

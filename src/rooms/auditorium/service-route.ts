@@ -20,7 +20,7 @@ export function serviceFloor(x:number,z:number,m=.26,level=0){
     if(Math.abs(level-h)>.6||x<l||x>r||z<t||z>b)continue;
     if(h===roof)for(const rail of rails){
       const p=rail.home;
-      if(p.y>A.height&&Math.abs(z-p.z)<.32+m&&Math.abs(x-p.x)<rail.travel+.32+m)return;
+      if(p.y>A.height&&Math.abs(z-p.z)<.36+m&&Math.abs(x-p.x)<rail.travel+.5+m)return;
     }
     return h;
   }
