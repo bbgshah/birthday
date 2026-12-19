@@ -8,7 +8,7 @@ export function instructions(container:HTMLElement) {
     <h2>Phone</h2><p>Swipe up with two fingers or press P. Swipe up from the bottom to unlock or return Home. Double-tap the lock screen to resize. Tap × to put it away.</p>
     <h2>Rooms</h2><p>Use Home for lights, curtains and appliances. Sit at the desk and tap the monitor. Double-tap it to resize. Use PIN 0201 on the phone and PCs.</p>
     <h2>Lift</h2><p>1 goes upstairs, G to the main floor and B to the cinema. For L1, use 0201 on the rear keypad at G. Tap the door to enter or leave.</p>
-    <h2>Cinema</h2><p>Go right for the piano. Tap the screen for curtains or media. Upstairs, sign in and open Media &amp; Drive. Choose a file and press Transmit. Drive waits for everyone to buffer 10 seconds.</p>
+    <h2>Cinema</h2><p>At B, open Home for media anywhere, even backstage. Use Appliances for curtains. Drive movies load in Preview. Tap Transmit to play in the hall. Drive waits for everyone to buffer 10 seconds.</p>
     <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Follow the wall to 03 SCREEN ↓ and descend to 01 SCREEN for the cabinets or 00 LOOMS for the wiring. Open Movement on a studio PC for live positions, levels and test sounds.</p>
     <h2>Power</h2><p>If a room is dark, check the breakers upstairs in the auditorium electrical room.</p></div>`;
   comfort(container.firstElementChild as HTMLElement);
@@ -16,6 +16,7 @@ export function instructions(container:HTMLElement) {
 
 type Switch={ name:string; on:()=>boolean; change:()=>void };
 type World = Window & {
+  Cinema?:{controls:HTMLElement;atLanding:boolean;syncTransport():void;releasePhone(target:HTMLElement):void};
   Room?:{rooms:{current():string};camera:{position:{x:number;z:number}};state:Record<string,number>;toggle:(key:string)=>void};
   SyncShared?:Record<string,{get():{open:boolean};set(v:{open:boolean}):void}>;
 };
@@ -25,6 +26,7 @@ export function roomControls() {
   const items:Switch[]=[];
   if (!game) return {zone:"Home",items};
   let zone=game.rooms.current()||"grounds";
+  if(zone==="elevator" && host.Cinema?.atLanding)zone="auditorium";
   const {x,z}=game.camera.position;
   if (zone==="foyer" && z<20 && (x<10.8 || x>25.2)) {
     const row=z< -3?0:z<11.7?1:2;
@@ -60,31 +62,78 @@ export function roomControls() {
 
 export function homeApp(container:HTMLElement) {
   const card=document.createElement("div");
-  card.className="house-app";
+  card.className="house-app phone-home";
+  card.innerHTML=`<h1>Home</h1><p class="home-location"></p>
+    <section class="home-cinema" aria-label="Auditorium media" hidden>
+      <header>
+        <svg viewBox="0 0 56 48" width="52" height="46" aria-hidden="true">
+          <path d="M4 6Q28 13 52 6V33Q28 27 4 33Z" fill="none" stroke="currentColor" stroke-width="2.4"/>
+          <path d="M24 14L35 20L24 26Z" fill="currentColor"/>
+          <path d="M9 40Q28 35 47 40" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <div><small>SCREEN 01</small><strong>Auditorium</strong></div>
+        <span class="home-output"></span>
+      </header>
+    </section>
+    <section class="home-switches"></section>`;
   container.append(card);
-  let timer=0, last="";
+  const location=card.querySelector<HTMLElement>(".home-location")!;
+  const cinema=card.querySelector<HTMLElement>(".home-cinema")!;
+  const switches=card.querySelector<HTMLElement>(".home-switches")!;
+  let timer=0,last="",transport:World["Cinema"];
+  function release(){
+    transport?.releasePhone(cinema);
+    transport=undefined;
+  }
   function render() {
     const {zone,items}=roomControls();
-    const snapshot=zone+items.map(item=>item.name+item.on()).join();
-    if (snapshot===last) return;
-    last=snapshot;
-    card.replaceChildren();
-    const heading=document.createElement("h1");
-    heading.textContent="Home";
-    const location=document.createElement("p");
-    location.textContent=zone==="elevator"?"Use the lift panel to select a floor.":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
-    card.append(heading,location);
-    for (const item of items) {
-      const button=document.createElement("button");
-      button.textContent=item.name;
-      button.setAttribute("aria-pressed",String(item.on()));
-      const open=item.name.includes("curtains");
-      button.dataset.value=item.on()?(open?"Open":"On"):(open?"Closed":"Off");
-      button.onclick=()=>{item.change();render();};
-      card.append(button);
+    const atB=zone==="auditorium"||zone==="speaker-gallery";
+    const player=atB?(window as World).Cinema:undefined;
+    if(transport!==player){
+      release();
+      if(player){
+        transport=player;
+        cinema.append(player.controls);
+        player.syncTransport();
+      }
+    }
+    cinema.hidden=!player;
+    const snapshot=zone+items.map(item=>item.name).join();
+    if(snapshot!==last){
+      last=snapshot;
+      card.scrollTop=0;
+      location.textContent=atB?(zone==="speaker-gallery"?"B  ·  Speaker gallery":"B  ·  Auditorium floor"):
+        zone==="elevator"?"Use the lift panel to select a floor.":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
+      switches.replaceChildren();
+      function group(title:string,groupItems:Switch[]){
+        if(!groupItems.length)return;
+        const heading=document.createElement("h2");
+        heading.textContent=title;
+        switches.append(heading);
+        for(const item of groupItems){
+          const button=document.createElement("button");
+          button.type="button";
+          button.dataset.device=item.name;
+          button.onclick=()=>{item.change();render();};
+          switches.append(button);
+        }
+      }
+      if(atB){
+        const appliance=(item:Switch)=>item.name==="Screen curtains"||item.name==="Screen and sound";
+        group("Appliances",items.filter(appliance));
+        group("Lighting",items.filter(item=>!appliance(item)));
+      }else group("Room controls",items);
+    }
+    for(const button of switches.querySelectorAll("button")){
+      const item=items.find(i=>i.name===button.dataset.device)!;
+      const on=item.on();
+      if(button.getAttribute("aria-pressed")===String(on))continue;
+      button.setAttribute("aria-pressed",String(on));
+      button.textContent=item.name==="Screen curtains"?(on?"Close curtains":"Open curtains"):item.name;
+      button.dataset.value=item.name.includes("curtains")?(on?"Open":"Closed"):(on?"On":"Off");
     }
   }
-  function hide(){clearInterval(timer);}
+  function hide(){clearInterval(timer);release();}
   function show(){hide();render();timer=window.setInterval(render,750);}
   show();
   return {show,hide,destroy:hide};

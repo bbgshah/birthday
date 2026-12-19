@@ -4,13 +4,8 @@ import { createMotion } from "../motion";
 import { CENTER, SCREEN } from "./layout";
 import type { Kit } from "./kit";
 
-export function screenDrape(kit:Kit, controls:HTMLElement) {
+export function screenDrape(kit:Kit) {
   const control=curtainControl("cinema",true);
-  const button=document.createElement("button");
-  button.type="button";
-  button.dataset.curtain="cinema";
-  button.onclick=()=>{control.open=!control.open;};
-  controls.append(button);
 
   const cloth=new THREE.MeshStandardMaterial({
     vertexColors:true, roughness:.29, metalness:.17, side:THREE.DoubleSide,
@@ -63,13 +58,11 @@ export function screenDrape(kit:Kit, controls:HTMLElement) {
     };
   });
   const travel=createMotion(1,3.2,3.6);
-  let previous=-1, label="", last=performance.now();
+  let previous=-1, last=performance.now();
   return ()=>{
     const now=performance.now();
     const open=travel(Number(control.open),Math.min(.1,(now-last)/1000));
     last=now;
-    const text=control.open?"Close curtains":"Open curtains";
-    if (text!==label) button.textContent=label=text;
     if (previous===open) return;
     previous=open;
     for (const draw of leaves) draw(open);

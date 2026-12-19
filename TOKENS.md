@@ -6,10 +6,10 @@ Estimated token usage per commit for `bbgshah/birthday`. **These are estimates, 
 
 | Metric | Tokens |
 |---|---:|
-| Commits | 837 |
-| Input | 400,128,000 |
-| Output | 3,376,500 |
-| **Total** | **403,504,500** |
+| Commits | 838 |
+| Input | 400,146,000 |
+| Output | 3,384,500 |
+| **Total** | **403,530,500** |
 
 ## Agent instructions
 
@@ -855,4 +855,5 @@ Update on every commit, or when the user asks. For each new commit: append one r
 | 834 | 3abceb5 | Detail and bake the speaker gallery, fix desktop and phone views | 28,000 | 14,000 | 42,000 | 403,436,500 |
 | 835 | 4a9ebad | Bake mansion and gallery lighting, refresh reflections and document verification | 12,000 | 4,000 | 16,000 | 403,452,500 |
 | 836 | 4e84933 | Restore broadband stereo ambience and improve speaker gallery clarity | 18,000 | 7,000 | 25,000 | 403,477,500 |
-| 837 | HEAD | Build screen service decks, switchback access and gallery cable channels, refresh lighting | 18,000 | 9,000 | 27,000 | 403,504,500 |
+| 837 | 7d6bc9a | Build screen service decks, switchback access and gallery cable channels, refresh lighting | 18,000 | 9,000 | 27,000 | 403,504,500 |
+| 838 | HEAD | Move auditorium controls to Phone Home and vary service loop lengths | 18,000 | 8,000 | 26,000 | 403,530,500 |

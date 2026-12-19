@@ -66,7 +66,9 @@ export function wiring(shell:Shell,metal:T.Material,braid:T.Material,small:boole
     channel(tap,V(p.x,p.y,tap.z),true);
     shell.box(metal,liner,p.x,p.y,socket.z,.38,.32,.21);
     shell.pin(metal,brass,p.x,p.y,socket.z+s*.12,"z",.05,.05);
-    lead([V(p.x,p.y,tap.z),V(p.x,p.y,p.z)],.019);
+    const drop=.22+.065*(i-LFE);
+    lead([V(p.x,p.y,tap.z),V(p.x-.18,p.y-drop,tap.z+s*.16),
+      V(p.x+.12,p.y-drop,tap.z+s*.11),V(p.x,p.y,socket.z+s*.16),V(p.x,p.y,p.z)],.019);
   }
   function branch(a:T.Vector3,rearWall:boolean,upper:boolean,side:number){
     const tap=rearWall?V(rear,low,a.z):V(a.x,upper?high:low,line(upper?Math.sign(a.z-hall.z):side));

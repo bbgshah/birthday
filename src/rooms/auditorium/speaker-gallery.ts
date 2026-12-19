@@ -275,7 +275,7 @@ export function buildGallery(parent:T.Group) {
   const lats = movers.map((m, j) => (m.upper ? sideUp : sideSide).clone().applyQuaternion(quats[j]));
   const tips = movers.map(m => (m.upper ? tipUp : tipSide));
 
-  const segs = small ? 8 : 20, radial = small ? 5 : 8, ring = radial + 1, rings = segs + 1, per = rings * ring;
+  const segs = small ? 12 : 24, radial = small ? 5 : 8, ring = radial + 1, rings = segs + 1, per = rings * ring;
   const cablePos = new Float32Array(movers.length * per * 3), cableNor = new Float32Array(movers.length * per * 3);
   const cableUv = new Float32Array(movers.length * per * 2), cableIdx: number[] = [];
   const ringUv = tubeUV(rings, radial, .45);
@@ -302,6 +302,9 @@ export function buildGallery(parent:T.Group) {
   const up = V(0, 1, 0), pos = new T.Vector3(), tip = new T.Vector3(), c1 = new T.Vector3(), c2 = new T.Vector3(), mat = new T.Matrix4();
   const base = Object.values(cabMats).map(m => m.color.clone()), shade = new T.Color();
   const unit = V(1, 1, 1), swings = movers.map(() => 0), lasts = movers.map(m => m.home[m.axis]);
+  // Permanent cut lengths by patch number. Roof loops have less clearance
+  // between the trolley and the grilles than the wall runs have above the deck.
+  const drops=movers.map(m=>(m.upper?.27:.48)+(m.upper?.17:.34)*((m.i*23)%43)/42);
   const positionViews=movers.map((_,i)=>cablePos.subarray(i*per*3,(i+1)*per*3));
   const normalViews=movers.map((_,i)=>cableNor.subarray(i*per*3,(i+1)*per*3));
   const materials=Object.values(cabMats);
@@ -341,8 +344,11 @@ export function buildGallery(parent:T.Group) {
       lasts[j] = value;
       tip.copy(tips[j]).applyQuaternion(quats[j]).add(pos);
       const a = anchors[j], lat = lats[j], span = a.distanceTo(tip), slack = 1 - Math.min(1, span / (2 * m.travel + .9));
-      c1.copy(a).addScaledVector(alongs[j], .22 + .25 * (1 - slack)).addScaledVector(up, -.04 - (.1 + .3 * slack) * .7).addScaledVector(lat, swings[j] * .6);
-      c2.copy(tip).addScaledVector(up, .2).addScaledVector(lat, .2 + swings[j]);
+      const drop=drops[j]*(.68+.55*slack);
+      c1.copy(a).addScaledVector(alongs[j], .12+.18*(1-slack))
+        .addScaledVector(up,-drop*1.56).addScaledVector(lat,.24+swings[j]*.6);
+      c2.copy(tip).addScaledVector(up,m.upper?-.18*drop:-.64*drop)
+        .addScaledVector(lat,.42+swings[j]);
       for (let k = 0; k < rings; k++) {
         const u = k / segs, w = 1 - u, b0 = w * w * w, b1 = 3 * w * w * u, b2 = 3 * w * u * u, b3 = u * u * u;
         pts[k].set(

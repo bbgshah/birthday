@@ -97,7 +97,9 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   const daylight = new EstateSun(0xffdec2, 0);
   root.add(daylight);
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
-    const inCinema = zone === "auditorium" || visitingService, inArchive = zone === "archive", inOriginal = zone === "L1";
+    const atB = zone === "elevator" && lift.height === BASEMENT_Y;
+    aud.cinema.remote.atLanding = atB;
+    const inCinema = zone === "auditorium" || visitingService || atB, inArchive = zone === "archive", inOriginal = zone === "L1";
     const rearView = zone === "elevator" && lift.rearFraction > 0;
     legacyView.value = Number(inOriginal || inArchive || rearView);
     cinema.visible = inCinema || (zone === "elevator" && lift.visibleFloor === BASEMENT_Y);
@@ -111,7 +113,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       localCamera.position.set(local.x, local.y, local.z);
       localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
       localCamera.updateMatrixWorld(true);
-      aud.update(localCamera, zone ?? SERVICE_ROOM);
+      aud.update(localCamera, atB ? "auditorium" : zone ?? SERVICE_ROOM);
     } else {
       aud.update(camera, zone ?? "");
     }

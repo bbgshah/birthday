@@ -32,12 +32,10 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   let driveMovie: DriveMovie | undefined, remoteDrive = false;
   let driveAudioCard: ReturnType<typeof createDriveAudioCard> | undefined;
 
-  const dialog = document.createElement("dialog");
-  dialog.setAttribute("aria-label", "Audi Screen 1 playback controls");
-  dialog.style.cssText = "color-scheme:dark;color:#fff;background:#151922;border:1px solid #626b80;border-radius:16px;padding:20px;max-width:min(430px,85vw);z-index:2147483647;font:inherit";
   const controls = document.createElement("div");
+  controls.className="cinema-transport";
   controls.innerHTML = `
-    <p><button type="button" data-open-media>Open media</button>
+    <p class="media-local"><button type="button" data-open-media>Open media</button>
       <input type="file" aria-label="Open local image, video or audio" accept="image/*,video/*,audio/*,audio/mpeg,.mp3,.flac,.mkv,.m4a,.m4v,.opus,.heic,.heif" hidden></p>
     <p data-media-status role="status">Choose a local image, video or audio file.</p>
     <p data-buffer role="status"></p>
@@ -46,15 +44,15 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       <button type="button" data-preview-mode aria-pressed="true">Preview</button>
       <button type="button" data-transmit aria-pressed="false">Transmit</button>
     </p>
-    <p><button type="button" data-play="video" disabled>Play</button>
+    <p class="media-timeline"><button type="button" data-play="video" disabled>Play</button>
       <input type="range" data-seek aria-label="Seek media" min="0" max="0" step="0.1" disabled>
+      <span data-times hidden></span>
       <label data-loop hidden><input type="checkbox"> Loop audio</label></p>`;
-  const form = document.createElement("form");
-  form.method = "dialog";
-  form.innerHTML = "<button>Close controls</button>";
-  dialog.append(controls, form);
-  document.body.append(dialog);
-
+  // Keep the original file input connected for rack shortcuts on mobile Safari.
+  const parking=document.createElement("div");
+  parking.hidden=true;
+  parking.append(controls);
+  document.body.append(parking);
   const status = controls.querySelector<HTMLElement>("[data-media-status]")!;
   const play = controls.querySelector<HTMLButtonElement>("[data-play]")!;
   const seek = controls.querySelector<HTMLInputElement>("[data-seek]")!;
@@ -85,10 +83,13 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       start();
     }
   };
-  dialog.addEventListener("keydown", event => event.stopPropagation());
+  const times=controls.querySelector<HTMLElement>("[data-times]")!;
+  const clock=(seconds:number)=>Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0");
+  let pickedFromPhone=false;
   const pick = () => {
     if (remoteDrive) return;
     transport?.prepare();
+    pickedFromPhone=!!controls.closest(".home-cinema");
     file.click();
   };
   controls.querySelector<HTMLButtonElement>("[data-open-media]")!.onclick = pick;
@@ -112,7 +113,13 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     play.disabled = !el || el.readyState < 1 || !!el.error;
     play.textContent = !el || el.paused ? "Play" : "Pause";
     play.hidden = seek.hidden = !el;
+
     const finite = !!el && !play.disabled && Number.isFinite(el.duration) && el.duration > 0;
+    times.hidden=!finite || !controls.closest(".home-cinema");
+    if(el && !times.hidden){
+      const value=clock(el.currentTime)+" / "+clock(el.duration);
+      if(times.textContent!==value)times.textContent=value;
+    }
     seek.disabled = !finite;
     seek.max = finite ? String(el.duration) : "0";
     if (document.activeElement !== seek) seek.value = finite ? String(el.currentTime) : "0";
@@ -218,6 +225,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   }
   play.onclick = togglePlayback;
   seek.oninput = () => { if (remoteDrive) return; const el = media(); if (el && !seek.disabled) el.currentTime = seek.valueAsNumber; };
+  seek.onchange = () => seek.blur();
   seek.onblur = syncTransport;
   loop.onchange = () => transport?.setLoop(loop.checked);
   file.onchange = async () => {
@@ -225,7 +233,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     file.value = "";
     if (!selected) return;
     const attempt = ++selection;
-    const playToHall = dialog.open || transmitting;
+    const playToHall = pickedFromPhone || transmitting;
     queuedTransmit = undefined;
     waitingForRack = false;
     transport?.cancel();
@@ -277,6 +285,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   const pause = () => { if (!video.paused && !(driveMovie && transmitting)) video.pause(); };
   movieSession?.abort();
   movieSession=new AbortController();
+  movieSession.signal.addEventListener("abort",()=>parking.remove(),{once:true});
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); },{signal:movieSession.signal});
   let feedMesh: THREE.Mesh | undefined, feedTex: THREE.CanvasTexture | undefined;
 
@@ -314,8 +323,12 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     return null;
   }
 
-  (window as any).Cinema = {
-    video, controls,
+  const remote = {
+    atLanding:false,
+    video, controls, syncTransport,
+    releasePhone(target: HTMLElement) {
+      if (controls.parentElement===target) parking.append(controls);
+    },
     readyForDrive:()=>!transport?.playbackBlock(transmitting),
     active: () => current === video && Boolean(videoURL || driveMovie),
     drive: () => driveMovie,
@@ -324,9 +337,9 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     transmitting: () => transmitting,
     output: setOutput,
   };
+  Object.assign(window,{Cinema:remote});
   return {
-    pick,
-    controls,
+    pick,remote,
     media,
     get title() { return label; },
     togglePlayback,
@@ -339,15 +352,10 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     syncTransport,
     mount(target?: HTMLElement) {
       if (target) target.append(controls);
-      else dialog.insertBefore(controls, form);
+      else if (!controls.closest(".home-cinema")) parking.append(controls);
     },
     video,
     pause,
     feed,
-    open() {
-      if (document.pointerLockElement) document.exitPointerLock();
-      dialog.insertBefore(controls, form);
-      if (!dialog.open) dialog.showModal();
-    },
   };
 }

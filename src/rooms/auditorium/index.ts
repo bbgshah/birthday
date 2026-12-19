@@ -15,7 +15,7 @@ import { buildScreen } from "./screen";
 import { Batch, pm } from "./prop";
 import { buildSeats } from "./seats";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, GALLERY, GALLERY_Z, PIANO, TIER_Y, SCREEN, WALL, type Point, type SeatSpot,
+  AUDITORIUM, AUDITORIUM_DOOR, GALLERY, GALLERY_Z, PIANO, TIER_Y, WALL, type Point, type SeatSpot,
 } from "./layout";
 
 export { AUDITORIUM, TIER_Y, floorAt, isBlocked } from "./layout";
@@ -77,11 +77,8 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   buildDecor(kit);
   floorDetails(kit);
   const cinema = buildScreen(kit);
-  const drape=screenDrape(kit,cinema.controls);
+  const drape=screenDrape(kit);
   drape();
-  interact([.6, SCREEN.panelHeight, SCREEN.panelWidth],
-    { x: SCREEN.apex + .5, y: SCREEN.bottom + SCREEN.panelHeight / 2, z: SCREEN.z },
-    "Cinema controls", 24, p => housePower.on("cinemaAV") && inRoom(p) && p.x > SCREEN.apex + 1, cinema.open);
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
   const galleryDoor=buildCovers(kit, glass);

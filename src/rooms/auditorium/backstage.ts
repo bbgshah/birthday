@@ -139,7 +139,9 @@ export function backstage(shell:Shell,small:boolean,metal:T.Material,cloth:T.Mat
     const tap=arc(railR,phi,5.65),jack=arc(rad+.62,phi,p.y-.11);
     loom.joint(tap);
     shell.rod(metal,gold,arc(rad+.56,phi,jack.y),jack,.046);
-    loom.lead([tap,arc(railR+.15,phi,5.42),arc(railR+.15,phi,jack.y),jack],.018);
+    const belly=jack.y-.25-.055*((p.id.charCodeAt(0)+p.id.length*3)%7);
+    loom.lead([tap,arc(railR+.18,phi-.014,5.38),arc(railR+.19,phi-.015,belly+.12),
+      arc(railR+.15,phi-.007,belly),arc(railR+.1,phi+.006,belly),arc(railR+.09,phi+.01,jack.y),jack],.018);
     const label=arc(railR,phi,p.y+.69);
     shell.box(metal,bronze,label.x,label.y,label.z,.87,.23,.038,0,yaw);
     const face=arc(railR+.022,phi,label.y);

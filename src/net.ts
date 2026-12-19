@@ -145,7 +145,7 @@ function apply() {
     else if (v.paused && !blocked) void v.play().catch(error => {
       if (last?.drive?.id === s.drive?.id && error.name === "NotAllowedError") {
         blocked=true;
-        notice("Open cinema controls and tap Enable playback");
+        notice("Open Phone → Home and tap Enable playback");
       }
     });
   };
@@ -207,7 +207,7 @@ function driveTick() {
   const enable=blocked || (local===0 && !v.error && v.readyState<3 && v.paused);
   if (button) {
     if (enable && button.hidden && c.transmitting() && !blocked && !hosting)
-      notice("Drive loading. If it stalls, open cinema controls and tap Enable playback.");
+      notice("Drive loading. If it stalls, open Phone → Home and tap Enable playback.");
     button.hidden=!enable;
   }
   if (hosting && waiting) {

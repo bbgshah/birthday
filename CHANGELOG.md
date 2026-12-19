@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19 · Phone cinema remote and cable slack
+
+- Removed the curved-screen tap target and playback dialog. The Home app now shares the studio transport throughout B, including the speaker gallery, backstage decks and the lift while parked at B.
+- Added a phone layout with an animated Preview / Transmit selector, media timeline, elapsed time, Drive library and party readiness. Local files opened on the phone default to Transmit.
+- Moved the curtain action to Appliances and kept the existing synchronized curtain state. Updated Instructions and party playback prompts.
+- Gave the 33 moving leads varying slack and shaped separate hanging loops at the five screen and four bass connections. Rebuilt the lighting bake for both detail levels.
+
 ## 2026-12-19 · Behind the curved screen
 
 - Extended the far end of the overhead gallery with a narrow switchback staircase, metal service decks, safety rails, tread markings and signs. The route reaches the upper and lower wiring runs and all five screen cabinets.
