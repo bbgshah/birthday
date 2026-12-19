@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Gallery stair and lighting supports
+
+Separated the stair nosings, treads and risers, widened pendant cables and softened the braid pattern. Replaced individual mounting plates with continuous steel supports and moved the curved-deck lamp brackets out of the switchback flights. Recompiled the compact and full gallery lighting.
+
 ## 2026-12-20 · Gallery guards and baked reflections
 
 Rerouted both links around the hall walls, closed the former openings, guarded the bottom return and finished the rails in brushed stainless steel. The screen back has a uniform matte black skin. Baked 128-pixel cube faces for both mansion floors, the auditorium and the studio, with distinct gloss levels for floors, hardware, glass and upholstery.

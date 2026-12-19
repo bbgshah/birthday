@@ -37,23 +37,34 @@ export function galleryShell(small:boolean) {
   const lampMat = new T.MeshBasicMaterial({ color: 0xffe8c0 });
   const cloth=shell.material(t.cloth), identify=plates(shell,small);
   const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
-  function lamp(x: number, y: number, z: number) {
+  // A single U-shaped soffit over the side runs and rear bypass. Butt the
+  // corners together, leaving the steep stair flight outside its footprint.
+  const soffit=7.92, east=2.23;
+  for(const z of [north,south]){
+    shell.box(metal,STEEL,(linkLeft+east)/2,soffit+.05,z,east-linkLeft,.1,1.66);
+    for(const x of [linkLeft+.2,-30,-24,-18,-12,-6,1.8]){
+      const overReturn=x<-33 && z===south;
+      const top=overReturn?roof-.127:x>=-33&&x<=-9?roof-.133:15.52;
+      const anchor=z===north?z+.4:z-.4;
+      shell.pin(metal,STEEL,x,(soffit+.1+top)/2,anchor,"y",.033,top-soffit-.1,8);
+    }
+  }
+  shell.box(metal,STEEL,1,soffit+.05,A.z,1.66,.1,south-north-1.66);
+  for(const z of [A.z-3.82,A.z+3.82])
+    shell.box(metal,STEEL,-1.19,soffit+.05,z,2.72,.1,.4);
+  // Continuous ceiling channel for the stair pendants.
+  shell.box(metal,STEEL,-19.5,15.46,stair,24,.12,.5);
+  function lamp(x: number, y: number, z: number, mount=soffit) {
     shell.lamp(x, y, z);
     // Suspended brass channel with inset diffuser, folded edges and suspension wires.
-    const high=y>14, mount=high?15.51:Math.min(15.5,y+1.8);
     shell.box(metal, DARK, x,y+.034,z,.98,.066,.182);
     shell.box(lampMat, 0xffffff,x,y-.001,z,.87,.013,.13);
     for(const side of [-1,1]){
       shell.box(metal, BRASS,x,y+.014,z+side*.086,.99,.054,.014);
       const end=x+side*.39;
-      shell.pin(metal,STEEL,end,(mount+y+.068)/2,z,"y",.004,mount-y-.068,6);
-      shell.pin(metal,BRASS,end,y+.078,z,"y",.014,.028,8);
+      shell.pin(metal,STEEL,end,(mount+y+.068)/2,z,"y",.014,mount-y-.068,8);
+      shell.pin(metal,BRASS,end,y+.078,z,"y",.021,.028,8);
       shell.pin(metal,NICKEL,end,mount,z,"y",.037,.019,8);
-    }
-    if(!high){
-      const target=z<north-1?stair-1.02:z<=north?north-1.94:z>=south?south+.99:z;
-      const wx=target===z?2.19:x;
-      shell.box(metal,DARK,(x+wx)/2,mount+.02,(z+target)/2,Math.abs(wx-x)+.91,.048,Math.abs(target-z)+.088);
     }
   }
 
@@ -93,12 +104,18 @@ export function galleryShell(small:boolean) {
     const run = (start - end) / count, rise = (high - low) / count, ang = -Math.atan2(high - low, start - end);
     for (let i = 0; i < count; i++) {
       const x = start - run * (i + .5), y = low + rise * (i + 1);
-      shell.box(timber, WOOD, x, y - .0275, stair, run, .055, 2);
-      shell.box(timber, BASE, x + run / 2 - .0125, y - rise / 2, stair, .025, rise, 2);
-      shell.box(metal, BRASS, x + run / 2 - .02, y + .001, stair, .04, .009, 1.98);
-      shell.box(lampMat, 0xffffff, x + run / 2 - .035, y - .064, stair, .012, .012, 1.9);
-      if (i % 10 === 0) lamp(x, y + 2.4, stair);
-      if (i % 4 === 0) for (const side of [-1, 1]) shell.pin(metal, NICKEL, x, y + .52, stair + side * .98, "y", .011, 1.06, 6);
+      // Each exposed face belongs to one part. A solid nosing replaces the
+      // leading edge of the tread instead of sharing its face with the riser.
+      const front=x+run/2, nose=.045, cap=.055;
+      shell.box(timber, WOOD, x-nose/2, y-cap/2, stair, run-nose, cap, 2);
+      shell.box(plain, BRASS, front-nose/2, y-cap/2, stair, nose, cap, 2);
+      shell.box(timber, BASE, front-.024, y-(rise+cap)/2, stair, .032, rise-cap, 1.99);
+      shell.box(lampMat, 0xffffff, front-.006, y-.071, stair, .009, .018, 1.9);
+      if (i % 10 === 0) lamp(x, y + 2.4, stair,15.4);
+      if (i % 4 === 0) for (const side of [-1, 1]) {
+        const length=1.08-rise/2;
+        shell.pin(metal,STEEL,x,y+length/2,stair+side*.98,"y",.018,length,8);
+      }
     }
     for (const side of [-1, 1]) {
       const z = stair + side * .98;
@@ -117,6 +134,7 @@ export function galleryShell(small:boolean) {
       shell.rod(metal,STEEL,V(x,y+h,z),V(u,end+h,v),h===1.08?.026:.015,6);
   }
   const h=DECK_Y;
+  rail(-16,stair-.98,-14,stair-.98,h);
   rail(linkLeft,north-1,-16,north-1,h);
   rail(-14,north-1,2,north-1,h);
   rail(linkLeft,south+1,2,south+1,h);
@@ -132,7 +150,7 @@ export function galleryShell(small:boolean) {
     const corner=A.z+side*2.32;
     rail(-3.55,end,-3.55,corner,h);
     rail(-3.55,corner,-.18,corner,h);
-    lamp((l+r)/2,6,mid);
+    lamp((l+r)/2,6,end+side);
     lamp(-2,6,corner+side*1.5);
   }
   rail(-31,north,-9,north,roof);
@@ -148,9 +166,9 @@ export function galleryShell(small:boolean) {
   for (const z of [north, south]) for (let x = -28; x <= 2; x += 4) lamp(x, 6.12, z);
   for (let z = north; z < south; z += 4) {
     lamp(1, 6, z);
-    for (let x = -32; x < -8; x += 5) lamp(x, 15, z);
+    for (let x = -32; x < -8; x += 5) lamp(x, 15, z,15.52);
   }
-  lamp(-7, 2.7, north);
+  lamp(-7, 2.7, north,DECK_Y-.133);
 
   // ---- Enclosure: timber lined, with battens and brass bands like the hall walls ----
   const wallN = stair - 1.15 + .08, wallS = south + 1.15 - .08, wallW = west, wallE = 2.3 - .07, top = 15.52, bottom = -.21;
@@ -196,7 +214,7 @@ export function galleryShell(small:boolean) {
     // Vent grille on the gallery side of the hall opening.
     if (upper) {
       const yS = 12.026;
-      boxA(plain, 0x15161a, u0, yS + .007, c0, L, .014, .53);
+      boxA(plain, 0x15161a, u0, yS + .006, c0, L, .016, .53);
       for (const k of [-1, 1]) boxA(metal, BRASS, u0, yS + .012, c0 + k * .279, L + .06, .02, .028);
       for (const k of [-1, 1]) boxA(metal, BRASS, u0 + k * (L / 2 + .014), yS + .012, c0, .028, .02, .586);
       for (let k = 0; k < nLouvre; k++) boxA(metal, STEEL, u0, yS + .024, c0 - .215 + k * .43 / (nLouvre - 1), L - .05, .004, .034, .6);
@@ -305,7 +323,7 @@ export function buildGallery(parent:T.Group) {
   const segs = small ? 14 : 28, radial = small ? 7 : 10, ring = radial + 1, rings = segs + 1, per = rings * ring;
   const cablePos = new Float32Array(movers.length * per * 3), cableNor = new Float32Array(movers.length * per * 3);
   const cableUv = new Float32Array(movers.length * per * 2), cableIdx: number[] = [];
-  const ringUv = tubeUV(rings, radial, .45);
+  const ringUv = tubeUV(rings, radial, 5 / segs);
   const stride = tubeIndex(rings, radial);
   movers.forEach((_, j) => {
     cableUv.set(ringUv, j * per * 2);
