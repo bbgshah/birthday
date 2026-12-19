@@ -1,5 +1,7 @@
 /// <reference types="@webgpu/types" />
 
+import { isAppleTouchDevice } from "./video-render";
+
 const shader = /* wgsl */ `
 struct Preview { time: f32, mode: f32, extended: f32 };
 @group(0) @binding(0) var<uniform> u: Preview;
@@ -147,7 +149,7 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
 
   const refresh = () => redraw?.();
   reduced.addEventListener('change', refresh);
-  void start().catch(fallback);
+  if (!isAppleTouchDevice(navigator)) void start().catch(fallback);
   return {
     setMode(next: number) {
       mode = next;

@@ -1,3 +1,4 @@
+import { isAppleTouchDevice } from "../../../video-render";
 import { displayGlass } from "../../mansion/display-glass";
 import type { createCinemaPlayer } from "../movie";
 import { createConsole } from "./console";
@@ -59,6 +60,7 @@ const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, col
 
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
 export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; programmeFrame: () => HTMLCanvasElement | null; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
+  const apple = isAppleTouchDevice(navigator);
   const cx0 = contents.position.x, cz0 = contents.position.z;
   const dark = new THREE.MeshStandardMaterial({ color: 0x22272e, emissive: 0x070b12, roughness: .7, metalness: .3 });
   const wood = new THREE.MeshStandardMaterial({ color: 0x503127, emissive: 0x1f120d, roughness: .6 });
@@ -169,9 +171,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   }
   for (const [top,h] of [[8,315],[335,356],[704,152],[870,145]])
     mount(RX[3], 2.31 - (top+h/2)*1.56/1024, h*1.56/1024);
-  const field = tex(384, 768);
+  const field = apple ? tex(256,512) : tex(384, 768);
   field.cx.scale(.75,.75);
-  const compactField = tex(256,512);
+  const compactField = apple ? field : tex(256,512);
   compactField.cx.scale(.5,.5);
   const instruments = fieldDisplay(e, api.movie, api.stems);
   const surface = mkPlane(field.t, { x: RX[3], y: 1.53, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
@@ -263,16 +265,16 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const desk = DESK[d.def.id];
     let fp: Pl | undefined, rp: Pl, flat = false;
     if (desk) { fp = desk.f; rp = desk.r; flat = !!desk.flat; } else { fp = rackPl(d, false); if (!fp) continue; rp = rackPl(d, true)!; }
-    const rk = d.def.id === "mon" ? 1 : .75, pl: Plate = { d, rp, r: tex(Math.round(rearSize(d).w * rk), Math.round(rearSize(d).h * rk)) };
+    const rk = apple ? .5 : d.def.id === "mon" ? 1 : .75, pl: Plate = { d, rp, r: tex(Math.round(rearSize(d).w * rk), Math.round(rearSize(d).h * rk)) };
     if (rk < 1) pl.r.cx.scale(rk, rk);
-    if (fp) { const s = frontSize(d), k = d.def.id === "avp" || d.def.id === "pa" ? .75 : 1; pl.f = tex(Math.round(s.w * k), Math.round(s.h * k)); if (k < 1) pl.f.cx.scale(k, k); }
+    if (fp) { const s = frontSize(d), k = apple ? .75 : d.def.id === "avp" || d.def.id === "pa" ? .75 : 1; pl.f = tex(Math.round(s.w * k), Math.round(s.h * k)); if (k < 1) pl.f.cx.scale(k, k); }
     const front = fp && mkPlane(pl.f!.t, fp, flat, d.def.id === "mon"), back = mkPlane(pl.r.t, rp, false);
     pl.mesh = front;
     if (fp && !desk) {
       const aux = AUX.devices.includes(d.def.id);
       mount(fp.x, fp.y, fp.h, aux ? AUX.front : FZ, aux ? -1 : 1);
       // Retain full artwork for close inspection and original hit coordinates at both sizes.
-      if (d.def.anim) {
+      if (!apple && d.def.anim) {
         const {w,h} = frontSize(d);
         pl.small = tex(w/2, Math.ceil(h/2));
         pl.small.cx.scale(.5,pl.small.cv.height/h);
@@ -400,6 +402,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
 
   const frustum = new THREE.Frustum(), projection = new THREE.Matrix4(), inverse = new THREE.Matrix4();
   let distant = false, nextField = 0, nextConsole = 0, nextScopes = 0, nextMonitor = 0;
+  let cursor = 0;
   const paint = (all: boolean, now: number) => {
     if (all) syncFaders();
     moveNeedles(now,all);
@@ -413,7 +416,14 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       consoleUI.draw();
       dashboard.t.needsUpdate = true;
     }
-    for (const p of plates) {
+    // Rotate through animated faces so a rack filling the viewport cannot
+    // trigger dozens of canvas uploads on the same playback frame.
+    let remaining = apple && !all ? 3 : Infinity;
+    const start = cursor;
+    for (let i = 0; i < plates.length; i++) {
+      if (!remaining) break;
+      const index = (start + i) % plates.length;
+      const p = plates[index];
       if (!all && (!p.mesh || !frustum.intersectsObject(p.mesh))) continue;
       // Full mixer and status screens are large. Prioritize analogue needles and scopes.
       const id = p.d.def.id;
@@ -429,6 +439,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         if (now < nextMonitor) continue;
         nextMonitor = now + 84;
         const { cx, t } = p.f;
+        fit(cx, 640, 360);
         const input = p.d.ports[0];
         const signal = e.pwr(p.d) ? e.video(input) : null;
         // A blank screen is static, so skip the repaint and texture upload until its state changes.
@@ -460,6 +471,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
           cx.fillText(signal ? api.movie.title || signal.name : "No HDMI signal", 16, 346, 605);
         }
         t.needsUpdate = true;
+        remaining--; cursor = (index + 1) % plates.length;
         continue;
       }
       if (p.f && (all || p.d.def.anim)) {
@@ -468,6 +480,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         fit(face.cx, size.w, size.h);
         drawPanel(p.d, e, face.cx, size.w, size.h);
         face.t.needsUpdate = true;
+        remaining--; cursor = (index + 1) % plates.length;
         (p.mesh!.material as THREE.MeshBasicMaterial).map = face.t;
       }
       if (all) { const s = rearSize(p.d); fit(p.r.cx, s.w, s.h); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
@@ -514,7 +527,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       distant = cam.position.z - cz0 - FZ > (distant ? 1.35 : 1.55);
       // Service the oldest deadline first so slower devices still update
       // the field and the open console without stacking uploads on entry.
-      const period = 1000 / 30, fieldPeriod = 1000 / 12;
+      const period = 1000 / (apple ? 20 : 30), fieldPeriod = 1000 / (apple ? 8 : 12);
       const overlay = monitor!.active() ? nextOverlay : Infinity;
       if (now >= nextField && nextField <= Math.min(next, overlay)) {
         if (frustum.intersectsObject(surface)) paintField(now);

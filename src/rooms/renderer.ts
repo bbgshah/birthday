@@ -3,7 +3,7 @@ import type { Camera, Mesh, MeshStandardMaterial, Object3D, RenderTarget, Scene,
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
 import { Fn, dot, mat3, pass, vec3, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
-import { createRenderBacklog } from "../video-render";
+import { createRenderBacklog, isAppleTouchDevice } from "../video-render";
 import type { Reflections } from "../graphics-settings";
 
 type Display = { mode?: number; p3?: boolean; mobile: boolean; forceWebGL?: boolean };
@@ -28,7 +28,8 @@ function roomToneMapping(hdr: boolean, p3: boolean) {
 }
 
 export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
-  let forceWebGL = Boolean(display.forceWebGL);
+  const apple = isAppleTouchDevice(navigator);
+  let forceWebGL = apple || Boolean(display.forceWebGL);
   try { forceWebGL ||= sessionStorage.getItem("mansion-gpu-reset") === "1"; } catch { /* storage may be unavailable */ }
   const canHDR = Boolean(!forceWebGL && navigator.gpu && display.mode &&
     matchMedia("(dynamic-range: high)").matches);
@@ -37,8 +38,8 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
     forceWebGL,
     alpha: false,
     // Resolve geometry edges before display or bloom, without accumulating previous frames.
-    antialias: true,
-    samples: 4,
+    antialias: !apple,
+    samples: apple ? 0 : 4,
     powerPreference: "high-performance",
     ...(canHDR ? { outputType: HalfFloatType } : {}),
   });
@@ -65,9 +66,11 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
   renderer.library.addToneMapping(roomToneMapping(hdr, p3), CustomToneMapping);
   renderer.toneMapping = CustomToneMapping;
   renderer.toneMappingExposure = .7;
-  const status = { renderer, hdr, native, backlog: createRenderBacklog(queue), lost: false };
+  const status = { renderer, hdr, native, apple, backlog: createRenderBacklog(queue), lost: false };
+  let retired = false;
   const onLost = renderer.onDeviceLost.bind(renderer);
   renderer.onDeviceLost = info => {
+    if (retired) return;
     onLost(info);
     status.lost = true;
     if (native) {
@@ -75,11 +78,21 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
     }
     const label = document.querySelector<HTMLElement>("#hint");
     if (label) {
-      label.textContent = native ? "Switching to WebGL 2 after a graphics reset…" : "The graphics device reset. Reload to resume.";
+      label.textContent = native ? "Switching to WebGL 2 after a graphics reset…" : "Restoring the room…";
       label.style.opacity = "1";
     }
   };
-  return status;
+  // A reload can otherwise overlap the old tab's attachments with the new
+  // renderer. Leave back/forward-cache pages intact.
+  const release = (event: PageTransitionEvent) => {
+    if (event.persisted) return;
+    retired = true;
+    window.removeEventListener("pagehide", release);
+    if (native) renderer.dispose();
+    else (renderer.getContext() as WebGL2RenderingContext).getExtension("WEBGL_lose_context")?.loseContext();
+  };
+  window.addEventListener("pagehide", release);
+  return Object.assign(status, { detach: () => { retired = true; window.removeEventListener("pagehide", release); } });
 }
 
 // Include surface relief and gloss, which can shimmer even when the base color is filtered.

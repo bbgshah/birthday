@@ -64,10 +64,20 @@ function showSplash() {
   splash.hidden = false;
 }
 
+async function bounded<T>(task: Promise<T>, ms: number) {
+  let timer = 0;
+  try {
+    return await Promise.race([task, new Promise<never>((_, reject) => {
+      timer = window.setTimeout(() => reject(new Error("Startup timed out")), ms);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
 async function hideSplash() {
   if (splash.hidden) return;
   splash.classList.add('open');
-  await Promise.allSettled(splash.getAnimations({ subtree: true }).map(animation => animation.finished));
+  await bounded(Promise.allSettled(splash.getAnimations({ subtree: true })
+    .map(animation => animation.finished)), 900).catch(() => {});
   splash.hidden = true;
 }
 
@@ -118,14 +128,22 @@ async function finishSetup(name: string) {
 
     // Paint the loading bow before importing and building the mansion.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    const [{ startGame }] = await Promise.all([import('./main'), loading]);
-    await startGame(name, { st: save.st, resume: save.room });
+    await bounded((async () => {
+      const [{ startGame }] = await Promise.all([import('./main'), loading]);
+      await startGame(name, { st: save.st, resume: save.room });
+    })(), 45000);
   } catch (error) {
     document.querySelector<HTMLElement>('#av-setup')!.hidden = true;
     console.error('Game startup failed', error);
     document.querySelector<HTMLElement>('#wake')!.style.display = 'block';
     const hint = document.querySelector<HTMLElement>('#hint')!;
-    if (!hint.textContent) hint.textContent = 'The mansion could not load. Reload to try again.';
+    document.querySelector<HTMLElement>('#black')!.style.opacity = '0';
+    hint.textContent = 'The room could not start. ';
+    const retry = document.createElement('button');
+    retry.textContent = 'Retry';
+    retry.style.cssText = 'pointer-events:auto;padding:12px 24px;border-radius:24px;border:0';
+    retry.onclick = () => location.reload();
+    hint.append(retry);
     hint.style.opacity = '1';
   } finally {
     await hideSplash();

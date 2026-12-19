@@ -120,3 +120,12 @@ export function protectOverlay(name: string, update: (now: number) => void) {
     }
   };
 }
+
+// iPad Safari can request the desktop site and report itself as a Mac.
+export function isAppleTouchDevice({ userAgent, maxTouchPoints }: Pick<Navigator, "userAgent" | "maxTouchPoints">) {
+  return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+}
+
+export function appleRenderScale(width: number, height: number, requested: number) {
+  return Math.min(requested, Math.sqrt(950_000 / Math.max(1, width * height)));
+}

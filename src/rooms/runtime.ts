@@ -19,7 +19,7 @@ import { whenBakedReflectionsReady } from "./mansion/baked-reflections";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import { createDaylight } from "./mansion/daylight";
 import { createTVOS } from "../tvos";
-import { createDrawWatchdog, protectOverlay, createFrameMeter, createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "../video-render";
+import { appleRenderScale, createDrawWatchdog, protectOverlay, createFrameMeter, createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "../video-render";
 import { ClippingGroup } from "three/webgpu";
 import { applyTextureFiltering, createRoomRenderer, roomEffects, warmRoomPipelines } from "./renderer";
 import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics } from "../graphics-settings";
@@ -49,7 +49,8 @@ export let startWakeUp;
   var renderer=output.renderer, stage=$("#stage"), G=loadGraphics(mobileVideoBudget);
   const resolution=createResolution(G,mobileVideoBudget);
   function sizeBuffer(w,h){
-    const ratio=resolution.ratio(w,h,devicePixelRatio||1);
+    const requested=resolution.ratio(w,h,devicePixelRatio||1);
+    const ratio=output.apple?appleRenderScale(w,h,requested):requested;
     if(renderer.getPixelRatio()!==ratio||glEl.width!==Math.floor(w*ratio)||glEl.height!==Math.floor(h*ratio)){
       renderer.setDrawingBufferSize(w,h,ratio);
     }
@@ -390,7 +391,7 @@ var NAV=[["home","Home"],["lights","Lights"],["dev","Devices"],["scn","Scenes"],
 function hdrK(){return output.hdr}
 function applyDetail(){var on=!!G.md,Wt=new THREE.Color(1,1,1),seen=new Set;scene.traverse(function(o){var m=o.material;m&&(Array.isArray(m)?m:[m]).forEach(function(mm){if(seen.has(mm)||!mm.isMeshPhysicalMaterial)return;seen.add(mm);var u=mm.userData,s;if(u.fabric){s=on?.55:0;var was=mm.sheen>0;mm.sheen=s;if(s){mm.sheenRoughness=.5;mm.sheenColor.copy(mm.color).lerp(Wt,.5)}was!==s>0&&(mm.needsUpdate=!0)}if(u.coat){var wc=mm.clearcoat>0;mm.clearcoat=on?u.coat:0;mm.clearcoatRoughness=.18;wc!==on&&(mm.needsUpdate=!0)}})})}
 function applyAniso(){
-  applyTextureFiltering(scene,renderer,Number(G.an));
+  applyTextureFiltering(scene,renderer,Math.min(output.apple?4:16,Number(G.an)));
 }
 function setGfx(k,v){
   var reset=k==="q"||k==="res"||k==="drs";
@@ -595,7 +596,7 @@ updateFixtures();
 setBedroomProbeStrength(bedroomStrength);
 roomReflections.update(camera.position.y);
 try{
-  effects.draw(G.reflections);
+  effects.draw(output.apple?"baked":G.reflections);
   output.backlog.submitted(now);
   var frameGap=frameMeter.record(now);
   if(!videoBudget)resolution.observe(frameGap,now,limit);
@@ -639,25 +640,29 @@ batchRoomGeometry(scene, [...home.groups, ...deviceRooms.roots], [dk, tg, bd]);
 installFixtureLighting(...home.groups);
 var [setBedroomProbeStrength]=await Promise.all([installLightProbes(scene,home.groups),whenBakedReflectionsReady()]);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);
-var roomReflections,effects,recovery;
+var roomReflections,effects,recovery,retryAfter=0;
 function attachEffects(){
   roomReflections=createRoomReflections(home.estate,home.cinema,home.liftShaft);
   effects=roomEffects(renderer,scene,camera,mobileVideoBudget);
   roomReflections.setMode(G.reflections);
 }
 function recoverRenderer(){
-  if(recovery)return;
+  if(recovery||document.hidden||performance.now()<retryAfter)return;
   hint.textContent="Restoring the room…";
   hint.style.opacity=1;
   var nextCanvas=glEl.cloneNode(false);
+  nextCanvas.width=nextCanvas.height=1;
+  retryAfter=performance.now()+4000;
   recovery=createRoomRenderer(nextCanvas,{forceWebGL:true,mobile:mobileVideoBudget})
     .then(next=>{
       roomReflections.setMode("off");
+      output.detach();
       try{effects.dispose();renderer.dispose()}catch(e){console.warn("Lost renderer cleanup failed",e)}
       glEl.replaceWith(nextCanvas);
       glEl=nextCanvas;output=next;renderer=next.renderer;
       resolution.reset(performance.now());frameMeter.reset();
       resize();applyAniso();attachEffects();
+      recovery=null;
       hint.textContent="Using WebGL 2 compatibility mode.";
       setTimeout(()=>{if(!output.lost)hint.style.opacity=0},2500);
     }).catch(error=>{
@@ -714,6 +719,6 @@ function resumeRoom(r){
   }
   home.restoreWing(rx,rz,savedFloor,r.version===4||r.wing===true);
   camera.position.set(rx,EYE+floorHeight(rx,rz,savedFloor),rz);
-  stage.style.filter="none";stage.style.transition="none";black.style.opacity=0;sitting=null;tw=null;awake=!0;lastPh=Math.floor(headBob/Math.PI);try{refresh()}catch(e){}hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Drag to turn or walk. Tap to interact.";hint.style.opacity=1;setTimeout(function(){if(!output.lost)hint.style.opacity=0},3500)}return{start:async function(state){if(state?.st?.a)AU.setFmt(state.st.a.k);RES=state&&state.resume?state.resume:null;startSaver();awake=!1;AU.init();AU.amb(1);black.style.transition="none";black.style.opacity=1;black.offsetWidth;black.style.transition="";warmup ||= warmRoomPipelines(renderer,scene,camera,[...home.groups,...deviceRooms.roots],updateFixtures,G.reflections==="high"?effects.bloomTarget:undefined)
+  stage.style.filter="none";stage.style.transition="none";black.style.opacity=0;sitting=null;tw=null;awake=!0;lastPh=Math.floor(headBob/Math.PI);try{refresh()}catch(e){}hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Drag to turn or walk. Tap to interact.";hint.style.opacity=1;setTimeout(function(){if(!output.lost)hint.style.opacity=0},3500)}return{start:async function(state){if(state?.st?.a)AU.setFmt(state.st.a.k);RES=state&&state.resume?state.resume:null;startSaver();awake=!1;AU.init();AU.amb(1);black.style.transition="none";black.style.opacity=1;black.offsetWidth;black.style.transition="";if(!mobileVideoBudget)warmup ||= warmRoomPipelines(renderer,scene,camera,[...home.groups,...deviceRooms.roots],updateFixtures,G.reflections==="high"?effects.bloomTarget:undefined)
   .catch(error=>console.warn("Room pipeline warm-up incomplete",error));
-await Promise.all([warmup,new Promise(function(r){setTimeout(r,1400)})]);resolution.reset(performance.now());black.style.opacity=0;resumeRoom(RES||{})}}}}();
+if(warmup)await warmup;resolution.reset(performance.now());black.style.opacity=0;resumeRoom(RES||{})}}}}();

@@ -1,3 +1,4 @@
+import { isAppleTouchDevice } from "./video-render";
 import { createBowPreview } from './bow-preview';
 
 const panel = document.querySelector<HTMLElement>('#av-setup')!;
@@ -87,7 +88,7 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
   image.src = bowUrl;
   const select = $<HTMLSelectElement>('#selH');
   const logo = $<HTMLImageElement>('#hdr-logo');
-  const hdrDisplay = navigator.gpu && matchMedia('(dynamic-range: high)').matches;
+  const hdrDisplay = !isAppleTouchDevice(navigator) && navigator.gpu && matchMedia('(dynamic-range: high)').matches;
   let audio = '';
   let display: DisplayFormat | undefined;
   let preview: ReturnType<typeof createBowPreview> | undefined;

@@ -1,5 +1,10 @@
 # Changelog
 
+## iOS startup and rack playback
+
+- Avoid compiling the entire estate during mobile startup. Release graphics contexts on page exit, bound loading waits and allow successive context recoveries.
+- Use a lower-memory WebGL 2 path on iPhone and iPad. Reuse one field display texture, reduce faceplate sizes and stagger animated rack uploads during playback. Keep media timing and the audio graph unchanged.
+
 ## Device screen stability
 
 - Schedule the next room frame before updating devices. Isolate overlay errors, align phone, hub and TV projections with rendered frames and keep the room running during maximized phone video.
