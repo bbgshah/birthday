@@ -9,7 +9,9 @@ type Spec = {
   axis: "x" | "z";            // direction the leaves slide along
   leaves: 1 | 2; slide?: 1 | -1; // one leaf slides toward `slide`, two leaves part outward
   floor?: number;
-  near: (player: Point) => boolean; name: string;
+  name: string;
+  near?: (player: Point) => boolean; // opens on approach; without it the door is toggled by tapping
+  keepOpen?: (player: Point) => boolean; // a tapped door stays open while someone stands in the doorway
 };
 
 // Auto-opening sliding door: a few meshes per leaf, moved by `update` only while it is changing.
@@ -35,7 +37,7 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
     return leaf;
   });
   const move = createMotion(0, .72, .96);
-  let progress = 0, hold = 0;
+  let progress = 0, hold = 0, wanted = false;
   const place = () => leaves.forEach((leaf, i) => {
     const centre = flat ? s.z : s.x;
     const along = s.leaves === 2 ? centre + (i ? 1 : -1) * (w / 2 + progress * w) : centre + (s.slide ?? 1) * progress * w;
@@ -45,9 +47,14 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
   return {
     leaves,
     open: () => progress,
+    toggle() { wanted = !wanted; },
     update(player: Point, dt: number) {
-      hold = s.near(player) || (window as any).partyNearDoor?.(s.near, s.floor) ? .42 : Math.max(0, hold - Math.min(dt, .05));
-      const next = move(hold > 0 ? 1 : 0, dt);
+      let goal = wanted || s.keepOpen?.(player) ? 1 : 0;
+      if (s.near) {
+        hold = s.near(player) || (window as any).partyNearDoor?.(s.near, s.floor) ? .42 : Math.max(0, hold - Math.min(dt, .05));
+        goal = hold > 0 ? 1 : 0;
+      }
+      const next = move(goal, dt);
       if (next === progress) return;
       progress = next;
       place();
