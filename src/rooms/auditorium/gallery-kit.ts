@@ -1,5 +1,4 @@
 import * as T from "three";
-import { fixtureFalloff } from "../mansion/fixture-energy";
 import { broadloom } from "./finishes";
 import { fabricTexture, paint, rng, woodTexture } from "./tex";
 
@@ -238,21 +237,15 @@ export class Shell {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile);
   }
   lamp(x: number, y: number, z: number) { this.lamps.push(new T.Vector3(x, y, z)); }
-  flush(parent: T.Object3D) {
-    const lamps = this.lamps.map(l => [l.x, l.y, l.z] as const);
+  // `energy` samples the gallery light volume at a point for a surface normal.
+  flush(parent: T.Object3D, energy: (x: number, y: number, z: number, nx: number, ny: number, nz: number) => number) {
     for (const [mat, list] of this.bins) {
       const g = merge(list);
       const pos = g.getAttribute("position"), nor = g.getAttribute("normal"), col = g.getAttribute("color") as T.BufferAttribute;
       for (let i = 0; i < pos.count; i++) {
-        const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i), nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i);
-        let e = .14;
-        for (const [lx, ly, lz] of lamps) {
-          const dx = lx - px, dy = ly - py, dz = lz - pz, r2 = dx * dx + dy * dy + dz * dz;
-          if (r2 >= 31.36) continue;
-          const d = Math.sqrt(r2), f = fixtureFalloff(d, 5.6);
-          e += f * 3.6 * (.3 + .7 * Math.max(0, (nx * dx + ny * dy + nz * dz) / (d || 1)));
-        }
-        const s = Math.min(1.4, e);
+        const nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i);
+        // Step off the surface so thin decks do not leak light from the cell on the far side.
+        const s = Math.min(1.4, energy(pos.getX(i) + nx * .3, pos.getY(i) + ny * .3, pos.getZ(i) + nz * .3, nx, ny, nz));
         col.setXYZ(i, col.getX(i) * s, col.getY(i) * s, col.getZ(i) * s);
       }
       const mesh = new T.Mesh(g, mat);
