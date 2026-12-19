@@ -17,9 +17,16 @@ function builder(parts: Parts, base = new T.Matrix4()) {
     parts[key].push(c);
   };
 }
+// Fixed soft key from above and in front, baked into vertex colours in place of live lighting.
 const finish = (parts: Parts) => {
   const out = {} as Record<Key, T.BufferGeometry | undefined>;
-  for (const key of KEYS) out[key] = parts[key].length ? merge(parts[key]) : undefined;
+  for (const key of KEYS) {
+    if (!parts[key].length) continue;
+    const g = merge(parts[key]), n = g.getAttribute("normal"), col = new Float32Array(n.count * 3);
+    for (let i = 0; i < n.count; i++) col.fill(.45 + .55 * Math.max(0, n.getY(i) * .55 + n.getZ(i) * .6 + .25), i * 3, i * 3 + 3);
+    g.setAttribute("color", new T.BufferAttribute(col, 3));
+    out[key] = g;
+  }
   return out;
 };
 
@@ -95,9 +102,8 @@ export function glandSide(upper: boolean) {
 export function cabinetMaterials() {
   const t = tex();
   return {
-    shell: litMat(0x5a3829, .5, .05, t.wood, t.wood), cloth: litMat(0x2c2c30, .95, 0, t.cloth),
-    cone: litMat(0x222226, .55, .1, t.weave), rubber: litMat(0x0d0d0f, .9, 0),
-    steel: litMat(0x9aa0a8, .38, .6, t.steel), brass: litMat(0xb68a3c, .3, .7, t.steel),
-    cable: litMat(0x2a2a2e, .6, .1, t.braid),
+    shell: litMat(0x8b5740, t.wood), cloth: litMat(0x6a6a72, t.cloth), cone: litMat(0x4a4a50, t.weave),
+    rubber: litMat(0x1a1a1d), steel: litMat(0xc8ccd2, t.steel), brass: litMat(0xf0b070, t.steel),
+    cable: litMat(0x55555c, t.braid, false),
   };
 }
