@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19 · Stereo upmix and speaker gallery clarity
+
+- Replaced sample-by-sample centre subtraction, narrow difference feeds and delayed rear copies with smoothed steering, broadband surround objects and phase-shaped rear feeds. Added gentle low-mid and treble emphasis. Preserved direct stereo, authored WAV routing and the 0.89 FS output ceiling.
+- Changed moving cabinets to matte black. Smoothed compact driver outlines and raised the resolution of mobile gallery labels.
+- Applied texture filtering on lazy load, split static batches for view culling and hid seating and studio groups while visiting. Excluded the first 1.2 seconds of gallery upload from automatic resolution reductions. Sustained load still triggers scaling.
+- Checked the renderer with synthetic signals on both voice budgets and verified the existing gallery bake and filtering in Chromium. Physical device image quality and listening results remain unverified.
+
 ## 2026-12-19 · Mansion lighting and reflections
 
 - Regenerated the seven directional lighting layers and the four-room reflection atlas with the current house and auditorium geometry.

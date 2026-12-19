@@ -49,7 +49,7 @@ export function wallBays(shell:Shell, wood:T.Material, metal:T.Material, cloth:T
 // One texture and one batch for all etched channel and wayfinding plates.
 export function plates(shell:Shell,compact:boolean) {
   const canvas=document.createElement("canvas");
-  const w=compact?256:512,h=w/4;
+  const w=compact?384:512,h=w/4;
   canvas.width=w*4;canvas.height=h*12;
   const ctx=canvas.getContext("2d")!;
   const texture=new T.CanvasTexture(canvas);

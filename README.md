@@ -52,9 +52,11 @@ The **22.4.16** auditorium renders 42 discrete feeds before the browser mixes th
 
 | Source | What reaches the hall |
 | --- | --- |
-| Stereo with **Object upmix** | A derived 7.1 bed and six moving frequency bands. Fast attacks favor the center. All four subs receive the same filtered bass signal before individual trims. |
+| Stereo with **Object upmix** | A derived 7.1 bed and six moving broadband objects. Frequency bands guide placement while the feeds retain low mids and treble. Shared attacks favor the centre. All four subs receive the same filtered bass signal before individual trims. |
 | Stereo with upmix off | Original L/R. Direct stereo is also the fallback if the object worklet cannot start. |
 | Authored WAV | 42 discrete lanes plus optional dry transient and reverb send lanes. The 48 kHz transport preserves alignment without adding channel delays or bass redirection. |
+
+Object upmix uses gentle bass and treble shaping. Side and rear feeds keep some sound shared by both stereo channels, so centred instruments remain audible. The rear pair uses phase shifts without a separate delayed replay. These feeds are derived from stereo. Use authored WAV stems for isolated recordings.
 
 Three 14-channel PCM trunks feed the stagebox, amplifiers and speaker lines. The opposite-wall rack includes the MC-33 rail display, gallery patch, PCM transport, clock diagnostics and A/B power distribution. The fourth rack estimates coverage from live speaker positions and patched levels. The Movement app shows renderer peaks **before** rack trims.
 
@@ -74,13 +76,13 @@ Movies use the media element clock. WAV playback follows the AudioContext clock.
 
 From the mansion lift at **B**, tap the right-hand door into the piano bay. Tap the signed service doors opposite to enter the gallery. Follow the stairs to the side and rear walkways, then the longer flight to the ceiling deck. Return through the same doors. Saves retain your last location outside the service space.
 
-Numbered plates identify the 33 moving cabinets. Follow each braided lead from the tray to its carriage. The gallery uses timber acoustic panels, brass trim, recessed grilles and suspended diffusers.
+Numbered plates identify the 33 matte-black moving cabinets. The gallery applies your **Texture Sharpness** setting on first entry and skips hidden seating and studio geometry while you are inside. Follow each braided lead from the tray to its carriage. The gallery uses timber acoustic panels, brass trim, recessed grilles and suspended diffusers.
 
 The shipped [lighting bake](#lighting-and-reflection-bake) covers both gallery detail levels. Static surfaces use baked vertex lighting. As each carriage moves, its cabinet, mounts and flexible lead interpolate between 65 lighting samples along the rail. The gallery adds no live lights or shadow rays. **Hall lights** controls the gallery as well as the cinema.
 
 ### Movement and object audio
 
-Sign in at either studio PC, power the rack and select **Movement**. Choose **Flyover**, **Orbit** or **Rain** at a low listening level with Media routed to Transmit. Plan and elevation use the live worklet coordinates. The renderer supports up to 16 voices on phones and 48 on desktop, including the moving bands. Motion targets update at 60 Hz and 100 Hz respectively. Those rates are independent of display FPS.
+Sign in at either studio PC, power the rack and select **Movement**. Choose **Flyover**, **Orbit** or **Rain** at a low listening level with Media routed to Transmit. Plan and elevation use the live worklet coordinates. The renderer supports up to 16 voices on phones and 48 on desktop, including the six upmix objects. Motion targets update at 60 Hz and 100 Hz respectively. Those rates are independent of display FPS.
 
 Phone **Instructions** includes reduced motion, reduced flashes and **Copy bug report**. Diagnostics stay on the clipboard until you share them. Flash reduction lowers contrast and slows the display updates. It cannot make arbitrary videos safe.
 

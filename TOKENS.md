@@ -6,10 +6,10 @@ Estimated token usage per commit for `bbgshah/birthday`. **These are estimates, 
 
 | Metric | Tokens |
 |---|---:|
-| Commits | 835 |
-| Input | 400,092,000 |
-| Output | 3,360,500 |
-| **Total** | **403,452,500** |
+| Commits | 836 |
+| Input | 400,110,000 |
+| Output | 3,367,500 |
+| **Total** | **403,477,500** |
 
 ## Agent instructions
 
@@ -853,4 +853,5 @@ Update on every commit, or when the user asks. For each new commit: append one r
 | 832 | HEAD | Restore splash import order and guard production entry | 5,000 | 1,500 | 6,500 | 403,384,500 |
 | 833 | HEAD | Retire fixed coverage assumptions, simplify phone hints and refresh README | 7,000 | 3,000 | 10,000 | 403,394,500 |
 | 834 | 3abceb5 | Detail and bake the speaker gallery, fix desktop and phone views | 28,000 | 14,000 | 42,000 | 403,436,500 |
-| 835 | HEAD | Bake mansion and gallery lighting, refresh reflections and document verification | 12,000 | 4,000 | 16,000 | 403,452,500 |
+| 835 | 4a9ebad | Bake mansion and gallery lighting, refresh reflections and document verification | 12,000 | 4,000 | 16,000 | 403,452,500 |
+| 836 | HEAD | Restore broadband stereo ambience and improve speaker gallery clarity | 18,000 | 7,000 | 25,000 | 403,477,500 |

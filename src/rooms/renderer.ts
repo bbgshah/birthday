@@ -1,5 +1,5 @@
 import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
-import type { Camera, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
+import type { Camera, Object3D, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
 import { Fn, dot, mat3, pass, vec3, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
@@ -96,7 +96,7 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
 }
 
 // Include surface relief and gloss, which can shimmer even when the base color is filtered.
-export function applyTextureFiltering(scene: Scene, renderer: WebGPURenderer, requested: number) {
+export function applyTextureFiltering(scene: Object3D, renderer: WebGPURenderer, requested: number) {
   const level = Math.max(1, Math.min(requested || 1, renderer.getMaxAnisotropy()));
   const textures = new Set<Texture>();
   const materials = new Set<MeshStandardMaterial>();

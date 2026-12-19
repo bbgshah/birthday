@@ -1,14 +1,15 @@
-import {coords,dots,frameSize,meters,Panner,quietest,rails,type SoundObject} from "./objects";
-import {HDMI_CHANNELS as bed, CENTRE, HEIGHT, LFE} from "./channels";
-import {LISTENER} from "../layout";
-import {safeSample} from "./discrete";
+import {coords,dots,frameSize,meters,Panner,quietest,rails,type SoundObject} from "./objects.ts";
+import {HDMI_CHANNELS as bed} from "./channels.ts";
+import {StereoBed} from "./stereo-bed.ts";
+import {LISTENER} from "../layout.ts";
+import {safeSample} from "./discrete.ts";
 declare const sampleRate:number;
 declare abstract class AudioWorkletProcessor {readonly port:MessagePort}
 const sr=sampleRate, tau=2*Math.PI;
 const coefficient=(f:number)=>1-Math.exp(-tau*f/sr);
 const bands=[100,400,1400,4200,9000].map(coefficient);
 const smooth=1-Math.exp(-1/(sr*.008));
-const bassCut=coefficient(95),hp=coefficient(240);
+
 const hasStream=(voice:{source:SoundObject|null})=>!!voice.source;
 class Renderer extends AudioWorkletProcessor {
   frame=new Float32Array(frameSize);
@@ -19,12 +20,12 @@ class Renderer extends AudioWorkletProcessor {
   voices=Array.from({length:48},()=>({
     source:null as SoundObject|null,index:0,x:LISTENER.x,y:5,z:LISTENER.z,size:0,
     target:new Float32Array(42),gain:new Float32Array(42),
-    ll:0,rr:0,lr:0,energy:0
+    ll:0,rr:0,lr:0,energy:0,pan:0,correlation:0,envelope:0
   }));
   levels:Float32Array;
   left=new Float32Array(5);right=new Float32Array(5);
-  delay=new Float32Array(2048);
-  count=0;phase=0;fast=0;slow=0;low=0;roomLow=0;motion=false;enabled=false;
+  bed=new StereoBed(sr);
+  phase=0;motion=false;enabled=false;
   hz:number;
   constructor(options:{processorOptions:{phone:boolean;buffer?:SharedArrayBuffer}}){
     super();
@@ -39,7 +40,14 @@ class Renderer extends AudioWorkletProcessor {
         const slot=free===-1?quietest(this.levels):free,v=this.voices[slot];
         v.source=data;v.index=0;v.size=data.size;v.x=data.x;v.y=data.y;v.z=data.z;
         this.silent=0;this.levels[slot]=1e-6;v.gain.fill(0);this.panner.gains(this.frame,v.x,v.y,v.z,v.size,v.target);
-      } else {this.motion=data.soft;this.enabled=data.enabled;}
+      } else {
+        this.motion=data.soft;
+        if(this.enabled && !data.enabled){
+          this.bed=new StereoBed(sr);
+          this.left.fill(0);this.right.fill(0);
+        }
+        this.enabled=data.enabled;
+      }
     };
   }
   tick(){
@@ -57,10 +65,17 @@ class Renderer extends AudioWorkletProcessor {
       } else if(i<6){
         const sum=v.ll+v.rr+1e-10,pan=(v.ll-v.rr)/sum,phase=2*v.lr/sum;
         const envelope=Math.min(1,Math.sqrt(sum*this.hz/sr)*7);
-        v.x=LISTENER.x-8*phase+envelope*2;
-        v.z=LISTENER.z+9*pan;
-        v.y=4.52+i*1.25+envelope;
-        v.size=.15+.28*(1-phase);
+        // Each pair has a stable left/right home. Smooth placement over
+        // roughly 90 ms to avoid bouncing between triangles on every tick.
+        const follow=1-Math.exp(-1/(.09*this.hz));
+        v.pan+=(pan-v.pan)*follow;
+        v.correlation+=(phase-v.correlation)*follow;
+        v.envelope+=(envelope-v.envelope)*follow;
+        const sign=i%2===0?1:-1;
+        v.x=LISTENER.x+(i<2?5:i<4?-3:1)-3*v.correlation+v.envelope*2;
+        v.z=LISTENER.z+(i<4?7:3.5)*sign+3*v.pan;
+        v.y=4.52+Math.floor(i/2)*2.7+v.envelope;
+        v.size=.42+.17*(1-v.correlation);
         v.ll=v.rr=v.lr=0;
       }
       this.levels[i]=src||i<6?Math.max(src?1e-7:0,v.energy):0;v.energy=0;
@@ -106,34 +121,20 @@ class Renderer extends AudioWorkletProcessor {
       mix.fill(0);
       const left=input[0]?.[s]??0,right=input[1]?.[s]??0;
       const l=Number.isFinite(left)?left:0,r=Number.isFinite(right)?right:0;
-      const mid=(l+r)*.5,side=(l-r)*.5,level=Math.max(Math.abs(l),Math.abs(r));
-      this.fast+=.16*(level-this.fast);this.slow+=.001*(level-this.slow);
-      const transient=Math.max(0,Math.min(1,3*(this.fast-2*this.slow)/(.001+this.fast)));
-      const sustain=1-transient;
-      if(this.enabled){
-        const centre=mid*Math.max(0,1-Math.abs(side)/(.001+Math.abs(mid)))*.72;
-        const DryTransientBus=transient*(Math.abs(mid)>.3*level?mid:l);
-        mix[CENTRE]=centre*sustain+DryTransientBus;
-        mix[bed[0]]=(l-centre)*sustain*.78;mix[bed[1]]=(r-centre)*sustain*.78;
-        this.low+=bassCut*(mid-this.low);
-        for(let j=LFE;j<HEIGHT;j++)mix[j]=this.low*.32;
-        this.roomLow+=hp*(side-this.roomLow);
-        const ReverbSendBus=(side-this.roomLow)*sustain*.34;
-        const i=this.count++&2047;
-        this.delay[i]=ReverbSendBus;
-        mix[bed[4]]=ReverbSendBus;mix[bed[5]]=-ReverbSendBus*.83;
-        mix[bed[6]]=this.delay[(i+1311)&2047]*sustain;mix[bed[7]]=-this.delay[(i+1037)&2047]*sustain;
-      }else {mix[bed[0]]=l;mix[bed[1]]=r;}
+      if(this.enabled)this.bed.render(l,r,mix);
+      else {mix[bed[0]]=l;mix[bed[1]]=r;}
       let lastL=0,lastR=0;
       for(let j=0;j<this.levels.length;j++){
         const v=this.voices[j];
         let sample=0;
-        if(j<6){
-          const lo=j===5?l:this.left[j]+=bands[j]*(l-this.left[j]);
-          const ro=j===5?r:this.right[j]+=bands[j]*(r-this.right[j]);
+        if(j<6 && this.enabled){
+          const lo=j===5?this.bed.left:this.left[j]+=bands[j]*(this.bed.left-this.left[j]);
+          const ro=j===5?this.bed.right:this.right[j]+=bands[j]*(this.bed.right-this.right[j]);
           const a=lo-lastL,b=ro-lastR;lastL=lo;lastR=ro;
           v.ll+=a*a;v.rr+=b*b;v.lr+=a*b;
-          if(this.enabled)sample=(.36*(a-b)+.09*(a+b))*sustain;
+          const body=j%2===0?this.bed.left:this.bed.right;
+          const focus=j%2===0?a:b;
+          sample=.165*body+.105*focus;
         }
         if(v.source){
           sample=v.source.stream[v.index++]||0;

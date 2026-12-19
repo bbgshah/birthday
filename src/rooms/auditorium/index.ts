@@ -132,6 +132,8 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
         void import("./speaker-gallery").then(module=>{gallery=module.buildGallery(parent);})
           .catch(error=>{console.warn("Gallery load failed",error);setTimeout(()=>{loading=false;},5000);});
       }
+      // The enclosed gallery has no line of sight to seats or studio equipment.
+      contents.visible = controlLevel.visible = !visiting;
       gallery?.(visiting || (zone==="auditorium" && service.open()>0 && p.y<3 && p.z<a.z1+8 && Math.abs(p.x-access)<6));
       if(zone!=="auditorium"&&!visiting){wing.update(studioCamera,zone,camera);return;}
       if(visiting)zone="auditorium";

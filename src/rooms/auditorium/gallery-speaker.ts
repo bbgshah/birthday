@@ -32,7 +32,7 @@ const finish = (parts: Parts) => {
 
 export function cabinetGeometry(small: boolean) {
   const parts = blank(), add = builder(parts);
-  const { w, h, d } = CAB, z0 = d / 2, rs = small ? 16 : 40, ts = small ? 6 : 10;
+  const { w, h, d } = CAB, z0 = d / 2, rs = small ? 24 : 40, ts = small ? 6 : 10;
   add("shell", roundedBoxGeometry(w, h, d, .04), at(0, 0, 0));
   // Cloth-wrapped baffle with the drivers standing proud of it.
   add("cloth", roundedBoxGeometry(w - .05, h - .05, .014, .006), at(0, 0, z0 + .003));
@@ -41,13 +41,13 @@ export function cabinetGeometry(small: boolean) {
   add("steel", new T.TorusGeometry(.16, .007, ts, rs), at(0, wy, zf));
   const cone = [[.135, 0], [.12, -.012], [.1, -.03], [.08, -.043], [.06, -.052], [.04, -.056], [.034, -.05], [.028, -.04], [.02, -.032], [.01, -.028], [0, -.027]]
     .map(([r, y]) => new T.Vector2(r, y));
-  add("cone", new T.LatheGeometry(cone, small ? 16 : 36), at(0, wy, zf, quarter));
+  add("cone", new T.LatheGeometry(cone, small ? 24 : 36), at(0, wy, zf, quarter));
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * Math.PI * 2 + .5;
     add("steel", cylGeo(.0065, .0065, .008, 8).clone().rotateX(quarter), at(Math.cos(a) * .168, wy + Math.sin(a) * .168, zf));
   }
   const horn = [[.07, 0], [.058, -.005], [.04, -.014], [.027, -.022], [.024, -.025]].map(([r, y]) => new T.Vector2(r, y));
-  add("steel", new T.LatheGeometry(horn, small ? 12 : 28), at(0, ty, zf, quarter));
+  add("steel", new T.LatheGeometry(horn, small ? 20 : 28), at(0, ty, zf, quarter));
   add("brass", new T.SphereGeometry(.024, small ? 10 : 16, 6, 0, Math.PI * 2, 0, quarter), at(0, ty, zf - .028, quarter));
   add("rubber", roundedBoxGeometry(.2, .028, .01, .004), at(0, -.24, zf));
   add("brass", boxGeo(.22, .04, .006), at(0, -.24, z0 + .006));
@@ -130,7 +130,7 @@ export function glandSide(upper: boolean) {
 export function cabinetMaterials() {
   const t = tex();
   return {
-    shell: litMat(0x8b5740, t.wood), cloth: litMat(0x6a6a72, t.cloth), cone: litMat(0x4a4a50, t.weave),
+    shell: litMat(0x242528), cloth: litMat(0x333438, t.cloth), cone: litMat(0x4a4a50, t.weave),
     rubber: litMat(0x1a1a1d), steel: litMat(0xc8ccd2, t.steel), brass: litMat(0xf0b070, t.steel),
     cable: litMat(0x55555c, t.braid, false),
   };

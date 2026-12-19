@@ -326,6 +326,11 @@ export function buildGallery(parent:T.Group) {
   return (visible: boolean) => {
     root.visible = visible;
     if (!visible) return;
+    if(first){
+      let scene:T.Object3D=root;
+      while(scene.parent)scene=scene.parent;
+      scene.userData.prepareGallery?.(root);
+    }
     const now = performance.now(), dt = Math.min(.05, (now - last) / 1000);
     if (now - last < (small ? 16 : 10)) return;
     last = now;

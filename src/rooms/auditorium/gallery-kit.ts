@@ -234,7 +234,6 @@ export class Shell {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile);
   }
   lamp(x: number, y: number, z: number) { this.lamps.push(new T.Vector3(x, y, z)); }
-  // `energy` samples the gallery light volume at a point for a surface normal.
   vertexCount() {
     let n=0;
     for(const mat of this.mats) for(const g of this.bins.get(mat) ?? []) n+=g.getAttribute("position").count;
@@ -243,8 +242,17 @@ export class Shell {
   flush(parent: T.Object3D, bake?: Uint8Array) {
     let index=0;
     for (const [mat, list] of this.bins) {
-      const g = merge(list);
-      if(this.mats.includes(mat as T.MeshBasicMaterial)){
+      // Consume the bake in authored order before grouping nearby surfaces for culling.
+      const cells = new Map<number, T.BufferGeometry[]>();
+      const lit = this.mats.includes(mat as T.MeshBasicMaterial);
+      for (const g of list) {
+        const p = g.getAttribute("position");
+        const key = list.length < 80 ? 0 :
+          (p.getX(0) < -15 ? 1 : 0) + (p.getZ(0) < 4 ? 2 : 0) + (p.getY(0) > 11.9 ? 4 : 0);
+        let cell = cells.get(key);
+        if (!cell) cells.set(key, cell = []);
+        cell.push(g);
+        if (!lit) continue;
         const col=g.getAttribute("color"), normal=g.getAttribute("normal");
         for(let i=0;i<col.count;i++){
           // Older files have no gallery trailer. Use a simple fixed studio key until rebaked.
@@ -252,9 +260,11 @@ export class Shell {
           col.setXYZ(i,col.getX(i)*value,col.getY(i)*value,col.getZ(i)*value);
         }
       }
-      const mesh = new T.Mesh(g, mat);
-      mesh.matrixAutoUpdate = false;
-      parent.add(mesh);
+      for (const cell of cells.values()) {
+        const mesh = new T.Mesh(merge(cell), mat);
+        mesh.matrixAutoUpdate = false;
+        parent.add(mesh);
+      }
       for (const c of list) c.dispose();
     }
     this.bins.clear();

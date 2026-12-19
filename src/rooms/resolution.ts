@@ -70,6 +70,12 @@ export function createResolution(settings: Settings, mobile: boolean) {
   }
   return {
     reset, clearSamples, reduce, observe,
+    // Ignore a one-time scene upload without resetting an existing scale or cooldown.
+    beginUpload(now: number) {
+      clearSamples();
+      slow = 0;
+      hold = Math.max(hold, now + 1200);
+    },
     get dirty() { return dirty; },
     ratio(width: number, height: number, dpr: number) {
       dirty = false;
