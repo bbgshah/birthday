@@ -1,5 +1,9 @@
 # Changelog
 
+## First-floor ceiling and glazing
+
+- Remove added upper-floor downlights, gallery strips and their baked light. Restore the slim glass joints and remove added steel surrounds. Keep the original glass barriers, chandelier, ground-floor fixtures and cinema.
+
 ## Opening screens and startup
 
 - Replace the fixed hardware and welcome delays with one short animated introduction. Animate PIN entry, format cards, progress and the loading handoff. Respect reduced motion and keep selections when going back.

@@ -42,48 +42,15 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
     box(span-.04,.014,.119,[x,y-.058,z],bronze);
     box(span-.09,.015,.069,[x,y-.067,z],lens(circuit));
   }
-  // Both lift landings, including the narrow glass bridge to the upper floor.
-  for (const [ceiling, circuit] of [[3.998,"foyer"],[8.7,"gallery"]] as const) {
-    slot(18,ceiling,-1.68,2.85,circuit);
-    fill(18,ceiling-.94,-1.67,12,5.6);
-    for (const x of [16.85,19.15]) downlight(x,ceiling,.15,circuit);
-    fill(18,ceiling-1.1,.55,9,5.5);
-  }
-  // Continuous raised gallery border with twin rows of warm ceiling washes.
+  // Ground-floor landing and foyer only.
+  slot(18,3.998,-1.68,2.85,"foyer");
+  fill(18,3.058,-1.67,12,5.6);
+  for (const x of [16.85,19.15]) downlight(x,3.998,.15,"foyer");
+  fill(18,2.898,.55,9,5.5);
   for (const sign of [-1,1]) {
-    const centre = 18+sign*9.35;
-    for (const z of [-.53,4.86]) {
-      box(8.85,.122,.26,[centre,8.638,z],m.trim);
-      box(8.82,.018,.19,[centre,8.57,z],bronze);
-      slot(centre,8.56,z,8.7,"gallery");
-    }
-    for (const x of [18+sign*4.3,18+sign*7.7,18+sign*11.8]) {
-      for (const z of [.77,Math.abs(x-18)<5 ? 2.52 : 3.49]) downlight(x,8.7,z,"gallery");
-      fill(x,7.37,2.15,16,6.3);
-    }
-    const x = 18+sign*5.99;
-    for (const z of [6.45,9.6,12.75,15.9]) {
-      downlight(x,8.7,z,"gallery");
-      fill(x,7.6,z,5.2,4.5);
-    }
     for (const z of [-.28,2.72]) {
       downlight(18+sign*4.15,3.999,z,"foyer");
       fill(18+sign*4.15,3.06,z,7,4.8);
-    }
-  }
-  for (const x of [13.2,16.4,19.6,22.8]) {
-    downlight(x,8.7,17.92,"gallery");
-    fill(x,7.42,17.92,9.4,5.1);
-  }
-  // Bedside pools share each suite's switched and dimmed light field.
-  for (const suite of SUITES) {
-    const centre = (suite.x1+suite.x2)/2;
-    for (const sign of [-1,1]) {
-      const x = centre+sign*1.84;
-      downlight(x,8.7,suite.bedZ,suite.id);
-      fill(x,7.15,suite.bedZ,6.6,4.7,true);
-      downlight(x,8.7,suite.deskZ,suite.id);
-      fill(x,7.46,suite.deskZ,5.3,4.65,true);
     }
   }
   for (const x of [7.35,28.6]) for (const z of [-6.5,1.2,8.4,15.7]) {

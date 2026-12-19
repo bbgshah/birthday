@@ -4,15 +4,15 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { clock, roll, serve } from "../src/rooms/mansion/rooms/ball-motion.ts";
 
-test("upper lift bridge and both gallery arms have baked night lighting", () => {
+test("upper gallery has ambient light only and ground lift stays lit", () => {
   const b = gunzipSync(readFileSync(new URL("../src/assets/mansion-lighting.bin", import.meta.url)));
   const start = 4 + b.readUInt32LE(0);
   const f = JSON.parse(b.subarray(4,start))[0];
   const [w,h] = f.size;
-  for (const p of [[18,5.8,-1.6],[8,5.8,2],[28,5.8,2],[8,8.65,2],[28,8.65,2]]) {
+  for (const p of [[18,5.8,-1.6],[8,5.8,2],[28,5.8,2],[8,8.65,2],[28,8.65,2],[18,1.6,-1.6]]) {
     const [x,y,z] = p.map((a,i) => Math.floor((a-f.origin[i])/f.step));
     const energy = 24*(b[start+4*(x+w*(y+h*z))+3]/255)**2;
-    assert.ok(energy > 1 && energy < 24, p.join(","));
+    assert.ok(p[1] < 4 ? energy > 9 && energy < 11 : energy >= 0 && energy < 1, p.join(","));
   }
 });
 
