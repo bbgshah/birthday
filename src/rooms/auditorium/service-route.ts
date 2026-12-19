@@ -1,7 +1,8 @@
-import {AUDITORIUM as A,DECK_Y,LOWER_BAYS} from "./layout";
-import {rails} from "./studio/objects";
+import {AUDITORIUM as A,DECK_Y,LOWER_BAYS} from "./layout.ts";
+import {rails} from "./studio/objects.ts";
+import { backstageFloor,topDeck } from "./backstage-route.ts";
 export const access=LOWER_BAYS[0].x1+3.25;
-export const north=A.z1-2,south=A.z2+2,stair=north-2.7,roof=A.height+.14;
+export const north=A.z1-2,south=A.z2+2,stair=north-2.7,roof=topDeck;
 export const flights=[
   {start:-8,end:-14,low:0,high:DECK_Y,count:20},
   {start:-16,end:-31,low:DECK_Y,high:roof,count:51}
@@ -14,6 +15,8 @@ export const decks=[
   [-33,-31,stair-1,south,roof],[-31,-9,north,south,roof]
 ];
 export function serviceFloor(x:number,z:number,m=.26,level=0){
+  const back=backstageFloor(x,z,level);
+  if(back!==undefined)return back;
   for(const r of flights) if(Math.abs(z-stair)<=1-m && x<=r.start && x>=r.end)
     return r.low+(r.high-r.low)*(r.start-x)/(r.start-r.end);
   for(const [l,r,t,b,h] of decks){

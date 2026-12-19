@@ -9,7 +9,7 @@ export function instructions(container:HTMLElement) {
     <h2>Rooms</h2><p>Use Home for lights, curtains and appliances. Sit at the desk and tap the monitor. Double-tap it to resize. Use PIN 0201 on the phone and PCs.</p>
     <h2>Lift</h2><p>1 goes upstairs, G to the main floor and B to the cinema. For L1, use 0201 on the rear keypad at G. Tap the door to enter or leave.</p>
     <h2>Cinema</h2><p>Go right for the piano. Tap the screen for curtains or media. Upstairs, sign in and open Media &amp; Drive. Choose a file and press Transmit. Drive waits for everyone to buffer 10 seconds.</p>
-    <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Open Movement on a studio PC for live positions, levels and test sounds.</p>
+    <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Follow the wall to 03 SCREEN ↓ and descend to 01 SCREEN for the cabinets or 00 LOOMS for the wiring. Open Movement on a studio PC for live positions, levels and test sounds.</p>
     <h2>Power</h2><p>If a room is dark, check the breakers upstairs in the auditorium electrical room.</p></div>`;
   comfort(container.firstElementChild as HTMLElement);
 }

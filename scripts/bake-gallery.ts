@@ -6,14 +6,19 @@ import { GALLERY_FORMAT, TRACK_SAMPLES, type Box } from "../src/rooms/auditorium
 
 function blocked(a: T.Vector3, b: T.Vector3, boxes: Box[]) {
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-  for (const [x1, x2, y1, y2, z1, z2] of boxes) {
-    let t0 = 0, t1 = 1;
-    for (const [o, d, lo, hi] of [[a.x, dx, x1, x2], [a.y, dy, y1, y2], [a.z, dz, z1, z2]]) {
-      if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { t0 = 2; break; } continue; }
-      let n = (lo - o) / d, f = (hi - o) / d;
-      if (n > f) [n, f] = [f, n];
-      t0 = Math.max(t0, n); t1 = Math.min(t1, f);
-      if (t0 > t1) break;
+  // Slab intersection without allocating three nested arrays per ray and box.
+  for (const box of boxes) {
+    let t0=0,t1=1;
+    for(let k=0;k<6;k+=2){
+      const o=k===0?a.x:k===2?a.y:a.z, d=k===0?dx:k===2?dy:dz;
+      const lo=box[k],hi=box[k+1];
+      if(Math.abs(d)<1e-9){
+        if(o<lo||o>hi){ t0=2; break; }
+        continue;
+      }
+      t0=Math.max(t0,((d>0?lo:hi)-o)/d);
+      t1=Math.min(t1,((d>0?hi:lo)-o)/d);
+      if(t0>t1)break;
     }
     if (t0 > .002 && t0 < t1 && t0 < .98) return true;
   }
@@ -59,7 +64,7 @@ function lightVolume(lamps: T.Vector3[], boxes: Box[], lo: [number, number, numb
 // never the occlusion volume or the fixture list, are shipped to the game.
 function bakeTier(small: boolean) {
   const {shell, occluders, movers} = galleryShell(small);
-  const light = lightVolume(shell.lamps, occluders, [-34,-.4,-10.4], [3,15.8,18.6], .4);
+  const light = lightVolume(shell.lamps, occluders, [-38.5,-.4,-10.4], [3,15.8,18.6], .4);
   const values = new Uint8Array(shell.vertexCount() + TRACK_SAMPLES * movers.length);
   const encode = (energy: number) => Math.round(170 * Math.max(.16, Math.min(1.5, energy)));
   let offset = 0;

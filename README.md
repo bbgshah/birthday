@@ -76,6 +76,10 @@ Movies use the media element clock. WAV playback follows the AudioContext clock.
 
 From the mansion lift at **B**, tap the right-hand door into the piano bay. Tap the signed service doors opposite to enter the gallery. Follow the stairs to the side and rear walkways, then the longer flight to the ceiling deck. Return through the same doors. Saves retain your last location outside the service space.
 
+**Behind the screen** · At the top of the long stair, follow the end wall all the way to **03 SCREEN ↓**. Cross the short metal landing and take the narrow switchback stairs down. **03 UPPER** leads to the upper cable run. At **01 SCREEN**, turn onto the curved service deck to inspect the backs of L, LC, C, RC and R. **00 LOOMS** reaches the bottom wiring run. Retrace the stairs to **04 GALLERY** to leave.
+
+The rack riser feeds open wall channels with thicker braided leads, clips, junctions and flexible loops to the carriages. Separate branches reach the four bass baffles and the curved screen installation. These are physical models of the existing 42 lines. They do not change speaker assignments or levels.
+
 Numbered plates identify the 33 matte-black moving cabinets. The gallery applies your **Texture Sharpness** setting on first entry and skips hidden seating and studio geometry while you are inside. Follow each braided lead from the tray to its carriage. The gallery uses timber acoustic panels, brass trim, recessed grilles and suspended diffusers.
 
 The shipped [lighting bake](#lighting-and-reflection-bake) covers both gallery detail levels. Static surfaces use baked vertex lighting. As each carriage moves, its cabinet, mounts and flexible lead interpolate between 65 lighting samples along the rail. The gallery adds no live lights or shadow rays. **Hall lights** controls the gallery as well as the cinema.

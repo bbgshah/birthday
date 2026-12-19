@@ -1,11 +1,14 @@
 import * as T from "three";
-import { AUDITORIUM as A, CONTROL_ROOMS, DECK_Y, TIER_Y, WALL } from "./layout";
+import { wiring, cableRadius } from "./gallery-wiring";
+import { backstage } from "./backstage";
+import { west } from "./backstage-route";
+import { AUDITORIUM as A, DECK_Y, WALL } from "./layout";
 import { decks, flights, stair, north, south, roof } from "./service-route";
 import { rails } from "./studio/objects";
 import { simple, motionFrame, soft } from "./studio/motion";
 import { housePower } from "../mansion/power";
 import { plates, wallBays } from "./gallery-trim";
-import { Shell, fillet, sweep, tex, tubeGeo, tubeIndex, tubeUV } from "./gallery-kit";
+import { Shell, sweep, tex, tubeIndex, tubeUV } from "./gallery-kit";
 import { galleryBake, type Box } from "./gallery-light";
 import { KEYS, cabinetGeometry, cabinetMaterials, glandSide, glandTip, rigGeometry } from "./gallery-speaker";
 
@@ -119,7 +122,7 @@ export function galleryShell(small:boolean) {
   lamp(-7, 2.7, north);
 
   // ---- Enclosure: timber lined, with battens and brass bands like the hall walls ----
-  const wallN = stair - 1.15 + .08, wallS = south + 1.15 - .08, wallW = -33.45 + .07, wallE = 2.3 - .07, top = 15.52, bottom = -.21;
+  const wallN = stair - 1.15 + .08, wallS = south + 1.15 - .08, wallW = west, wallE = 2.3 - .07, top = 15.52, bottom = -.21;
   shell.wall(timber, WALL_C, "z", wallN, wallW, wallE, bottom, top, 1);
   shell.wall(timber, WALL_C, "z", wallS, wallW, wallE, bottom, top, -1);
   shell.wall(timber, WALL_C, "x", wallW, wallN, wallS, bottom, top, 1);
@@ -143,22 +146,11 @@ export function galleryShell(small:boolean) {
     shell.box(metal, BRASS, wallE - .03, y, (wallN + wallS) / 2, .018, .022, wallS - wallN);
   }
 
-  // ---- Cable ladders: riser at the rack, cross run and the long trunk tray that every speaker lead climbs to ----
-  const rack = CONTROL_ROOMS[0], rx = (rack.x1 + rack.x2) / 2, rz = (rack.z1 + rack.z2) / 2 + 2;
-  const ry = 2 * (10 - TIER_Y - 1);
-  for (const s of [-1, 1]) {
-    shell.box(metal, NICKEL, rx, 10, rz + s * .115, .19, ry, .03);
-    shell.box(metal, NICKEL, (rx - 3.9) / 2, 12.57, rz + s * .105, Math.abs(-3.9 - rx), .09, .03);
-    shell.box(metal, NICKEL, -3.9 + s * .095, 12.57, A.z, .03, .08, 21);
-  }
-  for (let y = 10 - ry / 2 + .15; y < 10 + ry / 2; y += .3) shell.box(metal, NICKEL, rx, y, rz, .19, .018, .24);
-  for (let x = Math.min(rx, -3.9) + .15; x < Math.max(rx, -3.9); x += .3) shell.box(metal, NICKEL, x, 12.57, rz, .03, .018, .21);
-  for (let z = A.z - 10.35; z < A.z + 10.5; z += .3) shell.box(metal, NICKEL, -3.9, 12.57, z, .19, .018, .03);
-
   // ---- Rails, wall channels, portal frames, vents and cable runs ----
   const braid = shell.material(t.braid);
+  const loom=wiring(shell,metal,braid,small);
   const anchors: T.Vector3[] = [], alongs: T.Vector3[] = [];
-  const nLouvre = small ? 5 : 9, cableR = .009, radialStatic = small ? 5 : 8;
+  const nLouvre = small ? 5 : 9, cableR = cableRadius;
   for (const m of movers) {
     const p = m.home, tr = m.travel, rear = m.rear, upper = m.upper;
     const u0 = rear ? p.z : p.x, c0 = rear ? p.x : p.z;
@@ -226,21 +218,12 @@ export function galleryShell(small:boolean) {
         shell.rod(metal, NICKEL, V(...P(uE, yR - .25, cp)), V(...P(uE + e * .2, yB, cp)), .008, 6);
       }
     }
-    // Lead: tray -> riser -> rounded bend -> long run -> anchor beside the rail end, all one smooth tube.
     const a = V(...P(u0 + tr + .3, yR + .07, c0 + s * .22));
-    const s1 = V(-3.9, a.y, a.z);
-    const path = fillet([a, s1, V(-3.9, 12.56, a.z)], .15, small ? 4 : 8);
-    shell.add(tubeGeo(path,cableR,radialStatic),braid,0x656776,new T.Matrix4());
+    loom.branch(a,rear,upper,m.side);
     anchors.push(a);
-    alongs.push(a.clone().sub(s1).setY(0).normalize());
-    let run = 0;
-    for (let i = 1; i < path.length - 1; i++) {
-      run += path[i].distanceTo(path[i - 1]);
-      if (run < 1.2) continue;
-      run = 0;
-      shell.rod(metal, BRASS, path[i], path[i].clone().add(path[i + 1].clone().sub(path[i - 1]).setLength(.024)), cableR + .004, 6);
-    }
+    alongs.push(V(...P(-1,0,0)));
   }
+  backstage(shell,small,metal,cloth,lampMat,loom,identify.plate,occluders);
   return { shell, lampMat, movers, anchors, alongs, occluders, cableR };
 }
 

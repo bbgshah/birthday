@@ -112,8 +112,8 @@ export function rigGeometry(rail: number, upper: boolean, small: boolean) {
   for (const sz of [-1, 1]) add("steel", boxGeo(.34, .06, .012), at(0, rail - .0425, sz * .154));
   for (const sx of [-.11, .11]) for (const sz of [-.12, .12])
     add("brass", cylGeo(.026, .026, .036, small ? 10 : 16).clone().rotateX(quarter), at(sx, rail + .0585, sz));
-  add("brass", cylGeo(.018, .018, .006, seg), at(0, top + .009, -.09));
-  add("steel", cylGeo(.014, .014, .05, seg), at(0, top + .028, -.09));
+  add("brass", cylGeo(.024, .024, .006, seg), at(0, top + .009, -.09));
+  add("steel", cylGeo(.019, .019, .05, seg), at(0, top + .028, -.09));
   return finish(parts);
 }
 // Where the cable enters the gland, in the cabinet's own frame.

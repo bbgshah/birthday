@@ -31,8 +31,8 @@ export function wallBays(shell:Shell, wood:T.Material, metal:T.Material, cloth:T
       }
     }
     for(const y of [DECK_Y,roof]){
-      shell.box(wood,walnut,hall.x+3.2,y+.068,z+side*.048,east-west-.15,.136,.078);
-      shell.box(metal,lip,hall.x+3.2,y+.14,z+side*.087,east-west-.15,.012,.016);
+      shell.box(wood,walnut,(west+east)/2,y+.068,z+side*.048,east-west-.15,.136,.078);
+      shell.box(metal,lip,(west+east)/2,y+.14,z+side*.087,east-west-.15,.012,.016);
     }
   }
   // Recessed plenum bays, with a return-air grille over each alternate bay.
@@ -75,11 +75,11 @@ export function plates(shell:Shell,compact:boolean) {
   plate("SPEAKER GALLERY","B   /   RETURN TO HALL",access,2.62,hall.z1-.225,Math.PI,1.54);
   plate("01    SURROUNDS","02   /   OVERHEAD   →",-15,DECK_Y+1.74,stair-1.15+.19,0,1.48);
   plate("02    OVERHEAD","←   01   /   SURROUNDS",-32,roof+1.7,stair-1.15+.19,0,1.5);
-  return (i:number,rear:boolean,upper:boolean,side:number,x:number,y:number,z:number)=>{
+  return Object.assign((i:number,rear:boolean,upper:boolean,side:number,x:number,y:number,z:number)=>{
     const title=CHANNELS[i]+"   /   "+(upper?"OVERHEAD":rear?"REAR":"SIDE");
     const sub="MC-33   •   DRIVE "+String(index-2).padStart(2,"0");
     if(upper)plate(title,sub,x,roof+.009,z+.53,0,.53,true);
     else if(rear)plate(title,sub,hall.x2+.214,y-.47,z,Math.PI/2,.54);
     else plate(title,sub,x,y-.47,(side>0?hall.z2:hall.z1)+side*.214,side>0?0:Math.PI,.54);
-  };
+  },{plate});
 }

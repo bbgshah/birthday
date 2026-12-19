@@ -45,7 +45,9 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   // Shell: west, north and south walls, plus the east wall with the entrance a solid upper tier.
   const zStart = a.z1 - WALL, zEnd = a.z2 + WALL;
   const xFrom = a.x1 - WALL, xTo = door.x + WALL / 2;
-  box(WALL, H, zEnd - zStart, a.x1 - WALL / 2, H / 2, (zStart + zEnd) / 2, m.wall);
+  const westClosure=box(WALL, H, zEnd - zStart, a.x1 - WALL / 2, H / 2, (zStart + zEnd) / 2, m.wall);
+  // The curved baffle replaces this flat closure on the gallery side.
+  westClosure.userData.st=0;
   const serviceZ=a.z1-WALL/2;
   for(const [l,r] of [[xFrom,access-.84],[access+.84,xTo]])
     box(r-l,H,WALL,(l+r)/2,H/2,serviceZ,m.wall);
@@ -133,7 +135,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
           .catch(error=>{console.warn("Gallery load failed",error);setTimeout(()=>{loading=false;},5000);});
       }
       // The enclosed gallery has no line of sight to seats or studio equipment.
-      contents.visible = controlLevel.visible = !visiting;
+      westClosure.visible = contents.visible = controlLevel.visible = !visiting;
       gallery?.(visiting || (zone==="auditorium" && service.open()>0 && p.y<3 && p.z<a.z1+8 && Math.abs(p.x-access)<6));
       if(zone!=="auditorium"&&!visiting){wing.update(studioCamera,zone,camera);return;}
       if(visiting)zone="auditorium";

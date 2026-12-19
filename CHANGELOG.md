@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-19 · Behind the curved screen
+
+- Extended the far end of the overhead gallery with a narrow switchback staircase, metal service decks, safety rails, tread markings and signs. The route reaches the upper and lower wiring runs and all five screen cabinets.
+- Followed the existing screen arc with a ribbed acoustic backing, matte-black cabinets, brackets, connector plates and labelled terminations. Retained the 42-channel routing.
+- Replaced loose gallery runs with clipped wall channels, a studio riser, junction boxes, thicker flexible leads and branches to the four bass baffles.
+- Expanded the bake bounds, removed temporary array allocations from gallery occlusion tests and regenerated lighting for both detail levels. The reflection atlas was unchanged.
+- Added a round-trip collision test and updated phone Instructions and the README.
+- Decisions — Four reversing flights fit the wall end with 1.16 m treads, about 179 mm rise and 280 mm going. The screen service deck follows the existing speaker angles.
+
 ## 2026-12-19 · Stereo upmix and speaker gallery clarity
 
 - Replaced sample-by-sample centre subtraction, narrow difference feeds and delayed rear copies with smoothed steering, broadband surround objects and phase-shaped rear feeds. Added gentle low-mid and treble emphasis. Preserved direct stereo, authored WAV routing and the 0.89 FS output ceiling.
