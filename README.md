@@ -12,6 +12,8 @@ First-person glass mansion with a garden, five bedrooms including the original L
 - **Curtains** · Tap the silver pleated side or back curtains in any upstairs suite to open or close that pair. The original L1 birthday balcony has two operable curtains as well. Curtain positions sync in a watch party.
 - **Outdoors** · Garden paths, fountains and a reflecting basin at ground level.
 - **Lift** · **1** upper gallery, **G** ground floor, **B** auditorium. Tap the arrow beside the twin steel doors to call the lift. The rectangular buttons glow red around the edges when called.
+- **Ground floor** · Tap glass doors to open the garden, kitchen, games rooms and lounges. The rear sliding pair serves the veranda.
+- **Bedrooms** · Each gaming desk has one 27-inch 16:9 OLED-style monitor and a contoured racing chair. On the L1 balcony, tap the birthday candles to blow them out or light them again.
 - **Original L1** · At **G**, tap the cabin’s rear **L1 PIN** keypad and enter **0201**, then open the door at the rear landing. The room has an enclosed pink balcony with a cake, tappable candles and two seats. Approach the rear lift doors to call the cabin and reopen them. **Return to lift** also works.
 
 ### Phone and desktop views

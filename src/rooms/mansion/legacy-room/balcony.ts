@@ -45,7 +45,7 @@ export function dressBirthdayBalcony(
   const linen = new THREE.MeshStandardMaterial({ color: 0xe6a6bc, roughness: .92, side: THREE.DoubleSide });
   const fondant = new THREE.MeshStandardMaterial({ color: 0xf5b5d2, roughness: .52 });
   const ribbon = new THREE.MeshStandardMaterial({ color: 0xc24686, roughness: .39 });
-  const flameMaterial = new THREE.MeshBasicMaterial({ color: 0xffdf8c });
+  const flameMaterial = new THREE.MeshBasicMaterial({ color: 0xffefae, toneMapped:false });
   const wood = m.walnut;
   const table = batch.frame(tx, 0, tz);
   shadow(tx, 0, tz, 1.42, 1.42);
@@ -95,13 +95,22 @@ export function dressBirthdayBalcony(
       c.fillText("Zaina", w / 2, h / 2);
     }),
   });
-  table.add(new THREE.PlaneGeometry(.17, .048), plaque, [-.201, .8465, 0], [-Math.PI / 2, 0, Math.PI / 2]);
+  table.add(new THREE.PlaneGeometry(.17, .048), plaque, [-.201, .8465, 0], [-Math.PI / 2, 0, -Math.PI / 2]);
 
   const flames = new THREE.Group(), flameBatch = new Batch().frame(tx, 0, tz);
+  const halo = new THREE.SpriteMaterial({ map: paint(64,64,c=>{
+    const g=c.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,"#fff4b6"); g.addColorStop(.3,"#ff942d80"); g.addColorStop(1,"#ff660000");
+    c.fillStyle=g; c.fillRect(0,0,64,64);
+  }), blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false });
   const flame = new THREE.SphereGeometry(.01, 10, 8);
   for (const [dx, dz] of [[-.105, .082], [-.072, .116], [.072, .116], [.105, .082]]) {
     table.add(cylG(.007, .007, .077, 10), ivory, [dx, 1.042, dz]);
     table.add(cylG(.0015, .0015, .014, 6), wood, [dx, 1.083, dz]);
+    const glow = new THREE.Sprite(halo);
+    glow.position.set(tx+dx,1.103,tz+dz);
+    glow.scale.set(.108,.135,1);
+    flames.add(glow);
     flameBatch.add(flame, flameMaterial, [dx, 1.098, dz], [0, 0, 0], [.74, 1.62, .74]);
   }
   flame.dispose();
@@ -111,6 +120,8 @@ export function dressBirthdayBalcony(
   sharedSwitch("cake:flames",()=>flames.visible,v=>flames.visible=v);
   interact([.49, .33, .49], { x: tx, y: .96, z: tz }, "Blow out candles", 2.4,
     p => flames.visible && onBalcony(p), () => { flames.visible = false; });
+  interact([.49, .33, .49], { x: tx, y: .96, z: tz }, "Light candles", 2.4,
+    p => !flames.visible && onBalcony(p), () => { flames.visible = true; });
 
   const block = (px: number, pz: number, w: number, d: number, top: number) =>
     blocks.push({ x1: px - w / 2, x2: px + w / 2, z1: pz - d / 2, z2: pz + d / 2, bottom: 0, top });

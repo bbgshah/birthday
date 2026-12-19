@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Glazed entrances, single OLED desks and L1 candles
+
+Closed gaps at ground-floor partitions, aligned sliding leaves, anchored handles and added operable glass doors to open bays. Replaced the bedroom monitor banks and window-transfer controls with one 16:9 desktop. Added sculpted racing chairs, rotated the cake inscription and made the candle glow relightable.
+
 ## 2026-12-20 · Studio sessions, picture framing and hall clarity
 
 Leave either desktop without shutting it down. Separate shortcut styles prevent phone icons stacking on the desktop. Removed double-tap resizing and linked shutdown and startup to Studio supply. Added shared picture sizing and ratio controls and lifted vocal presence and treble while easing low-mid warmth.

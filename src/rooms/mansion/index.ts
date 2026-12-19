@@ -48,9 +48,15 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
     slidingGlassDoor(root, kit, interact, 14, CORE.z1, 2.6, "Veranda doors"),
     hingedDoor(root, kit, interact, "z", CORE.x2, 5.5, 2.62, 0, "East garden door"),
     hingedDoor(root, kit, interact, "z", 10.8, 1.2, 2.2, 0, "Billiards door"),
-    hingedDoor(root, kit, interact, "x", -3, 28.525, 1.65, 0, "Bathroom door", -1, true),
+    hingedDoor(root, kit, interact, "x", -3, 28.6, 1.65, 0, "Bathroom door", -1, true),
     ...SUITES.map(s => hingedDoor(root, kit, interact, s.doorAxis, s.doorAt, s.door, 1.48, UPPER, s.name,
       s.z1 < 0 ? 1 : -1)),
+    hingedDoor(root, kit, interact, "z", CORE.x1, 5.5, 2.62, 0, "West garden door", -1),
+    hingedDoor(root, kit, interact, "x", -3, 7.4, 1.65, 0, "Kitchen door"),
+    ...[7.4,28.6].map(x=>hingedDoor(root,kit,interact,"x",11.7,x,1.6,0,x<18?"West lounge":"East lounge")),
+    ...[10.8,25.2].flatMap(x=>[1.2,9.6,16.6].flatMap((z,i)=>
+      x===10.8 && i===0 ? [] : [hingedDoor(root,kit,interact,"z",x,z,[2.2,2,2.1][i],0,
+        (x<18?"West ":"East ")+(i===2?"lounge doors":"games doors"),x<18?1:-1)])),
   ];
   buildRotunda(kit);
   const curtains = SUITES.map(suite => suiteCurtains(root, m, interact, suite));

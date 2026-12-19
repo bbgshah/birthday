@@ -6,7 +6,7 @@ import "./windows.css";
 
 import { PIN, LOGO, USER, HEART, wallpaper } from "./windows-common";
 const FILES = import.meta.glob("/desktop/*", { eager: true, query: "?url", import: "default" });
-const SW = 1280, SH = 800; // logical size of the OS screen (PC monitor is ~16:10)
+const SW = 1280, SH = 720;
 
 
 let root, sm, wl, state = "boot", pin = "", busy = false, clockT = 0, timers = [], wz = 10, lastTap = 0, lx = 0, ly = 0, on = false, full = false, lq = null;
@@ -31,19 +31,6 @@ function inQuad(x, y) {
   return true;
 }
 
-const extensions = [[1280, 800], [800, 1280]].map(([width, height]) => ({ width, height, panel: null, layer: null }));
-const displayNames = ["Centre monitor", "Left monitor", "Portrait monitor"];
-
-function placeExtensions() {
-  extensions.forEach(({ width, height, panel }, index) => {
-    const quad = on && !full && state === "dsk" && window.LAP?.q(index + 1);
-    const matrix = quad && hom(quad, width, height);
-    const visible = !!matrix && Math.hypot(quad[1][0] - quad[0][0], quad[1][1] - quad[0][1]) > 24 &&
-      quad.some(([x, y]) => x > 0 && x < innerWidth && y > 0 && y < LVH());
-    panel.hidden = !visible;
-    if (visible && panel.style.transform !== matrix) panel.style.transform = matrix;
-  });
-}
 
 function build() {
   root = $(
@@ -66,18 +53,6 @@ function build() {
   q(".un").textContent = USER; q(".h1").textContent = "Hi, " + USER; q(".sn").textContent = USER;
   sm = q(".sm"); wl = q(".wl");
   document.body.appendChild(root);
-  extensions.forEach((display, index) => {
-    const panel = $('<section class="win-extension"><div class="wl"></div></section>');
-    panel.setAttribute("aria-label", displayNames[index + 1]);
-    panel.style.width = display.width + "px";
-    panel.style.height = display.height + "px";
-    panel.hidden = true;
-    ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "wheel", "click"]
-      .forEach(type => panel.addEventListener(type, event => event.stopPropagation(), { passive: true }));
-    display.panel = panel;
-    display.layer = panel.firstElementChild;
-    document.body.appendChild(panel);
-  });
   window.addEventListener("resize", sync);
 
   ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup", "wheel", "contextmenu", "dblclick"]
@@ -131,7 +106,7 @@ function tick() {
 function setS(s) { state = s; root.dataset.s = s; }
 function dots() { root.querySelectorAll(".dots i").forEach((el, i) => el.classList.toggle("on", i < pin.length)); }
 function closeWins() {
-  for (const layer of [wl, ...extensions.map(display => display.layer)]) layer.replaceChildren();
+  wl.replaceChildren();
 }
 
 function reset() {
@@ -175,7 +150,7 @@ function press(d) {
 
 function openFile(k) {
   const name = nameOf(k), url = FILES[k], ext = extOf(k);
-  const w = $('<div class="wnd"><div class="wt"><span class="wn"></span><button class="wm" aria-label="Move to next monitor" title="Move to next monitor">⇥</button><button class="wx" aria-label="Close">✕</button></div><div class="wb"></div></div>');
+  const w = $('<div class="wnd"><div class="wt"><span class="wn"></span><button class="wx" aria-label="Close">✕</button></div><div class="wb"></div></div>');
   w.querySelector(".wn").textContent = name;
   const b = w.querySelector(".wb");
   if (isImg(k)) { const i = new Image(); i.src = url; i.alt = name; b.append(i); }
@@ -191,15 +166,6 @@ function openFile(k) {
   requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add("in")));
   w.addEventListener("pointerdown", () => { w.style.zIndex = ++wz; });
   w.querySelector(".wx").addEventListener("click", () => { w.classList.remove("in"); setTimeout(() => w.remove(), 360); });
-  const move = w.querySelector(".wm");
-  move.addEventListener("click", () => {
-    if (full) return;
-    const layers = [wl, ...extensions.map(display => display.layer)];
-    const next = (layers.indexOf(w.parentElement) + 1) % layers.length;
-    layers[next].append(w);
-    w.style.left = w.style.top = w.style.translate = "";
-    move.title = "Move to " + displayNames[(next + 1) % layers.length];
-  });
   const bar = w.querySelector(".wt"); let sx = 0, sy = 0, l0 = 0, t0 = 0, on = false;
   bar.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button")) return;
@@ -236,10 +202,9 @@ function hom(q, width = SW, height = SH) {
   return "matrix3d(" + [a, d, 0, g / width, b, e, 0, h / height, 0, 0, 1, 0, x0, y0, 0, 1].join(",") + ")";
 }
 let projectedTransform = "";
-// Called every frame by the room runtime to project the desktop across the three monitors.
+// Called every frame by the room runtime to project the desktop onto the 27-inch panel.
 function place() {
   if (!root) return;
-  placeExtensions();
   if (full || !on) return;
   const q = window.LAP && window.LAP.q(), m = q && hom(q);
   let ok = !!m, tiny = true;
@@ -288,14 +253,7 @@ function setFull(f) {
 // Double-tap the screen: maximize in-page. No Fullscreen API / screen lock (unsupported on iPhone Safari).
 function toggleFull() {
   if (full) return exitFull();
-  for (const display of extensions) {
-    for (const w of [...display.layer.children]) {
-      wl.append(w);
-      w.style.left = w.style.top = w.style.translate = "";
-    }
-  }
   setFull(true);
-  placeExtensions();
 }
 function sync() { if (full) layoutFull(); }
 function exitFull() { if (full) setFull(false); }
@@ -329,7 +287,6 @@ function powerOn() {
   try { window.AU && AU.boot({ x: 0, y: .95, z: 3.4 }); } catch (e) {}
   const wall = wallpaper();
   q(".wp").style.backgroundImage = "url(" + wall.url + ")"; q(".wpb").style.backgroundImage = "url(" + wall.blur + ")";
-  for (const display of extensions) display.panel.style.backgroundImage = "url(" + wall.url + ")";
   fillDesk(); reset(); tick();
   clockT = setInterval(() => { if (!document.hidden) tick(); }, 1000);
   window.addEventListener("keydown", kd, true);
@@ -348,7 +305,6 @@ function shut() {
   window.removeEventListener("keyup", ku, true);
   root.classList.add("off");
   closeWins();
-  placeExtensions();
 }
 
 window.addEventListener("room:computer", () => {

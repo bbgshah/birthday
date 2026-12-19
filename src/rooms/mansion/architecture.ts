@@ -17,7 +17,7 @@ function walls(kit: Kit) {
     function panels(start: number, width: number, bottom: number, height: number, material: THREE.Material) {
       const count = Math.ceil(width / 2.35);
       const panelWidth = width / count;
-      for (const y of bottom > 0 ? [bottom + .017, bottom + height - .021] : [bottom + height - .021]) {
+      for (const y of [bottom + .017, bottom + height - .021]) {
         frame.add(new THREE.BoxGeometry(width, .034, .079), m.iron, [start + width / 2, y, 0]);
       }
       for (let i = 0; i < count; i++) {
@@ -57,7 +57,12 @@ function walls(kit: Kit) {
       if (o.glass) {
         collision(left, right, false);
         panels(left, o.width, o.bottom, o.height, o.glass === "frosted" ? m.privacyGlass : m.visionGlass);
-      } else if (!glazed) {
+      } else if (glazed) {
+        // Slim gaskets close the joint between fixed glazing and operable panels.
+        for (const edge of [left, right]) frame.add(new THREE.BoxGeometry(.024,o.height,.046),
+          m.iron,[edge,o.bottom+o.height/2,0]);
+        frame.add(new THREE.BoxGeometry(o.width,.04,.064),m.iron,[o.center,o.bottom+o.height-.02,0]);
+      } else {
         const jambHeight = o.height - .076;
         for (const x of [left, right]) frame.add(rboxG(.14, jambHeight, .35, .035), m.trim, [x, o.bottom + jambHeight / 2, 0]);
         frame.add(rboxG(o.width + .24, .15, .35, .035), m.trim, [o.center, o.bottom + o.height, 0]);
@@ -107,9 +112,9 @@ export function mansionShell(kit: Kit) {
   // Ground floor rooms open from the foyer and connect to the rear salon.
   for (const x of [10.8, 25.2]) {
     wall("z", x, -10, -3, 0, UPPER, [], false, x < 18 ? "clear" : "frosted");
-    wall("z", x, -3, 19.85, 0, UPPER, [aperture(1.2, 2.2), aperture(9.6, 2.0), aperture(16.6, 2.1)], false, "clear");
+    wall("z", x, -3, CORE.z2, 0, UPPER, [aperture(1.2, 2.2), aperture(9.6, 2.0), aperture(16.6, 2.1)], false, "clear");
   }
-  for (const [left, right] of [[4.15, 10.8], [25.2, 31.85]]) {
+  for (const [left, right] of [[CORE.x1, 10.8], [25.2, CORE.x2]]) {
     wall("x", 11.7, left, right, 0, UPPER, [aperture((left + right) / 2, 1.6)], false, "clear");
     wall("x", -3, left, right, 0, UPPER, [aperture((left + right) / 2, 1.65)], false, left > 18 ? "frosted" : "clear");
   }
@@ -147,9 +152,11 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
   parent.add(pivot);
   const door = new Batch();
   const pane = frosted ? m.privacyGlass : m.visionGlass;
-  door.add(new THREE.PlaneGeometry(width - .028, 2.68), pane, [width / 2, 1.37, 0]);
+  door.add(new THREE.PlaneGeometry(width - .024, 2.746), pane, [width / 2, 1.39, 0]);
+  for (const y of [.022, 2.755]) door.add(rboxG(width-.024,.028,.033,.005),m.hardware,[width/2,y,0]);
   for (const y of [.16, 2.56]) door.add(rboxG(.16, .11, .075, .012), m.hardware, [.075, y, 0]);
   for (const face of [-1, 1]) {
+    for (const y of [1.02,1.40]) door.rod([width-.19,y,0],[width-.19,y,face*.09],.015,m.hardware);
     door.rod([width - .19, 1.02, face * .09], [width - .19, 1.40, face * .09], .023, m.hardware, 10);
   }
   door.flush(pivot, label);

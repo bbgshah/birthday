@@ -1,5 +1,5 @@
 import { gamingChair } from "./gaming-chair";
-import { DISPLAYS, standby } from "./workstation";
+import { monitor } from "./workstation";
 import { Group, MeshStandardMaterial, type Object3D } from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { legacyDevices } from "./legacy-room/layout";
@@ -40,12 +40,7 @@ export function mountDeviceRooms({ desk, tv, hub }: Rig) {
     const deskFrame = build(room.desk, room.deskYaw);
     deskFrame.add(rboxG(2.4, .06, .8, .023), wood, [0, .75, 0]);
     for (const side of [-1, 1]) deskFrame.add(rboxG(.12, .73, .65, .021), wood, [side * 1.02, .365, 0]);
-    for (const {x,y,z,width,height,yaw} of DISPLAYS) {
-      const panel=deskFrame.frame(x,y,z,yaw);
-      panel.add(rboxG(width+.026,height+.03,.045,.007),dark,[0,0,0]);
-      panel.add(rboxG(width,height,.002,.001),standby,[0,0,.024]);
-      panel.add(rboxG(.058,y-.78,.043,.006),dark,[0,(.78-y)/2,-.044]);
-    }
+    monitor(deskFrame);
     const tvFrame = build(room.tv, room.tvYaw);
     tvFrame.add(rboxG(2.32, 1.31, .045, .02), dark, [0, 1.48, 0]);
     const hubFrame = build(room.hub, room.hubYaw);

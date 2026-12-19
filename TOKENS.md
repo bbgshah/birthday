@@ -6,10 +6,10 @@ Estimated token usage per commit for `bbgshah/birthday`. **These are estimates, 
 
 | Metric | Tokens |
 |---|---:|
-| Commits | 841 |
-| Input | 400,175,000 |
-| Output | 3,396,000 |
-| **Total** | **403,571,000** |
+| Commits | 842 |
+| Input | 400,189,000 |
+| Output | 3,401,000 |
+| **Total** | **403,590,000** |
 
 ## Agent instructions
 
@@ -859,4 +859,5 @@ Update on every commit, or when the user asks. For each new commit: append one r
 | 838 | 5f2567e | Move auditorium controls to Phone Home and vary service loop lengths | 18,000 | 8,000 | 26,000 | 403,530,500 |
 | 839 | ad090ff | Raise hall calibration, enlarge speakers and reduce repeated gallery and audio work | 12,000 | 5,000 | 17,000 | 403,547,500 |
 | 840 | 972b36a | Fine-tune upmix width and treble while preserving sub feeds | 3,000 | 1,500 | 4,500 | 403,552,000 |
-| 841 | HEAD | Studio sessions, picture framing and hall clarity | 14,000 | 5,000 | 19,000 | 403,571,000 |
+| 841 | c8362dc | Studio sessions, picture framing and hall clarity | 14,000 | 5,000 | 19,000 | 403,571,000 |
+| 842 | HEAD | Glazed entrances, single OLED desks and L1 candles | 14,000 | 5,000 | 19,000 | 403,590,000 |
