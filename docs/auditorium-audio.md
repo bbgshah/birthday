@@ -16,6 +16,8 @@ Use the left studio console to load a locally authored WAV. Export one interleav
 | 43, optional | DryTransientBus. Send dry snares, hats and other centre-anchored transients here. Maintain a single dry copy per event. |
 | 44, optional | ReverbSendBus. Feed the authored wet bed here. The matrix high-passes it at approximately 180 Hz and ducks it from the dry bus. Its return feeds HFL1. |
 
+**Hall gain** · The common hall gain is now `0.25 × 10^(12/20)`, up 6 dB from the previous `0.25 × 10^(6/20)`. It applies once to the combined hall and sub paths before the final 0.89 FS soft ceiling. The master and 42 speaker trims default to 0 dB. Preview bypasses this gain. Near the limiter, peaks increase by less than 6 dB.
+
 **Speaker path** · PCM transport → three 14-channel links → Object Renderer 42 → Stagebox 42 → individual amp inputs → individual speaker lines. PCM links and speaker lines can be repatched from the rack backs. Output meters read the discrete speaker lines before listener spatialization and hall volume. The left console has grouped gain and mute controls. A/B power controls on the opposite-wall rack can isolate either supply. Both feeds must be off to mute the stagebox.
 
 ## Object playback

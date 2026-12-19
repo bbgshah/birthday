@@ -2,7 +2,7 @@ import * as T from "three";
 import { BACKDROP,CENTER,polar } from "./layout";
 import { HALL } from "./hall-speakers";
 import { Shell,at } from "./gallery-kit";
-import { cabinetGeometry,cabinetMaterials,KEYS } from "./gallery-speaker";
+import { type cabinetGeometry,type cabinetMaterials,KEYS } from "./gallery-speaker";
 import { flightsBack,returns,edge,turn,entry,landing,platforms,rim,halfSpan,strips,west,level } from "./backstage-route";
 import type { wiring } from "./gallery-wiring";
 import type { plates } from "./gallery-trim";
@@ -10,7 +10,8 @@ import type { Box } from "./gallery-light";
 
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const steel=0x969da5, black=0x292a30, gold=0xe5ad72, bronze=0x826049;
-export function backstage(shell:Shell,small:boolean,metal:T.Material,cloth:T.Material,light:T.Material,
+export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,materials:ReturnType<typeof cabinetMaterials>,
+  metal:T.Material,cloth:T.Material,light:T.Material,
   loom:ReturnType<typeof wiring>,plate:ReturnType<typeof plates>["plate"],blocks:Box[]){
   function deck(l:number,r:number,t:number,b:number,y:number){
     shell.box(metal,steel,(l+r)/2,y-.052,(t+b)/2,r-l,.1,b-t);
@@ -121,7 +122,6 @@ export function backstage(shell:Shell,small:boolean,metal:T.Material,cloth:T.Mat
   loom.channel(arc(railR,endPhi,1.65),arc(railR,endPhi,10.28),true);
   loom.joint(start);
   // Match each fixed line's acoustic azimuth, with the grille facing through the screen.
-  const parts=cabinetGeometry(small),materials=cabinetMaterials();
   const surfaces=KEYS.map(k=>({key:k,material:shell.material(materials[k].map??undefined),color:materials[k].color.getHex()}));
   for(const p of HALL.slice(0,5)){
     const phi=Math.atan2(p.z-CENTER.z,CENTER.x-p.x), yaw=Math.PI/2+phi;
@@ -132,13 +132,13 @@ export function backstage(shell:Shell,small:boolean,metal:T.Material,cloth:T.Mat
       if(geo)shell.add(geo,s.material,s.color,frame);
     }
     for(const side of [-1,1]){
-      const q=V(side*.415,0,0).applyMatrix4(at(centre.x,p.y,centre.z,0,yaw));
+      const q=V(side*.425,0,0).applyMatrix4(at(centre.x,p.y,centre.z,0,yaw));
       shell.box(metal,black,q.x,p.y,q.z,.054,1.18,.56,0,yaw);
       for(const dy of [-.46,.46])shell.pin(metal,gold,q.x,p.y+dy,q.z,"y",.039,.055);
     }
-    const tap=arc(railR,phi,5.65),jack=arc(rad+.62,phi,p.y-.11);
+    const tap=arc(railR,phi,5.65),jack=arc(rad+.69,phi,p.y-.11);
     loom.joint(tap);
-    shell.rod(metal,gold,arc(rad+.56,phi,jack.y),jack,.046);
+    shell.rod(metal,gold,arc(rad+.59,phi,jack.y),jack,.046);
     const belly=jack.y-.25-.055*((p.id.charCodeAt(0)+p.id.length*3)%7);
     loom.lead([tap,arc(railR+.18,phi-.014,5.38),arc(railR+.19,phi-.015,belly+.12),
       arc(railR+.15,phi-.007,belly),arc(railR+.1,phi+.006,belly),arc(railR+.09,phi+.01,jack.y),jack],.018);
@@ -147,8 +147,6 @@ export function backstage(shell:Shell,small:boolean,metal:T.Material,cloth:T.Mat
     const face=arc(railR+.022,phi,label.y);
     plate(p.id+"   /   SCREEN","STAGE   •   FIXED",face.x,face.y,face.z,yaw+Math.PI,.84);
   }
-  for(const g of Object.values(parts))g?.dispose();
-  for(const m of Object.values(materials))m.dispose();
   plate("03   SCREEN   ↓","STAGE ACCESS   /   STAIRS",-32.05,13.68,17.85,Math.PI,1.7);
   for(const p of returns){
     const title=p.y===0?"00   LOOMS":p.y===level?"01   SCREEN":p.y===3*level?"03   UPPER":p.y===2*level?"02   TURN":"04   GALLERY";

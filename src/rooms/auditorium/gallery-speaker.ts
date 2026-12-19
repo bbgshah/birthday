@@ -1,9 +1,10 @@
 import * as T from "three";
 import { at, litMat, merge, tex, cylGeo, boxGeo } from "./gallery-kit";
+import { SPEAKER_SCALE } from "./hall-speakers";
 import { roundedBoxGeometry } from "./kit";
 
 // Hall speaker cabinet and its trolley, authored in the cabinet's own frame: +z is the radiating face, +y is up.
-export const CAB = { w: .46, h: .52, d: .34 };
+const CAB = { w: .46, h: .52, d: .34 };
 export const KEYS = ["shell", "cloth", "cone", "rubber", "steel", "brass"] as const;
 export type Key = typeof KEYS[number];
 type Parts = Record<Key, T.BufferGeometry[]>;
@@ -31,7 +32,7 @@ const finish = (parts: Parts) => {
 };
 
 export function cabinetGeometry(small: boolean) {
-  const parts = blank(), add = builder(parts);
+  const parts = blank(), add = builder(parts, new T.Matrix4().makeScale(SPEAKER_SCALE, SPEAKER_SCALE, SPEAKER_SCALE));
   const { w, h, d } = CAB, z0 = d / 2, rs = small ? 24 : 40, ts = small ? 6 : 10;
   add("shell", roundedBoxGeometry(w, h, d, .04), at(0, 0, 0));
   // Cloth-wrapped baffle with the drivers standing proud of it.
@@ -86,14 +87,16 @@ export function cabinetGeometry(small: boolean) {
 
 // Hanger rods, threaded fittings, wheeled trolley and cable gland. Built with +y toward the rails; `upper` cabinets face
 // down, so the same rig is turned to hang from their back.
+// Keep the suspension plate and cable socket on the case as its size changes.
+const mountY = (upper:boolean) => upper ? CAB.d * SPEAKER_SCALE / 2 + .055 : CAB.h * SPEAKER_SCALE / 2 + .003;
 export function rigGeometry(rail: number, upper: boolean, small: boolean) {
   const parts = blank(), add = builder(parts, upper ? at(0, 0, 0, quarter) : new T.Matrix4());
-  const top = upper ? .225 : .263, bar = rail - .0725, seg = small ? 6 : 10;
+  const top = mountY(upper), bar = rail - .0725, seg = small ? 6 : 10;
   add("steel", boxGeo(.34, .006, .22), at(0, top, 0));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add("steel", cylGeo(.009, .009, .008, 8), at(sx * .07, top + .006, sz * .08));
   const rodTop = rail - .04;
   for (const sx of [-.14, .14]) {
-    if(upper)add("rubber",cylGeo(.017,.017,.055,seg),at(sx,.197,0));
+    if(upper)add("rubber",cylGeo(.017,.017,.055,seg),at(sx,top-.0275,0));
     for(const y of [top+.023,bar-.023]){
       add("brass",cylGeo(.011,.011,.006,6),at(sx,y,0));
       if(!small)for(let k=1;k<=4;k++)
@@ -118,7 +121,7 @@ export function rigGeometry(rail: number, upper: boolean, small: boolean) {
 }
 // Where the cable enters the gland, in the cabinet's own frame.
 export function glandTip(upper: boolean) {
-  const v = new T.Vector3(0, upper ? .278 : .318, -.09);
+  const v = new T.Vector3(0, mountY(upper) + .053, -.09);
   return upper ? v.applyMatrix4(at(0, 0, 0, quarter)) : v;
 }
 // Out-of-the-way side for the service loop, in the cabinet's own frame.

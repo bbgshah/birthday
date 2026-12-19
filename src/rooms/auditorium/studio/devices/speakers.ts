@@ -71,8 +71,10 @@ export const HALL_GROUPS = [
   { id: "gtl", name: "TOP L", ch: OUT.slice(TOP, TOP + 4) },
   { id: "gtr", name: "TOP R", ch: OUT.slice(TOP + 4) },
 ];
-export const hallTrim = (st: Record<string, any>, channel: string) =>
-  HALL_GROUPS.some(g => st[g.id] === 1 && g.ch.some(id => id === channel)) ? MIN_HALL_VOLUME : st[channel];
+const muteByChannel = Object.fromEntries(HALL_GROUPS.flatMap(group =>
+  group.ch.map(channel => [channel, group.id] as const)));
+export const hallTrim = (st: Record<string, number>, channel: string) =>
+  st[muteByChannel[channel]] === 1 ? MIN_HALL_VOLUME : st[channel];
 // Fixed speaker trims follow the hall positions even when the amplifier patch changes.
 export const HALL_VOLUME: DevDef = {
   id: "hall-volume", model: "Hall Volume", name: LAYOUT + " Output Controller", U: 5, stage: 0, ports: [],

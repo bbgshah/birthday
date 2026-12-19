@@ -1,6 +1,7 @@
 import { AUDITORIUM as A, BACKDROP, DECK_Y, LISTENER, SCREEN, polar } from "./layout.ts";
 import { CHANNELS, HEIGHT, LEFT_SIDE, LFE, REAR, RIGHT_SIDE, TOP } from "./studio/channels.ts";
 
+export const SPEAKER_SCALE = 1.06;
 export const EAR_Y = DECK_Y + 1.12;
 export const COVE = { depth: .24, bottom: 10.68, y: 11.23, top: A.height };
 const WALL_FACE = .049;

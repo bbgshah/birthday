@@ -1,7 +1,7 @@
 import { rails } from "./studio/objects";
 import { BackSide } from "three";
 import { AUDITORIUM as A, BACKDROP, CENTER, SCREEN } from "./layout";
-import { COVE, HALL } from "./hall-speakers";
+import { COVE, HALL, SPEAKER_SCALE } from "./hall-speakers";
 import type { Kit } from "./kit";
 import { Batch, boxG, pm } from "./prop";
 
@@ -40,7 +40,7 @@ export function buildSpeakers(b: Batch) {
       continue;
     }
     const sub = p.surface === "baffle";
-    const w = sub ? .81 : .37, h = sub ? .64 : .45;
+    const w = (sub ? .81 : .37) * SPEAKER_SCALE, h = (sub ? .64 : .45) * SPEAKER_SCALE;
     const frame = b.frame(p.x - A.x, p.y, p.z - A.z, p.yaw, 0);
     // Dark pocket, low-profile bezel and perforation slots share the static hall batch.
     // Only trim thickness sits proud of the architectural face.

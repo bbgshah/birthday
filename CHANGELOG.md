@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19 · Hall calibration and cabinet sizing
+
+- Raised hall output by 6 dB across all 42 channels. Kept the master and individual trim defaults at 0 dB, preserved saved settings and retained the separate studio Preview path.
+- Enlarged moving and screen cabinets and fixed speaker faces by 6%. Adjusted suspension plates, glands and rear connections. Regenerated lighting and reflection captures.
+- Reused cabinet geometry and finishes across the gallery and backstage. Removed repeated trolley searches, unnecessary instance updates during cable sway and repeated mute-group scans.
+- Replaced per-frame listener strings with numeric comparisons. Only automate moving rail coordinates and filter changes.
+
 ## 2026-12-19 · Phone cinema remote and cable slack
 
 - Removed the curved-screen tap target and playback dialog. The Home app now shares the studio transport throughout B, including the speaker gallery, backstage decks and the lift while parked at B.

@@ -223,48 +223,41 @@ export function galleryShell(small:boolean) {
     anchors.push(a);
     alongs.push(V(...P(-1,0,0)));
   }
-  backstage(shell,small,metal,cloth,lampMat,loom,identify.plate,occluders);
-  return { shell, lampMat, movers, anchors, alongs, occluders, cableR };
+  const body=cabinetGeometry(small), cabMats=cabinetMaterials();
+  backstage(shell,body,cabMats,metal,cloth,lampMat,loom,identify.plate,occluders);
+  return { shell, lampMat, movers, anchors, alongs, occluders, cableR, body, cabMats };
 }
 
 export function buildGallery(parent:T.Group) {
   const small=simple(), root=new T.Group();
-  const {shell,lampMat,movers,anchors,alongs,cableR}=galleryShell(small);
+  const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats}=galleryShell(small);
   const bake=galleryBake(small,shell.vertexCount(),movers.length);
   shell.flush(root,bake?.vertices);
   const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
-  const cabMats=cabinetMaterials();
   root.name="B • Speaker gallery";
   root.userData.galleryLighting=bake?"file":"fallback";
   parent.add(root);
 
   // ---- Moving cabinets: instanced parts, trolleys and one flexible lead per speaker ----
-  const body = cabinetGeometry(small);
   const dynamic: T.InstancedMesh[] = [];
-  const cabinets = KEYS.flatMap(key => {
-    const g = body[key];
-    if (!g) return [];
-    const mesh = new T.InstancedMesh(g, cabMats[key], movers.length);
-    mesh.frustumCulled = false;
-    root.add(mesh);
-    dynamic.push(mesh);
-    return [mesh];
-  });
-  const rigs = [false, true].map(upper => {
-    const list = movers.map((m, j) => ({ m, j })).filter(x => x.m.upper === upper);
-    const g = rigGeometry(upper ? .38 : .49, upper, small);
-    const meshes = KEYS.flatMap(key => {
-      const geo = g[key];
-      if (!geo || !list.length) return [];
-      const mesh = new T.InstancedMesh(geo, cabMats[key], list.length);
-      mesh.frustumCulled = false;
+  function instances(parts:ReturnType<typeof cabinetGeometry>,count:number) {
+    const meshes:T.InstancedMesh[]=[];
+    for(const key of KEYS){
+      const geo=parts[key];
+      if(!geo)continue;
+      const mesh=new T.InstancedMesh(geo,cabMats[key],count);
+      mesh.frustumCulled=false;
       root.add(mesh);
+      meshes.push(mesh);
       dynamic.push(mesh);
-      return [mesh];
-    });
-    return { list, meshes };
-  });
-  const slot = movers.map((m, j) => rigs[m.upper ? 1 : 0].list.findIndex(e => e.j === j));
+    }
+    return meshes;
+  }
+  const cabinets=instances(body,movers.length);
+  const counts=[0,0];
+  const slot=movers.map(m=>counts[Number(m.upper)]++);
+  const rigs=[instances(rigGeometry(.49,false,small),counts[0]),
+              instances(rigGeometry(.38,true,small),counts[1])];
   const quats = movers.map(m => {
     const x = m.upper ? V(1, 0, 0) : m.rear ? V(0, 0, 1) : V(-m.side, 0, 0);
     const y = m.upper ? V(0, 0, 1) : V(0, 1, 0);
@@ -273,7 +266,7 @@ export function buildGallery(parent:T.Group) {
   });
   const tipUp = glandTip(true), tipSide = glandTip(false), sideUp = glandSide(true), sideSide = glandSide(false);
   const lats = movers.map((m, j) => (m.upper ? sideUp : sideSide).clone().applyQuaternion(quats[j]));
-  const tips = movers.map(m => (m.upper ? tipUp : tipSide));
+  const tips = movers.map((m,j) => (m.upper ? tipUp : tipSide).clone().applyQuaternion(quats[j]));
 
   const segs = small ? 12 : 24, radial = small ? 5 : 8, ring = radial + 1, rings = segs + 1, per = rings * ring;
   const cablePos = new Float32Array(movers.length * per * 3), cableNor = new Float32Array(movers.length * per * 3);
@@ -300,14 +293,14 @@ export function buildGallery(parent:T.Group) {
 
   const pts = Array.from({ length: rings }, () => new T.Vector3());
   const up = V(0, 1, 0), pos = new T.Vector3(), tip = new T.Vector3(), c1 = new T.Vector3(), c2 = new T.Vector3(), mat = new T.Matrix4();
-  const base = Object.values(cabMats).map(m => m.color.clone()), shade = new T.Color();
+  const shade = new T.Color();
   const unit = V(1, 1, 1), swings = movers.map(() => 0), lasts = movers.map(m => m.home[m.axis]);
   // Permanent cut lengths by patch number. Roof loops have less clearance
   // between the trolley and the grilles than the wall runs have above the deck.
   const drops=movers.map(m=>(m.upper?.27:.48)+(m.upper?.17:.34)*((m.i*23)%43)/42);
   const positionViews=movers.map((_,i)=>cablePos.subarray(i*per*3,(i+1)*per*3));
   const normalViews=movers.map((_,i)=>cableNor.subarray(i*per*3,(i+1)*per*3));
-  const materials=Object.values(cabMats);
+  const materials=Object.values(cabMats), base=materials.map(m=>m.color.clone());
   let last = -1, first=true, powered:boolean|undefined;
   return (visible: boolean) => {
     root.visible = visible;
@@ -327,22 +320,26 @@ export function buildGallery(parent:T.Group) {
       lampMat.color.setHex(power ? 0xffe8c0 : 0x2a2620);
       materials.forEach((m, i) => m.color.copy(base[i]).multiplyScalar(power ? 1 : .12));
     }
-    let dirty=false;
+    let dirty=false, moved=false;
     movers.forEach((m, j) => {
       const x = f[m.i * 3], y = f[m.i * 3 + 1], z = f[m.i * 3 + 2];
       const value=m.rear?z:x;
-      if(!first && Math.abs(value-lasts[j])<.0001 && Math.abs(swings[j])<.0001)return;
+      const changed=first || Math.abs(value-lasts[j])>=.0001;
+      if(!changed && Math.abs(swings[j])<.0001)return;
       dirty=true;
       pos.set(x, y, z);
-      mat.compose(pos, quats[j], unit);
-      shade.setScalar(bake?.rail(j,.5+(value-m.base)/(2*m.travel)) ?? .83);
-      cableLight.array.fill(shade.r, j*per*3, (j+1)*per*3);
-      for (const mesh of cabinets) { mesh.setMatrixAt(j, mat); mesh.setColorAt(j, shade); }
-      for (const mesh of rigs[m.upper ? 1 : 0].meshes) { mesh.setMatrixAt(slot[j], mat); mesh.setColorAt(slot[j], shade); }
+      if(changed){
+        moved=true;
+        mat.compose(pos, quats[j], unit);
+        shade.setScalar(bake?.rail(j,.5+(value-m.base)/(2*m.travel)) ?? .83);
+        cableLight.array.fill(shade.r, j*per*3, (j+1)*per*3);
+        for (const mesh of cabinets) { mesh.setMatrixAt(j, mat); mesh.setColorAt(j, shade); }
+        for (const mesh of rigs[Number(m.upper)]) { mesh.setMatrixAt(slot[j], mat); mesh.setColorAt(slot[j], shade); }
+      }
       // Service loop sways as the trolley runs, then settles.
       swings[j] = small || reduce ? 0 : Math.max(-.2, Math.min(.2, (swings[j] + value - lasts[j]) * Math.exp(-dt * 4)));
       lasts[j] = value;
-      tip.copy(tips[j]).applyQuaternion(quats[j]).add(pos);
+      tip.copy(tips[j]).add(pos);
       const a = anchors[j], lat = lats[j], span = a.distanceTo(tip), slack = 1 - Math.min(1, span / (2 * m.travel + .9));
       const drop=drops[j]*(.68+.55*slack);
       c1.copy(a).addScaledVector(alongs[j], .12+.18*(1-slack))
@@ -360,7 +357,13 @@ export function buildGallery(parent:T.Group) {
     });
     first=false;
     if(!dirty)return;
-    for (const mesh of dynamic) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
-    cableLight.needsUpdate = posAttr.needsUpdate = norAttr.needsUpdate = true;
+    if(moved){
+      for (const mesh of dynamic) {
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+      cableLight.needsUpdate=true;
+    }
+    posAttr.needsUpdate = norAttr.needsUpdate = true;
   };
 }

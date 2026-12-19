@@ -6,7 +6,8 @@ import { HEIGHT, isSub } from "./channels";
 import { safeSample } from "./discrete";
 import { DB, G } from "./util";
 
-const HALL_OFFSET_DB = 6;
+// Hall calibration only. The rack master and all channel trims remain at unity.
+const HALL_OFFSET_DB = 12;
 const HALL_GAIN = .25 * DB(HALL_OFFSET_DB);
 const MAIN_DISTANCE = { ref: 4, rolloff: .85 };
 const SUB_DISTANCE = { ref: 8, rolloff: .7 };
@@ -66,9 +67,13 @@ export class Spatial {
   private transmitting = false;
   private inside = false;
   private readonly v = new THREE.Vector3();
-  private pose = "";
+  private readonly lastPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
+  private readonly lastDirection = new THREE.Vector3();
   private lastMotion=-1;
-  private movers:{index:number;node:PannerNode;filter:BiquadFilterNode}[]=[];
+  private readonly movers: {
+    index:number; position:AudioParam; offset:number; previous:number;
+    filter:AudioParam; cutoff:number;
+  }[]=[];
   constructor(private c: AudioContext) {
     const ceiling = c.createWaveShaper();
     const curve = new Float32Array(8193);
@@ -108,12 +113,15 @@ export class Spatial {
     this.hallVolume.connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
-    this.hall = rails.map(({home,travel},index)=>{
+    this.hall = rails.map(({home,travel,axis,base},index)=>{
       const trim=G(c,1,1), {ref,rolloff}=distanceProfile(index);
       const node=panner(c,home,ref,index>=HEIGHT&&!mobile?"HRTF":"equalpower",rolloff);
       if(travel){
         const filter=biq("lowpass",8400,0,.7);
-        this.movers.push({index,node,filter});
+        this.movers.push({
+          index, position:axis==="x"?node.positionX:node.positionZ, offset:axis==="x"?0:2,
+          previous:base, filter:filter.frequency, cutoff:8400
+        });
         trim.connect(filter).connect(node);
       }else trim.connect(node);
       node.connect(isSub(index)?this.subGain:this.hallGain);
@@ -143,28 +151,36 @@ export class Spatial {
 
   update(cam: THREE.Camera, inside: boolean) {
     const L = this.c.listener, p = cam.position, f = cam.getWorldDirection(this.v);
-    if (![p.x, p.y, p.z, f.x, f.y, f.z].every(Number.isFinite)) return;
-    if(this.c.currentTime-this.lastMotion>=.015){
-      this.lastMotion=this.c.currentTime;
-      const data=motionFrame(),outside=p.z<-4||p.z>15||p.x>-4.3||p.y>12;
-      for(const {index:i,node,filter} of this.movers){
-        const k=i*3,t=this.lastMotion;
-        node.positionX.setTargetAtTime(data[k],t,.009);
-        node.positionZ.setTargetAtTime(data[k+2],t,.009);
-        const range=Math.hypot(p.x-data[k],p.y-data[k+1],p.z-data[k+2]);
-        filter.frequency.setTargetAtTime(outside?22000:6400+14500/(1+.22*range*range),t,.018);
-      }
-    }
-    const pose = `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)},${f.x.toFixed(3)},${f.y.toFixed(3)},${f.z.toFixed(3)}`;
-    if (pose === this.pose) { if (inside !== this.inside) { this.inside = inside; this.syncOutput(); } return; }
-    this.pose = pose;
-    if (L.positionX) {
-      L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z;
-      L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0;
-    } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, 0, 1, 0); }
+    if (!Number.isFinite(p.x+p.y+p.z+f.x+f.y+f.z)) return;
     if (inside !== this.inside) {
       this.inside = inside;
       this.syncOutput();
     }
+    const t=this.c.currentTime;
+    if(t-this.lastMotion>=.015){
+      this.lastMotion=t;
+      const data=motionFrame(),outside=p.z<-4||p.z>15||p.x>-4.3||p.y>12;
+      for(const mover of this.movers){
+        const k=mover.index*3, target=data[k+mover.offset];
+        // Each rail only moves on one axis. Don't keep queuing settled targets.
+        if(Number.isFinite(target) && Math.abs(target-mover.previous)>.0001){
+          mover.position.setTargetAtTime(target,t,.009);
+          mover.previous=target;
+        }
+        const dx=p.x-data[k],dy=p.y-data[k+1],dz=p.z-data[k+2];
+        const cutoff=outside?22000:6400+14500/(1+.22*(dx*dx+dy*dy+dz*dz));
+        if(Math.abs(cutoff-mover.cutoff)>1){
+          mover.filter.setTargetAtTime(cutoff,t,.018);
+          mover.cutoff=cutoff;
+        }
+      }
+    }
+    if (this.lastPosition.distanceToSquared(p)<1e-6 && this.lastDirection.distanceToSquared(f)<1e-6) return;
+    this.lastPosition.copy(p);
+    this.lastDirection.copy(f);
+    if (L.positionX) {
+      L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z;
+      L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0;
+    } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, 0, 1, 0); }
   }
 }
