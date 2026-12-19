@@ -56,7 +56,7 @@ The **22.4.16** auditorium renders 42 discrete feeds before the browser mixes th
 | Stereo with upmix off | Original L/R. Direct stereo is also the fallback if the object worklet cannot start. |
 | Authored WAV | 42 discrete lanes plus optional dry transient and reverb send lanes. The 48 kHz transport preserves alignment without adding channel delays or bass redirection. |
 
-Object upmix uses gentle bass and treble shaping. Side and rear feeds keep some sound shared by both stereo channels, so centred instruments remain audible. The rear pair uses phase shifts without a separate delayed replay. These feeds are derived from stereo. Use authored WAV stems for isolated recordings.
+Object upmix adds a little stereo width above the bass range and a gentle treble lift. The four sub feeds branch off before these adjustments. Side and rear feeds keep some sound shared by both stereo channels, so centred instruments remain audible. The rear pair uses phase shifts without a separate delayed replay. These feeds are derived from stereo. Use authored WAV stems for isolated recordings.
 
 Three 14-channel PCM trunks feed the stagebox, amplifiers and speaker lines. The opposite-wall rack includes the MC-33 rail display, gallery patch, PCM transport, clock diagnostics and A/B power distribution. The fourth rack estimates coverage from live speaker positions and patched levels. The Movement app shows renderer peaks **before** rack trims.
 

@@ -6,10 +6,10 @@ Estimated token usage per commit for `bbgshah/birthday`. **These are estimates, 
 
 | Metric | Tokens |
 |---|---:|
-| Commits | 839 |
-| Input | 400,158,000 |
-| Output | 3,389,500 |
-| **Total** | **403,547,500** |
+| Commits | 840 |
+| Input | 400,161,000 |
+| Output | 3,391,000 |
+| **Total** | **403,552,000** |
 
 ## Agent instructions
 
@@ -857,4 +857,5 @@ Update on every commit, or when the user asks. For each new commit: append one r
 | 836 | 4e84933 | Restore broadband stereo ambience and improve speaker gallery clarity | 18,000 | 7,000 | 25,000 | 403,477,500 |
 | 837 | 7d6bc9a | Build screen service decks, switchback access and gallery cable channels, refresh lighting | 18,000 | 9,000 | 27,000 | 403,504,500 |
 | 838 | 5f2567e | Move auditorium controls to Phone Home and vary service loop lengths | 18,000 | 8,000 | 26,000 | 403,530,500 |
-| 839 | HEAD | Raise hall calibration, enlarge speakers and reduce repeated gallery and audio work | 12,000 | 5,000 | 17,000 | 403,547,500 |
+| 839 | ad090ff | Raise hall calibration, enlarge speakers and reduce repeated gallery and audio work | 12,000 | 5,000 | 17,000 | 403,547,500 |
+| 840 | HEAD | Fine-tune upmix width and treble while preserving sub feeds | 3,000 | 1,500 | 4,500 | 403,552,000 |

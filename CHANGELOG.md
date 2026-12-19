@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19 · Stereo upmix tuning
+
+- Slightly widened the upper stereo image and lifted treble using the existing shelf filters. Preserved the four sub feeds, direct stereo, discrete WAV playback and rack calibration.
+
 ## 2026-12-19 · Hall calibration and cabinet sizing
 
 - Raised hall output by 6 dB across all 42 channels. Kept the master and individual trim defaults at 0 dB, preserved saved settings and retained the separate studio Preview path.

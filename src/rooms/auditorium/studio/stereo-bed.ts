@@ -50,14 +50,20 @@ export class StereoBed {
     const a=l*(1-dry), b=r*(1-dry);
     this.lowL+=this.warmth*(a-this.lowL); this.lowR+=this.warmth*(b-this.lowR);
     this.darkL+=this.air*(a-this.darkL); this.darkR+=this.air*(b-this.darkR);
-    const x=.9*(a+.13*this.lowL+.15*(a-this.darkL));
-    const y=.9*(b+.13*this.lowR+.15*(b-this.darkR));
+    const baseL=.9*(a+.13*this.lowL+.15*(a-this.darkL));
+    const baseR=.9*(b+.13*this.lowR+.15*(b-this.darkR));
+    this.sub+=this.bass*((baseL+baseR)*.5-this.sub);
+    for(let i=LFE;i<HEIGHT;i++)out[i]=.32*this.sub;
+
+    // Tap the subs before widening. Reuse the shelf filters so only the
+    // upper side signal expands, with a small treble lift on both sides.
+    const width=.02*((a-this.lowL)-(b-this.lowR));
+    const x=baseL+width+.08*(a-this.darkL);
+    const y=baseR-width+.08*(b-this.darkR);
     const common=(x+y)*.5*coherence;
     out[CENTRE]=.62*common+DryTransientBus;
     out[bed[0]]=.79*(x-.31*common);
     out[bed[1]]=.79*(y-.31*common);
-    this.sub+=this.bass*((x+y)*.5-this.sub);
-    for(let i=LFE;i<HEIGHT;i++)out[i]=.32*this.sub;
 
     // Retain a softer copy of shared instruments on both sides. Filter only
     // the very low end. Short all-pass sections replace audible rear repeats.
