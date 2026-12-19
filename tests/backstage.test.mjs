@@ -39,3 +39,24 @@ test("walk from the gallery stairhead to each screen deck and back without chang
   assert.equal(serviceWalk(edge+.5,5,2*level,.28),false);
   assert.equal(serviceWalk(rim(5),5,level,.28),false);
 });
+
+test("the service circuit joins both ends of the curved deck around the lift",()=>{
+  const path=[[-15,-6],[-32.2,-6],[-32.2,-3.1],[-34.52,-3.1],
+    [-34.52,14],[-32.2,14],[-32.2,17],[1,17],[1,-6],[-15,-6]];
+  let h=3.4;
+  for(const points of [path,[...path].reverse()]){
+    let [x,z]=points[0];
+    for(const [u,v] of points.slice(1)){
+      const count=Math.ceil(Math.hypot(u-x,v-z)/.07);
+      for(let j=1;j<=count;j++){
+        const a=x+(u-x)*j/count,b=z+(v-z)*j/count;
+        assert.ok(serviceWalk(a,b,h,.28),`blocked at ${a},${b},${h}`);
+        const next=serviceFloor(a,b,.26,h);
+        assert.ok(Math.abs(next-h)<.02);
+        h=next;
+      }
+      x=u; z=v;
+    }
+  }
+  assert.equal(serviceWalk(-2,5.5,3.4,.28),false);
+});

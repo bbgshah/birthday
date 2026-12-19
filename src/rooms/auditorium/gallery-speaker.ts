@@ -90,7 +90,7 @@ export function cabinetGeometry(small: boolean) {
 // Keep the suspension plate and cable socket on the case as its size changes.
 const mountY = (upper:boolean) => upper ? CAB.d * SPEAKER_SCALE / 2 + .055 : CAB.h * SPEAKER_SCALE / 2 + .003;
 export function rigGeometry(rail: number, upper: boolean, small: boolean) {
-  const parts = blank(), add = builder(parts, upper ? at(0, 0, 0, quarter) : new T.Matrix4());
+  const parts = blank(), add = builder(parts, upper ? at(0, 0, 0, -quarter) : new T.Matrix4());
   const top = mountY(upper), bar = rail - .0725, seg = small ? 6 : 10;
   add("steel", boxGeo(.34, .006, .22), at(0, top, 0));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add("steel", cylGeo(.009, .009, .008, 8), at(sx * .07, top + .006, sz * .08));
@@ -122,12 +122,12 @@ export function rigGeometry(rail: number, upper: boolean, small: boolean) {
 // Where the cable enters the gland, in the cabinet's own frame.
 export function glandTip(upper: boolean) {
   const v = new T.Vector3(0, mountY(upper) + .053, -.09);
-  return upper ? v.applyMatrix4(at(0, 0, 0, quarter)) : v;
+  return upper ? v.applyMatrix4(at(0, 0, 0, -quarter)) : v;
 }
 // Out-of-the-way side for the service loop, in the cabinet's own frame.
 export function glandSide(upper: boolean) {
   const v = new T.Vector3(0, 0, -1);
-  return upper ? v.applyMatrix4(at(0, 0, 0, quarter)) : v;
+  return upper ? v.applyMatrix4(at(0, 0, 0, -quarter)) : v;
 }
 
 export function cabinetMaterials() {

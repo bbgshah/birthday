@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Continuous gallery circuit and aligned playback
+
+Joined both ends of the curved deck with graded links, guarded the roof and lift bypass, corrected the overhead trolley orientation and rebaked both gallery tiers. Metal uses the baked cinema map. Retained the existing house probes and reflection atlas. Closed the landing header and continued the foyer carpet into the piano entrance. Enabled iOS WebGPU edge smoothing and up to 8× texture filtering. Removed the delayed room return, moving low-pass filters, rear phase rotation and unused notification artwork.
+
 ## 2026-12-20 · Black screen rigging, curved patch cables and refreshed gallery lighting
 
 Added tension drums, drive boxes and service loops to the rear skin. Reused round gallery sweeps for rack and breaker cables and increased carriage lead detail. Compiled both gallery lighting levels with the probe compiler under Node. Mansion probe bytes were unchanged. The existing reflection atlas is retained pending a Chromium capture.

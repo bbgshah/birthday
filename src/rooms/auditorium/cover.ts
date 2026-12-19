@@ -19,7 +19,8 @@ export function buildCovers(kit:Kit, glass: THREE.Material) {
       rbox(.06, height + .1, .06, alongX ? Math.min(x1, x2) + len * t : cx, base + height / 2, alongX ? cz : Math.min(z1, z2) + len * t, m.brass, .015);
     }
   }
-  for (const r of LOWER_BAYS) slab(r, .004, m.controlFloor);
+  // Keep the piano entrance on the continuous, bounce-lit hall carpet.
+  slab(LOWER_BAYS[1], .004, m.controlFloor);
   const lights: [number, number, number][] = [
     [(LOWER_BAYS[0].x1 + LOWER_BAYS[0].x2) / 2, 2.6, (LOWER_BAYS[0].z1 + LOWER_BAYS[0].z2) / 2],
     [(LOWER_BAYS[1].x1 + LOWER_BAYS[1].x2) / 2, 2.6, (LOWER_BAYS[1].z1 + LOWER_BAYS[1].z2) / 2],

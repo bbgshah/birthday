@@ -1,3 +1,4 @@
+import { links } from "./service-route";
 import * as T from "three";
 import { BACKDROP,CENTER,polar } from "./layout";
 import { HALL } from "./hall-speakers";
@@ -92,6 +93,12 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     }
     for(const side of [-1,1]){
       const z=CENTER.z+side*halfSpan;
+      if(y===level){
+        const link=links.find(p=>p.side===side)!;
+        guard(V(edge,y,z),V(link.l,y,z));
+        guard(V(link.r,y,z),V(rim(z),y,z));
+        continue;
+      }
       guard(V(side>0&&y===0?-33.88:edge,y,z),V(rim(z),y,z));
     }
     if(y>0){

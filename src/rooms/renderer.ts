@@ -33,13 +33,15 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
   try { forceWebGL ||= sessionStorage.getItem("mansion-gpu-reset") === "1"; } catch { /* storage may be unavailable */ }
   const canHDR = Boolean(!apple && !forceWebGL && navigator.gpu && display.mode &&
     matchMedia("(dynamic-range: high)").matches);
+  // Keep the recovery renderer lean after an iOS GPU reset.
+  const smoothEdges = !apple || (!forceWebGL && !!navigator.gpu);
   const renderer = new WebGPURenderer({
     canvas,
     forceWebGL,
     alpha: false,
     // Resolve geometry edges before display or bloom, without accumulating previous frames.
-    antialias: !apple,
-    samples: apple ? 0 : 4,
+    antialias: smoothEdges,
+    samples: smoothEdges ? 4 : 0,
     powerPreference: "high-performance",
     ...(canHDR ? { outputType: HalfFloatType } : {}),
   });

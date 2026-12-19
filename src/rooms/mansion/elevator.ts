@@ -171,7 +171,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     for (const side of [-1, 1]) {
       piece(shaft, (WIDTH - opening) / 2, HEIGHT, .23, center + side * (WIDTH + opening) / 4, floor + HEIGHT / 2, z2, steel);
     }
-    piece(shaft, WIDTH, .15, .24, center, floor + 2.79, z2, steel);
+    piece(shaft, WIDTH, .19, .24, center, floor + 2.775, z2, steel);
     piece(shaft, WIDTH, .16, .42, center, floor - .09, z2 + .18, m.marble);
     piece(shaft, .218, .16, .03, panelX, floor + callY, z2 + .13, m.iron);
     button(shaft, panelX, floor + callY, callZ, 0, arrow, lamps[index]);

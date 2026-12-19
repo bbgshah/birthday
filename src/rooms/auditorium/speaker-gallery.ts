@@ -1,9 +1,10 @@
 import * as T from "three";
 import { wiring, cableRadius } from "./gallery-wiring";
 import { backstage } from "./backstage";
-import { west } from "./backstage-route";
+import { west, entry, landing } from "./backstage-route";
 import { AUDITORIUM as A, DECK_Y, WALL } from "./layout";
-import { decks, flights, stair, north, south, roof } from "./service-route";
+import { bakedReflection } from "../mansion/baked-reflections";
+import { links, decks, flights, stair, north, south, roof } from "./service-route";
 import { rails } from "./studio/objects";
 import { simple, motionFrame, soft } from "./studio/motion";
 import { housePower } from "../mansion/power";
@@ -106,14 +107,44 @@ export function galleryShell(small:boolean) {
       shell.rod(metal, BRASS, V(start, low + .54, z), V(end, high + .54, z), .012, 6);
     }
   }
-  function guard(l: number, r: number, z: number, y: number) {
-    for (let x = l; x <= r; x += 1.2) shell.pin(metal, NICKEL, x, y + .54, z, "y", .012, 1.08, 6);
-    for (const x of [l, r]) shell.pin(metal, BRASS, x, y + .55, z, "y", .022, 1.1, 8);
-    shell.rod(metal, BRASS, V(l, y + 1.08, z), V(r, y + 1.08, z), .024, small ? 6 : 10);
-    for (const h of [.09, .56]) shell.rod(metal, BRASS, V(l, y + h, z), V(r, y + h, z), .014, 6);
+  function rail(x:number,z:number,u:number,v:number,y:number,end=y) {
+    const n=Math.ceil(Math.hypot(u-x,v-z)/1.25);
+    for(let i=0;i<=n;i++){
+      const t=i/n;
+      shell.pin(metal, i===0||i===n?BRASS:NICKEL, x+t*(u-x), y+t*(end-y)+.54, z+t*(v-z), "y", .019, 1.08, 6);
+    }
+    for(const h of [.09,.56,1.08])
+      shell.rod(metal,BRASS,V(x,y+h,z),V(u,end+h,v),h===1.08?.026:.015,6);
   }
-  guard(-29, -16, north - 1, DECK_Y); guard(-14, 2, north - 1, DECK_Y);
-  guard(-29, 2, south + 1, DECK_Y); guard(-31, -9, south, roof); guard(-31, -9, north, roof);
+  const h=DECK_Y;
+  rail(-33,north-1,-16,north-1,h);
+  rail(-14,north-1,2,north-1,h);
+  rail(-33,south+1,2,south+1,h);
+  rail(2,north-1,2,south+1,h);
+  rail(-.18,A.z-2.32,-.18,A.z+2.32,h);
+  for(const {side,start,end,l,r,low,high} of links){
+    const run=end-start, mid=(end+start)/2;
+    shell.box(timber,WOOD,(l+r)/2,(low+high)/2-.067,mid,r-l,.125,
+      Math.hypot(run,high-low),-Math.atan((high-low)/run));
+    for(const x of [l,r])rail(x,start,x,end,low,high);
+    rail(l,end,l,end+side*2,h);
+    rail(r,end,-3.55,end,h);
+    const corner=A.z+side*2.32;
+    rail(-3.55,end,-3.55,corner,h);
+    rail(-3.55,corner,-.18,corner,h);
+    lamp((l+r)/2,6,mid);
+    lamp(-2,6,corner+side*1.5);
+  }
+  rail(-31,north,-9,north,roof);
+  rail(-33,south,-9,south,roof);
+  rail(-9,north,-9,south,roof);
+  rail(-33,stair-1,-33,entry,roof);
+  rail(-33,entry+landing,-33,south,roof);
+  rail(-31,stair+1,-31,north,roof);
+  for(const [l,r,t,b] of holes){
+    for(const z of [t,b])rail(l,z,r,z,roof);
+    for(const x of [l,r])rail(x,t,x,b,roof);
+  }
   for (const z of [north, south]) for (let x = -28; x <= 2; x += 4) lamp(x, 6.12, z);
   for (let z = north; z < south; z += 4) {
     lamp(1, 6, z);
@@ -225,12 +256,15 @@ export function galleryShell(small:boolean) {
   }
   const body=cabinetGeometry(small), cabMats=cabinetMaterials();
   backstage(shell,body,cabMats,metal,cloth,lampMat,loom,identify.plate,occluders);
-  return { shell, lampMat, movers, anchors, alongs, occluders, cableR, body, cabMats };
+  return { metal, shell, lampMat, movers, anchors, alongs, occluders, cableR, body, cabMats };
 }
 
 export function buildGallery(parent:T.Group) {
   const small=simple(), root=new T.Group();
-  const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats}=galleryShell(small);
+  const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats,metal}=galleryShell(small);
+  metal.envMap=bakedReflection("cinema");
+  metal.combine=T.MixOperation;
+  metal.reflectivity=.16;
   const bake=galleryBake(small,shell.vertexCount(),movers.length);
   shell.flush(root,bake?.vertices);
   const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);

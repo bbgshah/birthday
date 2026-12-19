@@ -10,25 +10,19 @@ export class StereoBed {
   private readonly air: number;
   private readonly bass: number;
   private readonly rolloff: number;
-  private readonly rearL: number;
-  private readonly rearR: number;
   private peak=0; private mean=0; private attack=0;
   private lowL=0; private lowR=0; private darkL=0; private darkR=0;
   private sub=0; private rumbleL=0; private rumbleR=0;
-  private stateL=0; private stateR=0;
   private midPower=0; private sidePower=0;
   left=0; right=0;
 
   constructor(rate:number) {
     const lp=(hz:number)=>1-Math.exp(-2*Math.PI*hz/rate);
-    const pole=(hz:number)=>Math.tan(Math.PI*hz/rate);
     this.decay=Math.exp(-1/(rate*.004));
     this.average=1-Math.exp(-1/(rate*.035));
     this.release=Math.exp(-1/(rate*.009));
     this.warmth=lp(290); this.air=lp(5400);
     this.bass=lp(95); this.rolloff=lp(85);
-    this.rearL=(1-pole(370))/(1+pole(370));
-    this.rearR=(1-pole(960))/(1+pole(960));
   }
 
   render(l:number,r:number,out:Float32Array) {
@@ -66,7 +60,7 @@ export class StereoBed {
     out[bed[1]]=.79*(y-.31*common);
 
     // Retain a softer copy of shared instruments on both sides. Filter only
-    // the very low end. Short all-pass sections replace audible rear repeats.
+    // the very low end. Keep rear feeds phase-aligned with the side pair.
     const sl=x-.52*common, sr=y-.52*common;
     this.rumbleL+=this.rolloff*(sl-this.rumbleL);
     this.rumbleR+=this.rolloff*(sr-this.rumbleR);
@@ -74,9 +68,6 @@ export class StereoBed {
     this.left=(sl-this.rumbleL)*send;
     this.right=(sr-this.rumbleR)*send;
     out[bed[4]]=.32*this.left; out[bed[5]]=.32*this.right;
-    const backL=this.stateL-this.rearL*this.left, backR=this.stateR-this.rearR*this.right;
-    this.stateL=this.left+this.rearL*backL;
-    this.stateR=this.right+this.rearR*backR;
-    out[bed[6]]=.235*backL; out[bed[7]]=.235*backR;
+    out[bed[6]]=.19*this.left; out[bed[7]]=.19*this.right;
   }
 }

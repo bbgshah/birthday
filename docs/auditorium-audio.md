@@ -22,13 +22,13 @@ Use the left studio console to load a locally authored WAV. Export one interleav
 
 ## Object playback
 
-The HDMI bed order remains L, R, C, LFE_L, SL3, SR3, SBL2, SBR2. Stereo **Transmit** with **Object upmix** uses 35 ms mid/side energy estimates for centre steering. Coherent attacks favor C. Gentle low and high shelving shapes the bed, with a 95 Hz bass feed and 85 Hz high-pass on the ambience. Rear all-pass sections replace the delayed difference copies.
+The HDMI bed order remains L, R, C, LFE_L, SL3, SR3, SBL2, SBR2. Stereo **Transmit** with **Object upmix** uses 35 ms mid/side energy estimates for centre steering. Coherent attacks favor C. Gentle low and high shelving shapes the bed, with a 95 Hz bass feed and 85 Hz high-pass on the ambience. The rear pair uses 0.19 of the same ambience signal as the sides, preserving phase.
 
 Six bands steer three pairs of moving objects by relative energy, phase correlation and envelope. Each object mixes broadband ambience from its own side with a quieter band emphasis. Placement follows the analysis over roughly 90 ms, with 8 ms gain smoothing. The filters run at the context sample rate. The original 42–44 lane WAV path retains DryTransientBus and ReverbSendBus. Disable the upmix for stereo. A failed worklet leaves direct stereo available.
 
 The renderer accepts mono Float32 PCM at the AudioContext sample rate through playObject in studio/motion.ts. Supply x, y, z in hall metres, size from zero to one and optional ascending path points with time in seconds. The six analyzer voices share the pool with authored clips. Free slots precede quietest-voice replacement. Limits are 16 voices and 60 Hz on phones, 48 and 100 Hz on desktop. The sample counter clocks control updates. A shared sequence counter protects telemetry under cross-origin isolation, otherwise a message copies each snapshot.
 
-Five screen channels and four subs stay fixed. Seventeen wall and sixteen overhead motors follow energy-weighted targets with speed and acceleration limits of 1.15 m/s and 2.6 m/s². Directional gains use positive speaker triangles or a nearest edge, power normalization and an 8 ms ramp. Three 14-channel banks enter the existing trims, soft knee (0.89 FS), patch, amplifiers and listener render. Vent filtering opens with proximity and bypasses in the gallery.
+Five screen channels and four subs stay fixed. Seventeen wall and sixteen overhead motors follow energy-weighted targets with speed and acceleration limits of 1.15 m/s and 2.6 m/s². Directional gains use positive speaker triangles or a nearest edge, power normalization and an 8 ms ramp. Three 14-channel banks enter the existing trims, soft knee (0.89 FS), patch, amplifiers and listener render. Moving feeds use the same equal-power panning as fixed feeds. The listener mix omits the distance-modulated low-pass filters and delayed convolution return. The sub bus retains its own EQ and gain.
 
 Behind the screen, five fixed cabinet backs follow the azimuths of the existing screen channels. The rack riser, wall trays, bass branches and mobile service loops are visual routes. Patch state remains on the studio rack.
 

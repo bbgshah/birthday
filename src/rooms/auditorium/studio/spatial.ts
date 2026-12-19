@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
-import { motionFrame, mobile } from "./motion";
+import { motionFrame } from "./motion";
 import { rails } from "./objects";
-import { CENTRE, HEIGHT, isSub } from "./channels";
+import { CENTRE, isSub } from "./channels";
 import { safeSample } from "./discrete";
 import { DB, G } from "./util";
 
@@ -21,42 +21,13 @@ export const MIN_HALL_VOLUME = -60;
 export const DEFAULT_HALL_VOLUME = 0;
 export const hallVolumeGain = (db: number) => !Number.isFinite(db) || db <= MIN_HALL_VOLUME ? 0 : DB(db);
 
-function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: number, model: PanningModelType = "equalpower", rolloff = .9) {
+function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: number, rolloff: number) {
   const n = c.createPanner();
-  n.panningModel = model; n.distanceModel = "inverse"; n.refDistance = ref; n.rolloffFactor = rolloff; n.maxDistance = 200;
+  n.panningModel = "equalpower"; n.distanceModel = "inverse"; n.refDistance = ref; n.rolloffFactor = rolloff; n.maxDistance = 200;
   if (n.positionX) { n.positionX.value = p.x; n.positionY.value = p.y; n.positionZ.value = p.z; } else n.setPosition(p.x, p.y, p.z);
   return n;
 }
 
-
-// Cinema-room impulse response: a few early side-wall reflections inside the Haas window
-// (width without audible echo), then a short, heavily damped tail (highs die almost at once).
-function hallImpulse(c: AudioContext, seconds = .55) {
-  const rate = c.sampleRate, len = Math.floor(rate * seconds);
-  const ir = c.createBuffer(2, len, rate);
-  const taps = [.006, .011, .017, .024, .032, .041];
-  let energy = 0;
-  for (let ch = 0; ch < 2; ch++) {
-    const d = ir.getChannelData(ch);
-    let s = ((0x9e3779b9 ^ (ch * 0x85ebca6b)) >>> 0) || 1;
-    const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) / 4294967296) * 2 - 1; };
-    let lo = 0, mid = 0;
-    for (let i = 0; i < len; i++) {
-      const t = i / rate, n = rnd();
-      lo += .03 * (n - lo); mid += .3 * (n - mid);
-      const late = Math.min(1, Math.max(0, (t - .03) / .04));
-      d[i] = late * (lo * Math.exp(-6.9 * t / .5) + (mid - lo) * Math.exp(-6.9 * t / .3) + .4 * (n - mid) * Math.exp(-6.9 * t / .12));
-    }
-    taps.forEach((tp, k) => {
-      const at = Math.floor((tp + ch * .0017 * (k % 3 + 1)) * rate);
-      if (at < len) d[at] += (k % 2 ? -1 : 1) * .8 * Math.exp(-k * .35);
-    });
-    for (let i = 0; i < len; i++) energy += d[i] * d[i];
-  }
-  const norm = 1 / Math.sqrt(energy / 2);
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] *= norm; }
-  return ir;
-}
 
 export class Spatial {
   readonly hall: GainNode[];
@@ -72,7 +43,6 @@ export class Spatial {
   private lastMotion=-1;
   private readonly movers: {
     index:number; position:AudioParam; offset:number; previous:number;
-    filter:AudioParam; cutoff:number;
   }[]=[];
   constructor(private c: AudioContext) {
     const ceiling = c.createWaveShaper();
@@ -91,12 +61,6 @@ export class Spatial {
     this.hallGain.connect(biq("lowshelf", 110, 1.5)).connect(biq("peaking", 180, -.65, .95))
       .connect(biq("peaking", 2800, 2))
       .connect(biq("highshelf", 9000, 1.35)).connect(this.hallVolume);
-    // Cinema room: short and dry. The wet send is band-limited (220 Hz to 4.5 kHz) so hats and
-    // snares keep their crack instead of echoing, while the early reflections give width.
-    const preDelay = c.createDelay(.1); preDelay.delayTime.value = .008;
-    const reverb = c.createConvolver(); reverb.normalize = false; reverb.buffer = hallImpulse(c);
-    this.hallGain.connect(preDelay).connect(biq("highpass", 220, 0, .7)).connect(biq("lowpass", 4500, 0, .7))
-      .connect(reverb).connect(G(c, .06, 2)).connect(this.hallVolume);
     // LFE bus: the 4 sub feeds stay positioned (own panners), bypass the room, are band-limited
     // and compressed with a slow attack (transient passes = punch, sustain is clamped = no boom).
     this.subGain = G(c, 0, 2);
@@ -116,14 +80,14 @@ export class Spatial {
     this.preview.connect(master);
     this.hall = rails.map(({home,travel,axis,base},index)=>{
       const trim=G(c,1,1), {ref,rolloff}=distanceProfile(index);
-      const node=panner(c,home,ref,index>=HEIGHT&&!mobile?"HRTF":"equalpower",rolloff);
+      const node=panner(c,home,ref,rolloff);
       if(travel){
-        const filter=biq("lowpass",8400,0,.7);
+        // Keep moving and fixed feeds on the same full-band path.
         this.movers.push({
           index, position:axis==="x"?node.positionX:node.positionZ, offset:axis==="x"?0:2,
-          previous:base, filter:filter.frequency, cutoff:8400
+          previous:base
         });
-        trim.connect(filter).connect(node);
+        trim.connect(node);
       } else if (index === CENTRE) {
         // Add articulation to centre dialogue without emphasizing the entire surround bed.
         trim.connect(biq("peaking",3100,.7,.95)).connect(node);
@@ -163,7 +127,7 @@ export class Spatial {
     const t=this.c.currentTime;
     if(t-this.lastMotion>=.015){
       this.lastMotion=t;
-      const data=motionFrame(),outside=p.z<-4||p.z>15||p.x>-4.3||p.y>12;
+      const data=motionFrame();
       for(const mover of this.movers){
         const k=mover.index*3, target=data[k+mover.offset];
         // Each rail only moves on one axis. Don't keep queuing settled targets.
@@ -171,12 +135,7 @@ export class Spatial {
           mover.position.setTargetAtTime(target,t,.009);
           mover.previous=target;
         }
-        const dx=p.x-data[k],dy=p.y-data[k+1],dz=p.z-data[k+2];
-        const cutoff=outside?22000:6400+14500/(1+.22*(dx*dx+dy*dy+dz*dz));
-        if(Math.abs(cutoff-mover.cutoff)>1){
-          mover.filter.setTargetAtTime(cutoff,t,.018);
-          mover.cutoff=cutoff;
-        }
+
       }
     }
     if (this.lastPosition.distanceToSquared(p)<1e-6 && this.lastDirection.distanceToSquared(f)<1e-6) return;
