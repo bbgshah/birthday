@@ -1,5 +1,11 @@
 # Changelog
 
+## Rack and onboarding cleanup
+
+- Replaced the fixed rack coverage map with live speaker coordinates. Coverage weights are created on demand and reused for movements under 10 cm.
+- Made the simulated two-finger swipe independent of test-runner timing.
+- Removed duplicate hint styles and DOM relocation, and corrected the README’s speaker layout, routing, volume and startup notes.
+
 ## Red bow startup fix
 
 - Restored automatic chunking so setup runs before the game and handset interfaces. Production builds now check the static imports of the splash page.

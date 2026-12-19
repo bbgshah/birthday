@@ -1,13 +1,11 @@
 import * as THREE from "three";
 
-import { HALL } from "../hall-speakers";
 import { motionFrame, mobile } from "./motion";
 import { rails } from "./objects";
 import { HEIGHT, isSub } from "./channels";
 import { safeSample } from "./discrete";
 import { DB, G } from "./util";
 
-export { HALL };
 const HALL_OFFSET_DB = 6;
 const HALL_GAIN = .25 * DB(HALL_OFFSET_DB);
 const MAIN_DISTANCE = { ref: 4, rolloff: .85 };
@@ -110,10 +108,10 @@ export class Spatial {
     this.hallVolume.connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
-    this.hall = HALL.map((_,index)=>{
+    this.hall = rails.map(({home,travel},index)=>{
       const trim=G(c,1,1), {ref,rolloff}=distanceProfile(index);
-      const node=panner(c,rails[index].home,ref,index>=HEIGHT&&!mobile?"HRTF":"equalpower",rolloff);
-      if(rails[index].travel){
+      const node=panner(c,home,ref,index>=HEIGHT&&!mobile?"HRTF":"equalpower",rolloff);
+      if(travel){
         const filter=biq("lowpass",8400,0,.7);
         this.movers.push({index,node,filter});
         trim.connect(filter).connect(node);

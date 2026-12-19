@@ -11,7 +11,7 @@ export {};
 
   var wrap = document.createElement("div");
   wrap.innerHTML =
-    '<div id="ph"><div id="phmsg"><span></span><button id="phmx" type="button" aria-label="Dismiss hint">×</button></div>' +
+    '<div id="phmsg"><span></span><button id="phmx" type="button" aria-label="Dismiss hint">×</button></div><div id="ph">' +
     '<div id="phdev"><div id="phscr"><div id="phwp"></div><div id="phisl"><div class="cmp"><img class="art" alt=""><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ex"><div class="top"><img class="art" alt=""><div class="mt"><b></b><span></span></div><div class="wv"><i></i><i></i><i></i><i></i></div></div><div class="ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button><button data-c="pp" aria-label="Play/Pause"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div></div></div><div id="phlk">' +
     '<div id="phsb"><span class="car"></span><div class="r"><span id="phsig"></span>' +
     '<svg viewBox="0 0 18.3 13.6" style="width:calc(var(--p)*18.3);height:calc(var(--p)*13.6)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M1.09 4.94A11.4 11.4 0 0 1 17.21 4.94"/><path d="M4.06 7.91A7.2 7.2 0 0 1 14.24 7.91"/><path d="M9.15 13L6.46 10.31A3.8 3.8 0 0 1 11.84 10.31Z" fill="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>' +
@@ -74,7 +74,7 @@ export {};
     if (wl.classList.contains("on") !== on) { wl.classList.toggle("on", on); wl.querySelector(".wl span").textContent = on ? "On" : "Off"; }
   }
   wl.addEventListener("click", function () { try { roomControls().items[0]?.change(); } catch (x) {} setTimeout(function () { wg(); lightChk(); }, 60); });
-  var ph = $("#ph"), msg = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr");
+  var ph = $("#ph"), pill = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr");
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   // island width that fits between the carrier / clock on the left and the signal icons on the right (design px of the 393 wide screen)
   var ISL_C = 89.675; // centre of the carrier text (centred in the 151.35 left area, shifted 14)
@@ -110,8 +110,6 @@ export {};
 
   let guided=false, hintTimer=0;
   try { guided=localStorage.getItem("birthday-guide-v3")==="done"; } catch {}
-  const pill=msg.parentNode.removeChild(msg);
-  document.body.appendChild(pill);
   function hint(text) {
     clearTimeout(hintTimer);
     pill.classList.remove("on");

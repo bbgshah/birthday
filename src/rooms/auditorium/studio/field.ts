@@ -1,4 +1,4 @@
-import { isSub, LAYOUT, LEFT_SIDE, TOP, BANK_WIDTH } from "./channels";
+import { isSub, LAYOUT, LEFT_SIDE, CHANNEL_COUNT as N, BANK_WIDTH } from "./channels";
 import { AUDITORIUM as room, DECK_Y, LISTENER, SEATS } from "../layout";
 import type { createStemTransport } from "./stem-transport";
 import { STEM_INPUT } from "./devices/processing";
@@ -6,13 +6,14 @@ import type { createCinemaPlayer } from "../movie";
 import { OUT } from "./devices/shared";
 import { hallTrim } from "./devices/speakers";
 import type { Engine } from "./engine";
-import { HALL, hallDistanceGain, hallVolumeGain } from "./spatial";
+import { motionFrame } from "./motion";
+import { hallDistanceGain, hallVolumeGain } from "./spatial";
 
 type Player = ReturnType<typeof createCinemaPlayer>;
 const teal = "#60f6cc", white = "#e8eff8", amber = "#ffbb60", muted = "#91a9be";
 const clock = (t: number) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const width = room.x2 - room.x1, depth = room.z2 - room.z1, N = HALL.length;
+const width = room.x2 - room.x1, depth = room.z2 - room.z1;
 
 // Passive taps after the patch panel. Approximate energy at ear height on the
 // seating deck using the same distance attenuation as the positional panners.
@@ -24,14 +25,27 @@ export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof
   const heat = document.createElement("canvas");
   heat.width = 64; heat.height = 48;
   const ctx = heat.getContext("2d")!, data = ctx.createImageData(64, 48);
-  const weights = new Float32Array(64 * 48 * N);
-  for (let i = 0; i < 64 * 48; i++) {
-    const x = room.x1 + (i % 64 + .5) * width / 64;
-    const z = room.z2 - (Math.floor(i / 64) + .5) * depth / 48;
-    HALL.forEach((p, j) => {
-      const distance = Math.hypot(x - p.x, z - p.z, DECK_Y + 1.2 - p.y);
-      weights[N * i + j] = hallDistanceGain(j, distance) ** 2;
-    });
+  // Build the grid only when Transmit is visible. Reuse each speaker's
+  // contribution until it has moved at least 10 cm since its last update.
+  const previous = new Float32Array(3 * N).fill(Infinity);
+  let weights: Float32Array | undefined;
+  function updateWeights(frame: Float32Array) {
+    const grid = weights ??= new Float32Array(heat.width * heat.height * N);
+    for (let j = 0; j < N; j++) {
+      const k = j * 3, x = frame[k], y = frame[k + 1], z = frame[k + 2];
+      if (Math.hypot(x - previous[k], y - previous[k + 1], z - previous[k + 2]) < .1) continue;
+      previous[k] = x; previous[k + 1] = y; previous[k + 2] = z;
+      const dy = DECK_Y + 1.2 - y;
+      for (let row = 0; row < heat.height; row++) {
+        const dz = room.z2 - (row + .5) * depth / heat.height - z;
+        const yz = dy * dy + dz * dz;
+        for (let col = 0; col < heat.width; col++) {
+          const dx = room.x1 + (col + .5) * width / heat.width - x;
+          grid[(row * heat.width + col) * N + j] = hallDistanceGain(j, Math.sqrt(dx * dx + yz)) ** 2;
+        }
+      }
+    }
+    return grid;
   }
   const label = (s: string, x: number, y: number, size = 15, color = muted, max = 460) => {
     c.font = '600 ' + size + 'px monospace'; c.fillStyle = color; c.fillText(s, x, y, max);
@@ -43,7 +57,8 @@ export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof
     c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = color; c.fill();
   };
   const energy = new Float32Array(64 * 48);
-  function coverage() {
+  function coverage(frame: Float32Array) {
+    const grid = updateWeights(frame);
     // Convert smoothed dB levels to relative power before summing, then compress for display.
     const volume = e.dev("hall-volume").st;
     const master = hallVolumeGain(volume.master);
@@ -54,7 +69,7 @@ export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof
     let max = 0;
     for (let i = 0; i < energy.length; i++) {
       let v = 0;
-      for (let j = 0; j < N; j++) v += weights[i * N + j] * power[j];
+      for (let j = 0; j < N; j++) v += grid[i * N + j] * power[j];
       energy[i] = v;
       max = Math.max(max,v);
     }
@@ -68,12 +83,16 @@ export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof
     }
     ctx.putImageData(data, 0, 0);
   }
-  function drawMap() {
+  function drawMap(frame: Float32Array) {
     c.drawImage(heat, 68, 384, 376, 272);
     c.strokeStyle = "#94e8ff66";
     for (let j = 0; j < 8; j++) c.strokeRect(68 + j * 47, 384, 47, 272);
     for (let j = 0; j < 6; j++) c.strokeRect(68, 384 + j * 45.33, 376, 45.33);
-    HALL.forEach(p => dot(68 + (p.x - room.x1) / width * 376, 384 + (room.z2 - p.z) / depth * 272, 4, white));
+    for (let k = 0; k < N * 3; k += 3) {
+      // Project external carriages onto their vents on the room plan.
+      dot(68 + clamp((frame[k] - room.x1) / width) * 376,
+          384 + clamp((room.z2 - frame[k + 2]) / depth) * 272, 4, white);
+    }
     for (const seat of SEATS) box(64 + (seat.x - room.x1) / width * 376, 379 + (room.z2 - seat.z) / depth * 272, 9, 11, "#13202e");
     box(72, 414, 4, 212, white);
   }
@@ -131,21 +150,23 @@ export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof
       corners.forEach(([x,z], i) => {
         const [u,v] = corners[(i+1)%4];
         line(project(x,0,z), project(u,0,v), "#51718a");
-        line(project(x,0,z), project(x,8,z), "#385066");
+        line(project(x,0,z), project(x,room.height,z), "#385066");
       });
       const center = project(LISTENER.x, DECK_Y + 1.2, room.z);
-      HALL.forEach(({x,y,z}, j) => {
-        const p = project(x,y,z);
+      const frame = motionFrame();
+      for (let j = 0; j < N; j++) {
+        const k = 3 * j;
+        const p = project(frame[k], frame[k + 1], frame[k + 2]);
         line(center, p, levels[j] > .04 ? "#39897f" : "#213344");
         dot(p[0], p[1], 5 + levels[j] * 17, "#63ffd43d");
         dot(p[0], p[1], 3 + levels[j] * 7, levels[j] > .04 ? teal : muted);
         if (j < LEFT_SIDE || isSub(j)) {
-          label(OUT[j], p[0] - 11, p[1] + (j >= TOP ? -9 : 16), 10, white);
+          label(OUT[j], p[0] - 11, p[1] + 16, 10, white);
         }
-      });
+      }
       dot(center[0], center[1], 5, amber);
-      if (player.transmitting && now - lastMap >= 166) { coverage(); lastMap = now; }
-      if (player.transmitting) drawMap();
+      if (player.transmitting && now - lastMap >= 166) { coverage(frame); lastMap = now; }
+      if (player.transmitting) drawMap(frame);
       else {
         label("HALL MUTED", 175, 504, 25, white);
         label("Choose Transmit to map the hall", 84, 540, 18);

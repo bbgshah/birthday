@@ -6,10 +6,10 @@ Estimated token usage per commit for `bbgshah/birthday`. **These are estimates, 
 
 | Metric | Tokens |
 |---|---:|
-| Commits | 832 |
-| Input | 400,045,000 |
-| Output | 3,339,500 |
-| **Total** | **403,384,500** |
+| Commits | 833 |
+| Input | 400,052,000 |
+| Output | 3,342,500 |
+| **Total** | **403,394,500** |
 
 ## Agent instructions
 
@@ -851,3 +851,4 @@ Update on every commit, or when the user asks. For each new commit: append one r
 | 830 | 9142fad | Streamline animated setup, defer room styles and release preview resources before game startup | 285,866 | 15,107 | 300,973 | 403,320,000 |
 | 831 | HEAD | Build object audio, motorized speaker gallery and rack telemetry, retire static upmix and relay credentials | 40,000 | 18,000 | 58,000 | 403,378,000 |
 | 832 | HEAD | Restore splash import order and guard production entry | 5,000 | 1,500 | 6,500 | 403,384,500 |
+| 833 | HEAD | Retire fixed coverage assumptions, simplify phone hints and refresh README | 7,000 | 3,000 | 10,000 | 403,394,500 |

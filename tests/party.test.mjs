@@ -53,7 +53,13 @@ test('pocket shortcut requires two upward strokes or an unmodified P press',asyn
   const stage=new EventTarget();
   globalThis.window=new EventTarget();
   let opens=0;
-  const fire=(el,type,data)=>el.dispatchEvent(Object.assign(new Event(type),data));
+  // Simulate input timing independently of test-runner scheduling.
+  let time=0;
+  const fire=(el,type,data)=>{
+    const event=Object.assign(new Event(type),data);
+    Object.defineProperty(event,'timeStamp',{value:time+=16});
+    return el.dispatchEvent(event);
+  };
   const touch=(type,id,y)=>fire(type==='pointerdown'?stage:window,type,{pointerType:'touch',pointerId:id,clientX:20*id,clientY:y,isPrimary:id===1});
   try {
     pocketControls(stage,()=>true,()=>{},()=>opens++);

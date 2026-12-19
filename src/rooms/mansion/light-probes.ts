@@ -106,7 +106,6 @@ export async function installLightProbes(scene: Scene, roots: Group[]) {
   try {
     const probes = await loadProbes();
     scene.add(...probes);
-    // Until the lighting is rebaked there is no screen volume, so the analytic glow stays on.
     setAnalyticScreenLight(!probes.some(light => light.volume.layer === "screen"));
     bedroom = probes.find(light => light.volume.layer === "bedroom");
   } catch (error) {

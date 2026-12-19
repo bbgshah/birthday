@@ -8,7 +8,7 @@ import { housePower } from "./power";
 
 // The picture on the curved screen lights the hall. Two paths share one live colour:
 //  - baked: a "screen" probe volume (scripts/bake-lighting.mjs) tinted by the live colour;
-//  - analytic: used until that volume has been baked, so the effect never depends on the bake.
+//  - analytic: fallback when the loaded bake has no screen volume.
 // The same colour also lifts reflections on glossy surfaces, and a very dim floor stops the hall
 // going pure black when the house lights are off.
 export const BAKED_SCREEN_GAIN = 7;
