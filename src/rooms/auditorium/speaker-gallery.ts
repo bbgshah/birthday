@@ -6,6 +6,7 @@ import { simple, motionFrame, soft } from "./studio/motion";
 import { housePower } from "../mansion/power";
 import { pm } from "./prop";
 import { Shell, fillet, merge, sweep, tex, tubeGeo, tubeIndex, tubeUV } from "./gallery-kit";
+import { lightVolume, type Box } from "./gallery-light";
 import { KEYS, cabinetGeometry, cabinetMaterials, glandSide, glandTip, rigGeometry } from "./gallery-speaker";
 
 // Tints follow the auditorium palette (wall, timber, deck, brass) lifted a little for the baked-only gallery.
@@ -43,6 +44,7 @@ export function buildGallery(parent: T.Group) {
     const rear = r.axis === "z", upper = r.home.y > A.height;
     return { ...r, rear, upper, side: rear ? 1 : Math.sign(r.home.z - A.z) || 1 };
   });
+  const occluders: Box[] = [[A.x1, A.x2, 11.99, 12.03, A.z1, A.z2]];
   const holes: Rect[] = movers.filter(m => m.upper).map(m =>
     [m.home.x - m.travel - .5, m.home.x + m.travel + .5, m.home.z - .36, m.home.z + .36]);
 
@@ -52,6 +54,7 @@ export function buildGallery(parent: T.Group) {
     for (const [a, b, c, d] of pieces) {
       shell.floor(carpet, DECK, a, b, c, d, y - .003, true, 1.15, 1.4);
       shell.floor(plain, UNDER, a, b, c, d, y - .133, false, 2.5);
+      occluders.push([a, b, y - .133, y - .003, c, d]);
     }
     for (const z of [tz, bz]) shell.box(timber, WOOD, (l + r) / 2, y - .068, z, r - l, .13, .02);
     for (const x of [l, r]) shell.box(timber, WOOD, x, y - .068, (tz + bz) / 2, .02, .13, bz - tz);
@@ -203,7 +206,7 @@ export function buildGallery(parent: T.Group) {
       shell.rod(metal, BRASS, path[i], path[i].clone().add(path[i + 1].clone().sub(path[i - 1]).setLength(.024)), cableR + .004, 6);
     }
   }
-  shell.flush(root);
+  shell.flush(root, lightVolume(shell.lamps, occluders, [-34, -.4, -10.4], [3, 15.8, 18.6]));
   if (staticCables.length) {
     const mesh = new T.Mesh(merge(staticCables), cabMats.cable);
     mesh.matrixAutoUpdate = false;
