@@ -34,7 +34,7 @@ export function buildCovers(kit:Kit, glass: THREE.Material) {
   const entry=buildSlider(kit,{
     x:GALLERY.doorX,z:GALLERY_Z-.07,width:1.7,height:2.44,axis:"x",leaves:1,slide:-1,
     name:"Piano gallery entrance",
-    floor:0, near:p=>p.y>.1 && p.y<2.9 && Math.abs(p.x-GALLERY.doorX)<1.2 && Math.abs(p.z-GALLERY_Z)<1.65,
+    keepOpen:p=>Math.abs(p.x-GALLERY.doorX)<.85 && Math.abs(p.z-GALLERY_Z)<.7,
   });
   box(1.7,height-2.44,thick,GALLERY.doorX,2.44+(height-2.44)/2,GALLERY_Z,glass);
   rbox(1.75,.055,.09,GALLERY.doorX,2.46,GALLERY_Z,m.brass,.01);
