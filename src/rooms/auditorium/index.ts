@@ -59,7 +59,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   ink.fillStyle="#211d19";ink.fillRect(0,0,512,64);ink.fillStyle="#f6d698";ink.font="bold 33px sans-serif";
   ink.fillText("B  /  SPEAKER GALLERY",38,44);
   const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.62,.2025),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sign)}));
-  plaque.position.set(access,2.59,a.z1+.035);parent.add(plaque);
+  plaque.position.set(access,2.59,a.z1+.07);parent.add(plaque);
   box(xTo - xFrom, H, WALL, (xFrom + xTo) / 2, H / 2, a.z2 + WALL / 2, m.wall);
   const wall = (z1: number, z2: number, y1: number, y2: number) => box(WALL, y2 - y1, z2 - z1, door.x, (y1 + y2) / 2, (z1 + z2) / 2, m.wall);
   const lo = door.z - door.width / 2, hi = door.z + door.width / 2;
