@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { serviceFloor, serviceWalk, roof, stair } from "../src/rooms/auditorium/service-route.ts";
+import { links, serviceFloor, serviceWalk, roof, stair } from "../src/rooms/auditorium/service-route.ts";
 import { flightsBack, returns, level, edge, rim } from "../src/rooms/auditorium/backstage-route.ts";
+import { AUDITORIUM, WALL } from "../src/rooms/auditorium/layout.ts";
 import { HALL } from "../src/rooms/auditorium/hall-speakers.ts";
 
 test("walk from the gallery stairhead to each screen deck and back without changing floors through a slab",()=>{
@@ -41,8 +42,8 @@ test("walk from the gallery stairhead to each screen deck and back without chang
 });
 
 test("the service circuit joins both ends of the curved deck around the lift",()=>{
-  const path=[[-15,-6],[-32.2,-6],[-32.2,-3.1],[-34.52,-3.1],
-    [-34.52,14],[-32.2,14],[-32.2,17],[1,17],[1,-6],[-15,-6]];
+  const path=[[-15,-6],[-34.24,-6],[-34.24,-3.1],[-34.52,-3.1],
+    [-34.52,14],[-34.24,14],[-34.24,17],[1,17],[1,-6],[-15,-6]];
   let h=3.4;
   for(const points of [path,[...path].reverse()]){
     let [x,z]=points[0];
@@ -59,4 +60,14 @@ test("the service circuit joins both ends of the curved deck around the lift",()
     }
   }
   assert.equal(serviceWalk(-2,5.5,3.4,.28),false);
+});
+
+test("screen links clear the hall walls and stair columns with room for guards",()=>{
+  for(const {l,r,start,end} of links){
+    assert.ok(l>=edge+.12 && r<=AUDITORIUM.x1-WALL-.1);
+    assert.ok(r-l>=1.1);
+    const z=(start+end)/2;
+    assert.equal(serviceWalk(-32.2,z,level,.28),false);
+    assert.equal(serviceWalk((l+r)/2,z,level,.28),true);
+  }
 });

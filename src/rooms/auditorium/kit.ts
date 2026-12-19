@@ -86,6 +86,7 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
   for (const surface of [mats.wall, mats.base, mats.ceiling, mats.backdrop, mats.solid, mats.underWall, mats.deck, mats.controlFloor]) {
     surface.userData.cinemaReflection = "wall";
   }
+  for (const surface of [mats.wood, mats.leather]) surface.userData.cinemaReflection = "satin";
   const timber = woodTexture();
   mats.wood.map = mats.wall.map = mats.backdrop.map = timber;
   mats.carpet.map = mats.deck.map = broadloom();

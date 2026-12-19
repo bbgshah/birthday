@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Gallery guards and baked reflections
+
+Rerouted both links around the hall walls, closed the former openings, guarded the bottom return and finished the rails in rose-tinted stainless steel. The screen back has a uniform matte black skin. Baked 128-pixel cube faces for both mansion floors, the auditorium and the studio, with distinct gloss levels for floors, hardware, glass and upholstery.
+
 ## 2026-12-20 · Zaina’s Blossom House (cute-update only)
 
 Added original floral artwork, separate kitten and petal phone backgrounds, five portrait slots and rose finishes for the suites, games, garden, cabin, cinema, studio racks and gallery. Updated the baked light colours and replaced outdoor direct lighting with a precomputed garden field. Kept L1 finishes separate. Recompiled all seven probe layers and rebuilt all 24 faces of the four reflection maps in headless Chromium.

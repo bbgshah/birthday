@@ -6,10 +6,11 @@ import type { Reflections } from "../../graphics-settings";
 
 const finishes = {
   // Roughness and reflection strength for Baked and High.
-  floor: [[.21, .82], [.13, 1.28]],
-  wall: [[.56, .23], [.39, .44]],
-  glass: [[.15, 1.1], [.105, 1.48]],
-  finish: [[.27, .72], [.19, 1.17]],
+  floor: [[.16, 1.08], [.11, 1.36]],
+  wall: [[.49, .32], [.36, .48]],
+  glass: [[.13, 1.24], [.09, 1.5]],
+  finish: [[.22, 1.02], [.16, 1.28]],
+  satin: [[.34, .56], [.26, .76]],
 } as const;
 
 // Renderer recovery reuses the scene materials, even if Off has cleared their maps.
@@ -22,6 +23,10 @@ const baseFinishes = new WeakMap<THREE.MeshStandardMaterial, {
 export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, lift: THREE.Group) {
   type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; zone: "estate" | "cinema";
     map: THREE.Texture | null; intensity: number; roughness: number };
+  const studioMeshes = new WeakSet<THREE.Object3D>();
+  cinema.traverse(group => {
+    if (group.userData.studioCapture) group.traverse(child => studioMeshes.add(child));
+  });
   const materials = new Map<THREE.MeshStandardMaterial, Reflective>();
   for (const [root, zone] of [[estate, "estate"], [lift, "estate"], [cinema, "cinema"]] as const) root.traverse(object => {
     if (!(object as THREE.Mesh).isMesh) return;
@@ -30,13 +35,15 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       const material = candidate as THREE.MeshStandardMaterial;
       if (!material.isMeshStandardMaterial || materials.has(material)) continue;
       const metal = material.metalness >= .3;
+      const polished = metal || (!material.transparent && material.roughness <= .36);
+      const capture = studioMeshes.has(object) ? "studio" : zone;
       const kind = (zone === "cinema"
-        ? material.userData.cinemaReflection ?? (material.transparent ? "glass" : material.roughness < .66 ? "finish" : "")
-        : material.userData.estateReflection ?? (metal ? "finish" : "")) as keyof typeof finishes;
+        ? material.userData.cinemaReflection ?? (material.transparent ? "glass" : polished || material.roughness < .66 ? "finish" : "")
+        : material.userData.estateReflection ?? (polished ? "finish" : "")) as keyof typeof finishes;
       if (!Object.hasOwn(finishes, kind)) continue;
       let base = baseFinishes.get(material);
       if (!base) {
-        base = { map: material.envMap ?? (metal || zone === "cinema" ? bakedReflection(zone) : null), intensity: material.envMapIntensity, roughness: material.roughness };
+        base = { map: material.envMap ?? bakedReflection(capture), intensity: material.envMapIntensity, roughness: material.roughness };
         baseFinishes.set(material, base);
       }
       materials.set(material, { material, kind, zone, ...base });
@@ -63,7 +70,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
         material.roughness = mode === "off" || (kind === "glass" && roughness >= .4)
           ? roughness : Math.min(roughness, sharpness);
         material.envMapIntensity = mode === "off" ? intensity :
-          Math.min(gain, intensity * (mode === "high" ? 1.18 : 1));
+          gain * Math.min(1, intensity / .6);
       }
     },
     update(eyeY: number) {

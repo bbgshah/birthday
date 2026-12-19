@@ -1,6 +1,6 @@
-import {AUDITORIUM as A,DECK_Y,LOWER_BAYS} from "./layout.ts";
+import {AUDITORIUM as A,WALL,DECK_Y,LOWER_BAYS} from "./layout.ts";
 import {rails} from "./studio/objects.ts";
-import { backstageFloor,topDeck,level as screenLevel,halfSpan } from "./backstage-route.ts";
+import { edge,backstageFloor,topDeck,level as screenLevel,halfSpan } from "./backstage-route.ts";
 export const access=LOWER_BAYS[0].x1+3.25;
 export const north=A.z1-2,south=A.z2+2,stair=north-2.7,roof=topDeck;
 export const flights=[
@@ -8,13 +8,15 @@ export const flights=[
   {start:-16,end:-31,low:DECK_Y,high:roof,count:51}
 ];
 // Graded links bridge the 365 mm offset to the curved screen run.
+// Stay between the switchback columns and the outside of the end wall.
+export const linkLeft=edge+.16, linkRight=A.x1-WALL-.14;
 export const links=[-1,1].map(side=>({
   side, start:A.z+side*halfSpan, end:side<0?north+1:south-1,
-  l:-33, r:-31.4, low:screenLevel, high:DECK_Y
+  l:linkLeft, r:linkRight, low:screenLevel, high:DECK_Y
 }));
 export const decks=[
   [-8,-6,stair-1,A.z1,0],[-16,-14,stair-1,north-1,DECK_Y],
-  [-33,2,north-1,north+1,DECK_Y],[-33,2,south-1,south+1,DECK_Y],
+  [linkLeft,2,north-1,north+1,DECK_Y],[linkLeft,2,south-1,south+1,DECK_Y],
   [-.18,2,north+1,south-1,DECK_Y],
   [-3.55,-.18,north+1,A.z-2.32,DECK_Y],[-3.55,-.18,A.z+2.32,south-1,DECK_Y],
   [-33,-31,stair-1,south,roof],[-31,-9,north,south,roof]

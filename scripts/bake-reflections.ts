@@ -3,7 +3,7 @@ import { createHouse } from "../src/house";
 import { AUDITORIUM, DECK_Y, TIER_Y, CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
 import { cinemaWorld } from "../src/rooms/mansion/basement";
 
-const SIZE = 112;
+const SIZE = 128;
 
 export function bakeReflections() {
   const scene = new THREE.Scene();
@@ -67,12 +67,12 @@ export function bakeReflections() {
     house.cinema.visible = row >= 2;
     if (row === 2) {
       scene.background.setHex(0x262531);
-      ambient.color.setHex(0xffdfbd);
+      ambient.color.setHex(0xffd6e1);
       ambient.intensity = 1.15;
       key.intensity = .55;
     }
     if (row === 3) {
-      ambient.color.setHex(0xffe1c3);
+      ambient.color.setHex(0xffcadd);
       ambient.intensity = 1.08;
       key.intensity = .2;
       for (const light of lights) light.visible = light.userData.bakeLayer === "studioCeiling" || light.userData.bakeLayer === "studioStrip";

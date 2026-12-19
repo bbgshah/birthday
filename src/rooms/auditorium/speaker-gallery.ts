@@ -4,7 +4,7 @@ import { backstage } from "./backstage";
 import { west, entry, landing } from "./backstage-route";
 import { AUDITORIUM as A, DECK_Y, WALL } from "./layout";
 import { bakedReflection } from "../mansion/baked-reflections";
-import { links, decks, flights, stair, north, south, roof } from "./service-route";
+import { linkLeft, links, decks, flights, stair, north, south, roof } from "./service-route";
 import { rails } from "./studio/objects";
 import { simple, motionFrame, soft } from "./studio/motion";
 import { housePower } from "../mansion/power";
@@ -103,28 +103,28 @@ export function galleryShell(small:boolean) {
     for (const side of [-1, 1]) {
       const z = stair + side * .98;
       shell.box(timber, UNDER, (start + end) / 2, (low + high) / 2 - .14, stair + side * 1.0, Math.hypot(start - end, high - low), .26, .05, 0, 0, ang);
-      shell.rod(metal, BRASS, V(start, low + 1.08, z), V(end, high + 1.08, z), .024, small ? 6 : 10);
-      shell.rod(metal, BRASS, V(start, low + .54, z), V(end, high + .54, z), .012, 6);
+      shell.rod(metal, STEEL, V(start, low + 1.08, z), V(end, high + 1.08, z), .024, small ? 6 : 10);
+      shell.rod(metal, STEEL, V(start, low + .54, z), V(end, high + .54, z), .012, 6);
     }
   }
   function rail(x:number,z:number,u:number,v:number,y:number,end=y) {
     const n=Math.ceil(Math.hypot(u-x,v-z)/1.25);
     for(let i=0;i<=n;i++){
       const t=i/n;
-      shell.pin(metal, i===0||i===n?BRASS:NICKEL, x+t*(u-x), y+t*(end-y)+.54, z+t*(v-z), "y", .019, 1.08, 6);
+      shell.pin(metal, STEEL, x+t*(u-x), y+t*(end-y)+.54, z+t*(v-z), "y", .019, 1.08, 6);
     }
     for(const h of [.09,.56,1.08])
-      shell.rod(metal,BRASS,V(x,y+h,z),V(u,end+h,v),h===1.08?.026:.015,6);
+      shell.rod(metal,STEEL,V(x,y+h,z),V(u,end+h,v),h===1.08?.026:.015,6);
   }
   const h=DECK_Y;
-  rail(-33,north-1,-16,north-1,h);
+  rail(linkLeft,north-1,-16,north-1,h);
   rail(-14,north-1,2,north-1,h);
-  rail(-33,south+1,2,south+1,h);
+  rail(linkLeft,south+1,2,south+1,h);
   rail(2,north-1,2,south+1,h);
   rail(-.18,A.z-2.32,-.18,A.z+2.32,h);
   for(const {side,start,end,l,r,low,high} of links){
     const run=end-start, mid=(end+start)/2;
-    shell.box(timber,WOOD,(l+r)/2,(low+high)/2-.067,mid,r-l,.125,
+    shell.box(metal,STEEL,(l+r)/2,(low+high)/2-.067,mid,r-l,.125,
       Math.hypot(run,high-low),-Math.atan((high-low)/run));
     for(const x of [l,r])rail(x,start,x,end,low,high);
     rail(l,end,l,end+side*2,h);
@@ -255,7 +255,7 @@ export function galleryShell(small:boolean) {
     alongs.push(V(...P(-1,0,0)));
   }
   const body=cabinetGeometry(small), cabMats=cabinetMaterials();
-  backstage(shell,body,cabMats,metal,cloth,lampMat,loom,identify.plate,occluders);
+  backstage(shell,body,cabMats,metal,lampMat,loom,identify.plate,occluders);
   return { metal, shell, lampMat, movers, anchors, alongs, occluders, cableR, body, cabMats };
 }
 
@@ -264,7 +264,7 @@ export function buildGallery(parent:T.Group) {
   const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats,metal}=galleryShell(small);
   metal.envMap=bakedReflection("cinema");
   metal.combine=T.MixOperation;
-  metal.reflectivity=.16;
+  metal.reflectivity=.23;
   const bake=galleryBake(small,shell.vertexCount(),movers.length);
   shell.flush(root,bake?.vertices);
   const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);

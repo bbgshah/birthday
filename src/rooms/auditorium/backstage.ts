@@ -10,9 +10,9 @@ import type { plates } from "./gallery-trim";
 import type { Box } from "./gallery-light";
 
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
-const steel=0xebbdcc, black=0x49203b, gold=0xffd2b9, bronze=0xd28183;
+const steel=0xf2d2df, black=0x49203b, gold=0xffd2b9, bronze=0xd28183;
 export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,materials:ReturnType<typeof cabinetMaterials>,
-  metal:T.Material,cloth:T.Material,light:T.Material,
+  metal:T.Material,light:T.Material,
   loom:ReturnType<typeof wiring>,plate:ReturnType<typeof plates>["plate"],blocks:Box[]){
   function deck(l:number,r:number,t:number,b:number,y:number){
     shell.box(metal,steel,(l+r)/2,y-.052,(t+b)/2,r-l,.1,b-t);
@@ -24,11 +24,11 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     for(let i=0;i<=n;i++){
       const p=a.clone().lerp(b,i/n);
       shell.pin(metal,steel,p.x,p.y+.52,p.z,"y",.019,1.04);
-      shell.pin(metal,bronze,p.x,p.y+.034,p.z,"y",.04,.068);
+      shell.pin(metal,steel,p.x,p.y+.034,p.z,"y",.04,.068);
     }
     for(const h of [.12,.54,1.055]){
       const up=V(0,h,0);
-      shell.rod(metal,h>1?gold:steel,a.clone().add(up),b.clone().add(up),h>1?.024:.013,8);
+      shell.rod(metal,steel,a.clone().add(up),b.clone().add(up),h>1?.024:.013,8);
     }
   }
   function strip(x:number,y:number,z:number,yaw=0){
@@ -49,6 +49,8 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     shell.box(metal,black,-37.2,p.y+2.52,z,1.82,.08,.09);
   }
   deck(edge,-33.88,CENTER.z+halfSpan,entry,0);
+  // Guard the outer edge of the bottom landing and its short approach.
+  guard(V(-33.88,0,CENTER.z+halfSpan),V(-33.88,0,entry+landing));
   for(const f of flightsBack){
     const dz=(f.to-f.from)/f.steps, rise=level/f.steps;
     for(let i=0;i<f.steps;i++){
@@ -69,15 +71,17 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     for(const p of returns)shell.box(metal,bronze,x,p.y-.07,z,.14,.12,.14);
   }
   // A continuous return skin closes the back of the auditorium's one-sided baffle.
+  // Uniform, nonreflective return. Keep the equipment on separate finishes.
+  const matte=new T.MeshBasicMaterial({color:0x101114,side:T.DoubleSide});
   const rad=BACKDROP.radius+.035;
   shell.add(new T.CylinderGeometry(rad,rad,12,72,8,true,-Math.PI/2-BACKDROP.half,2*BACKDROP.half),
-    cloth,0x101114,at(CENTER.x,6,CENTER.z));
+    matte,0x101114,at(CENTER.x,6,CENTER.z));
   const arc=(r:number,phi:number,y:number)=>{const p=polar(r,phi);return V(p.x,y,p.z);};
   for(let i=-12;i<=12;i++){
     const phi=i*BACKDROP.half/12;
     const p=arc(rad+.035,phi,6);
-    shell.box(metal,black,p.x,6,p.z,.066,12,.071,0,phi);
-    shell.box(metal,bronze,p.x-.036*Math.cos(phi),6,p.z+.036*Math.sin(phi),.01,12,.022,0,phi);
+    shell.box(matte,0x101114,p.x,6,p.z,.066,12,.071,0,phi);
+    shell.box(matte,0x101114,p.x-.036*Math.cos(phi),6,p.z+.036*Math.sin(phi),.01,12,.022,0,phi);
   }
   for(const y of platforms){
     blocks.push([edge,rim(CENTER.z),y-.13,y,CENTER.z-halfSpan,CENTER.z+halfSpan]);

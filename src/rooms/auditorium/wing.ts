@@ -32,6 +32,7 @@ export function buildWing(parent: THREE.Group, { interact }: { interact: Interac
   // AUD-N is a working audio/video control room (studio/); its group sits at the room centre.
   const studioGroup = new THREE.Group();
   studioGroup.name = "AUD-N studio";
+  studioGroup.userData.studioCapture = true;
   studioGroup.position.set((CONTROL_ROOMS[0].x1 + CONTROL_ROOMS[0].x2) / 2, 0, (CONTROL_ROOMS[0].z1 + CONTROL_ROOMS[0].z2) / 2);
   parent.add(studioGroup);
   let studio: ReturnType<typeof buildStudio> | null = null;
