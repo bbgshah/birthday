@@ -2,7 +2,7 @@
 
 ## 2026-12-20 · Continuous gallery circuit and aligned playback
 
-Joined both ends of the curved deck with graded links, guarded the roof and lift bypass, corrected the overhead trolley orientation and rebaked both gallery tiers. Metal uses the baked cinema map. Retained the existing house probes and reflection atlas. Closed the landing header and continued the foyer carpet into the piano entrance. Enabled iOS WebGPU edge smoothing and up to 8× texture filtering. Removed the delayed room return, moving low-pass filters, rear phase rotation and unused notification artwork.
+Joined both ends of the curved deck with graded links, guarded the roof and lift bypass, corrected the overhead trolley orientation and rebaked both gallery tiers. Metal uses the baked cinema map. Recompiled seven mansion probe layers and captured all 24 reflection faces in Chromium. Closed the landing header and continued the foyer carpet into the piano entrance. Enabled iOS WebGPU edge smoothing and up to 8× texture filtering. Removed the delayed room return, moving low-pass filters, rear phase rotation and unused notification artwork.
 
 ## 2026-12-20 · Black screen rigging, curved patch cables and refreshed gallery lighting
 
