@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Screen backing
+
+Added tension shading to the matte-black cloth, curved support rails, bolted joints, upper braces and mounting plates behind the drive units. Rebuilt both gallery lighting tiers.
+
 ## 2026-12-20 · Gallery stair and lighting supports
 
 Separated the stair nosings, treads and risers, widened pendant cables and softened the braid pattern. Replaced individual mounting plates with continuous steel supports and moved the curved-deck lamp brackets out of the switchback flights. Recompiled the compact and full gallery lighting.

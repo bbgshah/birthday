@@ -1,3 +1,4 @@
+import { paint, rng } from "./tex";
 import { links } from "./service-route";
 import * as T from "three";
 import { BACKDROP,CENTER,polar } from "./layout";
@@ -73,18 +74,55 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     shell.box(metal,black,x,6,z,.09,12.3,.09);
     for(const p of returns)shell.box(metal,bronze,x,p.y-.07,z,.14,.12,.14);
   }
-  // A continuous return skin closes the back of the auditorium's one-sided baffle.
-  // Uniform, nonreflective return. Keep the equipment on separate finishes.
-  const matte=new T.MeshBasicMaterial({color:0x101114,side:T.DoubleSide});
-  const rad=BACKDROP.radius+.035;
-  shell.add(new T.CylinderGeometry(rad,rad,12,72,8,true,-Math.PI/2-BACKDROP.half,2*BACKDROP.half),
-    matte,0x101114,at(CENTER.x,6,CENTER.z));
+  // One charcoal membrane. Each bay has a shallow tension roll-off and
+  // darker contact seams baked into the cloth, without a live shadow pass.
+  const rad=BACKDROP.radius+.035, pitch=BACKDROP.half/12;
+  const fabric=paint(128,512,(ctx,w,h)=>{
+    const random=rng(731),grain=ctx.createImageData(w,h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const u=(x+.5)/w, v=(y+.5)/h, edge=Math.min(u,1-u);
+      const tension=Math.sin(Math.PI*u)*(1+.35*Math.cos(4*Math.PI*v));
+      const value=34+5*tension-16*Math.exp(-edge*18)+3*(random()-.5);
+      const j=(y*w+x)*4;
+      grain.data[j]=value;grain.data[j+1]=value+1;
+      grain.data[j+2]=value+3;grain.data[j+3]=255;
+    }
+    ctx.putImageData(grain,0,0);
+  });
+  fabric.wrapS=T.RepeatWrapping;
+  fabric.repeat.set(24,1);
+  const matte=new T.MeshBasicMaterial({map:fabric,side:T.DoubleSide});
+  matte.name="Matte screen backing";
+  shell.add(new T.CylinderGeometry(rad,rad,12,96,1,true,-Math.PI/2-BACKDROP.half,2*BACKDROP.half),
+    matte,0xffffff,at(CENTER.x,6,CENTER.z));
   const arc=(r:number,phi:number,y:number)=>{const p=polar(r,phi);return V(p.x,y,p.z);};
+  const frame=shell.material(), powder=0x191a1d, flange=0x292b30;
+  const bar=(phi:number,y:number,depth:number,w:number,h:number,d:number,tint:number)=>{
+    const p=arc(rad+depth,phi,y);
+    shell.box(frame,tint,p.x,y,p.z,w,h,d,0,phi-Math.PI/2);
+  };
+  const chords=[.18,3.34,6.15,8.81,11.82];
   for(let i=-12;i<=12;i++){
-    const phi=i*BACKDROP.half/12;
-    const p=arc(rad+.035,phi,6);
-    shell.box(matte,0x101114,p.x,6,p.z,.066,12,.071,0,phi);
-    shell.box(matte,0x101114,p.x-.036*Math.cos(phi),6,p.z+.036*Math.sin(phi),.01,12,.022,0,phi);
+    const phi=i*pitch;
+    // Clamping flanges grip the cloth. Deeper uprights carry the drive boxes.
+    bar(phi,6,.014,.105,12,.035,powder);
+    bar(phi,6,.064,.046,12,.066,flange);
+    for(const y of chords){
+      if(i<12){
+        const r=rad+.13;
+        bar(phi+pitch/2,y,r*Math.cos(pitch/2)-rad,2*r*Math.sin(pitch/2),.094,.07,powder);
+      }
+      bar(phi,y,.175,.16,.18,.026,flange);
+      for(const sign of [-1,1])
+        shell.rod(metal,steel,arc(rad+.185,phi+sign*.0038,y),arc(rad+.201,phi+sign*.0038,y),.014,6);
+    }
+    // Alternate diagonal stays across the open upper span, above the speakers.
+    if(i<12 && i%2===0){
+      const a=i%4===0?8.81:11.82, b=a===8.81?11.82:8.81;
+      shell.rod(frame,flange,arc(rad+.23,phi,a),arc(rad+.23,phi+2*pitch,b),.021,8);
+      shell.rod(frame,powder,arc(rad+.18,phi,a),arc(rad+.254,phi,a),.038,8);
+      if(i===10)shell.rod(frame,powder,arc(rad+.18,phi+2*pitch,b),arc(rad+.254,phi+2*pitch,b),.038,8);
+    }
   }
   for(const y of platforms){
     blocks.push([edge,rim(CENTER.z),y-.13,y,CENTER.z-halfSpan,CENTER.z+halfSpan]);
@@ -133,11 +171,16 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     };
     for(const [bus,dir] of [[1.65,1],[10.28,-1]]){
       const y=bus+.54*dir;
-      boxAt(rad+.1,y,.54,.66,.15,black);
-      boxAt(rad+.19,y,.47,.57,.04,steel);
-      boxAt(rad+.22,y,.448,.55,.028,black);
-      for(let j=0;j<5;j++) boxAt(rad+.24,y+.025*j,.32,.012,.013,steel);
-      boxAt(rad+.24,y-.15,.135,.033,.015,gold);
+      // Mount the drive on a pair of standoffs and a folded baseplate.
+      for(const sign of [-1,1]){
+        bar(phi,y+sign*.25,.079,.63,.068,.155,powder);
+        bar(phi,y+sign*.25,.157,.64,.1,.023,flange);
+      }
+      boxAt(rad+.188,y,.54,.66,.04,black);
+      boxAt(rad+.216,y,.47,.57,.023,steel);
+      boxAt(rad+.235,y,.448,.55,.016,black);
+      for(let j=0;j<5;j++) boxAt(rad+.249,y+.025*j,.32,.012,.013,steel);
+      boxAt(rad+.249,y-.15,.135,.033,.015,gold);
       const drumY=y+.58*dir;
       for(const side of [-1,1]){
         const a=phi+side*.017;
