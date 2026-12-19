@@ -1,6 +1,10 @@
 import type { VDesc } from "./types";
 import { rr, txt } from "./gfx.ts";
 
+// Preserve indices 0–3 in saved rack and multiplayer state.
+const crops = [["4:3",4/3],["16:9",16/9],["21:9",21/9],["2.39:1",2.39]] as const;
+export const pictureSizes = ["Fit","Fill","Stretch","Native",...crops.map(([label])=>label)];
+
 type C = CanvasRenderingContext2D;
 const rasters = new WeakMap<C, HTMLCanvasElement>();
 
@@ -53,9 +57,14 @@ export function paintVideo(c: C, W: number, H: number, v: VDesc | null) {
   if (sw && sh && !(el.readyState !== undefined && el.readyState < 2)) {
     const sa = sw / sh, da = W / H;
     let dx = 0, dy = 0, dw = W, dh = H, sx = 0, sy = 0, sW = sw, sH = sh;
-    if (v.fit === 0) { if (sa > da) { dh = W / sa; dy = (H - dh) / 2; } else { dw = H * sa; dx = (W - dw) / 2; } }
-    else if (v.fit === 1) { if (sa > da) { sW = sh * da; sx = (sw - sW) / 2; } else { sH = sw / da; sy = (sh - sH) / 2; } }
-    else if (v.fit === 3) { const k = H / 1080; dw = Math.min(W, sw * k); dh = Math.min(H, sh * k); dx = (W - dw) / 2; dy = (H - dh) / 2; }
+    if (v.fit === 0 || v.fit === 1 || v.fit >= 4) {
+      // Centre-crop the source, then fit that rectangle into the output.
+      const ratio = v.fit === 1 ? da : v.fit === 0 ? sa : crops[v.fit-4]?.[1] ?? sa;
+      if (sa > ratio) { sW = sh * ratio; sx = (sw - sW) / 2; }
+      else if (sa < ratio) { sH = sw / ratio; sy = (sh - sH) / 2; }
+      if (ratio > da) { dh = W / ratio; dy = (H - dh) / 2; }
+      else if (ratio < da) { dw = H * ratio; dx = (W - dw) / 2; }
+    } else if (v.fit === 3) { const k = H / 1080; dw = Math.min(W, sw * k); dh = Math.min(H, sh * k); dx = (W - dw) / 2; dy = (H - dh) / 2; }
     const neutral = Math.abs(v.br - 1) < .005 && Math.abs(v.ct - 1) < .005 && Math.abs(v.sat - 1) < .005;
     if (!neutral && "filter" in c) c.filter = `brightness(${v.br.toFixed(2)}) contrast(${v.ct.toFixed(2)}) saturate(${v.sat.toFixed(2)})`;
     try {

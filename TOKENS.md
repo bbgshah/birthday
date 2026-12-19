@@ -6,10 +6,10 @@ Estimated token usage per commit for `bbgshah/birthday`. **These are estimates, 
 
 | Metric | Tokens |
 |---|---:|
-| Commits | 840 |
-| Input | 400,161,000 |
-| Output | 3,391,000 |
-| **Total** | **403,552,000** |
+| Commits | 841 |
+| Input | 400,175,000 |
+| Output | 3,396,000 |
+| **Total** | **403,571,000** |
 
 ## Agent instructions
 
@@ -849,13 +849,14 @@ Update on every commit, or when the user asks. For each new commit: append one r
 | 828 | 5699a69 | Clear lift approaches, remove cinema frame and refine house finishes, physics and baked lighting | 386,510 | 3,770 | 390,280 | 402,793,473 |
 | 829 | 3747fe8 | Render a time-of-day sky, improve contact shading and stabilize walking and dynamic resolution | 223,712 | 1,842 | 225,554 | 403,019,027 |
 | 830 | 9142fad | Streamline animated setup, defer room styles and release preview resources before game startup | 285,866 | 15,107 | 300,973 | 403,320,000 |
-| 831 | HEAD | Build object audio, motorized speaker gallery and rack telemetry, retire static upmix and relay credentials | 40,000 | 18,000 | 58,000 | 403,378,000 |
-| 832 | HEAD | Restore splash import order and guard production entry | 5,000 | 1,500 | 6,500 | 403,384,500 |
-| 833 | HEAD | Retire fixed coverage assumptions, simplify phone hints and refresh README | 7,000 | 3,000 | 10,000 | 403,394,500 |
+| 831 | 972b36a | Build object audio, motorized speaker gallery and rack telemetry, retire static upmix and relay credentials | 40,000 | 18,000 | 58,000 | 403,378,000 |
+| 832 | 972b36a | Restore splash import order and guard production entry | 5,000 | 1,500 | 6,500 | 403,384,500 |
+| 833 | 972b36a | Retire fixed coverage assumptions, simplify phone hints and refresh README | 7,000 | 3,000 | 10,000 | 403,394,500 |
 | 834 | 3abceb5 | Detail and bake the speaker gallery, fix desktop and phone views | 28,000 | 14,000 | 42,000 | 403,436,500 |
 | 835 | 4a9ebad | Bake mansion and gallery lighting, refresh reflections and document verification | 12,000 | 4,000 | 16,000 | 403,452,500 |
 | 836 | 4e84933 | Restore broadband stereo ambience and improve speaker gallery clarity | 18,000 | 7,000 | 25,000 | 403,477,500 |
 | 837 | 7d6bc9a | Build screen service decks, switchback access and gallery cable channels, refresh lighting | 18,000 | 9,000 | 27,000 | 403,504,500 |
 | 838 | 5f2567e | Move auditorium controls to Phone Home and vary service loop lengths | 18,000 | 8,000 | 26,000 | 403,530,500 |
 | 839 | ad090ff | Raise hall calibration, enlarge speakers and reduce repeated gallery and audio work | 12,000 | 5,000 | 17,000 | 403,547,500 |
-| 840 | HEAD | Fine-tune upmix width and treble while preserving sub feeds | 3,000 | 1,500 | 4,500 | 403,552,000 |
+| 840 | 972b36a | Fine-tune upmix width and treble while preserving sub feeds | 3,000 | 1,500 | 4,500 | 403,552,000 |
+| 841 | HEAD | Studio sessions, picture framing and hall clarity | 14,000 | 5,000 | 19,000 | 403,571,000 |

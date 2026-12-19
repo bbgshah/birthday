@@ -147,3 +147,21 @@ test("temporary video generation failure preserves the picture and retries", asy
   assert.equal(paintVideo(ctx, 16, 9, source), true);
   assert.deepEqual(calls, ["clear", "draw"]);
 });
+
+test("screen size presets centre the crop and preserve proportions on the curved screen", async () => {
+  const {paintVideo,pictureSizes}=await import("../src/rooms/auditorium/studio/video.ts");
+  for(const [width,height] of [[1920,1080],[1080,1920],[3840,1440]]){
+    for(const [fit,ratio] of [[0,width/height],[1,2.25],[4,4/3],[5,16/9],[6,21/9],[7,2.39]]){
+      let rect;
+      const ctx={setTransform(){},fillRect(){},drawImage(_, ...args){rect=args;}};
+      assert.ok(pictureSizes[fit]);
+      paintVideo(ctx,1152,512,{el:{width,height},fit,br:1,ct:1,sat:1,osd:[]});
+      const [x,y,w,h,dx,dy,dw,dh]=rect;
+      assert.ok(Math.abs(w/h-ratio)<1e-6 && Math.abs(dw/dh-ratio)<1e-6);
+      assert.ok(Math.abs(2*x+w-width)<1e-6 && Math.abs(2*y+h-height)<1e-6);
+      assert.ok(Math.abs(2*dx+dw-1152)<1e-6 && Math.abs(2*dy+dh-512)<1e-6);
+      if(fit===0)assert.deepEqual([w,h],[width,height]);
+      if(fit===1)assert.deepEqual([dw,dh],[1152,512]);
+    }
+  }
+});

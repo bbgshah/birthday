@@ -1,7 +1,7 @@
 import type { DevDef, VDesc } from "../types";
 import { G } from "../util";
 import { lcd, led, txt } from "../gfx";
-import { drawPattern, paintVideo } from "../video";
+import { drawPattern, paintVideo, pictureSizes } from "../video";
 import { I, O, sel, knob, range, S, power, plain } from "./shared";
 
 // ---- Video ----
@@ -36,10 +36,10 @@ export const VMX: DevDef = {
 };
 export const VSC: DevDef = {
   id: "vsc", model: "AJA FS4", name: "Video Scaler / Processor", U: 1, stage: 1, ports: [I("i", "HDMI IN", "hdmi", "hdmi", 8), O("o", "HDMI OUT", "hdmi", "hdmi", 8)],
-  ctls: [sel("fit", "Aspect", ["Fit", "Fill", "Stretch", "Native"], 0), sel("rs", "Output resolution", ["240p", "360p", "Native"], 2), knob("br", "Bright", .5, 1.5, 1, "", { step: .05 }), knob("ct", "Contrast", .5, 1.5, 1, "", { step: .05 }), knob("sat", "Colour", 0, 2, 1, "", { step: .05 })],
+  ctls: [sel("fit", "Aspect", pictureSizes, 0), sel("rs", "Output resolution", ["240p", "360p", "Native"], 2), knob("br", "Bright", .5, 1.5, 1, "", { step: .05 }), knob("ct", "Contrast", .5, 1.5, 1, "", { step: .05 }), knob("sat", "Colour", 0, 2, 1, "", { step: .05 })],
   init(d, e) { e.port(d, "i").node.connect(e.port(d, "o").node); },
   video: (d, e) => { const v = e.video(e.port(d, "i")); return v && { ...v, fit: d.st.fit, br: v.br * d.st.br, ct: v.ct * d.st.ct, sat: v.sat * d.st.sat, rasterHeight: [240, 360, undefined][d.st.rs], res: ["240p", "360p", v.res][d.st.rs] }; },
-  info: (d, e) => [power(e, d), "Aspect " + ["Fit", "Fill", "Stretch", "Native"][d.st.fit] + ": Fill crops, Stretch distorts, Fit letterboxes."],
+  info: (d, e) => [power(e, d), "Aspect " + pictureSizes[d.st.fit] + ": Fit keeps the entire frame. Fill and ratios crop. Stretch changes proportions."],
   art: (d, e, c, w, h) => plain(d, e, c, w, h),
 };
 export const DPX: DevDef = {

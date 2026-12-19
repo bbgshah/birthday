@@ -182,9 +182,9 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   article.after(movement.panel);
   movement.panel.style.flex="1";
   function open(mesh: Mesh, close: () => void = () => movie.mount()) {
-    desktop.boot();
+    desktop.focus();
     window.dispatchEvent(new CustomEvent("studio:focus", {
-      detail: { mesh, screen, close:()=>{desktop.reset();close();} },
+      detail: { mesh, screen, close:()=>{desktop.blur();close();} },
     }));
   }
 

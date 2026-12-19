@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { motionFrame, mobile } from "./motion";
 import { rails } from "./objects";
-import { HEIGHT, isSub } from "./channels";
+import { CENTRE, HEIGHT, isSub } from "./channels";
 import { safeSample } from "./discrete";
 import { DB, G } from "./util";
 
@@ -87,9 +87,10 @@ export class Spatial {
     const biq = (type: BiquadFilterType, f: number, gain = 0, q = .8) => {
       const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.gain.value = gain; n.Q.value = q; return n;
     };
-    // Main bed: light warmth, presence and air. No sub boost and no saturation here.
-    this.hallGain.connect(biq("lowshelf", 110, 1.5)).connect(biq("peaking", 2800, 2))
-      .connect(biq("highshelf", 9000, 1)).connect(this.hallVolume);
+    // Ease the upper bass without shelving down the fundamentals.
+    this.hallGain.connect(biq("lowshelf", 110, 1.5)).connect(biq("peaking", 180, -.65, .95))
+      .connect(biq("peaking", 2800, 2))
+      .connect(biq("highshelf", 9000, 1.35)).connect(this.hallVolume);
     // Cinema room: short and dry. The wet send is band-limited (220 Hz to 4.5 kHz) so hats and
     // snares keep their crack instead of echoing, while the early reflections give width.
     const preDelay = c.createDelay(.1); preDelay.delayTime.value = .008;
@@ -103,13 +104,13 @@ export class Spatial {
     comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = .03; comp.release.value = .12;
     this.subGain.connect(biq("highpass", 28, 0, .7)).connect(biq("lowpass", 110, 0, .7)).connect(biq("lowpass", 110, 0, .7))
       .connect(comp).connect(biq("peaking", 55, 1.5, 1.2)).connect(this.hallVolume);
-    // Punch layer: 100-260 Hz harmonics of the sub feeds (localisable, so bass has direction).
+    // Punch layer: 140–305 Hz harmonics of the sub feeds (localisable, so bass has direction).
     const sat = c.createWaveShaper();
     const sc = new Float32Array(2049);
     for (let i = 0; i < sc.length; i++) sc[i] = Math.tanh(2.2 * (2 * i / (sc.length - 1) - 1));
     sat.curve = sc; sat.oversample = "4x";
     this.subGain.connect(biq("lowpass", 90, 0, .7)).connect(G(c, .5, 2)).connect(sat)
-      .connect(biq("highpass", 120, 0, .7)).connect(biq("lowpass", 260, 0, .7)).connect(G(c, .18, 2)).connect(this.hallVolume);
+      .connect(biq("highpass", 140, 0, .7)).connect(biq("lowpass", 305, 0, .7)).connect(G(c, .18, 2)).connect(this.hallVolume);
     this.hallVolume.connect(master);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
@@ -123,7 +124,10 @@ export class Spatial {
           previous:base, filter:filter.frequency, cutoff:8400
         });
         trim.connect(filter).connect(node);
-      }else trim.connect(node);
+      } else if (index === CENTRE) {
+        // Add articulation to centre dialogue without emphasizing the entire surround bed.
+        trim.connect(biq("peaking",3100,.7,.95)).connect(node);
+      } else trim.connect(node);
       node.connect(isSub(index)?this.subGain:this.hallGain);
       return trim;
     });

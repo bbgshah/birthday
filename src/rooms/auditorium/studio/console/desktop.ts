@@ -1,3 +1,4 @@
+import { housePower } from "../../../mansion/power";
 import { HEART, LOGO, PIN, USER, wallpaper } from "../../../../windows-common";
 import type { Engine } from "../engine";
 import "../../../../windows.css";
@@ -8,7 +9,7 @@ const keypad = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}<
   '<div class="sp"></div><button data-k="0">0</button><button data-k="b" aria-label="Backspace">⌫</button>';
 
 // The studio monitors run the same pink desktop as the bedroom PCs (src/windows.ts, shared windows.css).
-// Tap a monitor to zoom in, double-tap the background for full screen (landscape on phones).
+// Keep a single logical canvas across rotations and visits.
 // A monitor owns its session. The rack and media transports outlive its windows.
 export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolean,
   start: () => void, show: (id: string) => void, leave: () => void) {
@@ -33,17 +34,17 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     `<section class="hi"><div class="spin"></div><div class="h1">Hi, ${USER}</div><div class="h2">Getting everything ready…</div></section>` +
     '<section class="dsk"><div class="icons"></div><div class="wl"></div>' +
       '<div class="sm"><div class="ss">Search apps, settings, and documents</div><div class="sh">Pinned</div><div class="sg"></div>' +
-      `<div class="sf"><div class="su"><span class="sa">${HEART}</span><span class="sn">${USER}</span></div><div class="sb"><button data-p="lock">Lock</button><button data-p="off">Leave PC</button></div></div></div>` +
+      `<div class="sf"><div class="su"><span class="sa">${HEART}</span><span class="sn">${USER}</span></div><div class="sb"><button data-p="lock">Lock</button><button data-p="off">Shut down</button></div></div></div>` +
       `<div class="tb"><div class="tq"></div><div class="tc"><button class="st" aria-label="Start">${LOGO}</button><div class="ts">Search</div></div><div class="tk"><div class="tt"></div><div class="td"></div></div></div>` +
     '</section>' +
-    '<button class="x" aria-label="Leave PC">✕</button>');
+    '<button class="x" aria-label="Leave PC">Leave PC</button>');
   const q = (selector: string) => screen.querySelector<HTMLElement>(selector)!;
   const sm = q(".sm"), wl = q(".wl"), tasks = q(".tq");
   wl.append(win);
 
   const running = new Map<string, { task: HTMLElement; large: boolean; scroll: number }>();
-  let current = "", state = "boot", digits = "", busy = false, full = false;
-  let lastTap = 0, tapX = 0, tapY = 0, clock = 0, hideTimer = 0, timers: number[] = [];
+  let current = "", state = "boot", digits = "", busy = false;
+  let clock = 0, hideTimer = 0, timers: number[] = [];
   const at = (ms: number, run: () => void) => { timers.push(window.setTimeout(run, ms)); };
   const setState = (next: string) => { state = next; screen.dataset.s = next; };
   const dots = () => screen.querySelectorAll(".dots i").forEach((dot, i) => dot.classList.toggle("on", i < digits.length));
@@ -159,27 +160,6 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
   header.addEventListener("pointerup", drop);
   header.addEventListener("pointercancel", drop);
 
-  // Double-tap: full screen. On a portrait phone the desktop turns sideways so it always reads as landscape.
-  const orient = () => { if (innerHeight > innerWidth) screen.dataset.rot = "1"; else delete screen.dataset.rot; };
-  function setFull(next: boolean) {
-    if (full === next) return;
-    full = next;
-    screen.classList.toggle("fl", next);
-    screen.classList.toggle("scr", !next);
-    screen.classList.remove("sw");
-    void screen.offsetWidth;
-    screen.classList.add("sw");
-    win.style.left = win.style.top = win.style.translate = "";
-    if (next) {
-      if (document.pointerLockElement) document.exitPointerLock();
-      orient();
-      addEventListener("resize", orient);
-    } else {
-      removeEventListener("resize", orient);
-      delete screen.dataset.rot;
-    }
-  }
-
   function press(key: string) {
     if (state !== "pin" || busy) return;
     if (key === "b") digits = digits.slice(0, -1);
@@ -217,7 +197,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     clearInterval(clock);
     clearTimeout(hideTimer);
     screen.classList.add("nt");
-    setFull(false);
+
     digits = ""; busy = false; current = "";
     win.classList.remove("in");
     win.hidden = true;
@@ -235,22 +215,13 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
 
   screen.addEventListener("click", event => {
     const target = event.target as HTMLElement;
-    if (!target.closest("button, .wnd, .sm, input, select")) {
-      const now = Date.now();
-      if (now - lastTap < 350 && Math.hypot(event.clientX - tapX, event.clientY - tapY) < 40) {
-        lastTap = 0;
-        setFull(!full);
-        return;
-      }
-      lastTap = now; tapX = event.clientX; tapY = event.clientY;
-    }
     if (target.closest(".x")) return leave();
     const keyButton = target.closest<HTMLElement>("[data-k]");
     if (keyButton) return press(keyButton.dataset.k!);
     if (state === "lock") return unlock();
     if (target.closest(".st")) { sm.classList.toggle("open"); return; }
     const power = target.closest<HTMLElement>("[data-p]");
-    if (power) { sm.classList.remove("open"); return power.dataset.p === "off" ? leave() : lock(); }
+    if (power) { sm.classList.remove("open"); return power.dataset.p === "off" ? housePower.set("studio",false) : lock(); }
     const app = target.closest<HTMLElement>("[data-app]");
     if (app) { sm.classList.remove("open"); return launch(app.dataset.app!, app.dataset.name!); }
     if (!target.closest(".sm")) sm.classList.remove("open");
@@ -261,7 +232,6 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
       event.preventDefault();
       if (sm.classList.contains("open")) sm.classList.remove("open");
       else if (current) minimize();
-      else if (full) setFull(false);
       else leave();
     } else if (state === "lock") {
       if (!/^(Shift|Control|Alt|Meta)$/.test(event.key)) { event.preventDefault(); unlock(); }
@@ -271,20 +241,35 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     }
   };
 
-  return {
-    boot() {
+  function boot() {
+    reset();
+    at(3600, () => setState("lock"));
+  }
+  let powered = housePower.on("studio");
+  if (powered) boot();
+  housePower.listen(() => {
+    const next = housePower.on("studio");
+    if (powered === next) return;
+    powered = next;
+    if (next) boot();
+    else {
+      if (!screen.hidden) leave();
       reset();
-      tick();
-      clock = window.setInterval(() => { if (!document.hidden) tick(); }, 1000);
-      // Built after the zoom finishes; the shared wallpaper is first seen on the lock screen.
-      at(500, () => {
+    }
+  });
+  return {
+    focus() {
+      if (!q(".wp").style.backgroundImage) {
         const wall = wallpaper();
         q(".wp").style.backgroundImage = `url(${wall.url})`;
         q(".wpb").style.backgroundImage = `url(${wall.blur})`;
-      });
-      at(3600, () => setState("lock"));
+      }
+      tick();
+      clearInterval(clock);
+      clock = window.setInterval(() => { if (!document.hidden) tick(); }, 1000);
+      if (current) show(current);
     },
-    reset,
+    blur() { clearInterval(clock); dragging=false; sm.classList.remove("open"); },
     visible: () => !!current && !screen.hidden,
   };
 }

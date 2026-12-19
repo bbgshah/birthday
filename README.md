@@ -18,7 +18,8 @@ First-person glass mansion with a garden, five bedrooms including the original L
 
 - On phones, rotate between portrait and landscape. The camera and touch targets resize with the visible game area. The sign-in panel can scroll when the keyboard is open.
 - Bedroom PCs open full-screen on touch-first devices. On desktop, double-click the monitor background to enlarge it. Drag windows by the title bar. Esc closes the Start menu or the frontmost window first.
-- The studio monitors run the same pink desktop as the bedroom PCs. Tap a monitor to zoom in, then double-tap the background for full screen, which turns sideways to landscape on phones, and double-tap again to return. Use the taskbar to restore minimized apps.
+- Tap either studio monitor to focus. **Leave PC** keeps the session running. Double taps keep the same scale. **Shut down** cuts Studio supply. Restore it to boot both PCs and sequence the rack.
+- **Picture size** in Phone Home or studio Media offers Fit, Fill, Stretch and Native with aspect overrides (4:3, 16:9, 21:9, 2.39:1). The hall mix lifts vocal presence and air and trims low-mid warmth while retaining the sub feed.
 - If the browser blocks mouse capture, click and drag to look around. Releasing the cursor clears held movement keys.
 
 ## Cinema and studio
@@ -29,7 +30,7 @@ First-person glass mansion with a garden, five bedrooms including the original L
 | Task | What to do |
 | --- | --- |
 | Open media | At **B**, open **Phone → Home → Auditorium**, or sign into either upper studio monitor with **0201** and open **Media & Drive**. The desktop also has rack and individual equipment apps. Minimize to the taskbar, maximize, restore or close a window without interrupting transmission. Use **Open media** for a local image, video or audio file, or **Drive movies** on the phone or right monitor. File playback depends on browser codec support. Bedroom TVs also play YouTube. |
-| Start the rack | Take the lift to **B**, climb to the seating deck, and take either side stair to the rear mezzanine. The studio and electrical room share the centre corridor, with walkways in front of and behind both rooms. Check **Main supply** and **Studio supply** in the electrical room. Press **Rack sequencer** in the studio and allow the startup sequence to finish. |
+| Start the rack | Take the lift to **B**, climb to the seating deck, and take either side stair to the rear mezzanine. The studio and electrical room share the centre corridor, with walkways in front of and behind both rooms. Check **Main supply** and **Studio supply** in the electrical room. Allow automatic startup to finish, or press **Rack sequencer** if manually stopped. |
 | Piano | At **B**, turn right after leaving the lift. Tap the gallery door and walk through to the piano beneath the curved stairs. Tap the grand or its bench. Play chords with multiple fingers, slide between notes, or use **A W S E D F T G Y H U J K O L P ;** in ascending order. Octave buttons cover A0–C8. Tap **Sustain** or hold Space. **Leave** or Esc returns to the gallery. The synthesized piano plays locally, independently of Transmit. |
 | Cue or play to the hall | **Preview** on the right monitor cues stereo at the desk. Local media opened from Home selects **Transmit** automatically. In the studio, **Transmit** starts or resumes the selected media and sends it to the hall. Stereo MP3 and MP4 expand across the 42 outputs with **Object upmix** enabled on the A/V matrix. Switch it off to hear the original channel mapping. If your browser asks for a playback gesture after rack startup, tap **Play**. **Screen + audio** must be on. The left monitor shows equipment, meters and patch settings. Esc minimizes the active window. Use **Leave PC** in the Start menu or the ✕ to exit. The desktop adapts to portrait and landscape. |
 | Play discrete stems | In the studio WAV app, select **Open WAV stems**, load a 48 kHz interleaved 42–44 channel PCM WAV, then press **Play stems**. The transport selects the matrix's **42 PCM stems** input and enables Transmit. |
@@ -102,7 +103,7 @@ The **House power** panel in the upper auditorium electrical room controls the m
 | **Hall lights** | Auditorium room and aisle lighting, including the ceiling chandelier, wall coves and stair LED strips. |
 | **Screen + audio** | Curved-screen feed and hall audio. Studio preview can continue. |
 | **Panel room** | Electrical control room lighting. |
-| **Studio supply** | Rack power and the two studio lighting branches. Restoring supply leaves the rack sequencer off until restarted. |
+| **Studio supply** | Rack power and the two studio lighting branches. Restoring supply starts the rack and consoles. |
 | **Studio room** | Studio room lighting, also controlled by the wall rocker. |
 | **Rack wash** | Console and rack lighting, also controlled by the wall rocker. |
 | **Foyer cove** | Recessed light around the entrance ceiling. The chandelier stays on the **Foyer, stairs and rear salon** circuit. |

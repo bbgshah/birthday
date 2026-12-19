@@ -10,7 +10,7 @@ import { STEM_INPUT } from "./devices/processing";
 import { createStemTransport } from "./stem-transport";
 import { createLocalAudio } from "./local-audio";
 import type { createCinemaPlayer } from "../movie";
-import { paintNoSignal, paintVideo } from "./video";
+import { paintNoSignal, paintVideo, pictureSizes } from "./video";
 import type { VDesc } from "./types";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
@@ -18,6 +18,14 @@ interface StudioApi { interact: Interact; os: ReturnType<typeof createCinemaPlay
 
 export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) {
   const r = CONTROL_ROOMS[0], e = new Engine();
+  const scaler = e.dev("vsc"), size = os.pictureSize;
+  pictureSizes.forEach((label,i) => size.add(new Option(label,String(i))));
+  const syncSize = () => {
+    if (size.selectedIndex !== scaler.st.fit) size.selectedIndex = scaler.st.fit;
+  };
+  syncSize();
+  e.subs.add(syncSize);
+  size.onchange = () => e.set(scaler,"fit",size.selectedIndex);
   const stems = createStemTransport(e);
   const power = e.dev("pow"), server = e.dev("ms");
   const inRoom = (p: Point) => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2 && p.y > .5 && p.y < 3.2;
@@ -40,8 +48,10 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
     inRoom, feed, programmeFrame: () => output === feed ? feed : null, movie: os, stems,
   });
   let studioLive = housePower.on("studio");
+  if(studioLive && !power.st.main) e.set(power,"main",1);
   housePower.listen(() => {
     const next = housePower.on("studio");
+    if (!studioLive && next) e.set(power,"main",1);
     if (studioLive && !next) {
       e.stopTests();
       e.set(server, "play", 0);
@@ -147,6 +157,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       if (now >= lastFrame) {
         lastFrame = Math.max(now, lastFrame) + 1000 / 30 - 1;
         const next = os.transmitting ? e.screen() : os.signal() ?? (os.isAudio() ? server.def.video?.(server, e, "hdmi") ?? null : null);
+        if (!os.transmitting && next && !next.render) next.fit = scaler.st.fit;
         const changed = paint(next);
         const target = power.st.main && housePower.on("cinemaAV") ? (os.transmitting && next ? feed : standby) : null;
         if (target !== output || (target === feed && changed)) {

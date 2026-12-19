@@ -47,7 +47,8 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     <p class="media-timeline"><button type="button" data-play="video" disabled>Play</button>
       <input type="range" data-seek aria-label="Seek media" min="0" max="0" step="0.1" disabled>
       <span data-times hidden></span>
-      <label data-loop hidden><input type="checkbox"> Loop audio</label></p>`;
+      <label data-loop hidden><input type="checkbox"> Loop audio</label></p>
+    <label data-picture>Picture size<select aria-label="Picture size"></select></label>`;
   // Keep the original file input connected for rack shortcuts on mobile Safari.
   const parking=document.createElement("div");
   parking.hidden=true;
@@ -340,6 +341,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   Object.assign(window,{Cinema:remote});
   return {
     pick,remote,
+    pictureSize: controls.querySelector<HTMLSelectElement>("[data-picture] select")!,
     media,
     get title() { return label; },
     togglePlayback,

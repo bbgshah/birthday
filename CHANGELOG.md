@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Studio sessions, picture framing and hall clarity
+
+Leave either desktop without shutting it down. Separate shortcut styles prevent phone icons stacking on the desktop. Removed double-tap resizing and linked shutdown and startup to Studio supply. Added shared picture sizing and ratio controls and lifted vocal presence and treble while easing low-mid warmth.
+
 ## 2026-12-20 · Studio monitors use the bedroom desktop
 
 - Replaced the studio monitors' separate desktop with the bedroom PC desktop: same boot, lock, PIN and welcome animations, wallpaper, icons, Start menu, taskbar and draggable windows. The Video console, Audio console, Movement, Media & Drive, WAV stems, Rack controls and every equipment app are launched from it unchanged.
