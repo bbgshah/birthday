@@ -6,10 +6,10 @@ Estimated token usage per commit for `bbgshah/birthday`. **These are estimates, 
 
 | Metric | Tokens |
 |---|---:|
-| Commits | 842 |
-| Input | 400,189,000 |
-| Output | 3,401,000 |
-| **Total** | **403,590,000** |
+| Commits | 843 |
+| Input | 400,203,000 |
+| Output | 3,406,000 |
+| **Total** | **403,609,000** |
 
 ## Agent instructions
 
@@ -860,4 +860,5 @@ Update on every commit, or when the user asks. For each new commit: append one r
 | 839 | ad090ff | Raise hall calibration, enlarge speakers and reduce repeated gallery and audio work | 12,000 | 5,000 | 17,000 | 403,547,500 |
 | 840 | 972b36a | Fine-tune upmix width and treble while preserving sub feeds | 3,000 | 1,500 | 4,500 | 403,552,000 |
 | 841 | c8362dc | Studio sessions, picture framing and hall clarity | 14,000 | 5,000 | 19,000 | 403,571,000 |
-| 842 | HEAD | Glazed entrances, single OLED desks and L1 candles | 14,000 | 5,000 | 19,000 | 403,590,000 |
+| 842 | 7c06882 | Glazed entrances, single OLED desks and L1 candles | 14,000 | 5,000 | 19,000 | 403,590,000 |
+| 843 | HEAD | Restore the original bow and selection screens and resume pocket apps | 14,000 | 5,000 | 19,000 | 403,609,000 |

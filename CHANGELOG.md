@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Restore the original bow and selection screens and resume pocket apps
+
+Reconnected the welcome sequence and preference cards from 6cddbaf after sign-in, retaining current device checks, Back, saved formats and startup recovery. The handset now follows a wrist arc both ways. Double-tapping outside stows it and locking suspends the open app instead of destroying its view.
+
 ## 2026-12-20 · Glazed entrances, single OLED desks and L1 candles
 
 Closed gaps at ground-floor partitions, aligned sliding leaves, anchored handles and added operable glass doors to open bays. Replaced the bedroom monitor banks and window-transfer controls with one 16:9 desktop. Added sculpted racing chairs, rotated the cake inscription and made the candle glow relightable.

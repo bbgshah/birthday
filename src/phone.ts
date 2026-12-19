@@ -216,14 +216,30 @@ export {};
     if (window.PHN) PHN.mx = on ? 1 : 0;
 
   }
+  // Keep outside gestures local while holding the handset. Drags never count as taps.
+  let outside = 0, ox = 0, oy = 0, downAt = 0, pointer = -1;
+  ph.addEventListener("pointerdown", e => {
+    if (e.target !== ph || !e.isPrimary || mode !== "hold") { outside = 0; pointer = -1; return; }
+    if (Math.hypot(e.clientX-ox,e.clientY-oy)>48) outside = 0;
+    ox = e.clientX; oy = e.clientY; downAt = performance.now(); pointer = e.pointerId;
+  });
+  ph.addEventListener("pointerup", e => {
+    if (pointer !== e.pointerId || e.target !== ph || Math.hypot(e.clientX-ox,e.clientY-oy)>14) return;
+    pointer = -1;
+    const now = performance.now();
+    if (now-downAt > 300) return;
+    if (outside && now-outside < 360) putDown();
+    else outside = now;
+  });
   function putDown() {
+    outside = 0;
     if (mode !== "hold") return;
     clearTimeout(lpT);
 
     var d = big ? 260 : 0; setBig(false); mode = "down"; hint("");
     T(function () { ph.classList.add("off"); }, d); // screen goes dark while the phone is lowered
     T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, d + 120);
-    T(function () { ph.classList.remove("on", "off", "max"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, d + 360);
+    T(function () { ph.classList.remove("on", "off", "max"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, d + 820);
   }
 
   scr.addEventListener("click", function (e) {

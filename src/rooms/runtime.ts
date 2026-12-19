@@ -238,6 +238,7 @@ PHN.step=function(){
   var gr=hh===2||project?glEl.getBoundingClientRect():null;
   var vw=gr&&(gr.width||innerWidth),vh=gr&&(gr.height||LVH()),scale=1.2;
   if(hh!==PHN.pv){
+    PHN.pocket=!hh||!PHN.pv;
     PHN.pv=hh;
     PHN.as=n;
     PHN.sp.copy(root.position);
@@ -258,6 +259,12 @@ PHN.step=function(){
     var e=u*u*u*(u*(6*u-15)+10);
     root.position.lerpVectors(PHN.sp,PHN.tp,e);
     root.quaternion.copy(PHN.sq).slerp(PHN.tq,e);
+    if(PHN.pocket){
+      var arc=Math.sin(Math.PI*e);
+      root.position.addScaledVector(PHN.cv.set(.055,.014,-.042).applyQuaternion(camera.quaternion),arc);
+      root.rotateZ(-.23*arc);
+      root.rotateX(-.17*arc);
+    }
     root.scale.setScalar(PHN.ss+(scale-PHN.ss)*e);
   }else{
     var k=1-Math.exp(-dt*16);

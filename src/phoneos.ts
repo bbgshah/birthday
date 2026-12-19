@@ -87,12 +87,23 @@ if (sc) (function () {
   function unlock() {
     locked = false; sc.classList.remove("pc"); sc.classList.add("os"); digits = ""; pcDots();
     hg.classList.add("on", "in"); setTimeout(() => hg.classList.remove("in"), 650); tick();
+    if (cur) {
+      cur.el.classList.remove("hid");
+      fit();
+      hook(cur, "show");
+      homeFx(true, 200);
+    }
     window.dispatchEvent(new Event("guide:unlocked"));
   }
   const leaveRoom = () => { try { window.PhoneIntro.close(); } catch (e) {} };
   function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove("on"), 3800); }
   function lockPhone() {
-    killAll(); sc.classList.remove("os", "pc"); hg.classList.remove("on", "in"); closeSw(true); locked = true; digits = ""; pcDots(); page = 0; setPage(0, true); hg.style.transform = ""; hg.style.opacity = "";
+    if (cur) {
+      hook(cur, "hide");
+      cur.el.classList.add("hid");
+    }
+    busy = false;
+    sc.classList.remove("os", "pc"); hg.classList.remove("on", "in"); closeSw(true); locked = true; digits = ""; pcDots(); setPage(page, true); hg.style.transform = ""; hg.style.opacity = "";
   }
   new MutationObserver(() => { if (!ph.classList.contains("on") && (!locked || sc.classList.contains("pc"))) lockPhone(); }).observe(ph, { attributes: true, attributeFilter: ["class"] });
 
@@ -753,7 +764,7 @@ if (sc) (function () {
 
   // ---------- windows ----------
   const wins = new Map(); let cur = null, order = [], busy = false;
-  Object.defineProperty(sc,"visibleApp",{get:()=>cur?.d.n});
+  Object.defineProperty(sc,"visibleApp",{get:()=>locked ? undefined : cur?.d.n});
   function rel(el) { let x = 0, y = 0; for (let n = el; n && n !== os; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } if (el.closest(".pg")) x -= page * os.offsetWidth; return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
   const TINT = (bg) => { const m = (bg.match(/#[0-9a-f]{6}/i) || [])[0]; return m || "#444444"; };
   const OVR = "html,body{height:100%;background:#000!important}#app{display:block!important;position:absolute!important;inset:0;background:radial-gradient(120% 55% at 50% -8%,TINT77,#000 72%)!important}#app::before,#app .ic,#x{display:none!important}.body{opacity:1!important;translate:none!important;transition:none!important;padding:62px 14px 40px!important;position:absolute!important;inset:0;overflow:auto;scrollbar-width:none}.body::-webkit-scrollbar{display:none}";
@@ -777,7 +788,6 @@ if (sc) (function () {
   }
   const hook = (w, k) => { const c = w.cl; if (c && typeof c === "object" && c[k]) try { c[k](); } catch (e) {} };
   function destroy(w) { const c = w.cl; try { typeof c === "function" ? c() : c && c.destroy && c.destroy(); } catch (e) {} w.el.remove(); wins.delete(w.id); order = order.filter((x) => x !== w.id); }
-  function killAll() { [...wins.values()].forEach(destroy); cur = null; busy = false; hg.style.cssText = ""; }
   function zoomKf(r) {
     const W = os.offsetWidth, H = os.offsetHeight, p = W / 393, s = r.w / W, ins = (H - W) / 2;
     return { from: { transform: `translate(${r.x}px,${r.y - s * ins}px) scale(${s})`, clipPath: `inset(${ins}px 0px ${ins}px 0px round ${(r.rad || 13.6) * p / s}px)` }, to: { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` } };

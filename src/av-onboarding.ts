@@ -12,19 +12,16 @@ const audioFormats = [
 const DISPLAY_MODES = { sdr: 0, hdr10: 1, dv: 2 } as const;
 export type DisplayFormat = keyof typeof DISPLAY_MODES;
 
-function show(id: 'intro' | 'audio-step' | 'display-step') {
-  const last = id === 'display-step';
-  panel.classList.toggle('reverse', id === 'audio-step' && !$('#back').hidden);
+function show(id: 's1' | 's2' | 's3' | 's4') {
+  const last = id === 's4';
   $('#back').hidden = !last;
-  $('#steps').hidden = id === 'intro';
-  $('#steps').classList.toggle('last', last);
-  $('#step-label').textContent = last ? '2 / 2' : '1 / 2';
   for (const screen of panel.querySelectorAll<HTMLElement>('.scr')) {
     screen.classList.toggle('on', screen.id === id);
     screen.inert = screen.id !== id;
     if (!screen.inert) {
       screen.scrollTop = 0;
-      const heading = screen.querySelector('h1')!;
+      const heading = screen.querySelector('h1');
+      if (!heading) continue;
       heading.tabIndex = -1;
       heading.focus({preventScroll:true});
     }
@@ -94,13 +91,13 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
   let preview: ReturnType<typeof createBowPreview> | undefined;
   const audioStep = () => {
     preview?.pause();
-    show('audio-step');
+    show('s3');
     brand(audio && audio !== 'stereo' ? audio : undefined);
     nextButton(audio ? displayStep : undefined);
   };
   const displayStep = () => {
     brand();
-    show('display-step');
+    show('s4');
     preview ??= createBowPreview(canvas, image);
     preview.resume();
     nextButton(display ? finish : undefined);
@@ -111,8 +108,13 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
     nextButton(displayStep);
   });
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    show('intro');
-    await new Promise<void>(resolve => window.setTimeout(resolve, 1050));
+    const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
+    show('s1');
+    await wait(3800);
+    show('s2');
+    await wait(2300);
+    $('#peekw').classList.add('leaving');
+    await wait(700);
   }
 
   let finish: () => void;

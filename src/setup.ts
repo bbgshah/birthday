@@ -116,7 +116,11 @@ async function finishSetup(name: string) {
     if (save.avConfigured) {
       showSplash();
     } else {
-      splash.hidden = true;
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        showSplash();
+        await new Promise<void>(resolve => window.setTimeout(resolve, 1600));
+        await hideSplash();
+      } else splash.hidden = true;
       const { chooseFormats } = await import('./av-onboarding');
       const selected = await chooseFormats(carryDisplayBow);
       save.st = selected.st;
