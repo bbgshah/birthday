@@ -4,6 +4,9 @@ import { AUDITORIUM as hall, BACKDROP, CENTER, DECK_Y, MEZZANINE_THICKNESS, TIER
 import type { Kit } from "./kit";
 import { buildSpeakerCove } from "./speakers";
 import { COVE, HALL } from "./hall-speakers";
+import { access } from "./service-route";
+
+const DOOR_TOP = 2.55;
 
 export function buildDecor(kit: Kit) {
   const { box, band, ring, parent, mats: m } = kit;
@@ -75,7 +78,13 @@ export function buildDecor(kit: Kit) {
         box(.085,top-bottom+.09,.187,x,mid,inside(.14),m.base);
         box(.022,top-bottom-.1,.018,x,mid,inside(.24),m.brass);
       }
-      box(pitch - .022, COVE.bottom, .046, start + (i + .5) * pitch, COVE.bottom / 2, inside(.026), m.wood);
+      // The wall panel stops at the speaker gallery door in the north wall and carries on above it.
+      const left = cx - (pitch - .022) / 2, right = cx + (pitch - .022) / 2;
+      const [gapL, gapR] = side < 0 ? [access - .87, access + .87] : [right, right];
+      if (gapR > left && gapL < right) {
+        for (const [l, r] of [[left, gapL], [gapR, right]]) if (r > l) box(r - l, COVE.bottom, .046, (l + r) / 2, COVE.bottom / 2, inside(.026), m.wood);
+        box(gapR - gapL, COVE.bottom - DOOR_TOP, .046, (gapL + gapR) / 2, (COVE.bottom + DOOR_TOP) / 2, inside(.026), m.wood);
+      } else box(right - left, COVE.bottom, .046, cx, COVE.bottom / 2, inside(.026), m.wood);
     }
     box(length, .11, .26, start + length / 2, COVE.bottom - .10, inside(.13), m.base);
     box(length - .08, .024, .12, start + length / 2, COVE.bottom - .037, inside(.16), m.lamp);
