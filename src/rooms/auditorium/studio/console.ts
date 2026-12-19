@@ -1,5 +1,6 @@
 import { studioDesktop } from "./console/desktop";
 import type { createStemTransport } from "./stem-transport";
+import { freezeDesktop } from "./console/snapshot";
 import { paintVideo } from "./video";
 import { frontSize } from "./panel";
 import { mountEquipmentControls } from "./console/equipment";
@@ -14,7 +15,7 @@ const audioPreviews = new Set(["avp", "dcp", "dac", "rta", "vu", "cue", "fosi"])
 import { movementDisplay } from "./movement-display";
 export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   movie: ReturnType<typeof createCinemaPlayer>, feed: HTMLCanvasElement, stems: ReturnType<typeof createStemTransport>,
-  monitorFrame?: HTMLCanvasElement) {
+  freezeTarget: HTMLCanvasElement, upload: () => void, monitorFrame?: () => HTMLCanvasElement) {
   const screen = document.createElement("div");
   screen.hidden = true;
   screen.tabIndex = -1;
@@ -122,7 +123,6 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   movement.panel.style.cssText="overflow:auto;min-height:0;padding:12px";
   movement.panel.hidden=true;
   function draw() {
-    drawMeters();
     if (!desktop.visible()) return;
     if(!movement.panel.hidden){movement.draw();return;}
     if (!stemPanel.hidden) updateStems();
@@ -131,7 +131,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
     const output = video && d !== e.dev("ms") && d !== e.dev("mon")
       ? (d.def.id === "vmx" ? e.port(d, matrixPreview.value) : d.ports.find(port => port.def.dir === "out" && port.def.sig === "hdmi")) : undefined;
     if (monitorFrame && d.def.id === "mon") {
-      preview.drawImage(monitorFrame, 0, 0, preview.canvas.width, preview.canvas.height);
+      preview.drawImage(monitorFrame(), 0, 0, preview.canvas.width, preview.canvas.height);
     } else if (output) {
       const signal = e.pwr(d) ? d.def.video?.(d, e, output.def.id) ?? null : null;
       paintVideo(preview, preview.canvas.width, preview.canvas.height, signal);
@@ -143,7 +143,10 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       preview.fillStyle = "#091420";
       preview.fillRect(0, 0, width, height);
       preview.drawImage(face.canvas, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
-    } else if (!video || main.st.main) preview.drawImage(video ? feed : canvas, 0, 0, preview.canvas.width, preview.canvas.height);
+    } else if (!video || main.st.main) {
+      if (!video) drawMeters();
+      preview.drawImage(video ? feed : canvas, 0, 0, preview.canvas.width, preview.canvas.height);
+    }
     else {
       preview.fillStyle = "#0b1119";
       preview.fillRect(0, 0, preview.canvas.width, preview.canvas.height);
@@ -177,16 +180,24 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
     get("article").scrollTop = 0;
   }
 
-  const desktop=studioDesktop(screen,e,right,()=>e.ensure(),setup,leave);
+  function freeze() {
+    try {
+      freezeDesktop(screen, freezeTarget);
+      upload();
+    } catch (err) { console.warn("Could not cache studio desktop", err); }
+  }
+  const desktop=studioDesktop(screen,e,right,()=>e.ensure(),setup,leave,freeze);
 
   article.after(movement.panel);
   movement.panel.style.flex="1";
   function open(mesh: Mesh, close: () => void = () => movie.mount()) {
-    desktop.focus();
     window.dispatchEvent(new CustomEvent("studio:focus", {
-      detail: { mesh, screen, close:()=>{desktop.blur();close();} },
+      detail: { mesh, screen, freeze, focus: desktop.focus, close:()=>{desktop.blur();close();} },
     }));
   }
 
-  return { draw, open, active: () => !screen.hidden };
+  return {
+    draw, open, focused: () => !screen.hidden, active: desktop.visible,
+    needsPreview: () => desktop.visible() && !article.hidden && select.value === "ms",
+  };
 }

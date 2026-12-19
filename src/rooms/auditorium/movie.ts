@@ -127,7 +127,13 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   }
   function bindEvents(el: HTMLMediaElement) {
     for (const event of ["loadedmetadata", "durationchange", "timeupdate", "play", "pause", "ended", "error"])
-      el.addEventListener(event, () => { if (el === current) syncTransport(); });
+      el.addEventListener(event, () => {
+        if (el !== current) return;
+        // Preserve playback events and queued starts even when the transport is parked.
+        if (event === "timeupdate" && !waitingForRack &&
+            (document.hidden || controls.closest("[hidden]"))) return;
+        syncTransport();
+      });
   }
   bindEvents(video);
   function start() {

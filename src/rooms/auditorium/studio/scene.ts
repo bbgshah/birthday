@@ -1,5 +1,5 @@
 import { fillet, tubeGeo } from "../gallery-kit";
-import { isAppleTouchDevice } from "../../../video-render";
+import { housePower } from "../../mansion/power";
 import { displayGlass } from "../../mansion/display-glass";
 import type { createCinemaPlayer } from "../movie";
 import { createConsole } from "./console";
@@ -21,7 +21,7 @@ import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
 interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number }
-interface Plate { idle?: string; vstamp?: string; small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
+interface Plate { small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
@@ -63,7 +63,7 @@ const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, col
 import { mobile } from "./motion";
 import { movementDisplay } from "./movement-display";
 export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; programmeFrame: () => HTMLCanvasElement | null; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
-  const apple = isAppleTouchDevice(navigator);
+
   const cx0 = contents.position.x, cz0 = contents.position.z;
   const dark = new THREE.MeshStandardMaterial({ color: 0x22272e, emissive: 0x070b12, roughness: .7, metalness: .3 });
   const wood = new THREE.MeshStandardMaterial({ color: 0x503127, emissive: 0x1f120d, roughness: .6 });
@@ -135,10 +135,10 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   function faceplate(canvas:HTMLCanvasElement,map:THREE.CanvasTexture,y:number,height:number){
     const plate=new THREE.Mesh(new THREE.PlaneGeometry(.74,height),plateMat(map));
     plate.rotation.y=Math.PI;plate.position.set(AUX.x,y,AUX.front+.004);
-    plate.name=canvas.title;contents.add(plate);
+    plate.name=canvas.title;contents.add(plate);return plate;
   }
   display.title="Motion controller / 33 rail drives";
-  faceplate(display,texture,yDrive+.54,.55);
+  const driveMesh = faceplate(display,texture,yDrive+.54,.55);
   const patch=document.createElement("canvas");patch.title="Gallery cable patch";
   patch.width=768;patch.height=220;
   const ink=patch.getContext("2d")!;
@@ -151,7 +151,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     ink.font="16px monospace";ink.fillStyle="#e9c98d";ink.fillText(String(j+1).padStart(2,"0"),x-10,y+30);
   }
   faceplate(patch,new THREE.CanvasTexture(patch),yDrive+.125,.21);
-  let driveAt=0;
+  let driveAt=0, driveLit=false;
   const auxDepth = AUX.rear - AUX.front, auxZ = (AUX.rear + AUX.front) / 2;
   trim.add(boxG(W + .08, auxHeight + .13, auxDepth), black, [AUX.x, AUX.base + auxHeight / 2, auxZ]);
   for (const y of [AUX.base - .07, AUX.base + auxHeight + .065]) {
@@ -200,9 +200,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   }
   for (const [top,h] of [[8,315],[335,356],[704,152],[870,145]])
     mount(RX[3], 2.31 - (top+h/2)*1.56/1024, h*1.56/1024);
-  const field = apple ? tex(256,512) : tex(384, 768);
+  const field = mobile ? tex(256,512) : tex(384, 768);
   field.cx.scale(.75,.75);
-  const compactField = apple ? field : tex(256,512);
+  const compactField = mobile ? field : tex(256,512);
   compactField.cx.scale(.5,.5);
   const instruments = fieldDisplay(e, api.movie, api.stems);
   const surface = mkPlane(field.t, { x: RX[3], y: 1.53, z: FZ+.008, w: W, h: 1.56, ry: 0 }, false);
@@ -213,8 +213,11 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       const q = surface.worldToLocal(hit.point.clone());
       instruments.touch((.5 + q.x / W) * 512, (.5 - q.y / 1.56) * 1024);
     });
-  const dashboard = tex(960, 540);
-  const consoleUI = createConsole(e, dashboard.cv, api.movie, api.feed, api.stems);
+  const dashboard = mobile ? tex(480,270) : tex(640,360);
+  const meters = document.createElement("canvas");
+  meters.width = 960; meters.height = 540;
+  const consoleUI = createConsole(e, meters, api.movie, api.feed, api.stems,
+    dashboard.cv, () => { dashboard.t.needsUpdate = true; });
   const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false);
   left.material.fog=false;
   api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, () => consoleUI.open(left));
@@ -222,6 +225,20 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const monitorFrame = document.createElement("canvas");
   monitorFrame.width = 480; monitorFrame.height = 213;
   const monitorPixels = monitorFrame.getContext("2d")!;
+  // HDMI belongs inside the selected preview app, never on the desktop texture.
+  function previewHDMI() {
+    const d = e.dev("mon"), input = d.ports[0];
+    const signal = e.pwr(d) ? e.video(input) : null;
+    const programme = signal && e.dest(input) === e.port(e.dev("dpx"), "out") ? api.programmeFrame() : null;
+    if (programme) {
+      monitorPixels.filter = d.st.br === 1 ? "none" : `brightness(${d.st.br})`;
+      try { monitorPixels.drawImage(programme, 0, 0, monitorFrame.width, monitorFrame.height); }
+      finally { monitorPixels.filter = "none"; }
+    } else if (signal) {
+      paintVideo(monitorPixels, monitorFrame.width, monitorFrame.height, { ...signal, br: signal.br * d.st.br });
+    } else paintNoSignal(monitorPixels, monitorFrame.width, monitorFrame.height);
+    return monitorFrame;
+  }
   const rackPl = (d: Dev, rear: boolean): Pl | undefined => {
     const aux = AUX.devices.includes(d.def.id);
     const r = RACKS.findIndex(list => list.includes(d.def.id)); if (!aux && r < 0) return;
@@ -295,16 +312,16 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const desk = DESK[d.def.id];
     let fp: Pl | undefined, rp: Pl, flat = false;
     if (desk) { fp = desk.f; rp = desk.r; flat = !!desk.flat; } else { fp = rackPl(d, false); if (!fp) continue; rp = rackPl(d, true)!; }
-    const rk = apple ? .5 : d.def.id === "mon" ? 1 : .75, pl: Plate = { d, rp, r: tex(Math.round(rearSize(d).w * rk), Math.round(rearSize(d).h * rk)) };
+    const rk = mobile ? .5 : d.def.id === "mon" ? 1 : .75, pl: Plate = { d, rp, r: tex(Math.round(rearSize(d).w * rk), Math.round(rearSize(d).h * rk)) };
     if (rk < 1) pl.r.cx.scale(rk, rk);
-    if (fp) { const s = frontSize(d), k = apple ? .75 : d.def.id === "avp" || d.def.id === "pa" ? .75 : 1; pl.f = tex(Math.round(s.w * k), Math.round(s.h * k)); if (k < 1) pl.f.cx.scale(k, k); }
+    if (fp) { const s = frontSize(d), k = mobile ? .75 : d.def.id === "avp" || d.def.id === "pa" ? .75 : 1; pl.f = tex(Math.round(s.w * k), Math.round(s.h * k)); if (k < 1) pl.f.cx.scale(k, k); }
     const front = fp && mkPlane(pl.f!.t, fp, flat, false), back = mkPlane(pl.r.t, rp, false);
     pl.mesh = front;
     if (fp && !desk) {
       const aux = AUX.devices.includes(d.def.id);
       mount(fp.x, fp.y, fp.h, aux ? AUX.front : FZ, aux ? -1 : 1);
       // Retain full artwork for close inspection and original hit coordinates at both sizes.
-      if (!apple && d.def.anim) {
+      if (!mobile && d.def.anim) {
         const {w,h} = frontSize(d);
         pl.small = tex(w/2, Math.ceil(h/2));
         pl.small.cx.scale(.5,pl.small.cv.height/h);
@@ -331,7 +348,15 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     if (d.def.id === "mon") {
       front!.material.fog=false;
       api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 - .62 }, "Audi Screen 1", 3, api.inRoom, () => monitor!.open(front!));
-      monitor = createConsole(e, dashboard.cv, api.movie, api.feed, api.stems, monitorFrame);
+      monitor = createConsole(e, meters, api.movie, api.feed, api.stems,
+        pl.f!.cv, () => { pl.f!.t.needsUpdate = true; }, previewHDMI);
+      const supply = () => {
+        const tint = housePower.on("studio") ? 0xffffff : 0;
+        left.material.color.setHex(tint);
+        front!.material.color.setHex(tint);
+      };
+      housePower.listen(supply);
+      supply();
     } else if (front) touch(d, fp!, flat, front, false);
     touch(d, rp, false, back, true);
   }
@@ -425,7 +450,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   }
 
   const frustum = new THREE.Frustum(), projection = new THREE.Matrix4(), inverse = new THREE.Matrix4();
-  let distant = false, nextField = 0, nextConsole = 0, nextScopes = 0, nextMonitor = 0;
+  let distant = false, nextField = 0, nextScopes = 0;
   let cursor = 0;
   const paint = (all: boolean, now: number) => {
     if (all) syncFaders();
@@ -435,15 +460,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     });
 
     if (all || now >= nextScopes) nextScopes = now + 67;
-    if ((all || now >= nextConsole) && (all || consoleUI.active() || frustum.intersectsObject(left))) {
-      nextConsole = now + 100;
-      consoleUI.draw();
-      left.material.color.setHex(e.dev("pow").st.main ? 0xffffff : 0);
-      dashboard.t.needsUpdate = true;
-    }
     // Rotate through animated faces so a rack filling the viewport cannot
     // trigger dozens of canvas uploads on the same playback frame.
-    let remaining = apple && !all ? 3 : Infinity;
+    let remaining = mobile && !all ? 3 : Infinity;
     const start = cursor;
     for (let i = 0; i < plates.length; i++) {
       if (!remaining) break;
@@ -456,49 +475,11 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       if (!all && ["pa", "avp", "spk"].includes(id) && now - (p.last ?? 0) < 100) continue;
       if (!all && distant && now - (p.last ?? 0) < 140) continue;
       p.last = now;
-      if (id === "mon" && p.f) {
+      if (id === "mon") {
         if (all) {
           const rs = rearSize(p.d); fit(p.r.cx, rs.w, rs.h); drawRear(p.d, p.r.cx, rs.w, rs.h);
           p.r.t.needsUpdate = true;
         }
-        if (now < nextMonitor) continue;
-        nextMonitor = now + 84;
-        const { cx, t } = p.f;
-        fit(cx, 640, 360);
-        const lit = e.pwr(p.d);
-        (p.mesh!.material as THREE.MeshBasicMaterial).color.setHex(lit ? 0xffffff : 0);
-        const input = p.d.ports[0];
-        const signal = e.pwr(p.d) ? e.video(input) : null;
-        // A blank screen is static, so skip the repaint and texture upload until its state changes.
-        const idle = signal ? "" : `${!!p.d.st.pwr}:${!!e.dev("pow").st.main}`;
-        if (!all && idle && idle === p.idle) continue;
-        p.idle = idle;
-        const vel = signal?.el;
-        const stamp = signal && vel instanceof HTMLVideoElement && !signal.render && !signal.osd.length
-          ? `${vel.currentTime}:${vel.readyState}:${signal.fit}:${signal.br * p.d.st.br}:${signal.ct}:${signal.sat}:${signal.rasterHeight}` : "";
-        if (!all && stamp && stamp === p.vstamp) continue;
-        p.vstamp = stamp;
-        cx.fillStyle = "#040509";
-        cx.fillRect(0, 0, 640, 360);
-        if (signal) {
-          const programme = e.dest(input) === e.port(e.dev("dpx"), "out") ? api.programmeFrame() : null;
-          if (programme) {
-            monitorPixels.filter = p.d.st.br === 1 ? "none" : `brightness(${p.d.st.br})`;
-            try { monitorPixels.drawImage(programme, 0, 0, monitorFrame.width, monitorFrame.height); }
-            finally { monitorPixels.filter = "none"; }
-          } else paintVideo(monitorPixels, monitorFrame.width, monitorFrame.height, { ...signal, br: signal.br * p.d.st.br });
-          cx.drawImage(monitorFrame, 0, 38, 640, 284);
-        } else paintNoSignal(monitorPixels, monitorFrame.width, monitorFrame.height);
-        if (!signal && p.d.st.pwr && e.dev("pow").st.main) paintNoSignal(cx, 640, 360);
-        if (signal || (p.d.st.pwr && e.dev("pow").st.main)) {
-          cx.font = "bold 16px system-ui";
-          cx.fillStyle = "#bdeee9";
-          cx.fillText("Blackmagic SmartView 4K    /    PLAYBACK", 16, 25);
-          cx.font = "15px system-ui";
-          cx.fillText(signal ? api.movie.title || signal.name : "No HDMI signal", 16, 346, 605);
-        }
-        t.needsUpdate = true;
-        remaining--; cursor = (index + 1) % plates.length;
         continue;
       }
       if (p.f && (all || p.d.def.anim)) {
@@ -524,6 +505,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   paint(true, performance.now());
   let next = 0, nextOverlay = 0, present = false, failed = false;
   return {
+    needsPreview: () => consoleUI.needsPreview() || !!monitor?.needsPreview(),
     // A drawing error must never take the whole house loop down with it.
     update(cam: THREE.Camera, zone: string) {
       try { this.step(cam, zone); } catch (err) { if (!failed) { failed = true; console.error("Control room update failed", err); } }
@@ -534,22 +516,21 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         return;
       }
       const now = performance.now();
-      const powered=!!e.dev("pdu").st.a||!!e.dev("pdu").st.b;
-      if(now>=driveAt){
-        if(powered)drive.draw();else display.getContext("2d")!.clearRect(0,0,840,630);
-        texture.needsUpdate=true;driveAt=now+125;
+      if (document.hidden) return;
+      // The focused DOM covers the desk. Update only its open app.
+      const active = consoleUI.active() ? consoleUI : monitor?.active() ? monitor : null;
+      if (active && now >= nextOverlay) {
+        active.draw();
+        nextOverlay = now + (mobile ? 150 : 100);
       }
+      if (consoleUI.focused() || monitor?.focused()) return;
       if (!present) {
         present = true;
         next = now + 50;
         nextField = now + 180;
-        nextConsole = now + 100;
-        nextMonitor = now + 95;
-        nextOverlay = now + 125;
         return;
       }
-      if (!dirty && (!e.dev("pow").st.main && !consoleUI.active() && !monitor!.active())) return;
-      if ((now < next && now < nextField && (!monitor!.active() || now < nextOverlay)) ||
+      if ((!dirty && now < next && now < nextField && now < driveAt) ||
           Math.hypot(cam.position.x - cx0, cam.position.z - cz0) > 7) return;
       // House supplies a cinema-local camera. Mesh matrices include the basement transform.
       projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
@@ -557,16 +538,21 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       frustum.setFromProjectionMatrix(projection);
       // Hysteresis prevents rapid texture swaps while standing near the threshold.
       distant = cam.position.z - cz0 - FZ > (distant ? 1.35 : 1.55);
-      // Service the oldest deadline first so slower devices still update
-      // the field and the open console without stacking uploads on entry.
-      const period = 1000 / (apple ? 20 : 30), fieldPeriod = 1000 / (apple ? 8 : 12);
-      const overlay = monitor!.active() ? nextOverlay : Infinity;
-      if (now >= nextField && nextField <= Math.min(next, overlay)) {
+      if (now >= driveAt) {
+        const powered = !!e.dev("pdu").st.a || !!e.dev("pdu").st.b;
+        if ((powered || driveLit) && frustum.intersectsObject(driveMesh)) {
+          if (powered) drive.draw();
+          else display.getContext("2d")!.clearRect(0,0,840,630);
+          texture.needsUpdate = true;
+          driveLit = powered;
+        }
+        driveAt = now + (mobile ? 250 : 125);
+      }
+      if (!dirty && !e.dev("pow").st.main) { next = nextField = now + 200; return; }
+      const period = 1000 / (mobile ? 20 : 30), fieldPeriod = 1000 / (mobile ? 8 : 12);
+      if (now >= nextField && nextField <= next) {
         if (frustum.intersectsObject(surface)) paintField(now);
         nextField = Math.max(now + fieldPeriod * .75, nextField + fieldPeriod);
-      } else if (now >= overlay && overlay <= next) {
-        monitor!.draw();
-        nextOverlay = now + 100;
       } else if (now >= next) {
         if (dirty) {
           const signature = e.cables.map(c => c.id).join(",");

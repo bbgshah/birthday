@@ -67,6 +67,8 @@ Movies use the media element clock. WAV playback follows the AudioContext clock.
 
 ### Phone and shared controls
 
+**Studio monitors** · Each desk screen holds a still of its own last desktop or app when you leave. Select the HDMI monitor inside the video console for live playback. Leaving the PC stops desktop drawing while audio and transmitted media continue.
+
 **Pocket phone** · Swipe up with two fingers on the game view, or press **P** while walking or seated. Swipe up to unlock with **0201**. Open **Instructions** for the guide. Tap objects directly, including those without icons. **Home** controls the current room’s lights, appliances and curtains. Swipe up from the bottom to return to the launcher. Double-tap outside the handset, use the close control or press **P** to pocket it. Unlocking resumes the current app or launcher page during the same session. Players see each other raise the handset. Only its owner can use it. The party receives a small, read-only image of the in-game display up to twice a second. Visible text can be seen by others. Passcode feedback, input fields, camera feeds and embedded video are omitted. Browsers that block image export show a simplified view.
 
 **Home** · White tiles show active switches and charcoal tiles show inactive switches. Unlocking into a running app restores it with a short zoom unless reduced motion is enabled.

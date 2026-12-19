@@ -154,9 +154,11 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       if (!heard) { output = null; scene.update(camera, ""); return; }
 
       const now = performance.now();
+      if (document.hidden) return;
+      const preview = !os.transmitting && inside && scene.needsPreview();
       if (now >= lastFrame) {
-        lastFrame = Math.max(now, lastFrame) + 1000 / 30 - 1;
-        const next = os.transmitting ? e.screen() : os.signal() ?? (os.isAudio() ? server.def.video?.(server, e, "hdmi") ?? null : null);
+        lastFrame = now + (os.transmitting ? 1000 / 30 - 1 : 90);
+        const next = os.transmitting ? e.screen() : !preview ? null : os.signal() ?? (os.isAudio() ? server.def.video?.(server, e, "hdmi") ?? null : null);
         if (!os.transmitting && next && !next.render) next.fit = scaler.st.fit;
         const changed = paint(next);
         const target = power.st.main && housePower.on("cinemaAV") ? (os.transmitting && next ? feed : standby) : null;

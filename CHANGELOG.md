@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 · AV monitor state and phone performance
+
+- Replaced the old right-hand playback surface with a cached desktop view. Each monitor retains its own screen on exit. PINs are excluded.
+- Stopped idle desktop redraws, parked media progress updates and off-camera drive uploads. Limited mobile rack updates and capped room drawing at 30 fps while focused on a PC. Hall playback remains independent.
+
 ## 2026-12-20 · Electrical plant and interior finishes
 
 - Added twelve interactive cabinets in the B electrical room with linked breakers, phase lamps and simulated meters. Geometry is batched at construction and the shared display atlas updates on changes.
