@@ -187,13 +187,16 @@ for (const r of CONTROL_ROOMS) {
 }
 
 // Fan stairs, deck edge and the wall under the screen: kept apart and only tested near the screen.
+// Beyond this radius the fan is lower than head height. Closer in, the sides under the flight stay open at ground level.
+const HEADROOM_R = 6.65;
 const NEAR: Block[] = [];
 const near = (b: Bounds, lo: number, hi: number) => { NEAR.push({ ...b, lo, hi }); };
 {
   const run = (UNDER.rBot - UNDER.rTop) / UNDER.steps;
   for (let k = 0; k < UNDER.steps; k++) for (const sgn of [-1, 1]) {
     const a = polar(UNDER.rTop + k * run, sgn * UNDER.half), b = polar(UNDER.rTop + (k + 1) * run, sgn * UNDER.half);
-    near({ x1: Math.min(a.x, b.x) - .05, x2: Math.max(a.x, b.x) + .05, z1: Math.min(a.z, b.z) - .05, z2: Math.max(a.z, b.z) + .05 }, 0, 99);
+    near({ x1: Math.min(a.x, b.x) - .05, x2: Math.max(a.x, b.x) + .05, z1: Math.min(a.z, b.z) - .05, z2: Math.max(a.z, b.z) + .05 },
+      UNDER.rTop + (k + 1) * run <= HEADROOM_R ? .5 : 0, 99);
   }
   // The deck's closed front edge beside the fan, and the curved wall under the screen with its end plates.
   near({ x1: FRONT_X - .1, x2: FRONT_X + .1, z1: AUDITORIUM.z1, z2: AUDITORIUM.z - FAN_W }, 0, UP);
@@ -216,7 +219,7 @@ export function isBlocked(x: number, z: number, margin: number) {
   if (level<.5 && x<FRONT_X+1) {
     // Stop before the fan drops below head height.
     if (Math.abs(Math.atan2(z-CENTER.z,CENTER.x-x))<=UNDER.half &&
-        Math.hypot(x-CENTER.x,z-CENTER.z)>6.65-margin && Math.hypot(x-CENTER.x,z-CENTER.z)<7.2) return true;
+        Math.hypot(x-CENTER.x,z-CENTER.z)>HEADROOM_R-margin && Math.hypot(x-CENTER.x,z-CENTER.z)<7.2) return true;
   }
   if (x < FRONT_X + .5 && hit(NEAR, x, z, margin)) return true;
   return hit(BLOCKS, x, z, margin);
