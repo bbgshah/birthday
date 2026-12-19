@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Black screen rigging, curved patch cables and refreshed gallery lighting
+
+Added tension drums, drive boxes and service loops to the rear skin. Reused round gallery sweeps for rack and breaker cables and increased carriage lead detail. Compiled both gallery lighting levels with the probe compiler under Node. Mansion probe bytes were unchanged. The existing reflection atlas is retained pending a Chromium capture.
+
 ## 2026-12-20 · Restore the original bow and selection screens and resume pocket apps
 
 Reconnected the welcome sequence and preference cards from 6cddbaf after sign-in, retaining current device checks, Back, saved formats and startup recovery. The handset now follows a wrist arc both ways. Double-tapping outside stows it and locking suspends the open app instead of destroying its view.

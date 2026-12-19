@@ -1,4 +1,5 @@
-import { MeshBasicMaterial, MeshStandardMaterial, Mesh, PlaneGeometry, type Group } from "three";
+import { fillet, tubeGeo } from "./gallery-kit";
+import { Vector3, MeshBasicMaterial, MeshStandardMaterial, Mesh, PlaneGeometry, type Group } from "three";
 import { breakerFeed, breakerTitles, housePower, type Breaker } from "../mansion/power";
 import type { Interact } from "../mansion/kit";
 import { within } from "../mansion/layout";
@@ -54,10 +55,8 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
       material = new MeshBasicMaterial();
       cable.set(breaker, material);
     }
-    for (let i=1;i<path.length;i++) {
-      const [ax,ay] = path[i-1], [bx,by] = path[i];
-      bank.rod([ax,ay,wireZ],[bx,by,wireZ],.012,material,8);
-    }
+    const route = fillet(path.map(([x,y])=>new Vector3(x,y,wireZ)),.052,6);
+    bank.add(tubeGeo(route,.012,10),material,[0,0,0]);
   }
   function addRocker(breaker: Breaker,title: string) {
     const point = points.get(breaker)!;

@@ -10,7 +10,7 @@
 :is(#win,.wos).aud-console.sos .wnd.studio-window.large{width:100%;height:100%;border-radius:0}
 :is(#win,.wos).aud-console.sos .wnd.studio-window .wt{flex:none;height:40px;padding:0 4px 0 14px;gap:2px;justify-content:flex-start;background:rgba(255,214,232,.94);color:#3d2432}
 :is(#win,.wos).aud-console.sos .wt .wn{margin-right:auto;min-width:0;color:inherit;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-:is(#win,.wos).aud-console.sos .wt .wm{margin-inline-start:0;padding:6px 10px;font-size:12px;border-radius:6px;background:rgba(255,255,255,.55);color:#3d2432}
+:is(#win,.wos).aud-console.sos .wt .wm{border:0;cursor:pointer;margin-inline-start:0;padding:6px 10px;font-size:12px;border-radius:6px;background:rgba(255,255,255,.55);color:#3d2432}
 :is(#win,.wos).aud-console.sos .wt .wx{flex:none;color:#3d2432}
 :is(#win,.wos).aud-console.sos .wt .wx:hover{background:#ff7aa8;color:#fff}
 :is(#win,.wos).aud-console.sos .studio-window section{position:static;inset:auto;display:block;align-items:initial;opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:none}

@@ -8,9 +8,9 @@ const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const steel=0x808992, brass=0xd3a269, liner=0x29292c;
 export const cableRadius=.014;
 export function wiring(shell:Shell,metal:T.Material,braid:T.Material,small:boolean){
-  const id=new T.Matrix4(), radial=small?6:10;
+  const id=new T.Matrix4(), radial=small?8:12;
   function lead(points:T.Vector3[],radius=cableRadius,tint=0x777986){
-    const path=fillet(points,.095,small?3:6);
+    const path=fillet(points,.095,small?4:8);
     shell.add(tubeGeo(path,radius,radial,6),braid,tint,id);
   }
   // Open U section with turned lips, clipped looms and nickel end couplers.

@@ -70,7 +70,7 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
   // A continuous return skin closes the back of the auditorium's one-sided baffle.
   const rad=BACKDROP.radius+.035;
   shell.add(new T.CylinderGeometry(rad,rad,12,72,8,true,-Math.PI/2-BACKDROP.half,2*BACKDROP.half),
-    cloth,0x493731,at(CENTER.x,6,CENTER.z));
+    cloth,0x101114,at(CENTER.x,6,CENTER.z));
   const arc=(r:number,phi:number,y:number)=>{const p=polar(r,phi);return V(p.x,y,p.z);};
   for(let i=-12;i<=12;i++){
     const phi=i*BACKDROP.half/12;
@@ -106,6 +106,38 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
   }
   // Three curved distribution rails share a riser at the north end.
   const railR=13.22, endPhi=.72;
+  // Paired take-up drums and deck-accessible drive boxes sit inside the guard line.
+  for(const phi of [-.6,-.4,-.2,0,.2,.4,.6]){
+    const yaw=Math.PI/2+phi;
+    const boxAt=(r:number,y:number,w:number,h:number,d:number,color:number)=>{
+      const p=arc(r,phi,y);
+      shell.box(metal,color,p.x,y,p.z,w,h,d,0,yaw);
+    };
+    for(const [bus,dir] of [[1.65,1],[10.28,-1]]){
+      const y=bus+.54*dir;
+      boxAt(rad+.1,y,.54,.66,.15,black);
+      boxAt(rad+.19,y,.47,.57,.04,steel);
+      boxAt(rad+.22,y,.448,.55,.028,black);
+      for(let j=0;j<5;j++) boxAt(rad+.24,y+.025*j,.32,.012,.013,steel);
+      boxAt(rad+.24,y-.15,.135,.033,.015,gold);
+      const drumY=y+.58*dir;
+      for(const side of [-1,1]){
+        const a=phi+side*.017;
+        const p=arc(rad+.22,a,drumY);
+        shell.box(metal,bronze,p.x,drumY,p.z,.046,.34,.43,0,yaw);
+        const tap=arc(railR,phi+side*.028,bus);
+        loom.joint(tap);
+        loom.lead([tap,arc(railR+.085,phi+side*.028,bus-.13),
+          arc(railR+.03,a,bus-.24),arc(rad+.38,a,y-.23),arc(rad+.22,phi+side*.01,y-.23)],.013);
+        const high=arc(rad+.235,phi+side*.009,drumY+dir*.86);
+        shell.rod(metal,steel,arc(rad+.235,phi+side*.009,drumY),high,.009);
+        shell.rod(metal,bronze,high,arc(rad,phi+side*.009,high.y),.025);
+      }
+      const shaft=(angle:number)=>arc(rad+.22,angle,drumY);
+      shell.rod(metal,steel,shaft(phi-.02),shaft(phi+.02),.073,14);
+      for(let j=-3;j<=3;j++) shell.rod(metal,black,shaft(phi+j*.004-.001),shaft(phi+j*.004+.001),.094,14);
+    }
+  }
   const start=arc(railR,-endPhi,loom.screenFeed.y);
   loom.channel(loom.screenFeed,start);
   for(const y of [1.65,5.65,10.28]){

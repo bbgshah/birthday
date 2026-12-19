@@ -1,3 +1,4 @@
+import { fillet, tubeGeo } from "../gallery-kit";
 import { isAppleTouchDevice } from "../../../video-render";
 import { displayGlass } from "../../mansion/display-glass";
 import type { createCinemaPlayer } from "../movie";
@@ -376,18 +377,11 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         points.push(new THREE.Vector3(deskX, height, start[3].z), new THREE.Vector3(deskX, height, finish[3].z));
       }
       points.push(...finish.reverse());
-      const path = new THREE.CurvePath<THREE.Vector3>();
-      let from = points[0];
-      for (let i = 1; i < points.length - 1; i++) {
-        const point = points[i];
-        const before = point.clone().lerp(points[i - 1], .16);
-        const after = point.clone().lerp(points[i + 1], .16);
-        path.add(new THREE.LineCurve3(from, before));
-        path.add(new THREE.QuadraticBezierCurve3(before, point, after));
-        from = after;
-      }
-      path.add(new THREE.LineCurve3(from, points[points.length - 1]));
-      const g = new THREE.TubeGeometry(path, 16, cableRadius(cb.a), 4, false), col = new THREE.Color(cableColor(cb.a));
+      // Sample each bend locally so long raceways cannot flatten short plug returns.
+      const route = points.filter((p,i)=>!i || p.distanceToSquared(points[i-1])>1e-8);
+      if (route.length<2) continue;
+      const path = fillet(route,.082,mobile?4:7);
+      const g = tubeGeo(path,cableRadius(cb.a),mobile?7:10), col = new THREE.Color(cableColor(cb.a));
       const n = g.getAttribute("position").count, arr = new Float32Array(n * 3); for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
       g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts.push(g);
     }

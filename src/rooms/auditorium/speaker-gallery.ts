@@ -268,7 +268,7 @@ export function buildGallery(parent:T.Group) {
   const lats = movers.map((m, j) => (m.upper ? sideUp : sideSide).clone().applyQuaternion(quats[j]));
   const tips = movers.map((m,j) => (m.upper ? tipUp : tipSide).clone().applyQuaternion(quats[j]));
 
-  const segs = small ? 12 : 24, radial = small ? 5 : 8, ring = radial + 1, rings = segs + 1, per = rings * ring;
+  const segs = small ? 14 : 28, radial = small ? 7 : 10, ring = radial + 1, rings = segs + 1, per = rings * ring;
   const cablePos = new Float32Array(movers.length * per * 3), cableNor = new Float32Array(movers.length * per * 3);
   const cableUv = new Float32Array(movers.length * per * 2), cableIdx: number[] = [];
   const ringUv = tubeUV(rings, radial, .45);

@@ -83,6 +83,8 @@ From the mansion lift at **B**, tap the right-hand door into the piano bay. Tap 
 
 **Behind the screen** · At the top of the long stair, follow the end wall all the way to **03 SCREEN ↓**. Cross the short metal landing and take the narrow switchback stairs down. **03 UPPER** leads to the upper cable run. At **01 SCREEN**, turn onto the curved service deck to inspect the backs of L, LC, C, RC and R. **00 LOOMS** reaches the bottom wiring run. Retrace the stairs to **04 GALLERY** to leave.
 
+The black screen backing carries paired tension drums, service boxes and wiring to the curved distribution rails. Studio patch leads and breaker feeds use round cross-sections with bends sampled at each corner.
+
 The rack riser feeds open wall channels with braided leads, clips and junctions. Cable loops have individual lengths at the screen, bass baffles and moving cabinets. Carriage loops take up slack as the speaker travels. Separate branches reach the four bass baffles and the curved screen installation. These are physical models of the existing 42 lines. They do not change speaker assignments or levels.
 
 Numbered plates identify the 33 matte-black moving cabinets. The cabinets and fixed speaker faces are 6% larger, with the same rail travel and speaker positions. The gallery applies your **Texture Sharpness** setting on first entry and skips hidden seating and studio geometry while you are inside. Follow each braided lead from the tray to its carriage. The gallery uses timber acoustic panels, brass trim, recessed grilles and suspended diffusers.
