@@ -51,7 +51,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
     box(r-l,H,WALL,(l+r)/2,H/2,serviceZ,m.wall);
   box(1.68,H-2.4,WALL,access,(H+2.4)/2,serviceZ,m.wall);
   const service=serviceSlider(kit,{x:access,z:serviceZ,height:2.4,width:1.68,axis:"x",leaves:2,
-    floor:0,name:"Speaker gallery",near:p=>!!gallery&&Math.abs(p.x-access)<1.26&&Math.abs(p.z-serviceZ)<1.8&&p.y<2.5});
+    floor:0,name:"Speaker gallery",near:p=>Math.abs(p.x-access)<1.26&&Math.abs(p.z-serviceZ)<1.8&&p.y<2.5});
   let gallery:((visible:boolean)=>void)|undefined,loading=false;
   const sign=document.createElement("canvas");
   sign.width=512;sign.height=64;
