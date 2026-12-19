@@ -6,6 +6,7 @@ import { buildSlider } from "./door";
 import { createKit } from "./kit";
 import { CONTROL_DOOR, CONTROL_ROOMS, controlDoorZ, type Point } from "./layout";
 import type { createCinemaPlayer } from "./movie";
+import { buildSwitchgear } from "./switchgear";
 import { buildPowerPanel } from "./power-panel";
 import { buildStudio } from "./studio";
 
@@ -23,6 +24,7 @@ export function buildWing(parent: THREE.Group, { interact }: { interact: Interac
     near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y > .5 && p.y < 3.2,
   }));
   for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
+  buildSwitchgear(parent, interact, kit.mats);
   buildPowerPanel(parent, interact, kit.mats);
   const electrical = CONTROL_ROOMS[1];
   const electricalFill = bakeFixture(new THREE.PointLight(0xffdfbd, 17, 5.8), "fixed");

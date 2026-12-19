@@ -19,7 +19,7 @@ export function populateAuditorium(contents: THREE.Group): void {
   for (let i = 0; i < FLIGHT.steps; i++) b.add(boxG(.02, .035, FOYER.z2 - FOYER.z1 - .4), m.step, [FLIGHT.x2 - run * i + .01 - OX, rise * (i + 1) - .04, 0]);
   const n = SIDE_STEPS, sRun = (TIER_X - STAIR_X) / n, sRise = (TIER_Y - DECK_Y) / n;
   for (const s of SIDE_STAIRS) for (let i = 0; i < n; i++) {
-    b.add(boxG(.02, .035, s.z2 - s.z1 - .1), m.step, [STAIR_X + sRun * i - .012 - OX, DECK_Y + sRise * (i + 1) - .04, (s.z1 + s.z2) / 2 - OZ]);
+    b.add(boxG(.02, .035, s.z2 - s.z1 - .24), m.step, [STAIR_X + sRun * i - .012 - OX, DECK_Y + sRise * (i + 1) - .04, (s.z1 + s.z2) / 2 - OZ]);
   }
 
   b.flush(contents.parent!, "hall props");

@@ -84,6 +84,7 @@ if (sc) (function () {
   }, true);
   function openPc() { if (!locked) return; digits = ""; pcDots(); sc.classList.add("pc"); }
   function closePc() { sc.classList.remove("pc"); digits = ""; pcDots(); }
+  let resumeApp: Animation | undefined;
   function unlock() {
     locked = false; sc.classList.remove("pc"); sc.classList.add("os"); digits = ""; pcDots();
     hg.classList.add("on", "in"); setTimeout(() => hg.classList.remove("in"), 650); tick();
@@ -91,6 +92,12 @@ if (sc) (function () {
       cur.el.classList.remove("hid");
       fit();
       hook(cur, "show");
+      if (!sc.closest(".gentle-motion") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        resumeApp = cur.el.animate([
+          { opacity: 0, transform: "translateY(5%) scale(.91)" },
+          { opacity: 1, transform: "none" }
+        ], { duration: 440, easing: EO });
+      }
       homeFx(true, 200);
     }
     window.dispatchEvent(new Event("guide:unlocked"));
@@ -98,6 +105,7 @@ if (sc) (function () {
   const leaveRoom = () => { try { window.PhoneIntro.close(); } catch (e) {} };
   function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove("on"), 3800); }
   function lockPhone() {
+    resumeApp?.cancel();
     if (cur) {
       hook(cur, "hide");
       cur.el.classList.add("hid");
@@ -717,7 +725,7 @@ if (sc) (function () {
   N("clock", "Clock", "#000", "", clockApp, "clk");
   N("calendar", "Calendar", "#fff", "", calendarApp, "cal");
   N("instructions","Instructions","linear-gradient(150deg,#58caff,#1857de)",SVG('<path fill="white" d="M3 4h8v16H3zm10 0h8v16h-8z"/>'),c=>{ window.dispatchEvent(new Event("guide:done")); instructions(c); });
-  N("home","Home","linear-gradient(150deg,#ffce5e,#f26c13)",SVG('<path fill="white" d="M2 11 12 2l10 9v10h-7v-7H9v7H2z"/>'),homeApp);
+  N("home","Home","#161616",SVG('<path fill="white" d="M2 11 12 2l10 9v10h-7v-7H9v7H2z"/>'),homeApp);
   N("youtube", "YouTube", "#fff", '<svg viewBox="0 0 24 24" style="width:66%;height:66%"><rect x="1" y="5" width="22" height="14" rx="4" fill="#f00"/><path d="M10 9v6l5-3z" fill="#fff"/></svg>', youtubeApp);
   N("shorts", "Shorts", "linear-gradient(#ff4e50,#c4002b)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="4"/><path d="M10.5 9v6l4.5-3z" fill="#fff"/></svg>', shortsApp);
   N("radio", "Radio", "linear-gradient(#7f5af0,#3b2bb5)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="#fff"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>', radioApp);

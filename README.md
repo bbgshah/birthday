@@ -69,6 +69,8 @@ Movies use the media element clock. WAV playback follows the AudioContext clock.
 
 **Pocket phone** · Swipe up with two fingers on the game view, or press **P** while walking or seated. Swipe up to unlock with **0201**. Open **Instructions** for the guide. Tap objects directly, including those without icons. **Home** controls the current room’s lights, appliances and curtains. Swipe up from the bottom to return to the launcher. Double-tap outside the handset, use the close control or press **P** to pocket it. Unlocking resumes the current app or launcher page during the same session. Players see each other raise the handset. Only its owner can use it. The party receives a small, read-only image of the in-game display up to twice a second. Visible text can be seen by others. Passcode feedback, input fields, camera feeds and embedded video are omitted. Browsers that block image export show a simplified view.
 
+**Home** · White tiles show active switches and charcoal tiles show inactive switches. Unlocking into a running app restores it with a short zoom unless reduced motion is enabled.
+
 **Auditorium remote** · Swipe up with two fingers or press **P** and open **Home**. The Auditorium card works across floor B, including the lift at B, piano bay, seats, studio, speaker gallery and behind the screen. The curved screen is display-only. With **Baked** or **High** reflections, powering the screen off reveals a glossy surface using the saved cinema capture. The picture and NO SIGNAL surfaces have no glass reflection, including when playback is paused. Choose **Open media** for a local file or **Drive movies** as party host. Preview cues at the desk. Transmit plays in the hall. The phone and studio share playback, seeking, audio looping and party preload status. Putting away the phone leaves the programme running.
 
 **Screen curtains** · In **Phone → Home → Appliances**, choose **Close curtains** or **Open curtains**. Both pleated panels gather along the curved rail. The curtain position is shared and independent of playback.
@@ -81,7 +83,7 @@ Movies use the media element clock. WAV playback follows the AudioContext clock.
 
 From the mansion lift at **B**, tap the right-hand door into the piano bay. Tap the signed service doors opposite to enter the gallery. Climb to **01 SURROUNDS**. Take the long flight here or follow the rear aisle around the lift to the right-hand flight. Both reach **02 OVERHEAD** and work in either direction. The rear aisle is 2.6 m wide. All seven rear cabinets and their tracks are mounted beyond the lift shaft, inside the guard line. At the first landing, follow either side to the graded link onto **01 SCREEN**. The steel ramps pass outside the side walls. Both ends connect to form a circuit around the lift, with guards around the roof and trolley slots. Return through the same doors. Saves retain your last location outside the service space.
 
-**Behind the screen** · At the top of the long stair, follow the end wall all the way to **03 SCREEN ↓**. Cross the short metal landing and take the narrow switchback stairs down. **03 UPPER** leads to the upper cable run. At **01 SCREEN**, turn onto the curved service deck to inspect the backs of L, LC, C, RC and R. **00 LOOMS** reaches the bottom wiring run. Retrace the stairs to **04 GALLERY** to leave.
+**Behind the screen** · At the top of the long stair, follow the end wall to the screen-side landing. Cross the short metal landing and take the narrow switchback stairs down. **03 UPPER** leads to the upper cable run. At **01 SCREEN**, turn onto the curved service deck to inspect the backs of L, LC, C, RC and R. **00 LOOMS** reaches the bottom wiring run. Retrace the stairs to **04 GALLERY** to leave.
 
 The black screen backing carries paired tension drums, service boxes and wiring to the curved distribution rails. Studio patch leads and breaker feeds use round cross-sections with bends sampled at each corner.
 
@@ -98,6 +100,8 @@ Sign in at either studio PC, power the rack and select **Movement**. Choose **Fl
 Phone **Instructions** includes reduced motion, reduced flashes and **Copy bug report**. Diagnostics stay on the clipboard until you share them. Flash reduction lowers contrast and slows the display updates. It cannot make arbitrary videos safe.
 
 ## Power
+
+**Electrical plant** · Upstairs at B, enter the left control room and tap a cabinet. Twelve stations share the house breakers. Opening a breaker cuts the named circuit. Closing it restores power if the upstream supply is on. **Cycle meter** switches between simulated voltage and frequency, phase status and bus ID. **Test lamps** lights the three indicators without energizing the circuit. Closing the panel ends the test. Readings are illustrative, not physical measurements.
 
 The **House power** panel in the upper auditorium electrical room controls the mains and every room circuit. The physical bank beside it uses the same state as the panel and the studio wall switches.
 

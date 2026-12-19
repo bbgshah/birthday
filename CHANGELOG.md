@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 · Electrical plant and interior finishes
+
+- Added twelve interactive cabinets in the B electrical room with linked breakers, phase lamps and simulated meters. Geometry is batched at construction and the shared display atlas updates on changes.
+- Simplified phone Home to monochrome tiles and added reduced-motion-aware app restoration on unlock.
+- Added crystal swags and candle collars at G and faceted pendants with suspension hardware in the auditorium. Recessed G stair edges and fitted continuous shoes beside the auditorium stair glass.
+- Retoned the hall and gallery in chocolate walnut, removed the floating screen stair sign and updated directions. Rebuilt the mansion probes, both gallery tiers and static reflections.
+
 ## 2026-12-20 · Lift clearance, second gallery stair and screen reflections
 
 Moved all seven rear carriages and their service wiring behind the lift shaft while retaining their acoustic coordinates. Widened the guarded rear aisle to 2.6 m and added a lit right-side flight with signed landings to the overhead deck. Recompiled both gallery lighting tiers. Replaced braided leads with smoother, thicker jackets and removed redundant cable UV generation. The powered-off curved screen uses the baked cinema reflection. Displayed media and standby graphics share its geometry and use an unreflective material.

@@ -14,7 +14,7 @@ import { galleryBake, type Box } from "./gallery-light";
 import { KEYS, cabinetGeometry, cabinetMaterials, glandSide, glandTip, rigGeometry } from "./gallery-speaker";
 
 // Tints follow the auditorium palette (wall, timber, deck, brass) lifted a little for the baked-only gallery.
-const WALL_C = 0x6a4033, WOOD = 0x8b5740, BASE = 0x6a3d2d, CEIL = 0x5a382e, DECK = 0x84594a, UNDER = 0x5b3b2f;
+const WALL_C = 0x533128, WOOD = 0x683e2d, BASE = 0x503024, CEIL = 0x4b3028, DECK = 0x674439, UNDER = 0x482e25;
 const BRASS = 0xf0b070, NICKEL = 0xb4c2cd, STEEL = 0xc8ccd2, DARK = 0x7a828a;
 type Rect = [number, number, number, number];
 

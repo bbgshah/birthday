@@ -61,6 +61,18 @@ export function buildChandelier(batch: Kit["batch"], materials: Finish, at: V3 |
       .map(([r, y]) => new THREE.Vector3(...point(r, y))));
     const tube = new THREE.TubeGeometry(arm, 24, .044, 8, false);
     frame.add(tube, glass, [0, 0, 0]);
+    frame.add(cylG(.096, .062, .073, 12), silver, point(1.06, height - .066));
+    // A strand joins neighbouring drip pans, alternating high and low.
+    let prev = point(1.06, height);
+    for (let j = 1; j <= 12; j++) {
+      const u = j / 12, a = Math.atan2(dz, dx) + u * Math.PI / 4;
+      const y = height + (i % 2 ? -.14 : .14) * u - .86 * u * (1 - u);
+      const next: V3 = [1.06 * Math.cos(a), y, 1.06 * Math.sin(a)];
+      frame.rod(prev, next, .005, silver, 5);
+      if (j < 12) frame.add(pearl, glass, next, [0, 0, 0], j % 2 ? .016 : .026);
+      if (j === 6) pendant(...next, .19);
+      prev = next;
+    }
     tube.dispose();
     frame.add(cylG(.17, .10, .07, 20), glass, point(1.06, height));
     frame.add(ring, glass, point(1.06, height + .037), [Math.PI / 2, 0, 0], .155);

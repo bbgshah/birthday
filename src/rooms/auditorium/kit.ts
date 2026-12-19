@@ -49,26 +49,26 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const mats = {
     stone: stone.clone(),
-    brass: std(0x966b40, .34, .67),
-    wall: std(0x352019, .79),
-    wood: std(0x5a3829, .63),
-    base: std(0x382018, .73),
-    ceiling: new THREE.MeshPhysicalMaterial({ color: 0x2d1d18, roughness: .77, clearcoat: .08, clearcoatRoughness: .5 }),
-    carpet: std(0x44312a, .96),
-    controlFloor: std(0x39281f, .89),
-    deck: std(0x50362b, .87),
+    brass: std(0x956e4b, .34, .67),
+    wall: std(0x2e1c17, .79),
+    wood: std(0x42271e, .63),
+    base: std(0x2b1914, .73),
+    ceiling: new THREE.MeshPhysicalMaterial({ color: 0x291b17, roughness: .77, clearcoat: .08, clearcoatRoughness: .5 }),
+    carpet: std(0x372824, .96),
+    controlFloor: std(0x30221c, .89),
+    deck: std(0x402a21, .87),
     silver: silverSteel(),
-    leather: new THREE.MeshPhysicalMaterial({ color: 0x482520, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
+    leather: new THREE.MeshPhysicalMaterial({ color: 0x3d201c, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
     dark: std(0x1a1a1d, .6, .3),
     panel: new THREE.MeshPhysicalMaterial({ color: 0x050608, roughness: .19, clearcoat: 1, clearcoatRoughness: .13, side: THREE.BackSide }),
     // Clear tinted glass with a smooth surface for the auditorium reflection probe.
     glass: new THREE.MeshStandardMaterial({
       color: 0xd9c8b0, transparent: true, opacity: .17, roughness: .13, depthWrite: false, side: THREE.DoubleSide,
     }),
-    backdrop: new THREE.MeshStandardMaterial({ color: 0x37221d, roughness: .78, side: THREE.BackSide }),
+    backdrop: new THREE.MeshStandardMaterial({ color: 0x301d19, roughness: .78, side: THREE.BackSide }),
     // Two-sided solids for the fan stairs and the wall under the screen (built from custom geometry, see under.ts).
-    solid: new THREE.MeshStandardMaterial({ color: 0x523529, roughness: .72, side: THREE.DoubleSide }),
-    underWall: new THREE.MeshStandardMaterial({ color: 0x3b261e, roughness: .82, side: THREE.DoubleSide }),
+    solid: new THREE.MeshStandardMaterial({ color: 0x41291f, roughness: .72, side: THREE.DoubleSide }),
+    underWall: new THREE.MeshStandardMaterial({ color: 0x321f19, roughness: .82, side: THREE.DoubleSide }),
     // Unlit emissive-looking materials: free to render, no real lights.
     lamp: new THREE.MeshBasicMaterial({ color: 0xffce95 }),
     glow: new THREE.MeshBasicMaterial({ color: 0xffbf80, side: THREE.BackSide }),
