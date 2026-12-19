@@ -15,7 +15,7 @@ import { buildScreen } from "./screen";
 import { Batch, pm } from "./prop";
 import { buildSeats } from "./seats";
 import {
-  AUDITORIUM, AUDITORIUM_DOOR, PIANO, TIER_Y, SCREEN, WALL, type Point, type SeatSpot,
+  AUDITORIUM, AUDITORIUM_DOOR, GALLERY, GALLERY_Z, PIANO, TIER_Y, SCREEN, WALL, type Point, type SeatSpot,
 } from "./layout";
 
 export { AUDITORIUM, TIER_Y, floorAt, isBlocked } from "./layout";
@@ -51,7 +51,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
     box(r-l,H,WALL,(l+r)/2,H/2,serviceZ,m.wall);
   box(1.68,H-2.4,WALL,access,(H+2.4)/2,serviceZ,m.wall);
   const service=serviceSlider(kit,{x:access,z:serviceZ,height:2.4,width:1.68,axis:"x",leaves:2,
-    floor:0,name:"Speaker gallery",near:p=>Math.abs(p.x-access)<1.26&&Math.abs(p.z-serviceZ)<1.8&&p.y<2.5});
+    name:"Speaker gallery",keepOpen:p=>Math.abs(p.x-access)<.84&&Math.abs(p.z-serviceZ)<.7});
   let gallery:((visible:boolean)=>void)|undefined,loading=false;
   const sign=document.createElement("canvas");
   sign.width=512;sign.height=64;
@@ -83,6 +83,10 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
   buildSeats(kit, { interact, sit, inRoom });
   buildLevels(kit);
   const galleryDoor=buildCovers(kit, glass);
+  const tapDoor = (label: string, door: { toggle(): void }, x: number, z: number) =>
+    interact([1.8, 2.4, .6], { x, y: 1.2, z }, label, 2.8, p => p.y < 2.9, () => door.toggle());
+  tapDoor("Piano gallery door", galleryDoor, GALLERY.doorX, GALLERY_Z);
+  tapDoor("Speaker gallery door", service, access, serviceZ);
   housePower.listen(() => {
     const on = housePower.on("auditorium");
     m.lamp.color.setHex(on ? 0xffce95 : 0x38352e);
