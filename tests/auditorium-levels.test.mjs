@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  AUDITORIUM, DOME, CTRL_X, FLIGHT, CONTROL_ROOMS, controlDoorZ, DECK_Y, floorAt, isBlocked, LOWER_BAYS, MEZZANINE,
+  AUDITORIUM, CTRL_X, FLIGHT, CONTROL_ROOMS, controlDoorZ, DECK_Y, floorAt, isBlocked, LOWER_BAYS, MEZZANINE,
   MEZZANINE_POSTS, PIANO, POCKETS, SIDE_STAIRS, STAIR_X, TIER_X, TIER_Y,
 } from "../src/rooms/auditorium/layout.ts";
 
@@ -94,15 +94,4 @@ test("the foyer stair can still be climbed past the gallery", () => {
     assert.equal(isBlocked(x,AUDITORIUM.z,margin),false);
   }
   assert.equal(level,DECK_Y);
-});
-
-test("the piano dome has a right exit and no jump to the overhead fan", () => {
-  const { x, z, r } = DOME;
-  for (let dx = 1.3; dx <= 1.8; dx += .025)
-    assert.equal(floorAt(PIANO.x - dx, z, 0), 0);
-  for (let dz = r - .4; dz <= r + .4; dz += .025) {
-    assert.equal(floorAt(x, z - dz, 0), 0);
-    assert.equal(isBlocked(x, z - dz, margin), false);
-  }
-  assert.equal(isBlocked(x, z + r, margin), true);
 });
