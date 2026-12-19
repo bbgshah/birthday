@@ -46,12 +46,9 @@ function make() {
 }
 export const tex = () => (textures ??= make());
 
-// Standard material that stays readable without probe lighting (same approach as the old driver cones).
-export function litMat(color: number, rough: number, metal: number, map?: T.Texture, bump?: T.Texture, bumpScale = .008) {
-  return new T.MeshStandardMaterial({
-    color, roughness: rough, metalness: metal, map, emissive: color, emissiveMap: map, emissiveIntensity: .36,
-    bumpMap: bump, bumpScale, side: T.DoubleSide,
-  });
+// Unlit material: shading is baked into vertex colours and the gallery light volume tints each instance.
+export function litMat(color: number, map?: T.Texture, vertexColors = true) {
+  return new T.MeshBasicMaterial({ color, map, vertexColors, side: T.DoubleSide });
 }
 
 // ---- Geometry ----
