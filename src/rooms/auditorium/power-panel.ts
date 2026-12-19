@@ -56,7 +56,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
       cable.set(breaker, material);
     }
     const route = fillet(path.map(([x,y])=>new Vector3(x,y,wireZ)),.052,6);
-    bank.add(tubeGeo(route,.012,10),material,[0,0,0]);
+    bank.add(tubeGeo(route,.0135,10),material,[0,0,0]);
   }
   function addRocker(breaker: Breaker,title: string) {
     const point = points.get(breaker)!;

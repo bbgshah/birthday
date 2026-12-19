@@ -31,18 +31,9 @@ function weaveTexture() {
     for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) c.fillRect(x + (y / 4 % 2 ? 2 : 0), y, 2, 2);
   }));
 }
-function braidTexture() {
-  return wrap(paint(32, 64, (c, w, h) => {
-    c.fillStyle = "#8f8f96"; c.fillRect(0, 0, w, h);
-    c.strokeStyle = "#bfc0c7"; c.lineWidth = 3;
-    for (let i = -h; i < w + h; i += 8) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); }
-    c.strokeStyle = "#73747c"; c.lineWidth = 1.5;
-    for (let i = 0; i < w + h; i += 8) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i - h, h); c.stroke(); }
-  }));
-}
 let textures: ReturnType<typeof make> | undefined;
 function make() {
-  return { wood: woodTexture(), carpet: wrap(broadloom()), steel: brushedSteel(), cloth: clothTexture(), weave: weaveTexture(), braid: braidTexture() };
+  return { wood: woodTexture(), carpet: wrap(broadloom()), steel: brushedSteel(), cloth: clothTexture(), weave: weaveTexture() };
 }
 export const tex = () => (textures ??= make());
 
@@ -161,24 +152,12 @@ export function tubeIndex(rings: number, radial: number) {
   }
   return idx;
 }
-export function tubeUV(rings: number, radial: number, perRing: number) {
-  const ring = radial + 1, uv = new Float32Array(rings * ring * 2);
-  for (let i = 0; i < rings; i++) for (let j = 0; j < ring; j++) { uv[(i * ring + j) * 2] = j / radial; uv[(i * ring + j) * 2 + 1] = i * perRing; }
-  return uv;
-}
-export function tubeGeo(pts: T.Vector3[], radius: number, radial: number, vPerMetre = 35) {
+export function tubeGeo(pts: T.Vector3[], radius: number, radial: number) {
   const ring = radial + 1, pos = new Float32Array(pts.length * ring * 3), nor = new Float32Array(pts.length * ring * 3);
   sweep(pts, radius, radial, pos, nor);
-  const uv = tubeUV(pts.length, radial, 0);
-  let run = 0;
-  for (let i = 1; i < pts.length; i++) {
-    run += pts[i].distanceTo(pts[i - 1]);
-    for (let j = 0; j < ring; j++) uv[(i * ring + j) * 2 + 1] = run * vPerMetre;
-  }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.BufferAttribute(pos, 3));
   g.setAttribute("normal", new T.BufferAttribute(nor, 3));
-  g.setAttribute("uv", new T.BufferAttribute(uv, 2));
   g.setIndex(tubeIndex(pts.length, radial));
   return g;
 }

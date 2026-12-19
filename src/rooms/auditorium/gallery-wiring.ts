@@ -1,3 +1,4 @@
+import { rearWall } from "./service-route";
 import * as T from "three";
 import { Shell, fillet, tubeGeo, at } from "./gallery-kit";
 import { AUDITORIUM as hall, CONTROL_ROOMS, TIER_Y } from "./layout";
@@ -6,12 +7,12 @@ import { LFE, HEIGHT } from "./studio/channels";
 
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const steel=0xc896ba, brass=0xffc5aa, liner=0x512440;
-export const cableRadius=.018;
-export function wiring(shell:Shell,metal:T.Material,braid:T.Material,small:boolean){
+export const cableRadius=.021;
+export function wiring(shell:Shell,metal:T.Material,jacket:T.Material,small:boolean){
   const id=new T.Matrix4(), radial=small?8:12;
-  function lead(points:T.Vector3[],radius=cableRadius,tint=0xea93b2){
+  function lead(points:T.Vector3[],radius=.018,tint=0xea93b2){
     const path=fillet(points,.095,small?4:8);
-    shell.add(tubeGeo(path,radius,radial,6),braid,tint,id);
+    shell.add(tubeGeo(path,radius*1.12,radial),jacket,tint,id);
   }
   // Open U section with turned lips, clipped looms and nickel end couplers.
   function channel(a:T.Vector3,b:T.Vector3,vertical=false){
@@ -45,7 +46,7 @@ export function wiring(shell:Shell,metal:T.Material,braid:T.Material,small:boole
     shell.box(metal,steel,p.x,p.y+.12,p.z,.18,.012,.19);
   }
   const room=CONTROL_ROOMS[0],rx=(room.x1+room.x2)/2+.08,rz=(room.z1+room.z2)/2+2.32;
-  const rear=-3.9, high=14.64, low=6.08;
+  const rear=rearWall+.16, high=14.64, low=6.08;
   const origin=V(rx,TIER_Y+1,rz), bend=V(rx,11.72,rz), tee=V(rear,11.72,rz);
   channel(origin,bend,true);channel(bend,tee);joint(origin);joint(bend);joint(tee);
   channel(tee,V(rear,high,rz),true);joint(V(rear,high,rz));

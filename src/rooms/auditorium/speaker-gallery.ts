@@ -4,12 +4,12 @@ import { backstage } from "./backstage";
 import { west, entry, landing } from "./backstage-route";
 import { AUDITORIUM as A, DECK_Y, WALL } from "./layout";
 import { bakedReflection } from "../mansion/baked-reflections";
-import { linkLeft, links, decks, flights, stair, north, south, roof } from "./service-route";
+import { rearWall, rearTrack, guardX, outerX, aisleX, rightStair, linkLeft, links, decks, flights, stair, north, south, roof } from "./service-route";
 import { rails } from "./studio/objects";
 import { simple, motionFrame, soft } from "./studio/motion";
 import { housePower } from "../mansion/power";
 import { plates, wallBays } from "./gallery-trim";
-import { Shell, sweep, tex, tubeIndex, tubeUV } from "./gallery-kit";
+import { Shell, sweep, tex, tubeIndex } from "./gallery-kit";
 import { galleryBake, type Box } from "./gallery-light";
 import { KEYS, cabinetGeometry, cabinetMaterials, glandSide, glandTip, rigGeometry } from "./gallery-speaker";
 
@@ -39,21 +39,19 @@ export function galleryShell(small:boolean) {
   const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
   // A single U-shaped soffit over the side runs and rear bypass. Butt the
   // corners together, leaving the steep stair flight outside its footprint.
-  const soffit=7.92, east=2.23;
+  const soffit=7.92, east=outerX+.23;
   for(const z of [north,south]){
     shell.box(metal,STEEL,(linkLeft+east)/2,soffit+.05,z,east-linkLeft,.1,1.66);
-    for(const x of [linkLeft+.2,-30,-24,-18,-12,-6,1.8]){
+    for(const x of [linkLeft+.2,-30,-24,-18,-12,-6,aisleX]){
       const overReturn=x<-33 && z===south;
       const top=overReturn?roof-.127:x>=-33&&x<=-9?roof-.133:15.52;
       const anchor=z===north?z+.4:z-.4;
       shell.pin(metal,STEEL,x,(soffit+.1+top)/2,anchor,"y",.033,top-soffit-.1,8);
     }
   }
-  shell.box(metal,STEEL,1,soffit+.05,A.z,1.66,.1,south-north-1.66);
-  for(const z of [A.z-3.82,A.z+3.82])
-    shell.box(metal,STEEL,-1.19,soffit+.05,z,2.72,.1,.4);
-  // Continuous ceiling channel for the stair pendants.
-  shell.box(metal,STEEL,-19.5,15.46,stair,24,.12,.5);
+  shell.box(metal,STEEL,aisleX,soffit+.05,A.z,1.66,.1,south-north-1.66);
+  for(const z of [stair,rightStair])
+    shell.box(metal,STEEL,-19.5,15.46,z,24,.12,.5);
   function lamp(x: number, y: number, z: number, mount=soffit) {
     shell.lamp(x, y, z);
     // Suspended brass channel with inset diffuser, folded edges and suspension wires.
@@ -70,7 +68,7 @@ export function galleryShell(small:boolean) {
 
   const movers = rails.map((rail, i) => ({ ...rail, i })).filter(r => r.travel).map(r => {
     const rear = r.axis === "z", upper = r.home.y > A.height;
-    return { ...r, rear, upper, side: rear ? 1 : Math.sign(r.home.z - A.z) || 1 };
+    return { ...r, home:rear?{...r.home,x:rearTrack}:r.home, rear, upper, side: rear ? 1 : Math.sign(r.home.z - A.z) || 1 };
   });
   const occluders: Box[] = [[A.x1, A.x2, 11.99, 12.03, A.z1, A.z2]];
   const holes: Rect[] = movers.filter(m => m.upper).map(m =>
@@ -100,7 +98,7 @@ export function galleryShell(small:boolean) {
   shell.floor(metal, DARK, A.x1, A.x2, A.z1, A.z2, 12.026, true, 2.4, .9);
 
   // ---- Stairs ----
-  for (const { start, end, low, high, count } of flights) {
+  for (const { start, end, low, high, count, z:stair } of flights) {
     const run = (start - end) / count, rise = (high - low) / count, ang = -Math.atan2(high - low, start - end);
     for (let i = 0; i < count; i++) {
       const x = start - run * (i + .5), y = low + rise * (i + 1);
@@ -134,30 +132,29 @@ export function galleryShell(small:boolean) {
       shell.rod(metal,STEEL,V(x,y+h,z),V(u,end+h,v),h===1.08?.026:.015,6);
   }
   const h=DECK_Y;
-  rail(-16,stair-.98,-14,stair-.98,h);
-  rail(linkLeft,north-1,-16,north-1,h);
-  rail(-14,north-1,2,north-1,h);
-  rail(linkLeft,south+1,2,south+1,h);
-  rail(2,north-1,2,south+1,h);
-  rail(-.18,A.z-2.32,-.18,A.z+2.32,h);
+  rail(outerX,north-1,outerX,south+1,h);
+  rail(guardX,north+1,guardX,south-1,h);
   for(const {side,start,end,l,r,low,high} of links){
+    const center=side<0?stair:rightStair, outer=end+side*2;
+    rail(-16,center+side*.98,-14,center+side*.98,h);
+    rail(-14,center+.98,-14,outer,h);
+    rail(-16,center-side*.98,-16,outer,h);
+    rail(linkLeft,outer,-16,outer,h);
+    rail(-14,outer,outerX,outer,h);
     const run=end-start, mid=(end+start)/2;
     shell.box(metal,STEEL,(l+r)/2,(low+high)/2-.067,mid,r-l,.125,
       Math.hypot(run,high-low),-Math.atan((high-low)/run));
     for(const x of [l,r])rail(x,start,x,end,low,high);
     rail(l,end,l,end+side*2,h);
-    rail(r,end,-3.55,end,h);
-    const corner=A.z+side*2.32;
-    rail(-3.55,end,-3.55,corner,h);
-    rail(-3.55,corner,-.18,corner,h);
+    rail(r,end,guardX,end,h);
     lamp((l+r)/2,6,end+side);
-    lamp(-2,6,corner+side*1.5);
   }
   rail(-31,north,-9,north,roof);
-  rail(-33,south,-9,south,roof);
+  rail(-31,south,-9,south,roof);
+  rail(-31,south,-31,rightStair-1,roof);
   rail(-9,north,-9,south,roof);
   rail(-33,stair-1,-33,entry,roof);
-  rail(-33,entry+landing,-33,south,roof);
+  rail(-33,entry+landing,-33,rightStair+1,roof);
   rail(-31,stair+1,-31,north,roof);
   for(const [l,r,t,b] of holes){
     for(const z of [t,b])rail(l,z,r,z,roof);
@@ -165,19 +162,26 @@ export function galleryShell(small:boolean) {
   }
   for (const z of [north, south]) for (let x = -28; x <= 2; x += 4) lamp(x, 6.12, z);
   for (let z = north; z < south; z += 4) {
-    lamp(1, 6, z);
+    lamp(aisleX, 6, z);
     for (let x = -32; x < -8; x += 5) lamp(x, 15, z,15.52);
   }
   lamp(-7, 2.7, north,DECK_Y-.133);
 
   // ---- Enclosure: timber lined, with battens and brass bands like the hall walls ----
-  const wallN = stair - 1.15 + .08, wallS = south + 1.15 - .08, wallW = west, wallE = 2.3 - .07, top = 15.52, bottom = -.21;
+  const wallN = stair - 1.15 + .08, wallS = rightStair + 1.07, wallW = west, wallE = east, top = 15.52, bottom = -.21;
   shell.wall(timber, WALL_C, "z", wallN, wallW, wallE, bottom, top, 1);
   shell.wall(timber, WALL_C, "z", wallS, wallW, wallE, bottom, top, -1);
   shell.wall(timber, WALL_C, "x", wallW, wallN, wallS, bottom, top, 1);
   shell.wall(timber, WALL_C, "x", wallE, wallN, wallS, bottom, top, -1);
   shell.floor(timber, CEIL, wallW, wallE, wallN, wallS, top, false, 2.4);
   shell.floor(carpet, DECK, wallW, wallE, wallN, wallS, bottom, true, 2.4);
+  // Sealed rear service plenum separates the complete carriage travel from
+  // the moving lift and both approaches. Each end returns to the hall wall.
+  const length=A.z2-A.z1+.4;
+  shell.box(timber,WALL_C,rearWall-.06,6,A.z,.12,12,length);
+  for(const z of [A.z1-.14,A.z2+.14])
+    shell.box(timber,WALL_C,(rearWall-.12+A.x2)/2,6,z,rearWall-.12-A.x2,12,.12);
+  occluders.push([rearWall-.12,rearWall,0,12,A.z-length/2,A.z+length/2]);
   wallBays(shell,timber,metal,cloth,wallW,wallE,wallN,wallS,small);
   const step = small ? .9 : .45, mid = (top + bottom) / 2, tall = top - bottom;
   for (let x = wallW + step; x < wallE; x += step) {
@@ -196,8 +200,7 @@ export function galleryShell(small:boolean) {
   }
 
   // ---- Rails, wall channels, portal frames, vents and cable runs ----
-  const braid = shell.material(t.braid);
-  const loom=wiring(shell,metal,braid,small);
+  const loom=wiring(shell,metal,plain,small);
   const anchors: T.Vector3[] = [], alongs: T.Vector3[] = [];
   const nLouvre = small ? 5 : 9, cableR = cableRadius;
   for (const m of movers) {
@@ -219,7 +222,7 @@ export function galleryShell(small:boolean) {
       for (const k of [-1, 1]) boxA(metal, BRASS, u0 + k * (L / 2 + .014), yS + .012, c0, .028, .02, .586);
       for (let k = 0; k < nLouvre; k++) boxA(metal, STEEL, u0, yS + .024, c0 - .215 + k * .43 / (nLouvre - 1), L - .05, .004, .034, .6);
     } else {
-      const cf = rear ? A.x2 + WALL : s < 0 ? A.z1 - WALL : A.z2 + WALL, cv = cf + s * .008;
+      const cf = rear ? rearWall : s < 0 ? A.z1 - WALL : A.z2 + WALL, cv = cf + s * .008;
       boxA(plain, 0x15161a, u0, p.y, cv, L, .53, .014);
       for (const k of [-1, 1]) boxA(metal, BRASS, u0, p.y + k * .279, cv + s * .006, L + .06, .028, .02);
       for (const k of [-1, 1]) boxA(metal, BRASS, u0 + k * (L / 2 + .014), p.y, cv + s * .006, .028, .586, .02);
@@ -322,11 +325,9 @@ export function buildGallery(parent:T.Group) {
 
   const segs = small ? 14 : 28, radial = small ? 7 : 10, ring = radial + 1, rings = segs + 1, per = rings * ring;
   const cablePos = new Float32Array(movers.length * per * 3), cableNor = new Float32Array(movers.length * per * 3);
-  const cableUv = new Float32Array(movers.length * per * 2), cableIdx: number[] = [];
-  const ringUv = tubeUV(rings, radial, 5 / segs);
+  const cableIdx: number[] = [];
   const stride = tubeIndex(rings, radial);
   movers.forEach((_, j) => {
-    cableUv.set(ringUv, j * per * 2);
     for (const v of stride) cableIdx.push(v + j * per);
   });
   const cableGeo = new T.BufferGeometry();
@@ -334,11 +335,9 @@ export function buildGallery(parent:T.Group) {
   const norAttr = new T.BufferAttribute(cableNor, 3).setUsage(T.DynamicDrawUsage);
   cableGeo.setAttribute("position", posAttr);
   cableGeo.setAttribute("normal", norAttr);
-  cableGeo.setAttribute("uv", new T.BufferAttribute(cableUv, 2));
   cableGeo.setIndex(new T.BufferAttribute(cableIdx.length > 65535 ? new Uint32Array(cableIdx) : new Uint16Array(cableIdx), 1));
   const cableLight = new T.BufferAttribute(new Float32Array(cablePos.length), 3).setUsage(T.DynamicDrawUsage);
   cableGeo.setAttribute("color", cableLight);
-  cabMats.cable.vertexColors = true;
   const cable = new T.Mesh(cableGeo, cabMats.cable);
   cable.frustumCulled = false;
   root.add(cable);
@@ -374,7 +373,7 @@ export function buildGallery(parent:T.Group) {
     }
     let dirty=false, moved=false;
     movers.forEach((m, j) => {
-      const x = f[m.i * 3], y = f[m.i * 3 + 1], z = f[m.i * 3 + 2];
+      const x = m.rear ? m.home.x : f[m.i * 3], y = f[m.i * 3 + 1], z = f[m.i * 3 + 2];
       const value=m.rear?z:x;
       const changed=first || Math.abs(value-lasts[j])>=.0001;
       if(!changed && Math.abs(swings[j])<.0001)return;

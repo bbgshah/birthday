@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Lift clearance, second gallery stair and screen reflections
+
+Moved all seven rear carriages and their service wiring behind the lift shaft while retaining their acoustic coordinates. Widened the guarded rear aisle to 2.6 m and added a lit right-side flight with signed landings to the overhead deck. Recompiled both gallery lighting tiers. Replaced braided leads with smoother, thicker jackets and removed redundant cable UV generation. The powered-off curved screen uses the baked cinema reflection. Displayed media and standby graphics share its geometry and use an unreflective material.
+
 ## 2026-12-20 · Screen backing
 
 Added tension shading to the matte-black cloth, curved support rails, bolted joints, upper braces and mounting plates behind the drive units. Rebuilt both gallery lighting tiers.

@@ -60,7 +60,7 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     silver: silverSteel(),
     leather: new THREE.MeshPhysicalMaterial({ color: 0xc4537d, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
     dark: std(0x421f39, .6, .3),
-    panel: new THREE.MeshStandardMaterial({ color: 0x07080b, emissive: 0x04070c, roughness: .94, side: THREE.BackSide }),
+    panel: new THREE.MeshPhysicalMaterial({ color: 0x050608, roughness: .19, clearcoat: 1, clearcoatRoughness: .13, side: THREE.BackSide }),
     // Clear tinted glass with a smooth surface for the auditorium reflection probe.
     glass: new THREE.MeshStandardMaterial({
       color: 0xfcc5dc, transparent: true, opacity: .17, roughness: .13, depthWrite: false, side: THREE.DoubleSide,
@@ -87,6 +87,7 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     surface.userData.cinemaReflection = "wall";
   }
   for (const surface of [mats.wood, mats.leather]) surface.userData.cinemaReflection = "satin";
+  mats.panel.userData.cinemaReflection = "glass";
   const timber = woodTexture();
   mats.wood.map = mats.wall.map = mats.backdrop.map = timber;
   mats.carpet.map = mats.deck.map = broadloom();

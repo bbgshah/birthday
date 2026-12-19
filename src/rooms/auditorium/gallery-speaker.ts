@@ -135,6 +135,6 @@ export function cabinetMaterials() {
   return {
     shell: litMat(0xc9779b), cloth: litMat(0x70364e, t.cloth), cone: litMat(0x934f77, t.weave),
     rubber: litMat(0x382034), steel: litMat(0xffeaf3, t.steel), brass: litMat(0xffb48d, t.steel),
-    cable: litMat(0xa55080, t.braid, false),
+    cable: litMat(0xa55080),
   };
 }

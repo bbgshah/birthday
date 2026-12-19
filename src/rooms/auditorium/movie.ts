@@ -2,10 +2,8 @@ import { createDriveAudioCard } from "./drive/audio-card";
 import type { DriveMovie } from "./drive/source";
 import { driveMediaURL, mountDriveLibrary } from "./drive/library";
 import { housePower } from "../mansion/power";
-import { displayGlass } from "../mansion/display-glass";
 import { watchScreen } from "../mansion/screen-light";
 import * as THREE from "three";
-import { SCREEN } from "./layout";
 import type { VDesc } from "./studio/types";
 
 type AudioTransport = {
@@ -292,6 +290,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
 
   function feed(source: HTMLCanvasElement | null) {
     watchScreen(source);
+    panel.visible = !source;
     if (!source) { if (feedMesh) feedMesh.visible = false; return; }
     if (!feedMesh) {
       feedTex = new THREE.CanvasTexture(source);
@@ -300,13 +299,14 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       feedTex.generateMipmaps = false;
       feedTex.repeat.x = -1;
       feedTex.offset.x = 1;
-      const arc = SCREEN.panelWidth / SCREEN.radius, radius = SCREEN.radius - .02;
       feedMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, SCREEN.panelHeight, 40, 1, true, -Math.PI / 2 - arc / 2, arc),
-        displayGlass({ map: feedTex, side: THREE.BackSide }, "cinema", "cinemaAV", .035),
+        panel.geometry,
+        new THREE.MeshBasicMaterial({map:feedTex, side:THREE.BackSide, toneMapped:false}),
       );
       feedMesh.name = "Studio feed";
-      panel.add(feedMesh);
+      // Sibling surfaces share the exact arc. Only one participates in a draw.
+      feedMesh.position.copy(panel.position);
+      panel.parent!.add(feedMesh);
     }
     feedMesh.visible = true;
     feedTex!.image = source;
