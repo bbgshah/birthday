@@ -1,3 +1,4 @@
+import { sharedPanel } from "../../../../party-state";
 import { housePower } from "../../../mansion/power";
 import { HEART, LOGO, PIN, USER, wallpaper } from "../../../../windows-common";
 import type { Engine } from "../engine";
@@ -12,7 +13,7 @@ const keypad = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}<
 // Keep a single logical canvas across rotations and visits.
 // A monitor owns its session. The rack and media transports outlive its windows.
 export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolean,
-  start: () => void, show: (id: string) => void, leave: () => void, freeze: () => void) {
+  start: () => void, show: (id: string, remote?:boolean) => void, leave: () => void, freeze: () => void, device:HTMLSelectElement, matrix:HTMLSelectElement) {
   const header = screen.querySelector("header")!, article = screen.querySelector("article")!;
   const title = header.querySelector("strong")!, maximize = header.querySelector<HTMLElement>("[data-max]")!;
   const win = document.createElement("div");
@@ -71,7 +72,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     maximize.setAttribute("aria-label", large ? "Restore" : "Maximize");
     win.style.left = win.style.top = win.style.translate = "";
   }
-  function launch(id: string, name: string) {
+  function launch(id: string, name: string, remote=false) {
     if (state !== "dsk") return;
     minimize();
     if (!running.has(id)) {
@@ -88,9 +89,10 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     clearTimeout(hideTimer);
     win.hidden = false;
     resize(item.large);
-    show(id);
+    show(id,remote);
     article.scrollTop = item.scroll;
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (current === id) win.classList.add("in"); }));
+    if(remote) win.classList.add("in");
+    else requestAnimationFrame(() => requestAnimationFrame(() => { if (current === id) win.classList.add("in"); }));
   }
 
   // Desktop and Start menu icons. Every app downloads nothing extra: the console content is shared.
@@ -257,6 +259,58 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
       reset();
     }
   });
+  // One shared session per physical PC. Never send keystrokes or file inputs.
+  const snapshot=()=>({
+    unlocked:state==="dsk", app:current, large:!!running.get(current)?.large,
+    device:current && !device.hidden ? device.value : "",
+    matrix:current ? matrix.value : "oa", menu:sm.classList.contains("open"),
+    left:current ? parseInt(win.style.left)||0 : 0, top:current ? parseInt(win.style.top)||0 : 0,
+    moved:!!current && win.style.translate==="none",
+  });
+  sharedPanel("desktop:"+(right?"video":"audio"),snapshot,value=>{
+    if(!powered)return false;
+    const before=snapshot();
+    if((Object.keys(before) as (keyof typeof before)[]).every(k=>before[k]===value[k]))return;
+    if(!value.unlocked) {
+      if(state==="dsk" || state==="hi")lock();
+      return;
+    }
+    const app=apps.find(([id])=>id===value.app);
+    if(value.app && !app)return;
+    if(state!=="dsk"){
+      timers.forEach(clearTimeout); timers=[];
+      digits="";busy=false;dots();
+      setState("dsk");
+    }
+    if(!app) {
+      minimize();
+      win.hidden=true;
+    } else {
+      if(current!==app[0])launch(app[0],app[1],true);
+      const item=running.get(current)!;
+      if(item.large!==value.large){item.large=value.large;resize(value.large);}
+      if(value.moved && !item.large){
+        win.style.translate="none";
+        win.style.left=Math.max(0,Math.min(1260,value.left))+"px";
+        win.style.top=Math.max(0,Math.min(650,value.top))+"px";
+      } else win.style.left=win.style.top=win.style.translate="";
+      if(!device.hidden && device.value!==value.device && Array.from(device.options).some(o=>o.value===value.device)){
+        device.value=value.device;
+        device.dispatchEvent(new Event("change"));
+      }
+      if(value.matrix==="oa"||value.matrix==="ob")matrix.value=value.matrix;
+    }
+    sm.classList.toggle("open",value.menu);
+    // Capture one remote change at logical resolution without taking keyboard focus.
+    if(screen.hidden) {
+      const old=screen.style.transform;
+      screen.style.transform="none";
+      screen.classList.add("nt");
+      screen.hidden=false;
+      try { tick(); freeze(); }
+      finally {screen.hidden=true;screen.style.transform=old;screen.classList.remove("nt");}
+    }
+  });
   return {
     focus() {
       if (!q(".wp").style.backgroundImage) {
@@ -273,7 +327,14 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
         }, 60000 - Date.now() % 60000);
       };
       scheduleClock();
-      if (current) show(current);
+      if (current) {
+        const selected=device.value;
+        show(current);
+        if (!device.hidden && selected && selected!==device.value) {
+          device.value=selected;
+          device.dispatchEvent(new Event("change"));
+        }
+      }
     },
     blur() { clearTimeout(clock); dragging=false; sm.classList.remove("open"); },
     visible: () => !!current && !screen.hidden,

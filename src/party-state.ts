@@ -1,4 +1,9 @@
 // Persistent objects use snapshots. Momentary actions must never replay on join.
+export function sharedPanel<T extends Record<string,unknown>>(key:string,get:()=>T,set:(value:T)=>void|boolean) {
+  const host=window as Window & {SyncShared?:Record<string,unknown>};
+  (host.SyncShared??={})[key]={get,set};
+}
+
 export function sharedSwitch(key:string, read:()=>boolean, write:(open:boolean)=>void) {
   const host = window as Window & {SyncShared?:Record<string,unknown>};
   (host.SyncShared ??= {})[key] = {

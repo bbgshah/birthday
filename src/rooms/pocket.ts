@@ -1,6 +1,6 @@
-// Reserve a short, paired upward stroke. Single-pointer look and walking stay unchanged.
+// Reserve a short, paired vertical stroke. Single-pointer look and walking stay unchanged.
 let pocketSession:AbortController|undefined;
-export function pocketControls(stage:HTMLElement, available:()=>boolean, cancelDrag:()=>void, toggle:()=>void) {
+export function pocketControls(stage:HTMLElement, available:()=>boolean, cancelDrag:()=>void, toggle:()=>void, chat?:()=>void) {
   pocketSession?.abort();
   pocketSession=new AbortController();
   const {signal}=pocketSession;
@@ -29,6 +29,9 @@ export function pocketControls(stage:HTMLElement, available:()=>boolean, cancelD
     if ([...touches.values()].every(t=>t.lift>=64)) {
       paired=false;
       toggle();
+    } else if (chat && [...touches.values()].every(t=>t.lift<=-64)) {
+      paired=false;
+      chat();
     }
   },{capture:true,signal});
   const end=(e:PointerEvent)=>{ if (touches.delete(e.pointerId)) paired=false; };

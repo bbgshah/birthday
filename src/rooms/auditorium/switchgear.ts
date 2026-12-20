@@ -1,3 +1,4 @@
+import { sharedPanel } from "../../party-state";
 import { CanvasTexture, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
 import type { Interact } from "../mansion/kit";
 import { within } from "../mansion/layout";
@@ -28,7 +29,8 @@ export function buildSwitchgear(parent: Group, interact: Interact, m: Kit["mats"
   panel.height = 384;
   const c = panel.getContext("2d")!, map = new CanvasTexture(panel);
   const display = new MeshBasicMaterial({ map });
-  let testing = -1, refresh: (() => void) | undefined;
+  const testing = units.map(()=>false);
+  let refresh: (() => void) | undefined;
   const page = units.map(() => 0);
   function sync() {
     units.forEach(([title, key], i) => {
@@ -41,21 +43,30 @@ export function buildSwitchgear(parent: Group, interact: Interact, m: Kit["mats"
       c.font = "bold 18px sans-serif";
       c.fillText(title, 12, 25, 232);
       for (let j = 0; j < 3; j++) {
-        c.fillStyle = on || testing === i ? ["#ff5849","#ffd34f","#56baff"][j] : "#645261";
+        c.fillStyle = on || testing[i] ? ["#ff5849","#ffd34f","#56baff"][j] : "#645261";
         c.beginPath();
         c.arc(25 + j * 37, 54, 10, 0, Math.PI * 2);
         c.fill();
       }
-      c.fillStyle = on || testing === i ? "#90fbd0" : "#e4bb80";
-      c.fillText(testing === i ? "TEST" : housePower.status(key), 132, 61, 115);
+      c.fillStyle = on || testing[i] ? "#90fbd0" : "#e4bb80";
+      c.fillText(testing[i] ? "TEST" : housePower.status(key), 132, 61, 115);
       c.font = "bold 24px monospace";
-      c.fillText(testing === i ? "888.8   L1 L2 L3" :
+      c.fillText(testing[i] ? "888.8   L1 L2 L3" :
         [on ? "230 V    50 Hz" : "0 V     0 Hz", on ? "L1 L2 L3   OK" : "NO OUTPUT", "BUS " + (i + 1) + " / " + key][page[i]], 12, 105, 232);
       c.restore();
     });
     map.needsUpdate = true;
     refresh?.();
   }
+  units.forEach((_,i)=>{
+    sharedPanel("cabinet:"+i,()=>({page:page[i],test:testing[i]}),value=>{
+      if(!Number.isInteger(value.page)||value.page<0||value.page>2||typeof value.test!=="boolean")return;
+      if(page[i]===value.page && testing[i]===value.test)return;
+      page[i]=value.page;
+      testing[i]=value.test;
+      sync();
+    });
+  });
   housePower.listen(sync);
   sync();
 
@@ -68,16 +79,16 @@ export function buildSwitchgear(parent: Group, interact: Interact, m: Kit["mats"
     const [toggle, meter, test] = dialog.querySelectorAll("button");
     refresh = () => {
       toggle.textContent = housePower.state[key] ? "Open breaker" : "Close breaker";
-      test.textContent = testing === i ? "End lamp test" : "Test lamps";
+      test.textContent = testing[i] ? "End lamp test" : "Test lamps";
       dialog.querySelector("p[aria-live]")!.textContent = housePower.status(key) + " · " +
-        (testing === i ? "Indicator test" : ["Simulated output " + (housePower.on(key) ? "230 V / 50 Hz" : "0 V / 0 Hz"),
+        (testing[i] ? "Indicator test" : ["Simulated output " + (housePower.on(key) ? "230 V / 50 Hz" : "0 V / 0 Hz"),
           housePower.on(key) ? "All phases present" : "No phases live", "Bus " + (i + 1) + " / " + key][page[i]]);
     };
     toggle.onclick = () => housePower.toggle(key);
-    meter.onclick = () => { page[i] = (page[i] + 1) % 3; testing = -1; sync(); };
-    test.onclick = () => { testing = testing === i ? -1 : i; sync(); };
+    meter.onclick = () => { page[i] = (page[i] + 1) % 3; testing[i] = false; sync(); };
+    test.onclick = () => { testing[i] = !testing[i]; sync(); };
     dialog.onkeydown = e => e.stopPropagation();
-    dialog.onclose = () => { refresh = undefined; testing = -1; sync(); dialog.remove(); };
+    dialog.onclose = () => { refresh = undefined; testing[i] = false; sync(); dialog.remove(); };
     document.body.append(dialog);
     refresh();
     dialog.showModal();

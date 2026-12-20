@@ -52,7 +52,7 @@ test('pocket shortcut requires two upward strokes or an unmodified P press',asyn
   const {pocketControls}=await import('../src/rooms/pocket.ts');
   const stage=new EventTarget();
   globalThis.window=new EventTarget();
-  let opens=0;
+  let opens=0,chats=0;
   // Simulate input timing independently of test-runner scheduling.
   let time=0;
   const fire=(el,type,data)=>{
@@ -62,7 +62,7 @@ test('pocket shortcut requires two upward strokes or an unmodified P press',asyn
   };
   const touch=(type,id,y)=>fire(type==='pointerdown'?stage:window,type,{pointerType:'touch',pointerId:id,clientX:20*id,clientY:y,isPrimary:id===1});
   try {
-    pocketControls(stage,()=>true,()=>{},()=>opens++);
+    pocketControls(stage,()=>true,()=>{},()=>opens++,()=>chats++);
     touch('pointerdown',1,180);
     touch('pointermove',1,100);
     assert.equal(opens,0);
@@ -76,6 +76,14 @@ test('pocket shortcut requires two upward strokes or an unmodified P press',asyn
     fire(window,'keydown',{code:'KeyP',repeat:true});
     assert.equal(opens,1);
     fire(window,'keydown',{code:'KeyP'});
+    assert.equal(opens,2);
+    touch('pointerdown',1,60);
+    touch('pointerdown',2,60);
+    touch('pointermove',1,150);
+    assert.equal(chats,0);
+    touch('pointermove',2,150);
+    touch('pointermove',2,170);
+    assert.equal(chats,1);
     assert.equal(opens,2);
   } finally { delete globalThis.window; }
 });
