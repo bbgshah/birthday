@@ -71,13 +71,14 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   }
   preview.onclick = () => setOutput(false);
   transmit.onclick = () => {
+    const alreadyPlaying=media()?.paused===false;
     setOutput(true);
     if (!transmitting) {
       status.textContent = "Turn on Screen + audio to transmit.";
       return;
     }
     const el = media();
-    if (label && el?.paused && !el.error) {
+    if (!alreadyPlaying && label && el?.paused && !el.error) {
       queuedTransmit = el;
       start();
     }
@@ -229,7 +230,11 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     else if (current === video) { if (video.paused) start(); else video.pause(); }
   }
   play.onclick = togglePlayback;
-  seek.oninput = () => { if (remoteDrive) return; const el = media(); if (el && !seek.disabled) el.currentTime = seek.valueAsNumber; };
+  function seekMedia(time:number) {
+    const el=media();
+    if (!remoteDrive && el && Number.isFinite(time)) el.currentTime=time;
+  }
+  seek.oninput = () => { if (!seek.disabled) seekMedia(seek.valueAsNumber); };
   seek.onchange = () => seek.blur();
   seek.onblur = syncTransport;
   loop.onchange = () => transport?.setLoop(loop.checked);
@@ -350,7 +355,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     pictureSize: controls.querySelector<HTMLSelectElement>("[data-picture] select")!,
     media,
     get title() { return label; },
-    togglePlayback,
+    togglePlayback, seekMedia,
     setOutput: (on:boolean)=>{ if (!remoteDrive) setOutput(on); },
     clearTransmission: () => setOutput(false),
     isAudio,

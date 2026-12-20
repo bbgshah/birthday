@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 · Smoother party playback
+
+- Avoided repeated decoder seeks on small timing differences. A sustained offset of at least two seconds triggers a correction with a cooldown.
+- Debounced short buffer dips and grouped scrub events into one readiness check. Kept the last video frame visible while seeking and reset frame tracking on source changes.
+- Routed field monitor seeks through the same guest restrictions as phone controls.
+
 ## 2026-12-20 · Server playback
 
 - Renamed the shared media library and studio app to Server. Google Drive remains the source.

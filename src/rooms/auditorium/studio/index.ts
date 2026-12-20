@@ -118,6 +118,10 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
 
   let picture: VDesc | null = null;
   let decodedFrame = -1;
+  video.addEventListener("emptied",()=>{
+    decodedFrame=seenVideoTime=-1;
+    picture=null;
+  });
   if (video.requestVideoFrameCallback) {
     const nextFrame: VideoFrameRequestCallback = (_now, metadata) => {
       decodedFrame = metadata.presentedFrames;
@@ -157,7 +161,9 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       const now = performance.now();
       if (document.hidden || video.dataset.preloading) return;
       const preview = !os.transmitting && inside && scene.needsPreview();
-      if (now >= lastFrame) {
+      // Keep the last good frame during a seek or decoder underrun.
+      const buffering=os.transmitting && os.remote.active() && !video.error && (video.seeking || video.readyState<2);
+      if (!buffering && now >= lastFrame) {
         lastFrame = now + (os.transmitting ? 1000 / 30 - 1 : 90);
         const next = os.transmitting ? e.screen() : !preview ? null : os.signal() ?? (os.isAudio() ? server.def.video?.(server, e, "hdmi") ?? null : null);
         if (!os.transmitting && next && !next.render) next.fit = scaler.st.fit;
