@@ -25,3 +25,20 @@ test("plant controls face open floor and equipment blocks passage",()=>{
     assert.ok(serviceWalk(x,z+face*1.46,0,.28),x+","+z);
   }
 });
+
+test("screen rear connects both aisles and the full rear rack row",()=>{
+  function walk(points){
+    let [x,z]=points[0];
+    for(const [a,b] of points.slice(1)){
+      const count=Math.ceil(Math.hypot(a-x,b-z)/.05);
+      for(let j=0;j<=count;j++){
+        const u=x+(a-x)*j/count,v=z+(b-z)*j/count;
+        assert.ok(serviceWalk(u,v,0,.28),u+","+v);
+      }
+      x=a;z=b;
+    }
+  }
+  walk([[-30,-6.75],[-34.46,-6.75],[-34.46,15.9],[-32.7,15.9],[-32.7,17.72],[-30,17.72]]);
+  walk([[-34.45,-6.75],[-35.83,-6.75],[-35.83,-8.4],[-35.83,6.43]]);
+  walk([[-32.7,17.72],[-35.83,17.72],[-35.83,18.8]]);
+});

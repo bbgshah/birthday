@@ -12,16 +12,6 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const face = new MeshBasicMaterial({ color: 0x202935 });
   enclosure.add(rboxG(1.20, .88, .15, .05), kit.silver, [x, y, z + .028]);
   enclosure.add(rboxG(1.08, .764, .045, .035), face, [x, y, z - .066]);
-  const label = paint(360, 128, (c, w, h) => {
-    c.fillStyle = "#a9c7d2";
-    c.textAlign = "center";
-    c.font = "700 26px system-ui";
-    c.fillText("HOUSE POWER", w / 2, h * .40);
-    c.font = "17px system-ui";
-    c.fillText("CIRCUIT BREAKER PANEL", w / 2, h * .70);
-  });
-  enclosure.add(new PlaneGeometry(.91, .324), new MeshBasicMaterial({ map: label, transparent: true, depthWrite: false }),
-    [x, y + .12, z - .092], [0, Math.PI, 0]);
   const lamp = new MeshBasicMaterial({ color: 0x8cf0b9 });
   enclosure.add(rboxG(.22, .08, .025, .02), lamp, [x, y - .18, z - .092]);
   enclosure.flush(root, "House power · electrical panel");
@@ -107,52 +97,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   for (const [breaker,title] of feeders) addRocker(breaker,title);
   bank.flush(root,"Cinema distribution bus and breakers");
 
-  let dialog: HTMLDialogElement | undefined;
-  function openPanel() {
-    document.exitPointerLock?.();
-    if (dialog?.open) return;
-    const panel = dialog ?? document.createElement("dialog");
-    dialog = panel;
-    panel.className = "party-dialog house-breakers";
-    panel.setAttribute("aria-labelledby", "house-breaker-heading");
-    const heading = document.createElement("h2");
-    heading.id = "house-breaker-heading";
-    heading.textContent = "House power";
-    const form = document.createElement("form");
-    form.method = "dialog";
-    const list = document.createElement("div");
-    list.className = "house-breaker-list";
-    const refreshes: (() => void)[] = [];
-    for (const [key, title] of Object.entries(breakerTitles)) {
-      const breaker = key as Breaker;
-      const button = document.createElement("button");
-      button.type = "button";
-      const name = document.createElement("span");
-      name.textContent = title;
-      const status = document.createElement("strong");
-      button.append(name, status);
-      const refresh = () => {
-        const state = housePower.status(breaker);
-        status.textContent = state;
-        button.dataset.supply = state;
-        button.setAttribute("aria-pressed", String(housePower.state[breaker]));
-      };
-      refresh();
-      refreshes.push(refresh);
-      button.onclick = () => housePower.toggle(breaker);
-      list.append(button);
-    }
-    const close = document.createElement("button");
-    close.textContent = "Close";
-    form.append(heading, list, close);
-    panel.replaceChildren(form);
-    panel.onkeydown = event => event.stopPropagation();
-    const unsubscribe = housePower.listen(() => refreshes.forEach(refresh => refresh()));
-    panel.addEventListener("close", unsubscribe, { once: true });
-    document.body.append(panel);
-    panel.showModal();
-  }
-  housePower.listen(() => lamp.color.setHex(housePower.on("master") ? 0x8cf0b9 : 0xf6b578));
-  interact([1.18, .9, .26], { x, y, z }, "House power", 3,
-    p => p.y < 3 && p.z < z, openPanel);
+  const mainLamp=()=>lamp.color.setHex(housePower.on("master")?0x8cf0b9:0xf6b578);
+  housePower.listen(mainLamp);
+  mainLamp();
 }

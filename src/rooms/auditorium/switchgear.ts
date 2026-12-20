@@ -1,8 +1,8 @@
 import { sharedPanel } from "../../party-state";
-import { Mesh, BoxGeometry, TorusGeometry, CanvasTexture, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
+import { Color, LinearFilter, InstancedMesh, Object3D, CylinderGeometry, Mesh, BoxGeometry, TorusGeometry, CanvasTexture, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
 import type { Interact } from "../mansion/kit";
-import { bays, pumps, returns } from "./plant-route";
-import { housePower, breakerTitles, type Breaker } from "../mansion/power";
+import { bays, pumps, returns, rearRacks } from "./plant-route";
+import { housePower, type Breaker } from "../mansion/power";
 import { merge } from "./gallery-kit";
 import { meters, dots } from "./studio/objects";
 
@@ -37,34 +37,99 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   panel.height = 768;
   const c = panel.getContext("2d")!, map = new CanvasTexture(panel);
   const display = new MeshBasicMaterial({ map });
-  const testing = units.map(()=>false);
-  let refresh: (() => void) | undefined;
-  const page = units.map(() => 0);
-  function sync() {
-    units.forEach(([title, key], i) => {
-      const on = housePower.on(key);
-      c.save();
-      c.translate(i % 4 * 256, Math.floor(i / 4) * 128);
-      c.fillStyle = "#111922";
-      c.fillRect(0, 0, 256, 128);
-      c.fillStyle = "#f1eee3";
-      c.font = "bold 18px sans-serif";
-      c.fillText(title, 12, 25, 232);
-      for (let j = 0; j < 3; j++) {
-        c.fillStyle = on || testing[i] ? ["#ff5849","#ffd34f","#56baff"][j] : "#384049";
-        c.beginPath();
-        c.arc(25 + j * 37, 54, 10, 0, Math.PI * 2);
-        c.fill();
+  // One live atlas. Only the visible gallery schedules sampling.
+  map.generateMipmaps=false;
+  map.minFilter=LinearFilter;
+  const page=units.map(()=>0), testing=units.map(()=>false);
+  const toggles=new InstancedMesh(new BoxGeometry(.235,.085,.105),new MeshBasicMaterial(),units.length);
+  const selectors=new InstancedMesh(new CylinderGeometry(.071,.071,.086,16).rotateX(Math.PI/2),
+    new MeshBasicMaterial({color:0x26303c}),units.length);
+  const marks=new InstancedMesh(new BoxGeometry(.016,.06,.014),new MeshBasicMaterial({color:0xffd269}),units.length);
+  const pilots=new InstancedMesh(new CylinderGeometry(.027,.032,.037,12).rotateX(Math.PI/2),
+    new MeshBasicMaterial(),units.length*3);
+  parent.add(toggles,selectors,marks,pilots);
+  const pose=new Object3D(), tint=new Color();
+  function sync(){
+    bays.forEach(({x,z,face:d},i)=>{
+      const key=units[i][1],closed=housePower.state[key];
+      for(let k=0;k<3;k++){
+        pose.position.set(x-d*.35+(k-1)*.116,1.861,z+d*.516);
+        pose.rotation.set(0,d<0?Math.PI:0,0);
+        pose.updateMatrix();
+        pilots.setMatrixAt(i*3+k,pose.matrix);
+        pilots.setColorAt(i*3+k,tint.setHex(housePower.on(key)||testing[i]?[0xff3922,0xffb929,0x358fff][k]:0x252b32));
       }
-      c.fillStyle = on || testing[i] ? "#90fbd0" : "#e4bb80";
-      c.fillText(testing[i] ? "TEST" : housePower.status(key), 132, 61, 115);
-      c.font = "bold 24px monospace";
-      c.fillText(testing[i] ? "888.8   L1 L2 L3" :
-        [on ? "230 V    50 Hz" : "0 V     0 Hz", on ? "L1 L2 L3   OK" : "NO OUTPUT", "BUS " + (i + 1) + " / " + key][page[i]], 12, 105, 232);
-      c.restore();
+      pose.position.set(x-d*.35,closed?1.145:.982,z+d*.678);
+      pose.rotation.set(d*(closed?-.35:.35),0,0);
+      pose.updateMatrix();
+      toggles.setMatrixAt(i,pose.matrix);
+      toggles.setColorAt(i,tint.setHex(housePower.on(key)?0x42b78c:closed?0xb9843d:0xa23d31));
+      const angle=(page[i]-1)*.95;
+      pose.position.set(x-d*.35,1.326,z+d*.547);
+      pose.rotation.set(0,0,0);
+      pose.updateMatrix();selectors.setMatrixAt(i,pose.matrix);
+      pose.rotation.z=angle;
+      pose.position.x-=Math.sin(angle)*.03;
+      pose.position.y+=Math.cos(angle)*.03;
+      pose.position.z+=d*.051;
+      pose.updateMatrix();marks.setMatrixAt(i,pose.matrix);
     });
-    map.needsUpdate = true;
-    refresh?.();
+    for(const inst of [toggles,selectors,marks,pilots]){
+      inst.instanceMatrix.needsUpdate=true;
+      inst.computeBoundingSphere();
+    }
+    toggles.instanceColor!.needsUpdate=pilots.instanceColor!.needsUpdate=true;
+    dirty=true;
+  }
+  let dirty=true,lastMeter=-Infinity;
+  function meter(i:number){
+    page[i]=(page[i]+1)%3;
+    testing[i]=false;
+    sync();
+  }
+  function paintMeters(time:number,peak:number){
+    const live=units.filter(([,key])=>housePower.on(key)).length;
+    for(let i=0;i<24;i++){
+      const incoming=i===22,main=i===23;
+      const [name,key]=units[i]??[incoming?"TX-01   LINE IN":"MAIN   /   HOUSE","master"];
+      const on=incoming||housePower.on(key), test=testing[i], mode=page[i]??0;
+      const noise=Math.sin(time*2.1+i)*.42+Math.cos(time*5.7)*.17;
+      const volts=on?230.5+noise-(incoming?0:live*.041):0;
+      const current=on?(incoming||main?live*1.8:1.1+i%5*.73+(i===0?peak*4:0)) : 0;
+      c.save();
+      c.translate(i%4*256,Math.floor(i/4)*128);
+      c.fillStyle="#09151b";c.fillRect(0,0,256,128);
+      c.font="bold 17px monospace";
+      c.fillStyle="#dfebe9";c.fillText(name,9,20,235);
+      for(let k=0;k<3;k++){
+        const x=20+k*31;
+        c.fillStyle="#536068";c.beginPath();c.arc(x,41,11,0,Math.PI*2);c.fill();
+        c.fillStyle=on||test?["#ff5346","#ffcd38","#59abff"][k]:"#232c32";
+        c.beginPath();c.arc(x,41,8,0,Math.PI*2);c.fill();
+        if(on||test){c.fillStyle="#fff9";c.fillRect(x-4,36,5,3);}
+      }
+      c.fillStyle=on||test?"#8ff8c5":"#ffad78";
+      c.fillText(test?"LAMP TEST":incoming?"L1 L2 L3":housePower.status(key).toUpperCase(),108,47,140);
+      c.font="bold 21px monospace";
+      c.fillText(test?"888.8 V    88.8 A":mode===1?
+        [0,1,2].map(k=>on?(volts+Math.cos(k*2+time)).toFixed(1):"0.0").join(" "):
+        mode===2?(volts*current/1000).toFixed(2)+" kW  "+(on?(50+noise*.04).toFixed(2):"0")+" Hz":
+        volts.toFixed(1)+" V  "+current.toFixed(1)+" A",9,77,236);
+      c.fillStyle="#1b3741";
+      for(let j=0;j<24;j++)c.fillRect(10+j*10,108,1,8);
+      for(let k=0;k<3;k++){
+        c.strokeStyle=["#f46c5a","#ffce50","#469cff"][k];c.beginPath();
+        for(let x=0;x<=232;x+=4)c.lineTo(10+x,94+(on?10*Math.sin(.057*x+time+k*2.094)+noise*Math.sin(x):0));
+        c.stroke();
+      }
+      const level=i===0?Math.sqrt(peak):current/(main||incoming?44:5);
+      for(let j=0;j<24;j++){
+        c.fillStyle=j<level*24||test?(j>20?"#f95140":j>16?"#fac945":"#5fe8ad"):"#253039";
+        c.fillRect(10+j*10,111,7,10);
+      }
+      c.restore();
+    }
+    map.needsUpdate=true;
   }
   units.forEach((_,i)=>{
     sharedPanel("cabinet:"+i,()=>({page:page[i],test:testing[i]}),value=>{
@@ -77,30 +142,6 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   });
   housePower.listen(sync);
   sync();
-
-  function inspect(i: number) {
-    const [title, key] = units[i];
-    const dialog = document.createElement("dialog");
-    dialog.className = "party-dialog house-breakers";
-    dialog.innerHTML = '<h2>' + title + '</h2><p>' + breakerTitles[key] +
-      '</p><p aria-live="polite"></p><div class="house-breaker-list"><button></button> <button>Cycle meter</button> <button>Test lamps</button><form method="dialog"><button>Close</button></form></div>';
-    const [toggle, meter, test] = dialog.querySelectorAll("button");
-    refresh = () => {
-      toggle.textContent = housePower.state[key] ? "Open breaker" : "Close breaker";
-      test.textContent = testing[i] ? "End lamp test" : "Test lamps";
-      dialog.querySelector("p[aria-live]")!.textContent = housePower.status(key) + " · " +
-        (testing[i] ? "Indicator test" : ["Simulated output " + (housePower.on(key) ? "230 V / 50 Hz" : "0 V / 0 Hz"),
-          housePower.on(key) ? "All phases present" : "No phases live", "Bus " + (i + 1) + " / " + key][page[i]]);
-    };
-    toggle.onclick = () => housePower.toggle(key);
-    meter.onclick = () => { page[i] = (page[i] + 1) % 3; testing[i] = false; sync(); };
-    test.onclick = () => { testing[i] = !testing[i]; sync(); };
-    dialog.onkeydown = e => e.stopPropagation();
-    dialog.onclose = () => { refresh = undefined; testing[i] = false; sync(); dialog.remove(); };
-    document.body.append(dialog);
-    refresh();
-    dialog.showModal();
-  }
 
   // Duplicated displays share the same atlas cells and breaker actions.
   const labels=document.createElement("canvas");
@@ -120,31 +161,52 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
     for(let k=0;k<uv.count;k++)uv.setXY(k,(i%4+uv.getX(k))/4,1-(Math.floor(i/4)+1-uv.getY(k))/6);
     return g.rotateY(d<0?Math.PI:0).translate(x,y,z);
   }
-  const screens = bays.map(({x,z,face},i)=>{
-    interact([1.55,2.24,.48],{x,y:1.19,z:z+face*.46},units[i][0],2.65,
-      p=>p.y<2.65&&(p.z-z)*face>.56,()=>inspect(i));
-    return screen(i,.62,.31,face,x-face*.35,1.61,z+face*.524);
+  const screens=bays.map(({x,z,face:d},i)=>{
+    const [name,key]=units[i], u=x-d*.35;
+    const near=(p:{y:number,z:number})=>p.y<2.7&&(p.z-z)*d>.5;
+    if(i>=2)interact([.63,1.96,.18],{x:x+d*.38,y:1.24,z:z+d*.54},name+" · DIN bank",2.75,near,()=>housePower.toggle(key));
+    interact([.62,.52,.24],{x:u,y:1.02,z:z+d*.62},name,2.75,near,()=>housePower.toggle(key));
+    interact([.64,.5,.16],{x:u,y:1.55,z:z+d*.53},name+" · meter",2.75,near,()=>meter(i));
+    interact([.59,.28,.14],{x:u,y:1.99,z:z+d*.51},name+" · lamps",2.75,near,()=>{
+      testing[i]=!testing[i];sync();
+    });
+    return screen(i,.62,.31,d,u,1.61,z+d*.524);
   });
   returns.forEach((x,j)=>{
     const i=[0,1,4,7][j];
     screens.push(screen(i,.65,.3,1,x,2,-8.51));
-    interact([3,2.22,.82],{x,y:1.12,z:-9.01},units[i][0]+" · patch rack",2.8,
-      p=>p.y<2.65&&p.z>-8.5,()=>inspect(i));
+    const near=(p:{y:number,z:number})=>p.y<2.65&&p.z>-8.5;
+    interact([3,1.65,.86],{x,y:.93,z:-9.01},units[i][0]+" · patch rack",2.8,near,()=>housePower.toggle(units[i][1]));
+    interact([1,.53,.2],{x,y:2,z:-8.53},"Rack meter "+(j+1),2.8,near,()=>meter(i));
   });
+  rearRacks.forEach((z,j)=>{
+    const i=[0,1,2,3,4,5,6,8][j];
+    screens.push(screen(i,.81,.41,1,0,0,0).rotateY(Math.PI/2).translate(-36.72,1.86,z));
+    const near=(p:{y:number,x:number})=>p.y<2.65&&p.x>-36.68;
+    interact([.26,1.28,1.76],{x:-36.79,y:.85,z},units[i][0]+" · rear isolator",2.75,near,()=>housePower.toggle(units[i][1]));
+    interact([.26,.62,1.2],{x:-36.79,y:1.86,z},"Rear meter "+(j+1),2.75,near,()=>meter(i));
+  });
+  screens.push(screen(22,.56,.28,-1,.05,1.7,-5.59),screen(23,.91,.41,-1,-3.35,1.59,-4.88));
+  const handle=new Mesh(merge([new BoxGeometry(.55,.112,.125).translate(0,0,-.205),
+    ...[-.19,.19].map(x=>new BoxGeometry(.066,.086,.23).translate(x,0,-.1))]),
+    new MeshBasicMaterial({color:0xe44632}));
+  handle.position.set(.05,1.15,-5.58);parent.add(handle);
+  function trip(){handle.rotation.x=housePower.on("master") ? .8 : -.8;}
+  housePower.listen(trip);trip();
+  interact([.77,.83,.45],{x:.05,y:1.14,z:-5.69},"TX-01 main breaker",3,
+    p=>p.y<2.7&&p.z< -5.7,()=>housePower.toggle("master"));
   parent.add(new Mesh(merge(screens),display));
   const updateWater=waterPlant(parent,interact);
-  const bar=new Mesh(new BoxGeometry(.54,.028,.012),new MeshBasicMaterial({color:0x58e5ad}));
-  bar.position.set(bays[0].x+.35,1.369,bays[0].z-.51);
-  parent.add(bar);
   let last=-Infinity;
   return (now:number,f:Float32Array,reduce:boolean)=>{
-    if(now-last<100)return;
+    if(!dirty&&now-last<100)return;
     last=now;
-    let peak=0;
-    if(housePower.on("cinemaAV"))for(let i=meters;i<dots;i++)peak=Math.max(peak,f[i]);
-    bar.scale.x=Math.min(1,Math.sqrt(peak));
-    bar.visible=bar.scale.x>.001;
-    bar.position.x=bays[0].x+.62-.27*bar.scale.x;
+    if(dirty||now-lastMeter>=(reduce?1200:350)){
+      let peak=0;
+      if(housePower.on("cinemaAV"))for(let i=meters;i<dots;i++)peak=Math.max(peak,f[i]);
+      paintMeters(reduce?0:now*.001,peak);
+      lastMeter=now;dirty=false;
+    }
     updateWater(now,reduce);
   };
 }

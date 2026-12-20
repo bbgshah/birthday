@@ -105,7 +105,11 @@ Phone **Instructions** includes reduced motion, reduced flashes and **Copy bug r
 
 **Electrical plant** · At B enter the piano bay, then the signed speaker gallery. Stay on the bottom floor. Turn right for **House power** and its physical main switch. The old left mezzanine room is empty. Turn left for the first bank, or follow the marked aisle behind the lift to reach the second bank and water plant.
 
-The incoming floor sleeve feeds the main board. Tap any of the 22 cabinets to open or close its branch, cycle the simulated meter or test the phase lamps. The four patch racks opposite the first bank access the same AV, studio, lift and foyer circuits. The AV cabinet bar follows audio telemetry. Meter pages, lamp tests and breakers are shared in multiplayer.
+Follow the thick black incoming cables to **TX-01**. Throw the large red handle to disconnect or restore the house, including the lift. The main rocker beside the board operates the same breaker. Line voltage stays visible when the load side is disconnected.
+
+Each of the 22 bays has direct controls. Tap its lever or DIN bank to switch the branch, the dial or screen to cycle voltage/current, phase voltages and power/frequency, and the top plate to toggle lamp test. Patch racks and eight rear racks mirror selected branches. Their lower panels operate the branch and their displays cycle the meter. Readings are simulated from breaker state and load, with the cinema level bar driven by audio telemetry. No pop-up menu is required.
+
+Both bottom aisles reach the curved screen deck. The north end also leads to the rear rack row. Follow the blue bundles through the stacked cable baskets, risers and return channels above the service walkways.
 
 Tap a pump to command it on or off and turn its red handwheel to isolate or reconnect it. An isolated pump or a pump without auxiliary power stops delivering flow. Command and valve settings persist through a supply interruption and sync in multiplayer. The four screens show simulated flow and common header pressure. Cooling is a local simulation and does not trip house circuits.
 
@@ -156,7 +160,7 @@ npm run build -- --base=./
 
 ### Lighting and reflection bake
 
-The published game already includes both assets. Run the bake from the repository root after changing fixed lights, the screen, room geometry, gallery meshes or rails, or reflective surfaces. Use the Node version above, install dependencies with `npm ci` and make sure Chromium is available. Set `BIRTHDAY_CHROME` to the executable path if the command `chromium` is unavailable.
+The published game already includes all three assets. Run the bake from the repository root after changing fixed lights, the screen, room geometry, gallery meshes or rails, or reflective surfaces. Use the Node version above, install dependencies with `npm ci` and make sure Chromium is available. Set `BIRTHDAY_CHROME` to the executable path if the command `chromium` is unavailable.
 
 ```sh
 node scripts/bake-lighting.mjs
@@ -165,9 +169,10 @@ npm run build -- --base=./
 git diff --check
 ```
 
-The [bake script](scripts/bake-lighting.mjs) regenerates two tracked files. Commit them together. The Pages workflow builds from these files.
+The [bake script](scripts/bake-lighting.mjs) regenerates three tracked files. Commit them together. The Pages workflow builds from these files.
 
 - [mansion-lighting.bin](src/assets/mansion-lighting.bin) contains seven directional layers for fixed lighting, bedrooms, studio ceiling and strip lights, the foyer cove, the cinema screen and the hall pendant. The [gallery compiler](scripts/bake-gallery.ts) appends full and compact lighting data in the same file. No separate phone bake is needed.
+- [gallery-reflection.png](src/assets/gallery-reflection.png) captures six faces in the lit plant aisle. The gallery loads them on demand when reflections are enabled.
 - [mansion-reflections.png](src/assets/mansion-reflections.png) contains four rows of six 128 × 128 cube faces for the ground floor, upper floor, cinema and control room.
 
 To check gallery loading, enter through the piano bay and inspect the gallery group's `userData.galleryLighting`. A value of `file` means the selected detail level matched the bake. A value of `fallback` means the gallery is using fixed shading. Check that the current binary was deployed with the matching geometry.

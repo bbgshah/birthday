@@ -1,3 +1,4 @@
+import { distribution } from "./distribution";
 import { Matrix4, Vector3, type Material } from "three";
 import { fillet, tubeGeo, type Shell } from "./gallery-kit";
 import type { Box } from "./gallery-light";
@@ -15,10 +16,7 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
     s.add(geo,mat,tint,identity);
   }
   for(const [l,r,t,b] of slabs)s.floor(metal,0x979da0,l,r,t,b,-.006,true,.85,2);
-  for(const z of [-6.95,17.95]){
-    box(metal,rim,-32.99,1.6,z,.12,3.2,5.5);
-    for(const y of [.25,2.65])box(metal,steel,-32.9,y,z,.08,.12,5.46);
-  }
+  distribution(s,metal,plain,light,small,blocks);
   // Sealed riser with a recessed floor sleeve and a removable gland plate.
   const {x:bx,z:bz}=board;
   box(metal,steel,bx-.94,1.19,bz+.24,3.36,2.38,.32);
@@ -39,8 +37,8 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
   for(let i=0;i<10;i++){
     const offset=(i-4.5)*.074, x=2.68+offset;
     run(i<6?black:phases[i-6],i<6?.033:.026,[
-      V(-32,2.81,-5.23-offset),V(x,2.81,-5.23-offset),
-      V(x,2.81,16.23+offset),V(-32,2.81,16.23+offset)
+      V(-37.15,2.81,-5.23-offset),V(x,2.81,-5.23-offset),
+      V(x,2.81,16.23+offset),V(-32.79-offset,2.81,16.23+offset),V(-32.79-offset,2.81,18.8+offset),V(-37.15,2.81,18.8+offset)
     ],.94+offset);
   }
   for(let z=-4;z<=15;z+=.8){
@@ -55,8 +53,7 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
   }
   for(const d of [-1,1]){
     const z=5.5+d*10.73;
-    box(metal,rim,-32,1.42,z,.52,2.84,1.1);
-    box(plain,black,-31.73,2.76,z,.04,.27,.88);
+
     for(const h of [-.44,.44])box(metal,steel,-15.1,2.8,z+h,33.8,.145,.045);
     for(let i=0;i<44;i++){
       const x=-31.5+i*.77;
@@ -102,7 +99,7 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
     panel(black,-d*.35,1.61,.49,.657,.37,.06,plain);
     panel(black,-d*.35,.97,.51,.52,.64,.105,plain);
     panel(rim,-d*.35,1.06,.58,.36,.31,.053);
-    panel(black,-d*.35,1.09,.634,.26,.08,.06,plain);
+    panel(black,-d*.35,1.06,.614,.145,.25,.018,plain);
     panel(0xffb52c,-d*.35,.735,.568,.41,.025,.01,plain);
     for(const dx of [-.275,.275]){
       panel(rim,-d*.35+dx,1.99,.5,.056,.27,.042);
@@ -111,6 +108,11 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
     panel(black,-d*.35,1.99,.49,.45,.158,.017,plain);
     for(let j=0;j<5;j++)panel(black,-d*.35,.28+j*.046,.49,.5,.019,.012,plain);
     panel(black,d*.395,1.24,.446,.69,2.13,.018,plain);
+    panel(rim,d*.723,1.26,.56,.047,2.03,.064);
+    for(let k=0;k<6;k++){
+      const a=z+d*(.51+.021*k);
+      run(phases[k],.009,[V(x+d*.68,2.37,z),V(x+d*.68,2.43,z),V(x+d*.68,2.43,a),V(x+d*.68,.32,a),V(x+d*.42,.32,a)],.067);
+    }
     // Open DIN side. The first two bays expose transformer windings.
     for(let j=0;j<4;j++){
       const y=.34+j*.47;
@@ -124,7 +126,7 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
           const u=d*(.151+k*.096);
           panel(k%3?enamel:steel,u,y+.159,.53,.087,.19,.08);
           panel(black,u,y+.16,.581,.054,.057,.031,plain);
-          if(!small||j===3)run(phases[k],.011,[V(x+u,y+.25,z+d*.55),V(x+u,y+.36,z+d*.58),V(x+d*.71,y+.36,z+d*.58)],.062);
+          if(!small||j===3)run(phases[k],.011,[V(x+u,y+.25,z+d*.55),V(x+u,y+.33+k*.019,z+d*.58),V(x+d*.68,y+.33+k*.019,z+d*.58)],.062);
         }
       }
     }

@@ -42,10 +42,15 @@ const server = await createServer({
           try {
             const { bakeMansion } = await import("/scripts/compile-light-probes.ts");
             const { bakeReflections } = await import("/scripts/bake-reflections.ts");
+            const { bakePlant } = await import("/scripts/bake-plant.ts");
             const data = bakeMansion();
+            const n=new DataView(data.buffer).getUint32(0,true);
+            const layers=JSON.parse(new TextDecoder().decode(data.subarray(4,4+n)));
+            const start=layers.reduce((offset,layer)=>offset+layer.bytes,4+n);
+            const plant=bakePlant(data.subarray(start));
             const chunks = [];
             for (let i = 0; i < data.length; i += 0x8000) chunks.push(String.fromCharCode(...data.subarray(i, i + 0x8000)));
-            result = { probes: btoa(chunks.join("")), reflections: bakeReflections() };
+            result = { plant, probes: btoa(chunks.join("")), reflections: bakeReflections() };
           } catch (error) {
             result = { error: error.stack || String(error) };
           }
@@ -75,6 +80,7 @@ try {
   const reflections = Buffer.from(baked.reflections, "base64");
   await writeFile("src/assets/mansion-lighting.bin", probes);
   await writeFile("src/assets/mansion-reflections.png", reflections);
+  await writeFile("src/assets/gallery-reflection.png", Buffer.from(baked.plant,"base64"));
   console.log(`Baked ${probes.length} bytes of directional probes and ${reflections.length} bytes of reflection captures`);
 } finally {
   clearTimeout(timeout);

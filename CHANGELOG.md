@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 · Screen access and distribution
+
+- Connected both lower aisles to the screen deck and added eight rear racks, a three-core transformer with direct main breaker, cooling risers, overhead baskets, return looms and bus bars.
+- Replaced electrical dialogs with in-world breakers, selectors, phase lamps and metering. Instanced controls and shared meter textures stop periodic updates outside the visible gallery.
+- Rebuilt the two lighting tiers and added an offline six-face plant reflection. Added route tests for both openings and the rack row.
+
 ## 2026-12-20 · Shared Server transport
 
 - Enabled guest selection and transport commands. Cache complete titles up to 64 MiB per device, cancel superseded downloads and ignore expired progress reports during playback.

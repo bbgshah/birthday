@@ -40,7 +40,7 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
   for(const p of returns){
     deck(p.l,p.r,p.t,p.b,p.y);
     const outer=p.t===turn-landing?p.t:p.b;
-    guard(V(p.l,p.y,outer),V(p.r,p.y,outer));
+    guard(V(p.l,p.y,outer),V(p.y===0?edge:p.r,p.y,outer));
     guard(V(p.l,p.y,p.t),V(p.l,p.y,p.b));
     if(p.y===level*2)guard(V(edge,p.y,p.t),V(edge,p.y,p.b));
     if(p.y>level*3)guard(V(-36.3,p.y,entry),V(-33,p.y,entry));
@@ -51,8 +51,7 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     shell.box(metal,black,(west-36.25)/2,p.y+2.585,z,-36.25-west,.075,.09);
   }
   deck(edge,-33.88,CENTER.z+halfSpan,entry,0);
-  // Guard the outer edge of the bottom landing and its short approach.
-  guard(V(-33.88,0,CENTER.z+halfSpan),V(-33.88,0,entry+landing));
+  guard(V(-33.88,0,CENTER.z+halfSpan),V(-33.88,0,15.2));
   for(const f of flightsBack){
     const dz=(f.to-f.from)/f.steps, rise=level/f.steps;
     for(let i=0;i<f.steps;i++){
@@ -144,12 +143,12 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
         guard(V(link.r,y,z),V(rim(z),y,z));
         continue;
       }
-      guard(V(side>0&&y===0?-33.88:edge,y,z),V(rim(z),y,z));
+      guard(V(y===0?(side>0?-33.88:-33):edge,y,z),V(rim(z),y,z));
     }
     if(y>0){
       guard(V(edge,y,CENTER.z-halfSpan),V(edge,y,returns[1].t));
       guard(V(edge,y,turn),V(edge,y,CENTER.z+halfSpan));
-    }else guard(V(edge,y,CENTER.z-halfSpan),V(edge,y,entry));
+    }else guard(V(edge,y,y===0?8.95:CENTER.z-halfSpan),V(edge,y,entry));
     for(let i=-2;i<=2;i++){
       const p=arc(14.4,i*.305,y+2.58);
       strip(p.x,p.y,p.z,Math.PI/2+i*.305);
