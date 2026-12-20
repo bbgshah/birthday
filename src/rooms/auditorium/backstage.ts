@@ -13,10 +13,10 @@ import type { Box } from "./gallery-light";
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const steel=0x969da5, black=0x292a30, gold=0xe5ad72, bronze=0x826049;
 export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,materials:ReturnType<typeof cabinetMaterials>,
-  metal:T.Material,hardware:T.Material,light:T.Material,
+  plateSteel:T.Material,metal:T.Material,hardware:T.Material,light:T.Material,
   loom:ReturnType<typeof wiring>,plate:ReturnType<typeof plates>["plate"],blocks:Box[]){
   function deck(l:number,r:number,t:number,b:number,y:number){
-    shell.box(metal,steel,(l+r)/2,y-.052,(t+b)/2,r-l,.1,b-t);
+    shell.box(plateSteel,steel,(l+r)/2,y-.052,(t+b)/2,r-l,.1,b-t);
     shell.box(metal,black,(l+r)/2,y-.114,(t+b)/2,r-l,.026,b-t);
     if(b-t>.5)blocks.push([l,r,y-.13,y,t,b]);
   }
@@ -59,8 +59,8 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
       const direction=Math.sign(dz), depth=Math.abs(dz);
       // Recess the riser below the tread. The leading strip occupies its
       // own section of the step so it cannot shimmer against the steel.
-      shell.box(metal,steel,f.x,y-.028,z-direction*.02,1.16,.056,depth-.04);
-      shell.box(metal,gold,f.x,y-.028,z+direction*(depth-.04)/2,1.16,.056,.04);
+      shell.box(plateSteel,steel,f.x,y-.028,z-direction*.02,1.16,.056,depth-.04);
+      shell.box(hardware,steel,f.x,y-.028,z+direction*(depth-.04)/2,1.16,.056,.04);
       shell.box(metal,black,f.x,y-(rise+.056)/2,z+direction*(depth/2-.018),1.13,rise-.056,.025);
     }
     for(const s of [-1,1]){

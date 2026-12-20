@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Gallery access and steel decks
+
+- Stopped the service door collision at the end of the wall. Added steel tread plate, silver stair edges and channel lips.
+
 ## 2026-12-20 · Gallery supply, rendering and idle work
 
 - Connected three cable tiers to the feeder, detailed the TX-01 disconnect and cabinet controls, and regenerated both gallery lighting tiers and the plant capture.

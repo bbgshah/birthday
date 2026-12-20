@@ -62,3 +62,11 @@ test("tray lanes stay concentric and clear at each elbow in both detail tiers",(
     }
   }
 });
+
+test("the closed service door stops at the wall and leaves the rear aisle open",()=>{
+  for(const x of [-35.84,-34.42])for(let i=-20;i<=20;i++)
+    assert.ok(serviceWalk(x,-4+i*.04,0,.28,false));
+  assert.equal(serviceWalk(access,-4,0,.28,false),false);
+  assert.equal(serviceWalk(access,-4,0,.28,true),true);
+  assert.equal(serviceWalk(access+1,-4,0,.28,true),false);
+});

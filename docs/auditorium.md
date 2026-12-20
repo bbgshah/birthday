@@ -57,6 +57,8 @@ Movies use the media element clock. WAV playback follows the AudioContext clock.
 
 ### Speaker gallery
 
+Steel tread plate covers the plant floor, upper walkways and screen decks. The rear aisle passes the end of the auditorium wall even when the service door is closed.
+
 At the rear rack wall, follow the ten supply cables up the vertical riser. Each intermediate tray branches through a three-way junction and ends at a sleeved wall plate. At TX-01, pull the ribbed red handle to isolate or restore house power. Use the cabinet meter to change pages and watch the selector index move.
 
 From the mansion lift at **B**, tap the right-hand door into the piano bay. Tap the signed service doors opposite to enter the gallery. Climb to **01 SURROUNDS**. Take the long flight here or follow the rear aisle around the lift to the right-hand flight. Both reach **02 OVERHEAD** and work in either direction. The rear aisle is 2.6 m wide. All seven rear cabinets and their tracks are mounted beyond the lift shaft, inside the guard line. At the first landing, follow either side to the graded link onto **01 SCREEN**. The steel ramps pass outside the side walls. Both ends connect to form a circuit around the lift, with guards around the roof and trolley slots. Return through the same doors. Saves retain your last location outside the service space.

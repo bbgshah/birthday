@@ -9,14 +9,14 @@ const steel=0xadbcc7, enamel=0xd3d8d6, rim=0x536170, black=0x111820, copper=0xc3
 const phases=[0xdb4234,0xffc633,0x3778cc,0x18232c,0x379457,0xd9ded7];
 const V=(x:number,y:number,z:number)=>new Vector3(x,y,z);
 
-export function plantShell(s:Shell,metal:Material,hardware:Material,plain:Material,light:Material,small:boolean,blocks:Box[]){
+export function plantShell(s:Shell,plateSteel:Material,metal:Material,hardware:Material,plain:Material,light:Material,small:boolean,blocks:Box[]){
   const identity=new Matrix4();
   const box=s.box.bind(s), pin=s.pin.bind(s);
   function run(tint:number,r:number,points:Vector3[],bend=.18,mat=plain){
     const geo=tubeGeo(fillet(points,bend,small?4:8),r,small?6:10);
     s.add(geo,mat,tint,identity);
   }
-  for(const [l,r,t,b] of slabs)s.floor(metal,0x979da0,l,r,t,b,-.006,true,.85,2);
+  for(const [l,r,t,b] of slabs)s.floor(plateSteel,0xabb8bf,l,r,t,b,-.006,true,.85,2);
   distribution(s,metal,hardware,plain,light,small,blocks);
   // Sealed riser with a recessed floor sleeve and a removable gland plate.
   const {x:bx,z:bz}=board;

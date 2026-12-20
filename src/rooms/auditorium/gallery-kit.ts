@@ -1,9 +1,31 @@
 import * as T from "three";
-import { broadloom } from "./finishes";
 import { paint, rng, woodTexture } from "./tex";
 
 // Shared finishes for the speaker gallery. Textures come from the auditorium's own generators so both spaces match.
 const wrap = (t: T.Texture) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 1); return t; };
+
+// One shared static tile. Stamped ridges have a shadow lip and a narrow crown.
+function treadPlate(){
+  return wrap(paint(512,512,(c,w,h)=>{
+    const roll=c.createLinearGradient(0,0,0,h);
+    for(const [k,v] of ["#929ca5","#c9d1d5","#abb6bf","#dbe0e2","#929ca5"].entries())
+      roll.addColorStop(k/4,v);
+    c.fillStyle=roll;c.fillRect(0,0,w,h);
+    const noise=rng(31);
+    for(let i=0;i<1600;i++){
+      c.fillStyle=noise()<.5?"#ffffff13":"#12283a12";
+      c.fillRect(noise()*w,noise()*h,noise()*92,.75);
+    }
+    for(let j=0;j<16;j++)for(let i=0;i<16;i++){
+      c.save();c.translate(i*32+16,j*32+16);c.rotate((i+j)%2?Math.PI/4:-Math.PI/4);
+      const rib=c.createLinearGradient(0,-4,0,4);
+      rib.addColorStop(0,"#62707c");rib.addColorStop(.26,"#f8fbff");
+      rib.addColorStop(.58,"#aebac1");rib.addColorStop(1,"#49525c");
+      c.fillStyle=rib;c.beginPath();c.ellipse(0,0,15,4,0,0,Math.PI*2);c.fill();c.restore();
+    }
+    c.strokeStyle="#596673";c.lineWidth=2;c.strokeRect(0,0,w,h);
+  }));
+}
 
 function brushedSteel() {
   const r = rng(11);
@@ -33,7 +55,7 @@ function weaveTexture() {
 }
 let textures: ReturnType<typeof make> | undefined;
 function make() {
-  return { wood: woodTexture(), carpet: wrap(broadloom()), steel: brushedSteel(), cloth: clothTexture(), weave: weaveTexture() };
+  return { wood: woodTexture(), deck: treadPlate(), steel: brushedSteel(), cloth: clothTexture(), weave: weaveTexture() };
 }
 export const tex = () => (textures ??= make());
 

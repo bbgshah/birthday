@@ -50,7 +50,10 @@ export function serviceFloor(x:number,z:number,m=.26,level=0){
     return h;
   }
 }
-export function serviceWalk(x:number,z:number,h:number,m:number){
+export function serviceWalk(x:number,z:number,h:number,m:number,doorOpen=false){
+  // The wall ends at the screen corner. Keep the rear aisle outside its span.
+  if(h<.45 && x>A.x1-WALL-m && x<A.x2 && Math.abs(z-A.z1)<m)
+    return doorOpen && Math.abs(x-access)<.84-m;
   const y=serviceFloor(x,z,m,h);
   if(y===undefined||Math.abs(y-h)>.35)return false;
   for(const [dx,dz] of [[m,0],[-m,0],[0,m],[0,-m]]){

@@ -133,8 +133,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     const q = cinemaLocal({ x, y: feet, z });
     const oldCinema = cinemaSurface(previous.x, previous.z, feet);
     if(visitingService || oldCinema && q.y<.45 && q.z<AUDITORIUM.z1+MARGIN && Math.abs(q.x-access)<.84){
-      if(q.y<.45 && q.x<AUDITORIUM.x2 && Math.abs(q.z-AUDITORIUM.z1)<MARGIN) return Math.abs(q.x-access)<.84-MARGIN && aud.serviceOpen()>.96;
-      return serviceWalk(q.x,q.z,q.y,MARGIN);
+      return serviceWalk(q.x,q.z,q.y,MARGIN,aud.serviceOpen()>.96);
     }
     const fromCabin = within(LIFT, previous.x, previous.z);
     const toCabin = within(LIFT, x, z);
