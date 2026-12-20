@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 · Gallery supply, rendering and idle work
+
+- Connected three cable tiers to the feeder, detailed the TX-01 disconnect and cabinet controls, and regenerated both gallery lighting tiers and the plant capture.
+- Added brushed silver highlights and reflection switching for loaded galleries.
+- Prioritized WebGPU recovery, bounded queued frames and removed the session fallback lock.
+- Reduced idle cinema, weather and screen processing. Corrected guest preview readiness and moved the detailed studio guide to docs.
+
 ## 2026-12-20 · Gallery cable clearances
 
 - Replaced intersecting branches with concentric tray bends, recessed wall plates and individual cable glands. Removed stairwell drops and the obsolete floor obstruction. Added covered rear rack terminations and bend spacing tests. Reduced floor and cabinet reflections and separated silver tray, rod and guard highlights in the offline bake.

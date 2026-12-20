@@ -72,7 +72,7 @@ const unit = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1);
 export const at = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) =>
   new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, "YXZ")), one);
 // Unit cylinder (height 1) stretched between two points.
-export function between(a: T.Vector3, b: T.Vector3) {
+function between(a: T.Vector3, b: T.Vector3) {
   const dir = new T.Vector3().subVectors(b, a), len = dir.length();
   const q = new T.Quaternion().setFromUnitVectors(unit, len ? dir.divideScalar(len) : unit);
   return new T.Matrix4().compose(new T.Vector3().addVectors(a, b).multiplyScalar(.5), q, new T.Vector3(1, len, 1));
@@ -174,6 +174,22 @@ export class Shell {
   }
   add(g: T.BufferGeometry, mat: T.Material, tint: number, m: T.Matrix4) {
     const c = g.clone();
+    // Fit the baked strip highlight across the short axis of each face.
+    if(mat.userData.brushed){
+      const uv=c.getAttribute("uv");
+      if(g instanceof T.BoxGeometry){
+        for(let f=0;f<24;f+=4){
+          const w=uv.getX(f+1), h=uv.getY(f);
+          for(let j=f;j<f+4;j++){
+            const u=uv.getX(j), v=uv.getY(j);
+            uv.setXY(j,w<h?u/w:v/h,w<h?v:u);
+          }
+        }
+      }else if(g instanceof T.CylinderGeometry){
+        const scale=.6/(Math.PI*(g.parameters.radiusTop+g.parameters.radiusBottom));
+        for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*scale);
+      }
+    }
     c.applyMatrix4(m);
     const n = c.getAttribute("position").count, col = new Float32Array(n * 3), t = new T.Color(tint);
     for (let i = 0; i < n; i++) { col[i * 3] = t.r; col[i * 3 + 1] = t.g; col[i * 3 + 2] = t.b; }

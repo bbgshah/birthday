@@ -202,7 +202,7 @@ function driveTick() {
   const misaligned=!hosting && last?.waiting && Math.abs(v.currentTime-last.t)>.06;
   const guestHold=!hosting && last?.drive?.id===movie.id && last.waiting && c.transmitting();
   const stalled=v.src!=="" && guestHold && !blocked && preload.tick(v,last!.t,now);
-  const local=!v.src || preload.running() || blocked || misaligned || (!hosting && !c.transmitting()) || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
+  const local=!v.src || preload.running() || blocked || misaligned || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
   if (hosting) {
     group=groupProgress(conns,reports,local,now);
     if (!c.transmitting()) waiting=false;
@@ -233,7 +233,7 @@ function driveTick() {
     if (label.textContent!==text) label.textContent=text;
   }
   const button=c.controls.querySelector<HTMLButtonElement>("[data-enable]");
-  const enable=blocked || stalled || (!preload.running() && local===0 && !v.error && v.readyState<3 && v.paused);
+  const enable=v.dataset.download===undefined && (blocked || stalled || (!preload.running() && local===0 && !v.error && v.readyState<3 && v.paused));
   if (button) {
     if (enable && button.hidden && c.transmitting() && !blocked && !hosting)
       notice("Server buffering. Open Phone → Home and tap Enable playback if needed.");
@@ -322,9 +322,18 @@ function hookRoom() {
   const c = cinema();
   if (!c || cinemaHooked) return;
   cinemaHooked = true;
+  // A local file or an empty player needs no Server clock.
+  let driveTimer=0;
+  function startClock(){
+    if(c?.drive()&&!driveTimer)driveTimer=window.setInterval(driveTick,250);
+  }
+  c.controls.addEventListener("cinema-drive-load",startClock);
+  startClock();
   if (last&&!hosting) apply();
   c.video.addEventListener("loadedmetadata",()=>{if(!hosting)apply();});
   c.controls.addEventListener("cinema-drive-clear",()=>{
+    clearInterval(driveTimer);
+    driveTimer=0;
     cancelScrub();
     guard.reset();
     preload.reset();
@@ -535,7 +544,6 @@ export function startParty(name: string) {
   if(partyStarted)return;
   partyStarted=true;
   window.addEventListener("party:action",e=>send({k:"action",...(e as CustomEvent).detail}));
-  window.setInterval(driveTick, 250);
 
   void connect();
 }

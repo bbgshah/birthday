@@ -1,5 +1,7 @@
 # 22.4.16 auditorium signal flow
 
+For party playback see [Server media](drive-cinema.md). For signal routing see [the studio guide](auditorium.md#audio-routing).
+
 Use the left studio console to load a locally authored WAV. Export one interleaved RIFF WAV at 48,000 Hz using 16-bit or 24-bit integer PCM, or 32-bit floating-point PCM. Use the exact lane order below. Leave unused lanes silent and line up each stem's first sample at the same project start. Author each LFE lane as a bass-only signal.
 
 | WAV lanes (one-based) | Signal |

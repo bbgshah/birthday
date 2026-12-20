@@ -2,7 +2,7 @@
 // arc centre, so the clearance through a turn equals the straight pitch.
 type Point=[number,number];
 export const feeder:Point[]=[[-37,-5.23],[2.68,-5.23],[2.68,16.23],[-32.79,16.23],[-32.79,18.8],[-37,18.8]];
-export const returnTray:Point[]=[[-38.04,-6.19],[-37.15,-6.19],[-37.15,6.22],[-38.04,6.22]];
+export const returnTray:Point[]=[[-38.04,-6.19],[-37.15,-6.19],[-37.15,7.58]];
 export const returnLevels=[5.94,8.79,11.96];
 
 export function lane(path:Point[],offset:number,radius:number,steps:number){

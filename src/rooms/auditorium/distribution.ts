@@ -78,28 +78,28 @@ export function distribution(s:Shell,steel:Material,hardware:Material,insulator:
   box(steel,gun,-.93,.1,-4.98,3.05,.21,1.36);
   box(steel,gun,-.93,1.3,-4.34,3,2.38,.12);
   for(const x of [-2.39,-.38,.48]){
-    for(const z of [-4.43,-5.55])box(steel,zinc,x,1.34,z,.074,2.42,.074);
-    for(const y of [.26,2.49])box(steel,zinc,x,y,-4.99,.095,.094,1.22);
+    for(const z of [-4.43,-5.55])box(hardware,zinc,x,1.34,z,.074,2.42,.074);
+    for(const y of [.26,2.49])box(hardware,zinc,x,y,-4.99,.095,.094,1.22);
   }
   for(const y of [.4,1.92])box(steel,gun,-1.39,y,-4.97,1.95,.21,.45);
   for(let i=0;i<3;i++){
     const x=-2+i*.61;
     box(steel,core,x,1.17,-4.97,.28,1.45,.29);
     pin(insulator,0x813e24,x,1.17,-4.97,"y",.248,1.19,24);
-    for(let j=0;j<24;j++)pin(steel,cu,x,.61+j*.049,-4.97,"y",.26,.039,small?12:24);
-    for(const y of [.54,1.8])pin(steel,zinc,x,y,-4.97,"y",.285,.072,16);
+    for(let j=0;j<24;j++)pin(hardware,cu,x,.61+j*.049,-4.97,"y",.26,.039,small?20:32);
+    for(const y of [.54,1.8])pin(hardware,zinc,x,y,-4.97,"y",.285,.072,16);
     const y=2.08+i*.135;
-    box(steel,cu,-1.1,y,-5.5,2.4,.08,.035);
-    for(let k=0;k<7;k++)pin(steel,zinc,-2.22+k*.36,y,-5.54,"z",.027,.061,6);
+    box(hardware,cu,-1.1,y,-5.5,2.4,.08,.035);
+    for(let k=0;k<7;k++)pin(hardware,zinc,-2.22+k*.36,y,-5.54,"z",.027,.061,6);
     cable(core,.054,[V(-3.19+i*.21,.46,-4.67),V(-3.19+i*.21,.46,-5.54),V(x,.46,-5.54),V(x,.46,-5.12)],.16);
     cable(core,.045,[V(x,1.8,-5.12),V(x,y,-5.12),V(x,y,-5.5)],.12);
     cable([0xda4430,0xffc126,0x3684d9][i],.036,[V(.06,y,-5.5),V(.06,y,-4.85+i*.12),V(.06,2.83,-4.85+i*.12),V(.06,2.83,-5.2)]);
-    pin(steel,zinc,x,.46,-5.54,"x",.063,.081);
+    pin(hardware,zinc,x,.46,-5.54,"x",.063,.081);
   }
   box(steel,gun,.05,1.27,-5.14,.79,1.87,.72);
   box(insulator,core,.05,1.23,-5.52,.65,1.6,.07);
-  for(const x of [-.21,.31])for(const y of [.54,1.9])pin(steel,zinc,x,y,-5.57,"z",.023,.035,6);
-  for(const y of [.85,1.47])box(steel,0xe7a735,.05,y,-5.57,.56,.046,.024);
+  for(const x of [-.21,.31])for(const y of [.54,1.9])pin(hardware,zinc,x,y,-5.57,"z",.023,.035,6);
+
   // Terminate each lane in a ferrule seated in a recessed wall plate.
   // The wall is continuous behind the dark gasket, including in compact mode.
   function plate(wall:number,h:number,z:number,pitch:number,pipes=false){
@@ -149,12 +149,21 @@ export function distribution(s:Shell,steel:Material,hardware:Material,insulator:
       s.lamp(x,2.58,a);
     }
   }
-  // End the cross trays before the riser. Both ends bend back to
-  // the timber wall instead of stopping in the side of a vertical cable.
+  // A three-way gland box taps each lane of the continuous vertical feeder.
+  const [rx,rz]=returnTray[2];
   for(const h of returnLevels){
-    for(const z of [returnTray[0][1],returnTray[3][1]])plate(-38.15,h,z,.058);
+    plate(-38.15,h,returnTray[0][1],.058);
+    box(hardware,zinc,rx,h,rz,.76,.31,.33);
+    box(insulator,core,rx,h,rz-.168,.69,.117,.026);
+    for(const sign of [-1,1]){
+      box(hardware,0xdde6ef,rx,h+sign*.154,rz,.79,.026,.36);
+      pin(hardware,gun,rx+.386,h,rz+sign*.105,"x",.024,.022,6);
+    }
     for(let j=0;j<10;j++){
-      const route=lane(returnTray,(j-4.5)*.058,.555,small?7:12);
+      const offset=(j-4.5)*.058;
+      const route=lane(returnTray,offset,.555,small?7:12);
+      pin(hardware,zinc,rx-offset,h,rz-.192,"z",.028,.057,8);
+      for(const sign of [-1,1])pin(hardware,gun,rx-offset,h+sign*.185,rz,"y",.028,.05,8);
       s.add(tubeGeo(route.map(([x,z])=>V(x,h,z)),.024,small?6:9),insulator,jackets[j],id);
     }
     for(const side of [-1,1]){
@@ -172,7 +181,7 @@ export function distribution(s:Shell,steel:Material,hardware:Material,insulator:
     s.add(tubeGeo(rising.concat(top.map(([a,b])=>V(a,14.89,b))),.024,small?6:9),insulator,jackets[j],id);
   }
   for(const h of [2.76,...returnLevels,14.89]){
-    const start=h===2.76?-8.35:-5.63, end=returnLevels.includes(h)?5.66:7.09;
+    const start=h===2.76?-8.35:-5.63, end=returnLevels.includes(h)?rz-.24:7.09;
     if(!returnLevels.includes(h))for(const x of [-37.48,-36.82])
       box(hardware,0xdde6ef,x,h,(start+end)/2,.036,.088,end-start);
     for(let z=start;z<=end;z+=.72){
@@ -181,6 +190,7 @@ export function distribution(s:Shell,steel:Material,hardware:Material,insulator:
     }
   }
   for(let y=3.32;y<14.4;y+=1.18){
+    if(returnLevels.some(h=>Math.abs(h-y)<.25))continue;
     box(hardware,0xdde6ef,-37.15,y,7.631,.72,.065,.042);
     box(hardware,0xb0bdc8,-37.53,y,7.68,1.23,.072,.056);
   }

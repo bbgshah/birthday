@@ -16,7 +16,8 @@ export const flights=[
 ];
 // Graded links bridge the 365 mm offset to the curved screen run.
 // Stay between the switchback columns and the outside of the end wall.
-export const linkLeft=edge+.16, linkRight=A.x1-WALL-.14;
+export const linkLeft=edge+.16;
+const linkRight=A.x1-WALL-.14;
 export const links=[-1,1].map(side=>({
   side, start:A.z+side*halfSpan, end:side<0?north+1:south-1,
   l:linkLeft, r:linkRight, low:screenLevel, high:DECK_Y

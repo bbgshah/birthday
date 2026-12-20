@@ -6,7 +6,7 @@ import { roundedBoxGeometry } from "./kit";
 // Hall speaker cabinet and its trolley, authored in the cabinet's own frame: +z is the radiating face, +y is up.
 const CAB = { w: .46, h: .52, d: .34 };
 export const KEYS = ["shell", "cloth", "cone", "rubber", "steel", "brass"] as const;
-export type Key = typeof KEYS[number];
+type Key = typeof KEYS[number];
 type Parts = Record<Key, T.BufferGeometry[]>;
 const blank = (): Parts => ({ shell: [], cloth: [], cone: [], rubber: [], steel: [], brass: [] });
 const quarter = Math.PI / 2;

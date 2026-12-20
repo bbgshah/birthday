@@ -136,7 +136,6 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
       westClosure.visible = contents.visible = controlLevel.visible = !visiting;
       gallery?.(visiting || (zone==="auditorium" && service.open()>0 && p.y<3 && p.z<a.z1+8 && Math.abs(p.x-access)<6));
       if(zone!=="auditorium"&&!visiting){wing.update(studioCamera,zone,camera);return;}
-      if(visiting)zone="auditorium";
       drape();
       studioCamera.projectionMatrix.copy(camera.projectionMatrix);
       studioCamera.position.copy(camera.position);

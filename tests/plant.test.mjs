@@ -52,12 +52,13 @@ test("tray lanes stay concentric and clear at each elbow in both detail tiers",(
       routes[i].forEach(([x,z],j)=>{
         const [a,b]=routes[i-1][j];
         assert.ok(Math.abs(Math.hypot(a-x,b-z)-pitch)<1e-8);
-        if(path===returnTray)assert.ok(z<7 && x< -36.8);
+        if(path===returnTray)assert.ok(z<=7.58 && x< -36.8);
       });
     }
     if(path===returnTray)for(const route of routes){
       assert.equal(route[0][0],-38.04);
-      assert.equal(route.at(-1)[0],-38.04);
+      assert.equal(route.at(-1)[1],7.58);
+      assert.ok(Math.abs(route.at(-1)[0]+37.15+route[0][1]+6.19)<1e-8);
     }
   }
 });

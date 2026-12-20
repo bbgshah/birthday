@@ -1,9 +1,8 @@
 import { CubeTexture, SRGBColorSpace } from "three";
-import { loadGraphics } from "../../graphics-settings";
+import type { MeshBasicMaterial } from "three";
 
 // Lazy, gallery-local cube. No render targets or scene captures in the game.
-export function plantReflection(){
-  if(loadGraphics(false).reflections==="off")return null;
+function plantReflection(){
   const cube=new CubeTexture();
   cube.colorSpace=SRGBColorSpace;
   void import("../../assets/gallery-reflection.png?url").then(async({default:url})=>{
@@ -20,4 +19,16 @@ export function plantReflection(){
     cube.needsUpdate=true;
   }).catch(()=>console.warn("Gallery reflection unavailable"));
   return cube;
+}
+
+export function bindPlantReflections(materials: MeshBasicMaterial[]){
+  let cube:CubeTexture|undefined;
+  return (mode:string)=>{
+    const map=mode==="off"?null:(cube??=plantReflection());
+    for(const material of materials){
+      if(material.envMap===map)continue;
+      material.envMap=map;
+      material.needsUpdate=true;
+    }
+  };
 }

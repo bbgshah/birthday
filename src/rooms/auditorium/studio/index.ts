@@ -59,6 +59,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       os.clearTransmission();
       os.pause();
       os.feed(null);
+      output=null;
     }
     studioLive = next;
   });
@@ -144,7 +145,8 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   return {
     update(camera: THREE.Camera, zone: string, listener: THREE.Camera) {
       const inside = zone === "auditorium" && inRoom(camera.position);
-      const heard = (zone === "auditorium") && housePower.on("studio");
+      const gallery = zone === "speaker-gallery";
+      const heard = (gallery || zone === "auditorium") && housePower.on("studio");
       if (e.ctx && heard !== audible) {
         audible = heard;
         if (!heard) {
@@ -156,7 +158,11 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
         void (heard ? e.ctx.resume() : e.ctx.suspend()).catch(() => {});
       }
       if (heard) e.sp?.update(listener, inside);
-      if (!heard) { output = null; scene.update(camera, ""); return; }
+      if (!heard || gallery) {
+        if (output) { os.feed(null); output = null; }
+        scene.update(camera, "");
+        return;
+      }
 
       const now = performance.now();
       if (document.hidden || video.dataset.preloading) return;

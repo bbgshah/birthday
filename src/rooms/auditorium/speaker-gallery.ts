@@ -7,7 +7,8 @@ import { wiring, cableRadius } from "./gallery-wiring";
 import { backstage } from "./backstage";
 import { west, entry, landing } from "./backstage-route";
 import { AUDITORIUM as A, DECK_Y, WALL } from "./layout";
-import { plantReflection } from "./plant-reflection";
+import silverMap from "../../assets/brushed-silver.png?url";
+import { bindPlantReflections } from "./plant-reflection";
 import { rearWall, rearTrack, guardX, outerX, aisleX, rightStair, linkLeft, links, decks, flights, stair, north, south, roof } from "./service-route";
 import { rails } from "./studio/objects";
 import { simple, motionFrame, soft } from "./studio/motion";
@@ -38,7 +39,10 @@ const subtract = (r: Rect, holes: Rect[]) => holes.reduce<Rect[]>((list, h) => l
 export function galleryShell(small:boolean) {
   const t = tex(), shell = new Shell();
   const timber = shell.material(t.wood), carpet = shell.material(t.carpet), metal = shell.material(t.steel), plain = shell.material();
-  const hardware=shell.material();
+  const finish=new T.TextureLoader().load(silverMap);
+  finish.wrapT=T.RepeatWrapping;
+  const hardware=shell.material(finish);
+  hardware.userData.brushed=true;
   const lampMat = new T.MeshBasicMaterial({ color: 0xffe8c0 });
   const cloth=shell.material(t.cloth), identify=plates(shell,small);
   const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -289,19 +293,18 @@ export function galleryShell(small:boolean) {
 export function buildGallery(parent:T.Group,interact:Interact) {
   const small=simple(), root=new T.Group();
   const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats,metal,hardware}=galleryShell(small);
-  metal.envMap=plantReflection();
   metal.combine=T.MixOperation;
   metal.reflectivity=.035;
-  hardware.envMap=metal.envMap;
   hardware.combine=T.MixOperation;
-  hardware.reflectivity=.13;
+  hardware.reflectivity=.09;
   const bake=galleryBake(small,shell.vertexCount(),movers.length);
   shell.flush(root,bake?.vertices);
   const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
   root.name="B • Speaker gallery";
   root.userData.galleryLighting=bake?"file":"fallback";
   parent.add(root);
-  const silver=new T.MeshBasicMaterial({color:0xbcc6cb,envMap:metal.envMap,combine:T.MixOperation,reflectivity:.045});
+  const silver=new T.MeshBasicMaterial({color:0xbcc6cb,combine:T.MixOperation,reflectivity:.045});
+  root.userData.setReflectionMode=bindPlantReflections([metal,hardware,silver]);
   buildPowerPanel(root,interact,{silver});
   const instruments=buildSwitchgear(root,interact);
 

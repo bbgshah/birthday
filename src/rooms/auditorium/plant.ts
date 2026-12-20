@@ -103,6 +103,11 @@ export function plantShell(s:Shell,metal:Material,hardware:Material,plain:Materi
     panel(black,-d*.35,1.61,.49,.657,.37,.06,plain);
     panel(black,-d*.35,.97,.51,.52,.64,.105,plain);
     panel(rim,-d*.35,1.06,.58,.36,.31,.053);
+    for(const a of [-.95,0,.95]){
+      const u=x-d*.35-.097*Math.sin(a);
+      box(plain,0xf5dfaa,u,1.326+.097*Math.cos(a),z+d*.51,.009,.026,.014,0,0,a);
+    }
+    pin(hardware,steel,x-d*.35,1.326,z+d*.505,"z",.084,.034,24);
     panel(black,-d*.35,1.06,.614,.145,.25,.018,plain);
     panel(0xffb52c,-d*.35,.735,.568,.41,.025,.01,plain);
     for(const dx of [-.275,.275]){

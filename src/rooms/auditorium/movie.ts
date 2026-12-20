@@ -207,6 +207,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     releaseImage();
     releaseVideo();
     driveMovie = movie;
+    controls.dispatchEvent(new Event("cinema-drive-load"));
     if (movie.kind === "audio") driveAudioCard = createDriveAudioCard(video,movie.title);
     remoteDrive = remote;
     current = video;

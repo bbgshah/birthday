@@ -1,3 +1,4 @@
+import { mainDisconnect, rocker, rotary } from "./breaker-hardware";
 import { sharedPanel } from "../../party-state";
 import { Color, LinearFilter, InstancedMesh, Object3D, CylinderGeometry, Mesh, BoxGeometry, TorusGeometry, CanvasTexture, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
 import type { Interact } from "../mansion/kit";
@@ -41,9 +42,8 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   map.generateMipmaps=false;
   map.minFilter=LinearFilter;
   const page=units.map(()=>0), testing=units.map(()=>false);
-  const toggles=new InstancedMesh(new BoxGeometry(.235,.085,.105),new MeshBasicMaterial(),units.length);
-  const selectors=new InstancedMesh(new CylinderGeometry(.071,.071,.086,16).rotateX(Math.PI/2),
-    new MeshBasicMaterial({color:0x26303c}),units.length);
+  const toggles=new InstancedMesh(rocker(),new MeshBasicMaterial({vertexColors:true}),units.length);
+  const selectors=new InstancedMesh(rotary(),new MeshBasicMaterial({vertexColors:true}),units.length);
   const marks=new InstancedMesh(new BoxGeometry(.016,.06,.014),new MeshBasicMaterial({color:0xffd269}),units.length);
   const pilots=new InstancedMesh(new CylinderGeometry(.027,.032,.037,12).rotateX(Math.PI/2),
     new MeshBasicMaterial(),units.length*3);
@@ -66,9 +66,8 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
       toggles.setColorAt(i,tint.setHex(housePower.on(key)?0x42b78c:closed?0xb9843d:0xa23d31));
       const angle=(page[i]-1)*.95;
       pose.position.set(x-d*.35,1.326,z+d*.547);
-      pose.rotation.set(0,0,0);
+      pose.rotation.set(0,0,angle);
       pose.updateMatrix();selectors.setMatrixAt(i,pose.matrix);
-      pose.rotation.z=angle;
       pose.position.x-=Math.sin(angle)*.03;
       pose.position.y+=Math.cos(angle)*.03;
       pose.position.z+=d*.051;
@@ -187,10 +186,7 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
     interact([.26,.62,1.2],{x:-36.79,y:1.86,z},"Rear meter "+(j+1),2.75,near,()=>meter(i));
   });
   screens.push(screen(22,.56,.28,-1,.05,1.7,-5.59),screen(23,.91,.41,-1,-3.35,1.59,-4.88));
-  const handle=new Mesh(merge([new BoxGeometry(.55,.112,.125).translate(0,0,-.205),
-    ...[-.19,.19].map(x=>new BoxGeometry(.066,.086,.23).translate(x,0,-.1))]),
-    new MeshBasicMaterial({color:0xe44632}));
-  handle.position.set(.05,1.15,-5.58);parent.add(handle);
+  const handle=mainDisconnect(parent);
   function trip(){handle.rotation.x=housePower.on("master") ? .8 : -.8;}
   housePower.listen(trip);trip();
   interact([.77,.83,.45],{x:.05,y:1.14,z:-5.69},"TX-01 main breaker",3,

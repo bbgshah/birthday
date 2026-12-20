@@ -155,7 +155,7 @@ for (const { x, z, width, depth } of MEZZANINE_POSTS) {
 // Shared dimensions keep the glass, openings and player collision aligned.
 export const GALLERY=LOWER_BAYS[0];
 export const GALLERY_Z=controlDoorZ(GALLERY);
-export const PASSAGE=1.6;
+const PASSAGE=1.6;
 const gap=.85;
 solid({ x1: PIANO.x - 1.34, x2: PIANO.x + 1.31, z1: PIANO.z - .73, z2: PIANO.z + .73 }, 0, 1);
 solid({ x1: PIANO.x + 1.67, x2: PIANO.x + 2.03, z1: PIANO.z - .5, z2: PIANO.z + .5 }, 0, 1);

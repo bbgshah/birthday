@@ -6,7 +6,7 @@ import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { createRenderBacklog, isAppleTouchDevice } from "../video-render";
 import type { Reflections } from "../graphics-settings";
 
-type Display = { mode?: number; p3?: boolean; mobile: boolean; forceWebGL?: boolean };
+type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean };
 
 function roomToneMapping(hdr: boolean, p3: boolean) {
   const toneMapping = Fn(([color, exposure]: [Node<"vec3">, Node<"float">]) => {
@@ -27,10 +27,9 @@ function roomToneMapping(hdr: boolean, p3: boolean) {
   return (color: Node, exposure: Node) => toneMapping(color as Node<"vec3">, exposure as Node<"float">);
 }
 
-export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
+async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   const apple = isAppleTouchDevice(navigator);
-  let forceWebGL = Boolean(display.forceWebGL);
-  try { forceWebGL ||= sessionStorage.getItem("mansion-gpu-reset") === "1"; } catch { /* storage may be unavailable */ }
+  const forceWebGL = Boolean(display.forceWebGL) || !navigator.gpu;
   const canHDR = Boolean(!apple && !forceWebGL && navigator.gpu && display.mode &&
     matchMedia("(dynamic-range: high)").matches);
   // Keep the recovery renderer lean after an iOS GPU reset.
@@ -45,7 +44,12 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
     powerPreference: "high-performance",
     ...(canHDR ? { outputType: HalfFloatType } : {}),
   });
-  await renderer.init();
+  try {
+    await renderer.init();
+  } catch (error) {
+    try { renderer.dispose(); } catch { /* backend did not finish initializing */ }
+    throw error;
+  }
   const native = renderer.coordinateSystem === WebGPUCoordinateSystem;
   let hdr = false, p3 = false;
   canvas.dataset.renderer = native ? "webgpu" : "webgl2";
@@ -53,7 +57,7 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
   if (native) {
     const context = renderer.getContext() as GPUCanvasContext;
     const current = context.getConfiguration?.();
-    if (display.mobile) queue = current?.device.queue;
+    queue = current?.device.queue;
     if (current && display.p3) {
       try {
         context.configure({ ...current, colorSpace: "display-p3" });
@@ -75,12 +79,9 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
     if (retired) return;
     onLost(info);
     status.lost = true;
-    if (native) {
-      try { sessionStorage.setItem("mansion-gpu-reset", "1"); } catch { /* storage may be unavailable */ }
-    }
     const label = document.querySelector<HTMLElement>("#hint");
     if (label) {
-      label.textContent = native ? "Switching to WebGL 2 after a graphics reset…" : "Restoring the room…";
+      label.textContent = native ? "Restoring WebGPU…" : "Restoring the room…";
       label.style.opacity = "1";
     }
   };
@@ -95,6 +96,20 @@ export async function createRoomRenderer(canvas: HTMLCanvasElement, display: Dis
   };
   window.addEventListener("pagehide", release);
   return Object.assign(status, { detach: () => { retired = true; window.removeEventListener("pagehide", release); } });
+}
+
+// Three can fall back internally before binding a context. After a partial
+// WebGPU initialization a different API needs a fresh canvas.
+export async function openRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
+  try {
+    return { canvas, output: await createRoomRenderer(canvas, display) };
+  } catch (error) {
+    if (display.forceWebGL || !navigator.gpu) throw error;
+    console.warn("WebGPU startup failed, trying WebGL 2", error);
+    const fallback = canvas.cloneNode(false) as HTMLCanvasElement;
+    const output = await createRoomRenderer(fallback, { ...display, forceWebGL:true });
+    return { canvas:fallback, output };
+  }
 }
 
 // Include surface relief and gloss, which can shimmer even when the base color is filtered.

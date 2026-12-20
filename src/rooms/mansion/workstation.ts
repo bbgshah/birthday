@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 
-export const standby = new THREE.MeshBasicMaterial({color:0, fog:false, toneMapped:false});
+const standby = new THREE.MeshBasicMaterial({color:0, fog:false, toneMapped:false});
 const width = .598, height = width * 9 / 16;
 const graphite = new THREE.MeshStandardMaterial({ color: 0x171a21, roughness: .38, metalness: .4 });
 const alloy = new THREE.MeshStandardMaterial({ color: 0x41444b, roughness: .28, metalness: .75 });
