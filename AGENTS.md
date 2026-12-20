@@ -1,3 +1,3 @@
 # Birthday Experience
 
-Follow the repository guide in [CLAUDE.md](CLAUDE.md). Commit verified changes directly to `main` unless the user requests a separate branch.
+All instructions for coding agents (Codex, Claude Code and others) are in [CLAUDE.md](CLAUDE.md). Read it first and follow it.

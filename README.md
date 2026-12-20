@@ -1,6 +1,6 @@
 # Birthday Mansion
 
-[Play](https://bbgshah.github.io/birthday/) · [Changelog](CHANGELOG.md) · [Lighting and reflection bake](#lighting-and-reflection-bake)
+[Play](https://bbgshah.github.io/birthday/) · [Lighting and reflection bake](#lighting-and-reflection-bake)
 
 First-person glass mansion with a garden, five bedrooms including the original L1, and an underground cinema. Up to six players.
 
@@ -66,6 +66,7 @@ npm run build -- --base=./
 
 - **Startup** · Vite splits dynamic imports automatically. The production build checks that the red bow entry does not import the game or phone interfaces before setup. The phone shell must load before the phone OS. Desktop WebGPU prepares the starting view. WebGL compiles on demand without waiting for hidden rooms.
 - **Code map** · [Navigation](src/house.ts) · [Mansion rooms](src/rooms/mansion/) · [Legacy L1](src/rooms/mansion/legacy-room/) · [Cinema and studio](src/rooms/auditorium/) · [Screen light](src/rooms/mansion/screen-light.ts) · [Power](src/rooms/mansion/power.ts) · [Panel](src/rooms/auditorium/power-panel.ts) · [Renderer](src/rooms/renderer.ts) · [Party sync](src/net.ts)
+- **Audio code map** · [Rack engine and patching](src/rooms/auditorium/studio/engine.ts) · [Cable rules](src/rooms/auditorium/studio/patching.ts) · [Hall panning](src/rooms/auditorium/studio/spatial.ts) · [Hall gain](src/rooms/auditorium/studio/hall-gain.ts) · [Room tail](src/rooms/auditorium/studio/hall-room.ts) · [Rack devices](src/rooms/auditorium/studio/devices/) · [Object renderer](src/rooms/auditorium/studio/object-worklet.ts) · [Discrete worklet](src/rooms/auditorium/studio/discrete-worklet.ts) · [Speaker layout](src/rooms/auditorium/hall-speakers.ts) · [Garden and house sounds](src/audio.ts)
 - **Shared TV and phone apps** · The launcher registry lives in [shared-apps.ts](src/tvos/shared-apps.ts). Each app downloads on first open.
 - **Debug** · `Room.rooms.current()`, `Room.rooms.ids`, `Room.rooms.inspect("L2")`. Keep L1 collision bounds available before its interior loads.
 
