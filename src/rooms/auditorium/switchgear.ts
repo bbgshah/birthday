@@ -1,32 +1,40 @@
 import { sharedPanel } from "../../party-state";
-import { CanvasTexture, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
+import { Mesh, BoxGeometry, TorusGeometry, CanvasTexture, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
 import type { Interact } from "../mansion/kit";
-import { within } from "../mansion/layout";
+import { bays, pumps, returns } from "./plant-route";
 import { housePower, breakerTitles, type Breaker } from "../mansion/power";
-import { CONTROL_ROOMS, controlSolid } from "./layout";
-import { Batch, boxG, cylG, rboxG } from "./prop";
-import type { Kit } from "./kit";
+import { merge } from "./gallery-kit";
+import { meters, dots } from "./studio/objects";
 
-const units: [string, Breaker, "coil" | "rack" | "drive"][] = [
-  ["Isolation transformer", "cinemaAV", "coil"],
-  ["Step-down transformer", "studio", "coil"],
-  ["Servo stabilizer", "auditorium", "drive"],
-  ["Line conditioner", "studioStrip", "drive"],
-  ["Lift inverter", "lift", "drive"],
-  ["Battery bank", "studioCeiling", "rack"],
-  ["Online UPS", "powerRoom", "rack"],
-  ["Surge protection", "foyer", "rack"],
-  ["Lighting contactors", "gallery", "rack"],
-  ["Garden distribution", "grounds", "rack"],
-  ["Cove regulator", "foyerCove", "drive"],
-  ["Kitchen feeder", "kitchen", "coil"],
+const units: [string, Breaker][] = [
+  ["Isolation transformer", "cinemaAV"],
+  ["Step-down transformer", "studio"],
+  ["Servo stabilizer", "auditorium"],
+  ["Line conditioner", "studioStrip"],
+  ["Lift inverter", "lift"],
+  ["Battery bank", "studioCeiling"],
+  ["Plant auxiliaries", "powerRoom"],
+  ["Surge protection", "foyer"],
+  ["Lighting contactors", "gallery"],
+  ["Garden distribution", "grounds"],
+  ["Cove regulator", "foyerCove"],
+  ["Kitchen feeder", "kitchen"],
+  ["West recreation", "westGames"],
+  ["West lounge", "westLounge"],
+  ["Wet services", "bath"],
+  ["East recreation", "eastGames"],
+  ["East lounge", "eastLounge"],
+  ["Legacy distribution", "L1"],
+  ["Garden suite", "L2"],
+  ["Silk suite", "L3"],
+  ["West suite", "L4"],
+  ["East suite", "L5"],
 ];
 
-export function buildSwitchgear(parent: Group, interact: Interact, m: Kit["mats"]) {
-  const room = CONTROL_ROOMS[1], batch = new Batch();
+export function buildSwitchgear(parent: Group, interact: Interact) {
   const panel = document.createElement("canvas");
   panel.width = 1024;
-  panel.height = 384;
+  panel.height = 768;
   const c = panel.getContext("2d")!, map = new CanvasTexture(panel);
   const display = new MeshBasicMaterial({ map });
   const testing = units.map(()=>false);
@@ -94,46 +102,113 @@ export function buildSwitchgear(parent: Group, interact: Interact, m: Kit["mats"
     dialog.showModal();
   }
 
-  // Face into the aisle on three walls. Leave the window, slider and breaker bank clear.
-  units.forEach(([title, , kind], i) => {
-    const side = i >= 4 && i < 10, rear = i >= 10;
-    const x = side ? room.x2 - .39 : rear ? room.x2 - 2.40 + (i - 10) * .89 : room.x1 + .55 + i * .93;
-    const z = side ? room.z1 + .55 + (i - 4) * .87 : rear ? room.z2 - .39 : room.z1 + .39;
-    const f = batch.frame(x, 0, z, side ? -Math.PI / 2 : rear ? Math.PI : 0);
-    const w = side ? .39 : .43, d = side ? .43 : .39;
-    controlSolid({x1:x-w,x2:x+w,z1:z-d,z2:z+d});
-    interact([2*w, 1.95, 2*d], {x,y:1,z}, title, 2.7,
-      p => p.y < 3 && within(room,p.x,p.z), () => inspect(i));
-    f.add(boxG(.85,.13,.7), m.dark, [0,.065,0]);
-    f.add(rboxG(.82,1.86,.62,.035), m.silver, [0,1.06,0]);
-    f.add(boxG(.76,1.76,.04), m.dark, [0,1.06,.32]);
-    const g = new PlaneGeometry(.69,.345), uv = g.attributes.uv;
-    for (let j = 0; j < uv.count; j++) uv.setXY(j, (i % 4 + uv.getX(j))/4, (2 - Math.floor(i/4) + uv.getY(j))/3);
-    f.add(g, display, [0,1.65,.345]);
-    g.dispose();
-    for (const a of [-.26,0,.26]) {
-      f.add(cylG(.055,.055,.24,8), m.brass, [a,2.1,0]);
-      for (let b = 0; b < 3; b++) f.add(cylG(.083,.068,.036,8),m.dark,[a,2.04+b*.064,0]);
-      f.rod([a,2.2,0],[a,3.06,0],.024,m.dark);
-      f.add(boxG(.13,.12,.06),m.base,[a,1.32,.36]);
-      f.add(boxG(.075,.036,.052),m.silver,[a,1.34,.395]);
-    }
-    f.add(boxG(.88,.13,.24),m.silver,[0,3.09,0]);
-    for (const a of [-.29,.29]) f.rod([a,3.14,0],[a,3.4,0],.015,m.dark);
-    if (kind === "coil") {
-      for (const a of [-.22,0,.22]) {
-        f.add(cylG(.091,.091,.82,10),m.dark,[a,.72,.34]);
-        for (let b=0;b<9;b++) f.add(cylG(.102,.102,.063,10),m.brass,[a,.4+b*.08,.34]);
-      }
-    } else if (kind === "rack") {
-      for (let b=0;b<5;b++) {
-        f.add(boxG(.68,.145,.07),m.silver,[0,.37+b*.18,.36]);
-        f.add(boxG(.36,.052,.04),m.dark,[0,.37+b*.18,.401]);
-      }
-    } else {
-      for (let b=0;b<12;b++) f.add(boxG(.66,.026,.064),m.silver,[0,.32+b*.045,.36]);
-      for (const a of [-.19,.19]) f.add(cylG(.109,.123,.07,16),m.brass,[a,1.02,.37],[Math.PI/2,0,0]);
-    }
+  // Duplicated displays share the same atlas cells and breaker actions.
+  const labels=document.createElement("canvas");
+  labels.width=1024;labels.height=6*80;
+  const ink=labels.getContext("2d")!;
+  const tags=bays.map(({x,z,face},i)=>{
+    const u=i%4*256,v=Math.floor(i/4)*80;
+    ink.fillStyle="#48233b";ink.fillRect(u,v,256,80);
+    ink.fillStyle="#ffbad4";ink.fillRect(u,v,15,80);
+    ink.font="bold 26px monospace";ink.fillText("DB-"+String(i+1).padStart(2,"0")+"   3P+N",u+24,v+31);
+    ink.fillStyle="#f1f2ee";ink.font="bold 20px sans-serif";ink.fillText(units[i][0].toUpperCase(),u+23,v+62,223);
+    return screen(i,.444,.15,face,x-face*.35,1.99,z+face*.501);
   });
-  batch.flush(parent, "Electrical plant");
+  parent.add(new Mesh(merge(tags),new MeshBasicMaterial({map:new CanvasTexture(labels)})));
+  function screen(i:number,w:number,h:number,d:number,x:number,y:number,z:number){
+    const g=new PlaneGeometry(w,h),uv=g.getAttribute("uv");
+    for(let k=0;k<uv.count;k++)uv.setXY(k,(i%4+uv.getX(k))/4,1-(Math.floor(i/4)+1-uv.getY(k))/6);
+    return g.rotateY(d<0?Math.PI:0).translate(x,y,z);
+  }
+  const screens = bays.map(({x,z,face},i)=>{
+    interact([1.55,2.24,.48],{x,y:1.19,z:z+face*.46},units[i][0],2.65,
+      p=>p.y<2.65&&(p.z-z)*face>.56,()=>inspect(i));
+    return screen(i,.62,.31,face,x-face*.35,1.61,z+face*.524);
+  });
+  returns.forEach((x,j)=>{
+    const i=[0,1,4,7][j];
+    screens.push(screen(i,.65,.3,1,x,2,-8.51));
+    interact([3,2.22,.82],{x,y:1.12,z:-9.01},units[i][0]+" · patch rack",2.8,
+      p=>p.y<2.65&&p.z>-8.5,()=>inspect(i));
+  });
+  parent.add(new Mesh(merge(screens),display));
+  const updateWater=waterPlant(parent,interact);
+  const bar=new Mesh(new BoxGeometry(.54,.028,.012),new MeshBasicMaterial({color:0x58e5ad}));
+  bar.position.set(bays[0].x+.35,1.369,bays[0].z-.51);
+  parent.add(bar);
+  let last=-Infinity;
+  return (now:number,f:Float32Array,reduce:boolean)=>{
+    if(now-last<100)return;
+    last=now;
+    let peak=0;
+    if(housePower.on("cinemaAV"))for(let i=meters;i<dots;i++)peak=Math.max(peak,f[i]);
+    bar.scale.x=Math.min(1,Math.sqrt(peak));
+    bar.visible=bar.scale.x>.001;
+    bar.position.x=bays[0].x+.62-.27*bar.scale.x;
+    updateWater(now,reduce);
+  };
+}
+
+function waterPlant(root:Group,interact:Interact){
+  const canvas=document.createElement("canvas");
+  canvas.width=1024; canvas.height=128;
+  const ctx=canvas.getContext("2d")!, map=new CanvasTexture(canvas);
+  const red=new MeshBasicMaterial({color:0xcb4232}), yellow=new MeshBasicMaterial({color:0xffc833});
+  const wheelGeo=merge([new TorusGeometry(.195,.022,8,28),
+    ...[0,1,2].map(i=>new BoxGeometry(.39,.017,.024).rotateZ(i*Math.PI/3))]);
+  const motors=pumps.map((x,i)=>{
+    const wheel=new Mesh(wheelGeo,red);
+    wheel.position.set(x+.45,1.26,19.34);
+    const mark=new Mesh(new BoxGeometry(.051,.041,.046),yellow);
+    mark.position.y=.195;
+    wheel.add(mark);
+    const rotor=new Mesh(new BoxGeometry(.022,.44,.047),yellow);
+    rotor.position.set(x-.97,.59,19.71);
+    root.add(wheel,rotor);
+    const state={run:i%2===0,open:true};
+    const near=(p:{y:number,z:number})=>p.y<2.7&&p.z<19.4;
+    interact([.54,.54,.26],{x:x+.45,y:1.26,z:19.34},"Isolation valve "+(i+1),2.6,near,()=>{
+      state.open=!state.open;
+      refreshWater();
+    });
+    interact([1.42,1.64,.79],{x:x-.51,y:1,z:19.65},"Circulation pump "+(i+1),2.6,near,()=>{
+      state.run=!state.run;
+      refreshWater();
+    });
+    return {state,wheel,rotor,active:false};
+  });
+  const panels=pumps.map((x,i)=>{
+    const g=new PlaneGeometry(.71,.36), uv=g.getAttribute("uv");
+    for(let k=0;k<uv.count;k++)uv.setX(k,(i+uv.getX(k))/4);
+    return g.rotateY(Math.PI).translate(x-.52,1.44,19.413);
+  });
+  root.add(new Mesh(merge(panels),new MeshBasicMaterial({map})));
+  function refreshWater(){
+    const live=housePower.on("powerRoom");
+    const count=motors.filter(m=>live&&m.state.run&&m.state.open).length;
+    const head=count?1.8+count*.45:0;
+    motors.forEach(({state,wheel},i)=>{
+      motors[i].active=live&&state.open&&state.run;
+      wheel.rotation.z=state.open?0:Math.PI/2;
+      ctx.save();
+      ctx.translate(i*256,0);
+      ctx.fillStyle="#10191e";ctx.fillRect(0,0,256,128);
+      ctx.fillStyle=motors[i].active?"#8af8ce":"#ffb257";
+      ctx.font="bold 21px monospace";
+      ctx.fillText("P-0"+(i+1)+"  "+(!live?"NO POWER":!state.open?"ISOLATED":state.run?"RUN":"STOP"),12,30);
+      ctx.fillText((motors[i].active?84-4*count:0)+" L/min   "+head.toFixed(1)+" bar",12,71);
+      ctx.fillText("VALVE "+(state.open?"OPEN":"CLOSED"),12,110);
+      ctx.restore();
+    });
+    map.needsUpdate=true;
+  }
+  motors.forEach(({state},i)=>sharedPanel("cabinet:pump"+i,()=>({...state}),v=>{
+    if(typeof v.run!=="boolean"||typeof v.open!=="boolean")return;
+    state.run=v.run;state.open=v.open;refreshWater();
+  }));
+  housePower.listen(refreshWater);
+  refreshWater();
+  return (now:number,reduce:boolean)=>{
+    if(!reduce)for(const m of motors)if(m.active)m.rotor.rotation.x=now*.008;
+  };
 }

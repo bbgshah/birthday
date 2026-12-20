@@ -1,6 +1,7 @@
 import {AUDITORIUM as A,WALL,DECK_Y,LOWER_BAYS} from "./layout.ts";
 import {rails} from "./studio/objects.ts";
 import { edge,backstageFloor,topDeck,level as screenLevel,halfSpan } from "./backstage-route.ts";
+import { plantFloor } from "./plant-route.ts";
 export const access=LOWER_BAYS[0].x1+3.25;
 export const north=A.z1-2,south=A.z2+2,stair=north-2.7,roof=topDeck;
 export const rightStair=south+2.7;
@@ -36,8 +37,9 @@ export function serviceFloor(x:number,z:number,m=.26,level=0){
   }
   const back=backstageFloor(x,z,level);
   if(back!==undefined)return back;
-  for(const r of flights) if(Math.abs(z-r.z)<=1-m && x<=r.start && x>=r.end)
+  for(const r of flights) if(level>=r.low-.55 && Math.abs(z-r.z)<=1-m && x<=r.start && x>=r.end)
     return r.low+(r.high-r.low)*(r.start-x)/(r.start-r.end);
+  if(Math.abs(level)<.35 && plantFloor(x,z)===0)return 0;
   for(const [l,r,t,b,h] of decks){
     if(Math.abs(level-h)>.6||x<l||x>r||z<t||z>b)continue;
     if(h===roof)for(const rail of rails){

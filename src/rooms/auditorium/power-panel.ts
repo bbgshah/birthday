@@ -1,15 +1,13 @@
 import { fillet, tubeGeo } from "./gallery-kit";
-import { Vector3, MeshBasicMaterial, MeshStandardMaterial, Mesh, PlaneGeometry, type Group } from "three";
+import { Vector3, MeshBasicMaterial, Mesh, PlaneGeometry, type Group } from "three";
 import { breakerFeed, breakerTitles, housePower, type Breaker } from "../mansion/power";
 import type { Interact } from "../mansion/kit";
-import { within } from "../mansion/layout";
-import { CONTROL_ROOMS } from "./layout";
+import { board } from "./plant-route";
 import { Batch, rboxG } from "./prop";
 import { paint } from "./tex";
 
 export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: import("three").Material }) {
-  const room = CONTROL_ROOMS[1];
-  const x = (room.x1 + room.x2) / 2, z = room.z2 - .21, y = 1.48;
+  const {x,z} = board, y = 1.48;
   const enclosure = new Batch();
   const face = new MeshBasicMaterial({ color: 0x623652 });
   enclosure.add(rboxG(1.20, .88, .15, .05), kit.silver, [x, y, z + .028]);
@@ -37,7 +35,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const bankX = x - 1.6;
   const bank = new Batch();
   const cable = new Map<Breaker, MeshBasicMaterial>();
-  const terminal = new MeshStandardMaterial({ color: 0xecac91, metalness: .55, roughness: .44 });
+  const terminal = new MeshBasicMaterial({ color: 0xecac91 });
   bank.add(rboxG(1.61,1.27,.125,.025),kit.silver,[bankX,y - .175,z + .028]);
   bank.add(rboxG(1.50,1.18,.04,.02),face,[bankX,y - .175,z-.048]);
   const wireZ = z - .088;
@@ -83,7 +81,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
     housePower.listen(sync);
     sync();
     interact([.42,.23,.17], {x:bx,y:by,z:wireZ}, breakerTitles[breaker], 2.8,
-      p => p.y < 3 && within(room,p.x,p.z), () => housePower.toggle(breaker));
+      p => p.y < 3 && p.z < z, () => housePower.toggle(breaker));
   }
 
   const mainBus = y+.355, studioBus = y-.072;
@@ -156,5 +154,5 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   }
   housePower.listen(() => lamp.color.setHex(housePower.on("master") ? 0x8cf0b9 : 0xf6b578));
   interact([1.18, .9, .26], { x, y, z }, "House power", 3,
-    p => p.y < 3 && within(room, p.x, p.z), openPanel);
+    p => p.y < 3 && p.z < z, openPanel);
 }

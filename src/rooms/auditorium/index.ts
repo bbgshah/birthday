@@ -28,13 +28,14 @@ type Interact = (
 ) => void;
 type Controls = {
   interact: Interact;
+  serviceInteract: Interact;
   sit?: (spot: SeatSpot) => void;
   inRoom: (player: Point) => boolean;
 };
 
 import { access } from "./service-route";
 import { buildSlider as serviceSlider } from "./door";
-export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial, glass: THREE.Material) {
+export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial, glass: THREE.Material) {
   const kit = createKit(parent, stone);
   const { box, slab, mats: m } = kit;
   const a = AUDITORIUM, door = AUDITORIUM_DOOR, H = a.height;
@@ -128,7 +129,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, sit, inRoom }: 
       const visiting=zone==="speaker-gallery";
       if(!loading&&!gallery&&(visiting||zone==="auditorium"&&p.y<3&&p.z<a.z1+4&&Math.abs(p.x-access)<4)){
         loading=true;
-        void import("./speaker-gallery").then(module=>{gallery=module.buildGallery(parent);})
+        void import("./speaker-gallery").then(module=>{gallery=module.buildGallery(parent,serviceInteract);})
           .catch(error=>{console.warn("Gallery load failed",error);setTimeout(()=>{loading=false;},5000);});
       }
       // The enclosed gallery has no line of sight to seats or studio equipment.

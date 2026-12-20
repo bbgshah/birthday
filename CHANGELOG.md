@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 · Gallery plant floor
+
+- Moved the main board out of the left mezzanine room. Added 22 branch cabinets, four patch racks and four pump skids with independent isolation valves.
+- Added marked service aisles, cable ladders, swept feeders, floor sleeves and water headers. Restricted equipment interactions to the gallery and fixed the opposite aisle exit trigger.
+- Rebuilt both gallery lighting tiers, mansion probes and the reflection atlas. Shared displays use texture atlases and update on state changes.
+
 ## 2026-12-20 · Smoother party playback
 
 - Avoided repeated decoder seeks on small timing differences. A sustained offset of at least two seconds triggers a correction with a cooldown.

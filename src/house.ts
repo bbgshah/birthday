@@ -84,6 +84,9 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       return interact([size[2], size[1], size[0]], cinemaWorld(p), label, range,
         player => (visitingService ? label === "Speaker gallery door" : cinemaSurface(player.x, player.z, player.y - EYE)) && allowed(cinemaLocal(player)), action);
     },
+    serviceInteract: (size,p,label,range,allowed,action) =>
+      interact([size[2],size[1],size[0]],cinemaWorld(p),label,range,
+        player=>visitingService && allowed(cinemaLocal(player)),action),
     sit: sit && (spot => {
       const p = cinemaWorld(spot), out = cinemaWorld({ ...spot.out, y: 0 });
       sit({ ...spot, ...p, yaw: spot.yaw + Math.PI / 2,
@@ -125,7 +128,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     const q = cinemaLocal({ x, y: feet, z });
     const oldCinema = cinemaSurface(previous.x, previous.z, feet);
     if(visitingService || oldCinema && q.y<.45 && q.z<AUDITORIUM.z1+MARGIN && Math.abs(q.x-access)<.84){
-      if(q.y<.45 && Math.abs(q.z-AUDITORIUM.z1)<MARGIN) return Math.abs(q.x-access)<.84-MARGIN && aud.serviceOpen()>.96;
+      if(q.y<.45 && q.x<AUDITORIUM.x2 && Math.abs(q.z-AUDITORIUM.z1)<MARGIN) return Math.abs(q.x-access)<.84-MARGIN && aud.serviceOpen()>.96;
       return serviceWalk(q.x,q.z,q.y,MARGIN);
     }
     const fromCabin = within(LIFT, previous.x, previous.z);
@@ -183,7 +186,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       }
       if(visitingService||cinemaSurface(oldX,oldZ,p.y-EYE)){
         const q=cinemaLocal(p);
-        if(Math.abs(q.x-access)<.84&&q.y<2.5)visitingService=q.z<AUDITORIUM.z1;
+        if(Math.abs(q.x-access)<.84&&q.y<2.5&&Math.abs(q.z-AUDITORIUM.z1)<1)visitingService=q.z<AUDITORIUM.z1;
         if(visitingService)return;
       }
       if (within(LIFT, p.x, p.z)) wingAccess = false;
