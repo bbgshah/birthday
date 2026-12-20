@@ -158,7 +158,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   }
   video.addEventListener("error", () => {
     if (current === video) status.textContent = driveMovie
-      ? "Drive could not play this movie. Check Viewer access and download permissions, or try an H.264 MP4 or MP3."
+      ? "Server could not play this movie. Check Viewer access and download permissions, or try an H.264 MP4 or MP3."
       : "This video could not play. Try an H.264 MP4.";
   });
 
@@ -214,7 +214,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     setOutput(false);
     releaseVideo();
     label = "";
-    status.textContent = "The host stopped the Drive stream.";
+    status.textContent = "The host stopped the Server stream.";
     syncTransport();
   }
   mountDriveLibrary(controls, movie => {
@@ -322,7 +322,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   function signal(): VDesc | null {
     if (driveAudioCard && video.readyState >= 2) return driveAudioCard;
     if (current === video && video.readyState >= 2 && video.videoWidth) {
-      return { el: video, w: video.videoWidth, h: video.videoHeight, name: label, res: driveMovie ? "Drive video" : "Local video", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
+      return { el: video, w: video.videoWidth, h: video.videoHeight, name: label, res: driveMovie ? "Server video" : "Local video", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };
     }
     if (current instanceof HTMLImageElement) {
       return { el: current, w: current.naturalWidth, h: current.naturalHeight, name: label, res: "Local image", fit: 0, br: 1, ct: 1, sat: 1, osd: [] };

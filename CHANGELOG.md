@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 · Server playback
+
+- Renamed the shared media library and studio app to Server. Google Drive remains the source.
+- Added a bounded muted retry for stalled guest preloads and restored manual recovery for partial buffers. The party still waits for ten contiguous seconds or the remainder of the track.
+
 ## 2026-12-20 · Party chat and shared equipment
 
 - Added party text chat with five-second tap-to-reply banners, C and two-finger swipe down.

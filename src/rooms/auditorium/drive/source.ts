@@ -31,10 +31,10 @@ export async function listMovies(browserKey: string, page?: string, request: typ
   if (page) url.searchParams.set("pageToken",page);
   const res = await request(url, {mode:"cors",referrerPolicy:"strict-origin-when-cross-origin",signal:AbortSignal.timeout(15000)});
   if (res.status === 403 || res.status === 404) {
-    throw Error("Drive refused the folder request. Check the browser key restrictions and set the folder to Anyone with the link → Viewer.");
+    throw Error("Server refused the folder request. Check the browser key restrictions and set the folder to Anyone with the link → Viewer.");
   }
-  if (res.status === 429) throw Error("Drive rate limited the library request. Try again later.");
-  if (!res.ok) throw Error("Could not load movies from Drive. Try again.");
+  if (res.status === 429) throw Error("Server rate limited the library request. Try again later.");
+  if (!res.ok) throw Error("Could not load media from Server. Try again.");
   const body = await res.json() as {
     nextPageToken?: string;
     files?: {id:string;name:string;mimeType:string;capabilities?:{canDownload?:boolean}}[];

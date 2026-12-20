@@ -24,3 +24,63 @@ export function groupProgress<T>(members:Iterable<T>, reports:Map<T,{percent:num
   }
   return {minimum,ready,total};
 }
+
+// Some mobile browsers suspend a paused preload after the first byte range.
+// Briefly run only the guest decoder, muted, then restore the host position.
+// Do not advertise readiness until the seek back to the held position settles.
+export function guestPreload() {
+  let key="", high=-1, since=0, attempts=0;
+  let active: {video:HTMLVideoElement; position:number; muted:boolean; rate:number; timer:number} | undefined;
+  function stop(restore=true) {
+    const job=active;
+    if(!job)return;
+    active=undefined;
+    clearTimeout(job.timer);
+    const v=job.video;
+    v.pause();
+    if(restore && v.readyState && !v.error && Math.abs(v.currentTime-job.position)>.01)
+      v.currentTime=job.position;
+    v.playbackRate=job.rate;
+    v.muted=job.muted;
+    delete v.dataset.preloading;
+  }
+  function reset() {
+    stop(false);
+    key="";high=-1;attempts=0;
+  }
+  function prime(v:HTMLVideoElement, position:number, now:number) {
+    if(active || v.error || v.seeking)return;
+    attempts++;
+    since=now;
+    const job=active={video:v,position,muted:v.muted,rate:v.playbackRate,timer:0};
+    v.dataset.preloading="1";
+    v.muted=true;
+    job.timer=window.setTimeout(()=>{if(active===job)stop();},3000);
+    try {
+      v.playbackRate=.25;
+      void v.play().catch(()=>{if(active===job)stop();});
+    } catch {stop();}
+  }
+  function stalled(v:HTMLVideoElement, now:number) {
+    const percent=bufferPercent(v);
+    if(percent>high){high=percent;since=now;}
+    if(active && (percent===100 || v.error || v.ended))stop();
+    return !active && !v.error && percent<100 && now-since>=3000;
+  }
+  return {
+    reset, prime,
+    running:()=>!!active,
+    align(id:string) {
+      if(key!==id){reset();key=id;}
+      return !!active;
+    },
+    tick(v:HTMLVideoElement,position:number,now:number) {
+      if(!stalled(v,now))return false;
+      if(!attempts && v.paused && !v.seeking && !document.hidden){
+        prime(v,position,now);
+        return false;
+      }
+      return true;
+    }
+  };
+}

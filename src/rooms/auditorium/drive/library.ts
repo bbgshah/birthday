@@ -9,7 +9,7 @@ export function driveMediaURL(movie: unknown) {
 
 export function mountDriveLibrary(controls: HTMLElement, load: (movie: DriveMovie) => boolean) {
   const tools = document.createElement("div");
-  tools.innerHTML = '<p><button type="button">Drive movies</button></p><section hidden><p role="status" aria-live="polite"></p><select aria-label="Drive movie"></select> <button type="button">Load in Preview</button> <button type="button">More movies</button></section>';
+  tools.innerHTML = '<p><button type="button">Server</button></p><section hidden><p role="status" aria-live="polite"></p><select aria-label="Server title"></select> <button type="button">Load in Preview</button> <button type="button">More movies</button></section>';
   controls.prepend(tools);
   const [open, choose, more] = tools.querySelectorAll("button");
   const section = tools.querySelector("section")!;
@@ -26,12 +26,12 @@ export function mountDriveLibrary(controls: HTMLElement, load: (movie: DriveMovi
   }
   async function browse(append: boolean) {
     section.hidden = false;
-    if (!browserKey) { info.textContent = "Drive movies will be available after the browser API key is configured."; return; }
+    if (!browserKey) { info.textContent = "Server will be available after the browser API key is configured."; return; }
     if (busy) return;
-    if (!host()) { info.textContent = "The party host selects the Drive movie."; return; }
+    if (!host()) { info.textContent = "The party host selects the Server title."; return; }
     busy = true;
     sync();
-    info.textContent = "Loading Drive movies…";
+    info.textContent = "Loading Server library…";
     try {
       const page = await listMovies(browserKey,append ? next : undefined);
       if (!append) { picker.replaceChildren(); catalog.clear(); }
@@ -44,7 +44,7 @@ export function mountDriveLibrary(controls: HTMLElement, load: (movie: DriveMovi
       info.textContent = catalog.size ? "Select a movie or song to preview." :
         next ? "This page has no supported movies. Choose More movies." : "No supported downloadable media in the folder.";
     } catch (error) {
-      info.textContent = error instanceof Error ? error.message : "Drive could not connect.";
+      info.textContent = error instanceof Error ? error.message : "Server could not connect.";
     } finally {
       busy = false;
       sync();

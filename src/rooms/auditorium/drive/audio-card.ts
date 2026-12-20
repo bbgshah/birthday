@@ -37,5 +37,5 @@ export function createDriveAudioCard(media: HTMLMediaElement, title: string): VD
     cx.font = "24px monospace";
     cx.fillText(clock(position) + " / " + clock(duration),576,376);
   };
-  return {el:canvas,w:canvas.width,h:canvas.height,render,name:title,res:"Drive audio",fit:0,br:1,ct:1,sat:1,osd:[]};
+  return {el:canvas,w:canvas.width,h:canvas.height,render,name:title,res:"Server audio",fit:0,br:1,ct:1,sat:1,osd:[]};
 }
