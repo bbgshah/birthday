@@ -7,7 +7,7 @@ import { wiring, cableRadius } from "./gallery-wiring";
 import { backstage } from "./backstage";
 import { west, entry, landing } from "./backstage-route";
 import { AUDITORIUM as A, DECK_Y, WALL } from "./layout";
-import { bakedReflection } from "../mansion/baked-reflections";
+import { plantReflection } from "./plant-reflection";
 import { rearWall, rearTrack, guardX, outerX, aisleX, rightStair, linkLeft, links, decks, flights, stair, north, south, roof } from "./service-route";
 import { rails } from "./studio/objects";
 import { simple, motionFrame, soft } from "./studio/motion";
@@ -288,7 +288,7 @@ export function galleryShell(small:boolean) {
 export function buildGallery(parent:T.Group,interact:Interact) {
   const small=simple(), root=new T.Group();
   const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats,metal}=galleryShell(small);
-  metal.envMap=bakedReflection("cinema");
+  metal.envMap=plantReflection();
   metal.combine=T.MixOperation;
   metal.reflectivity=.23;
   const bake=galleryBake(small,shell.vertexCount(),movers.length);
