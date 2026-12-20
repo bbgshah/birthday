@@ -109,7 +109,7 @@ Follow the thick black incoming cables to **TX-01**. Throw the large red handle 
 
 Each of the 22 bays has direct controls. Tap its lever or DIN bank to switch the branch, the dial or screen to cycle voltage/current, phase voltages and power/frequency, and the top plate to toggle lamp test. Patch racks and eight rear racks mirror selected branches. Their lower panels operate the branch and their displays cycle the meter. Readings are simulated from breaker state and load, with the cinema level bar driven by audio telemetry. No pop-up menu is required.
 
-Both bottom aisles reach the curved screen deck. The north end also leads to the rear rack row. Follow the blue bundles through the stacked cable baskets, risers and return channels above the service walkways.
+Both bottom aisles reach the curved screen deck. The north end also leads to the rear rack row. The rear cross trays bend into individual wall glands on either side of the rack row. Covered tap boxes join the cabinet feeds below the ladder. Follow the blue bundles through the stacked cable baskets, risers and return channels above the service walkways.
 
 Tap a pump to command it on or off and turn its red handwheel to isolate or reconnect it. An isolated pump or a pump without auxiliary power stops delivering flow. Command and valve settings persist through a supply interruption and sync in multiplayer. The four screens show simulated flow and common header pressure. Cooling is a local simulation and does not trip house circuits.
 

@@ -42,3 +42,22 @@ test("screen rear connects both aisles and the full rear rack row",()=>{
   walk([[-34.45,-6.75],[-35.83,-6.75],[-35.83,-8.4],[-35.83,6.43]]);
   walk([[-32.7,17.72],[-35.83,17.72],[-35.83,18.8]]);
 });
+
+import {feeder,returnTray,lane} from "../src/rooms/auditorium/tray-route.ts";
+
+test("tray lanes stay concentric and clear at each elbow in both detail tiers",()=>{
+  for(const steps of [7,12])for(const [path,radius,pitch] of [[feeder,.89,.074],[returnTray,.555,.058]]){
+    const routes=Array.from({length:10},(_,i)=>lane(path,(i-4.5)*pitch,radius,steps));
+    for(let i=1;i<routes.length;i++){
+      routes[i].forEach(([x,z],j)=>{
+        const [a,b]=routes[i-1][j];
+        assert.ok(Math.abs(Math.hypot(a-x,b-z)-pitch)<1e-8);
+        if(path===returnTray)assert.ok(z<7 && x< -36.8);
+      });
+    }
+    if(path===returnTray)for(const route of routes){
+      assert.equal(route[0][0],-38.04);
+      assert.equal(route.at(-1)[0],-38.04);
+    }
+  }
+});

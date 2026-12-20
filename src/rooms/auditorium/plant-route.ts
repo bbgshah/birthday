@@ -15,7 +15,6 @@ export const pumps = [-28,-22,-16,-10];
 export function plantFloor(x:number,z:number){
   if(!slabs.some(([l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b))return;
   if((z< -8.9||z>19.9)&&x>=-7.67&&x<=3.07)return;
-  if(x>=2.2&&x<=2.56&&Math.abs(Math.abs(z-5.5)-12.78)<.31)return;
   if(x>=-14 && x<=-8 && z<=-7.65)return;
   if(x< -36.68&&rearRacks.some(a=>Math.abs(z-a)<1.06))return;
   if(x>=-2.49&&x<=.68&&z>=-5.78&&z< -4.2)return;

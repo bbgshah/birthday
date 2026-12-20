@@ -1,13 +1,14 @@
 import { Matrix4,Vector3,type Material } from "three";
 import { fillet,tubeGeo,type Shell } from "./gallery-kit";
 import type { Box } from "./gallery-light";
+import { lane,returnLevels,returnTray } from "./tray-route";
 import { rearRacks } from "./plant-route";
 
 const zinc=0xb0bcc6,gun=0x394953,core=0x121921,cu=0xd8864c;
 const jackets=[0x1463d1,0x237be4,0x1c5598,core,core,0xf1b91e,0x36935a,core,0xd6dce0,0x2674ce];
 const V=(x:number,y:number,z:number)=>new Vector3(x,y,z);
 
-export function distribution(s:Shell,steel:Material,insulator:Material,light:Material,small:boolean,blocks:Box[]){
+export function distribution(s:Shell,steel:Material,hardware:Material,insulator:Material,light:Material,small:boolean,blocks:Box[]){
   const box=s.box.bind(s),pin=s.pin.bind(s),id=new Matrix4();
   function cable(color:number,r:number,path:Vector3[],bend=.24,m=insulator){
     s.add(tubeGeo(fillet(path,bend,small?4:8),r,small?6:10),m,color,id);
@@ -17,14 +18,20 @@ export function distribution(s:Shell,steel:Material,insulator:Material,light:Mat
   for(const d of [-1,1]){
     const z=5.5+15.19*d;
     const start=d<0?-5.61:-7.56;
+    // Terminate the secondary feeders below the ladder instead of
+    // crossing the main conductors at their first elbow.
+    box(hardware,0xb0bdc8,1.21,2.743,5.5+d*10.73,1.03,.264,.956);
+    box(hardware,0xdde6ef,1.21,2.743,5.5+d*11.21,.92,.196,.038);
     for(let k=0;k<7;k++){
-      const x=start+.137*k;
-      box(steel,gun,x,.039,z-d*.47,.13,.084,.29);
-      pin(steel,zinc,x,.127,z-d*.47,"y",.057,.102);
+      const x=start+.137*(6-k);
+      box(hardware,0xb0bdc8,x,.039,z-d*.47,.13,.084,.29);
+      pin(hardware,0xdde6ef,x,.127,z-d*.47,"y",.057,.102);
       const y=1.02+k*.112;
-      cable(core,.048,[V(x,.168,z-d*.47),V(x,y,z-d*.47),V(1.27+k*.113,y,z-d*.47),
-        V(1.27+k*.113,y,z-d*1.43),V(1.27+k*.113,2.81,z-d*1.43),V(1.27+k*.113,2.81,5.5+d*10.73)],.32+k*.052);
-      for(const u of [x+.85,.51])pin(steel,zinc,u,y,z-d*.47,"x",.054,.126);
+      const end=1.543-k*.113;
+      pin(hardware,0xdde6ef,end,2.74,5.5+d*11.24,"z",.055,.092);
+      cable(core,.045,[V(x,.155,z-d*.47),V(x,y,z-d*.47),V(end,y,z-d*.47),
+        V(end,2.74,z-d*.47),V(end,2.74,5.5+d*11.19)],.26);
+      for(const u of [x+.85,.51])pin(hardware,0xdde6ef,u,y,z-d*.47,"x",.054,.126);
       pin(insulator,jackets[k],x,.27,z-d*.47,"y",.05,.067);
     }
     for(const y of [.45,2.12,2.47]){
@@ -32,26 +39,26 @@ export function distribution(s:Shell,steel:Material,insulator:Material,light:Mat
         const a=z-d*(.14+k*.069);
         cable(jackets[k],.03,[V(start+.98,y,a),V(2.45+k*.067,y,a),V(2.45+k*.067,y,z-d*1.53)],.25);
       }
-      box(steel,gun,start+1,y,z-d*.35,.16,.29,.66);
-      for(const a of [.09,.62])box(steel,zinc,(start+3.44)/2,y,z-d*a,1.44-start,.092,.04);
+      box(hardware,0xb0bdc8,start+1,y,z-d*.35,.16,.29,.66);
+      for(const a of [.09,.62])box(hardware,0xdde6ef,(start+3.44)/2,y,z-d*a,1.44-start,.092,.04);
     }
     for(let x=start+1.05;x<2.6;x+=.9){
-      box(steel,gun,x,1.38,z-d*.088,.072,2.74,.11);
+      box(hardware,0xb0bdc8,x,1.38,z-d*.088,.072,2.74,.11);
       for(const y of [.39,.934,2.06,2.41]){
-        box(steel,zinc,x,y,z-d*.36,.063,.052,.68);
-        pin(steel,zinc,x,y+.09,z-d*.156,"z",.03,.04,6);
+        box(hardware,0xdde6ef,x,y,z-d*.36,.063,.052,.68);
+        pin(hardware,0xdde6ef,x,y+.09,z-d*.156,"z",.03,.04,6);
       }
-      box(steel,zinc,x,1.34,z-d*.548,.054,.92,.045);
+      box(hardware,0xdde6ef,x,1.34,z-d*.548,.054,.92,.045);
     }
-    box(steel,gun,2.65,1.44,z-d*1.55,.62,2.88,.22);
-    box(steel,zinc,2.65,2.8,z-d*1.65,.79,.19,.15);
+    box(hardware,0xb0bdc8,2.65,1.44,z-d*1.55,.62,2.88,.22);
+    box(hardware,0xdde6ef,2.65,2.8,z-d*1.65,.79,.19,.15);
     for(let k=0;k<5;k++){
       const x=start+1.28+k*.18;
       box(steel,cu,x,1.36,z-d*.19,.09,1.5,.04);
-      for(const y of [.74,1.98])pin(steel,zinc,x,y,z-d*.23,"z",.026,.06,6);
+      for(const y of [.74,1.98])pin(hardware,0xdde6ef,x,y,z-d*.23,"z",.026,.06,6);
     }
     for(const x of [-3.55,.23]){
-      box(steel,gun,x,2.86,z-d*.39,1.64,.11,.76);
+      box(hardware,0xb0bdc8,x,2.86,z-d*.39,1.64,.11,.76);
       box(light,0xffffff,x,2.79,z-d*.63,1.53,.035,.17);
       s.lamp(x,2.74,z-d*.78);
     }
@@ -93,66 +100,89 @@ export function distribution(s:Shell,steel:Material,insulator:Material,light:Mat
   box(insulator,core,.05,1.23,-5.52,.65,1.6,.07);
   for(const x of [-.21,.31])for(const y of [.54,1.9])pin(steel,zinc,x,y,-5.57,"z",.023,.035,6);
   for(const y of [.85,1.47])box(steel,0xe7a735,.05,y,-5.57,.56,.046,.024);
-  // Paired stacked wire baskets on both service levels. The risers sit in
-  // the slot outside the bypass deck and outside the stair stringers.
+  // Terminate each lane in a ferrule seated in a recessed wall plate.
+  // The wall is continuous behind the dark gasket, including in compact mode.
+  function plate(wall:number,h:number,z:number,pitch:number,pipes=false){
+    const sign=wall<0?1:-1, x=wall+sign*.087;
+    box(hardware,0xdde6ef,x,h,z,.15,pipes?.32:.245,.86);
+    box(insulator,core,x+sign*.083,h,z,.024,pipes?.23:.145,.72);
+    for(const side of [-1,1])pin(hardware,0xb0bdc8,x+sign*.088,h,z+side*.397,"x",.019,.042,6);
+    for(let i=0;i<(pipes?2:10);i++){
+      const a=z+pitch*(i-(pipes?.5:4.5));
+      pin(hardware,0xdde6ef,x+sign*.114,h,a,"x",pipes?.073:pitch*.487,.071,small?6:10);
+      pin(insulator,core,x+sign*.155,h,a,"x",pipes?.065:pitch*.463,.019,small?6:10);
+    }
+  }
+  // Each overhead bank has its own wall sleeves. No drops through the
+  // switchback landings, and no duplicate risers at the lift corner.
   for(const d of [-1,1]){
     const z=5.5+d*12.87;
     for(const h of [6.94,14.46]){
-      for(let j=0;j<10;j++){
-        const off=(j-4.5)*.053, a=z+d*off;
-        const x=3.37-j*.081-(h>10?.87:0);
-        cable(jackets[j],.024,[V(1.45+j*.086,2.81,5.5+d*10.73),V(1.45+j*.086,2.81,a),V(x,2.81,a),V(x,h,a),V(-37.54+off,h,a),V(-37.54+off,h,5.5+d*(h>10?11.25:11)),V(-37.54+off,2.81,5.5+d*(h>10?11.25:11))],.46+off);
+      for(const wall of [-38.15,3.93]){
+        plate(wall,h,z,.053);
+        plate(wall,h-.31,z-d*.12,.15,true);
       }
+      for(let j=0;j<10;j++)
+        pin(insulator,jackets[j],-17.11,h,z+(j-4.5)*.053,"x",.024,41.68,small?6:10);
       for(const side of [-1,1]){
-        for(const y of [h-.036,h+.103])box(steel,zinc,-17.3,y,z+side*.29,39.54,.024,.022);
-        const a=z+d*(-.19+side*.075+(h>10?.16:0));
-        cable(side>0?0xb93529:0x46799a,.061,[V(2.38,0,a),V(2.38,h-.31,a),V(-37.74,h-.31,a),V(-37.74,0,a)],.47,steel);
-        for(const x of [-37.74,2.38])pin(steel,gun,x,.065,a,"y",.084,.136,12);
+        for(const y of [h-.036,h+.103])box(hardware,0xdde6ef,-17.11,y,z+side*.29,41.72,.024,.022);
+        pin(steel,side>0?0xb93529:0x46799a,-17.11,h-.31,z+d*(-.12+side*.075),"x",.061,41.68,small?8:12);
       }
-      for(let j=0;j<64;j++){
-        const x=-36.98+j*.62;
-        box(steel,zinc,x,h-.047,z,.028,.022,.601);
-        for(const side of [-1,1])box(steel,zinc,x,h+.035,z+side*.29,.024,.16,.024);
+      for(let j=0;j<67;j++){
+        const x=-37.6+j*.62;
+        box(hardware,0xdde6ef,x,h-.047,z,.028,.022,.601);
+        for(const side of [-1,1])box(hardware,0xdde6ef,x,h+.035,z+side*.29,.024,.16,.024);
         if(j%4)continue;
-        box(steel,gun,x,h-.091,z,.074,.067,.63);
+        box(hardware,0xb0bdc8,x,h-.091,z,.074,.067,.63);
         box(insulator,core,x,h+.03,z,.052,.022,.53);
-        for(const side of [-1,1])pin(steel,zinc,x,h-.31,z+d*(-.19+side*.075+(h>10?.16:0)),"x",.073,.08,10);
-        box(steel,zinc,x,h-.2,z-d*.12,.044,.19,.38);
+        for(const side of [-1,1])pin(hardware,0xdde6ef,x,h-.31,z+d*(-.12+side*.075),"x",.073,.08,10);
+        box(hardware,0xdde6ef,x,h-.2,z-d*.12,.044,.19,.38);
         const top=h>10?15.5:7.98;
-        pin(steel,zinc,x,(top+h)/2,z-d*.31,"y",.016,top-h+.18);
-        if(h<10)box(steel,gun,x,7.95,z-d*.58,.09,.064,.65);
+        pin(hardware,0xdde6ef,x,(top+h)/2,z-d*.31,"y",.016,top-h+.18);
+        if(h<10)box(hardware,0xb0bdc8,x,7.95,z-d*.58,.09,.064,.65);
       }
     }
-    for(let k=0;k<16;k++){
-      const y=3.06+k*.72;
-      box(steel,zinc,2.56,y,z,1.86,.052,.67);
-      box(steel,gun,3.65,y,z,.53,.081,.09);
-    }
-    // Trunk terminals behind the screen.
-    box(steel,gun,-37.36,2.79,5.5+d*11,.89,.31,1.28);
     for(let x=-36;x<=-32;x+=2){
       const a=d<0?-6.36:18.07;
-      box(steel,gun,x,2.72,a,1.32,.09,.22);
+      box(hardware,0xb0bdc8,x,2.72,a,1.32,.09,.22);
       box(light,0xffffff,x,2.66,a,1.23,.04,.18);
       s.lamp(x,2.58,a);
     }
   }
-  // Main vertical reticulation and floor distribution, with aligned sweeps.
-  for(let k=0;k<10;k++){
-    const x=-37.15+(k-4.5)*.058;
-    cable(jackets[k],.026,[V(x,2.34,-8.58),V(x,2.81,-8.58),V(x,2.81,7.45),V(x,14.89,7.45),V(x,14.89,-7.34),V(x,14.46,-7.34)],.31);
-    for(const h of [5.94,8.79,11.96]){
-      cable(jackets[k],.024,[V(x,h,7.45),V(x,h,-7.65),V(-37.99,h,-7.65+(k-4.5)*.05)],.18);
+  // End the cross trays before the riser. Both ends bend back to
+  // the timber wall instead of stopping in the side of a vertical cable.
+  for(const h of returnLevels){
+    for(const z of [returnTray[0][1],returnTray[3][1]])plate(-38.15,h,z,.058);
+    for(let j=0;j<10;j++){
+      const route=lane(returnTray,(j-4.5)*.058,.555,small?7:12);
+      s.add(tubeGeo(route.map(([x,z])=>V(x,h,z)),.024,small?6:9),insulator,jackets[j],id);
+    }
+    for(const side of [-1,1]){
+      const route=lane(returnTray,side*.324,.555,8);
+      s.add(tubeGeo(route.map(([x,z])=>V(x,h-.018,z)),.022,6),hardware,0xdde6ef,id);
     }
   }
-  for(const h of [2.81,5.94,8.79,11.96,14.89]){
-    box(steel,gun,-37.95,h,-7.65,.26,.34,.69);
-    for(const x of [-37.49,-36.81])box(steel,zinc,x,h,-.31,.044,.112,15.52);
-    for(let k=0;k<21;k++){
-      const z=-7.81+k*.74;
-      box(steel,zinc,-37.15,h-.052,z,.72,.043,.055);
-      if(k%3===0)box(steel,gun,-37.66,h-.086,z,.97,.058,.062);
+  // Only the lowest and highest trays share the vertical sweep.
+  plate(-38.15,14.89,-6.19,.058);
+  for(let j=0;j<10;j++){
+    const offset=(j-4.5)*.058, x=-37.15-offset;
+    const steps=small?7:12;
+    const top=lane(returnTray,offset,.555,steps).slice(0,steps+2).reverse();
+    const rising=fillet([V(x,2.76,-8.35),V(x,2.76,7.58),V(x,14.89,7.58),V(x,14.89,5.4)],.49,small?7:12);
+    s.add(tubeGeo(rising.concat(top.map(([a,b])=>V(a,14.89,b))),.024,small?6:9),insulator,jackets[j],id);
+  }
+  for(const h of [2.76,...returnLevels,14.89]){
+    const start=h===2.76?-8.35:-5.63, end=returnLevels.includes(h)?5.66:7.09;
+    if(!returnLevels.includes(h))for(const x of [-37.48,-36.82])
+      box(hardware,0xdde6ef,x,h,(start+end)/2,.036,.088,end-start);
+    for(let z=start;z<=end;z+=.72){
+      box(hardware,0xdde6ef,-37.15,h-.056,z,.71,.042,.053);
+      box(hardware,0xb0bdc8,-37.61,h-.102,z,1.06,.054,.059);
     }
+  }
+  for(let y=3.32;y<14.4;y+=1.18){
+    box(hardware,0xdde6ef,-37.15,y,7.631,.72,.065,.042);
+    box(hardware,0xb0bdc8,-37.53,y,7.68,1.23,.072,.056);
   }
   rearRacks.forEach((z,i)=>{
     const x=-37.42;
@@ -173,10 +203,15 @@ export function distribution(s:Shell,steel:Material,insulator:Material,light:Mat
         cable(jackets[(i+j)%10],.019,[V(-36.8,y+.12,a),V(-36.71,y+.12,a),V(-36.71,y+.041,a),V(-36.71,y+.041,z+.53),V(-36.84,y+.041,z+.53)],.035);
       }
     }
+    // A covered tap box spans the terminal row, including the isolated south rack.
+    box(hardware,0xb0bdc8,-37.15,2.765,z,.82,.258,1.76);
+    box(hardware,0xdde6ef,-37.15,2.647,z,.85,.045,1.81);
+    for(const side of [-1,1])box(hardware,0xdde6ef,-37.15,2.52,z+side*.82,.061,.37,.061);
     for(let j=0;j<10;j++){
       const a=z+(j-4.5)*.14;
-      pin(steel,zinc,x,2.38,a,"y",.046,.088);
-      cable(jackets[j],.027,[V(x,2.38,a),V(x,2.63,a),V(-37.15+(j-4.5)*.058,2.63,a),V(-37.15+(j-4.5)*.058,2.81,a)],.09);
+      pin(hardware,0xdde6ef,x,2.38,a,"y",.046,.088);
+      pin(hardware,0xdde6ef,-37.04,2.61,a,"y",.042,.065);
+      cable(jackets[j],.027,[V(x,2.38,a),V(x,2.515,a),V(-37.04,2.515,a),V(-37.04,2.68,a)],.09);
     }
     if(i%2===0){
       box(steel,gun,-35.91,2.64,z,.16,.085,1.54);

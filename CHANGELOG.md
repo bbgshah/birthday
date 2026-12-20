@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Gallery cable clearances
+
+- Replaced intersecting branches with concentric tray bends, recessed wall plates and individual cable glands. Removed stairwell drops and the obsolete floor obstruction. Added covered rear rack terminations and bend spacing tests. Reduced floor and cabinet reflections and separated silver tray, rod and guard highlights in the offline bake.
+
 ## 2026-12-20 · Screen access and distribution
 
 - Connected both lower aisles to the screen deck and added eight rear racks, a three-core transformer with direct main breaker, cooling risers, overhead baskets, return looms and bus bars.

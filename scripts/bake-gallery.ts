@@ -63,7 +63,7 @@ function lightVolume(lamps: T.Vector3[], boxes: Box[], lo: [number, number, numb
 // Bake the exact vertex order for each LOD. Only the two scalar streams,
 // never the occlusion volume or the fixture list, are shipped to the game.
 function bakeTier(small: boolean) {
-  const {shell, occluders, movers} = galleryShell(small);
+  const {shell, metal, hardware, occluders, movers} = galleryShell(small);
   const light = lightVolume(shell.lamps, occluders, [-38.5,-.4,-10.4], [4.5,15.8,21.2], .4);
   const values = new Uint8Array(shell.vertexCount() + TRACK_SAMPLES * movers.length);
   const encode = (energy: number) => Math.round(170 * Math.max(.16, Math.min(1.5, energy)));
@@ -77,8 +77,12 @@ function bakeTier(small: boolean) {
         const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
         const irradiance = light(x+nx*.16,y+ny*.16,z+nz*.16,nx,ny,nz);
         // A narrow grazing highlight on the machined surfaces, stored in the bake.
-        const sheen = material===shell.mats[2] ? .18*Math.pow(Math.abs(nx*.42+ny*.81+nz*.40),8) : 0;
-        values[offset++] = encode(irradiance+sheen);
+        const sheen = material===hardware
+          ? .13+.39*Math.pow(Math.abs(nx*.51+ny*.80+nz*.31),8)
+          : material===metal ? .05*Math.pow(Math.abs(nx*.42+ny*.81+nz*.40),8) : 0;
+        // Compress hot fixture pools to retain steel edges in SDR.
+        const energy=material===hardware ? .87*irradiance/(.82+.35*irradiance)+sheen : irradiance+sheen;
+        values[offset++] = encode(material===hardware?Math.min(1.02,energy):energy);
       }
     }
   }
