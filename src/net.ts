@@ -1,7 +1,7 @@
 import { partyChat } from "./party-chat";
 import { capturePhone } from "./phone-view";
 import { changes, mergeState, receiveAction } from "./party-state";
-import { PRELOAD_SECONDS, guestPreload, bufferPercent, groupProgress } from "./drive-buffer";
+import { PRELOAD_SECONDS, guestPreload, playbackGuard, bufferPercent, groupProgress } from "./drive-buffer";
 import { cinemaLocal } from "./rooms/mansion/basement";
 import { TIER_Y } from "./rooms/auditorium/layout";
 import type { DriveMovie } from "./rooms/auditorium/drive/source";
@@ -132,7 +132,7 @@ const snapshot = (): Cine => {
 };
 const target = (s: Cine) => s.t + (s.paused || s.waiting ? 0 : (Date.now() - s.at) / 1000);
 
-const preload=guestPreload();
+const preload=guestPreload(), guard=playbackGuard();
 function apply() {
   const c = cinema(), s = last;
   if (!c || !s) return;
@@ -152,10 +152,18 @@ function apply() {
     if (last !== s || !c.active()) return;
     if (s.transmitting !== undefined && c.transmitting() !== s.transmitting) c.output(s.transmitting);
     const position = Math.max(0,Math.min(Number.isFinite(v.duration) ? v.duration : Infinity,target(s)));
-    if (Number.isFinite(position) && Math.abs(v.currentTime-position) > (s.paused || s.waiting ? .06 : .45)) v.currentTime = position;
+    const held=s.paused || s.waiting;
+    if(held)guard.reset();
+    const delta=position-v.currentTime;
+    const realign=held ? Math.abs(delta)>.06 :
+      !s.drive ? Math.abs(delta)>.45 :
+      !v.seeking && v.readyState>=2 && guard.seek(delta,performance.now());
+    if (Number.isFinite(position) && realign) v.currentTime=position;
+    // A slightly faster guest can reach EOF before the final host pause arrives.
+    if (!held && v.ended && position>=v.duration-2) return;
     if (s.paused || s.waiting) { if (!v.paused) v.pause(); }
     else if (v.paused && !blocked) void v.play().catch(error => {
-      if (last?.drive?.id === s.drive?.id && error.name === "NotAllowedError") {
+      if (last?.drive?.id === s.drive?.id && last?.round===s.round && !last?.paused && error.name === "NotAllowedError") {
         blocked=true;
         notice("Open Phone → Home and tap Enable playback");
       }
@@ -179,6 +187,7 @@ const reports=new Map<DataConnection,{percent:number;at:number}>();
 function hold() {
   const c=cinema();
   if (!hosting || !c?.drive() || !c.transmitting()) return;
+  guard.reset();
   round++;
   reports.clear();
   group={minimum:0,ready:0,total:conns.size+1};
@@ -196,16 +205,18 @@ function driveTick() {
   const local=preload.running() || blocked || misaligned || (!hosting && !c.transmitting()) || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
   if (hosting) {
     group=groupProgress(conns,reports,local,now);
-    if (c.transmitting()) {
+    if (!c.transmitting()) waiting=false;
+    else if (!v.seeking && !seekTimer) {
       if (waiting && group.minimum===100) {
         waiting=false;
+        const startRound=round;
         void v.play().catch(error=>{
-          if (error.name==="NotAllowedError") { blocked=true; hold(); }
+          if (c.drive()===movie && round===startRound && c.transmitting() && error.name==="NotAllowedError") { blocked=true; hold(); }
         });
         publish();
-      } else if (!waiting && !v.paused && group.minimum<10) hold();
+      } else if (!waiting && !v.paused && guard.rebuffer(group.minimum,now)) hold();
       else if (now>=heartbeat) { heartbeat=now+1000; publish(); }
-    } else waiting=false;
+    }
   } else if (last?.drive?.id===movie.id) {
     send({k:"buffer",id:movie.id,round:last.round??0,percent:local});
   }
@@ -291,7 +302,11 @@ function syncShared() {
   }
 }
 
-let cinemaHooked = false;
+let cinemaHooked = false, seekTimer=0;
+function cancelScrub(){
+  clearTimeout(seekTimer);
+  seekTimer=0;
+}
 function hookRoom() {
   Object.assign(shared, (window as any).SyncShared);
   if (hosting && conns.size) for (const [key, channel] of Object.entries(shared)) {
@@ -306,7 +321,10 @@ function hookRoom() {
   if (last&&!hosting) apply();
   c.video.addEventListener("loadedmetadata",()=>{if(!hosting)apply();});
   c.controls.addEventListener("cinema-drive-clear",()=>{
+    cancelScrub();
+    guard.reset();
     preload.reset();
+    round++;
     blocked=waiting=false;
     reports.clear();
   });
@@ -333,6 +351,7 @@ function hookRoom() {
       event.stopImmediatePropagation(); notice("The host controls Server playback"); return;
     }
     if (hosting && waiting && el.closest("[data-play]")) {
+      cancelScrub();
       event.stopImmediatePropagation();waiting=false;c.video.pause();el.textContent="Play";publish();
     }
   },true);
@@ -350,16 +369,34 @@ function hookRoom() {
     else if (el.matches('[data-play=video],[data-preview-mode],[data-transmit]') && c.active()) publish();
   });
   c.controls.addEventListener('input', e => { if (!peer || !(e.target as HTMLElement).matches('[data-seek]') || !c.controls.querySelector('[data-play=video]')) return;
-    if (hosting && c.drive() && c.transmitting() && (!c.video.paused||waiting)) hold();
-    else publish();
+    if (!c.drive()) publish();
   });
   c.controls.addEventListener("cinema-drive-state", () => {
     if (!hosting) return;
     if (c.transmitting() && c.drive() && !c.video.paused) hold();
     else { waiting=false; reports.clear(); publish(); }
   });
-  for (const event of ["play","pause","seeked","ended"])
-    c.video.addEventListener(event, () => { if (hosting && c.drive() && c.transmitting()) publish(); });
+  // Both the field monitor and the phone can seek. Collapse a slider drag
+  // into one new readiness round instead of repeatedly seeking every guest.
+  const scrub=()=>{
+    if (!hosting || !c.drive() || !c.transmitting())return;
+    cancelScrub();
+    seekTimer=window.setTimeout(()=>{
+      seekTimer=0;
+      if(c.video.seeking || !c.drive() || !c.transmitting())return;
+      if(waiting || !c.video.paused)hold();
+      else publish();
+    },150);
+  };
+  c.video.addEventListener("seeking",scrub);
+  c.video.addEventListener("seeked",scrub);
+  for (const event of ["play","pause","ended"])
+    c.video.addEventListener(event, () => {
+      if (hosting && c.drive() && c.transmitting() && !seekTimer && !c.video.seeking) {
+        if(c.video.paused)guard.reset();
+        publish();
+      }
+    });
   c.video.addEventListener('loadeddata', () => { if (!hosting) apply(); });
 }
 
@@ -453,6 +490,8 @@ const direction = new THREE.Vector3();
 function resetShared() {
   preload.reset();
   chat.clear();
+  guard.reset();
+  cancelScrub();
   for (const key of Object.keys(known)) delete known[key];
   for (const key of Object.keys(pending)) delete pending[key];
   waiting=blocked=false;reports.clear();

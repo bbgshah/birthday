@@ -131,3 +131,30 @@ test("a paused guest stalled at 22% primes once and rejoins at the held time",as
     if(doc===undefined)delete globalThis.document;else globalThis.document=doc;
   }
 });
+
+test('Server playback tolerates jitter and corrects only persistent large drift',async()=>{
+  const {playbackGuard}=await import('../src/drive-buffer.ts');
+  const g=playbackGuard();
+  for(let t=0;t<5000;t+=1000)assert.equal(g.seek(.65,t),false);
+  assert.equal(g.seek(-3,5000),false);
+  assert.equal(g.seek(3,6000),false);
+  assert.equal(g.seek(3,7000),false);
+  assert.equal(g.seek(3,8000),true);
+  assert.equal(g.seek(3,10000),false);
+  assert.equal(g.seek(3,12000),false);
+  g.reset();
+  assert.equal(g.seek(-4,13000),false);
+  assert.equal(g.seek(-4,15000),true);
+});
+
+test('a single low guest report cannot pause a healthy party',async()=>{
+  const {playbackGuard}=await import('../src/drive-buffer.ts');
+  const g=playbackGuard();
+  assert.equal(g.rebuffer(0,0),false);
+  assert.equal(g.rebuffer(100,250),false);
+  assert.equal(g.rebuffer(2,1100),false);
+  assert.equal(g.rebuffer(0,1600),false);
+  assert.equal(g.rebuffer(0,1850),true);
+  g.reset();
+  assert.equal(g.rebuffer(0,2000),false);
+});

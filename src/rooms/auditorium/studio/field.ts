@@ -203,7 +203,7 @@ export function fieldDisplay(e: Engine, player: Player, stems: ReturnType<typeof
     const m = player.media();
     if (!m) player.pick();
     else if (x < 125) player.togglePlayback();
-    else if (y > 941 && Number.isFinite(m.duration)) m.currentTime = clamp((x - 133) / 339) * m.duration;
+    else if (y > 941 && Number.isFinite(m.duration)) player.seekMedia(clamp((x - 133) / 339) * m.duration);
   }
   return { draw, touch };
 }

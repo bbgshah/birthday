@@ -84,3 +84,37 @@ export function guestPreload() {
     }
   };
 }
+
+// Let the media element keep its audio and picture on the same clock.
+// A delayed heartbeat must not flush a healthy decoder or change pitch.
+export function playbackGuard() {
+  let driftSince=-1, direction=0, corrected=-Infinity, lowSince=-1;
+  function reset() {
+    driftSince=lowSince=-1;
+    direction=0;
+    corrected=-Infinity;
+  }
+  return {
+    reset,
+    seek(offset:number,now:number) {
+      if(Math.abs(offset)<2 || now-corrected<8000) {
+        driftSince=-1;
+        return false;
+      }
+      if(driftSince<0 || direction!==Math.sign(offset)) {
+        driftSince=now;
+        direction=Math.sign(offset);
+        return false;
+      }
+      if(now-driftSince<1500)return false;
+      corrected=now;
+      driftSince=-1;
+      return true;
+    },
+    rebuffer(percent:number,now:number) {
+      if(percent>=10){lowSince=-1;return false;}
+      if(lowSince<0)lowSince=now;
+      return now-lowSince>=750;
+    },
+  };
+}
