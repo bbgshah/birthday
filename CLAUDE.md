@@ -1,6 +1,6 @@
 # Birthday Experience
 
-Instructions for any coding agent (Claude Code, Codex or similar). [AGENTS.md](AGENTS.md) points here, so this file is the single source of truth.
+Instructions for any coding agent. This file is the single source of truth. Chat setups do not load it automatically, so read it, then README.md, at the start of every task.
 
 ## Start here
 
@@ -28,6 +28,12 @@ Instructions for any coding agent (Claude Code, Codex or similar). [AGENTS.md](A
 - `src/rooms/runtime.ts` and `src/audio.ts` use `@ts-nocheck`. After changing `runtime.ts`, copy it to a temporary `.mjs` and run `node --check`.
 - Studio and hall audio is in `src/rooms/auditorium/studio/`. Garden and house sounds are in `src/audio.ts`.
 - Exercise changed room behaviour in a browser when one is available. If it was not run in a browser, say so.
+
+## Working through a GitHub connector (no local machine)
+
+- Fetch single files or line ranges by path. Do not download the whole repo unless a task needs it.
+- Tests and the build cannot run in chat. Push one commit per change through the git data API (blobs, tree, commit, then a fast-forward ref update) and check the GitHub Actions run afterwards.
+- Before pushing, confirm the files you changed have not changed upstream since you read them.
 
 ## Git
 
