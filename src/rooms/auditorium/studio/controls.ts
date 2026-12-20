@@ -39,7 +39,7 @@ function layout(d: Dev, w: number, h: number): Rect[] {
   if (d.def.id === "hall-volume") { // one row per group: mute button, then its trims
     const cw = (w - 60) / 11, rh = h / (HALL_GROUPS.length + 1);
     const at = (id: string, col: number, row: number) => ({ c: list.find(q => q.id === id)!, x: 30 + col * cw, y: row * rh, w: cw, h: rh });
-    return [...HALL_GROUPS.flatMap((g, row) => [at(g.id, 0, row), ...g.ch.map((ch, i) => at(ch, i + 1, row))]), at("master", 0, HALL_GROUPS.length)];
+    return [...HALL_GROUPS.flatMap((g, row) => [at(g.id, 0, row), ...g.ch.map((ch, i) => at(ch, i + 1, row))]), at("master", 0, HALL_GROUPS.length), at("room", 1, HALL_GROUPS.length)];
   }
   const o = head(w, h), W = w - o.w - 24, H = h - o.h;
   if (d.def.layout === "strips") { // one column per channel strip
@@ -75,7 +75,7 @@ function control(c: C, d: Dev, r: Rect) {
   else { rr(c, cx - R, cy - R * .6, R * 2, R * 1.2, 4); c.fillStyle = "#4a4f59"; c.fill(); }
   if (d.def.id === "hall-volume") {
     txt(c, k.name, cx, r.y + r.h * .73, size, "#aeb4be", "center", "600");
-    txt(c, v === MIN_HALL_VOLUME ? "MUTE" : `${v > 0 ? "+" : ""}${v} dB`, cx, r.y + r.h * .9, size * .85, "#8dffb8", "center", "500");
+    txt(c, v === MIN_HALL_VOLUME ? (k.id === "room" ? "OFF" : "MUTE") : `${v > 0 ? "+" : ""}${v} dB`, cx, r.y + r.h * .9, size * .85, "#8dffb8", "center", "500");
     return;
   }
   const num = k.k === "knob" ? " " + Math.round(v * 100) / 100 : "";

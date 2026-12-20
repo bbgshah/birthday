@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 · Studio audio cleanup
+
+- Added an optional **Room** knob to Hall Volume: a short generated room tail on the main speakers. It is off by default at −60 dB, the subs bypass it, and it adds no processing until it is turned up.
+- Split the rack processors into one module per device and moved the hall gain and cable-fit rules into pure modules with new unit tests. Reformatted the ambience engine for readability. No behaviour change.
+
 ## 2026-12-20 · Gallery access and steel decks
 
 - Stopped the service door collision at the end of the wall. Added steel tread plate, silver stair edges and channel lips.

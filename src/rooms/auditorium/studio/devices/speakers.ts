@@ -82,11 +82,13 @@ export const HALL_VOLUME: DevDef = {
     knob("master", "Master", MIN_HALL_VOLUME, 6, DEFAULT_HALL_VOLUME, "dB", { step: 1, grp: "Hall output" }),
     ...OUT.map((channel, i) => knob(channel, channel, MIN_HALL_VOLUME, 6, 0, "dB", { step: 1, grp: channelGroup(i) })),
     ...HALL_GROUPS.map(g => tog(g.id, "Mute " + g.name, 0, "Group mutes")),
+    knob("room", "Room", MIN_HALL_VOLUME, 0, MIN_HALL_VOLUME, "dB", { step: 1, grp: "Hall output" }),
   ],
   apply(d, e) {
     e.sp.setHallLevels(d.st.master, OUT.map(channel => hallTrim(d.st, channel)));
+    e.sp.setRoomLevel(d.st.room);
   },
-  info: () => [`Hall master and ${NOUT} speaker trims. −60 dB mutes the output.`],
+  info: () => [`Hall master and ${NOUT} speaker trims. −60 dB mutes the output. Room adds a short ambience tail to the main speakers and stays off at −60 dB.`],
 };
 
 // near-field monitors

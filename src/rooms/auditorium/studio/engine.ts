@@ -1,11 +1,11 @@
 import { BANKS, CHANNELS } from "./channels";
-import type { Conn, DevDef, PortDef, VDesc } from "./types";
+import type { DevDef, PortDef, VDesc } from "./types";
+import { cableMode, plugFits } from "./patching";
 import { DEFS } from "./devices";
 import { DEFAULT_HALL_VOLUME, Spatial } from "./spatial";
 import { S } from "./devices/shared";
 import { rmsPk } from "./util";
 
-const AN = (s: string) => s === "line" || s === "mic" || s === "phono";
 const KEY = "birthday-studio1";
 const PATCH_VERSION = 8;
 const HALL_LEVEL_VERSION = 2;
@@ -34,8 +34,6 @@ export class Dev {
 class Cable {
   constructor(public id: number, public a: Port, public b: Port, public mode: "ok" | "level" | "none") {}
 }
-
-const fits = (a: Conn, b: Conn) => a === b || (a === "combo" && (b === "xlr" || b === "trs")) || (b === "combo" && (a === "xlr" || a === "trs"));
 
 // The studio: devices, cables, mains, WebAudio graph. The AudioContext is created on the first user gesture (ensure()).
 export class Engine {
@@ -105,10 +103,10 @@ export class Engine {
     if (a.def.dir === b.def.dir) return { ok: false, msg: "Pick one output and one input." };
     const o = a.def.dir === "out" ? a : b, i = o === a ? b : a;
     if (o.dev === i.dev) return { ok: false, msg: "A device cannot be patched into itself." };
-    if (!fits(o.def.conn, i.def.conn)) return { ok: false, msg: `${o.def.conn.toUpperCase()} plug does not fit a ${i.def.conn.toUpperCase()} socket.` };
+    if (!plugFits(o.def.conn, i.def.conn)) return { ok: false, msg: `${o.def.conn.toUpperCase()} plug does not fit a ${i.def.conn.toUpperCase()} socket.` };
     if (o.def.conn === "pcm" && o.def.ch !== i.def.ch) return { ok: false, msg: "PCM bank widths differ." };
     if (i.cables.length) return { ok: false, msg: `${i.label} already has a cable.` };
-    const mode = o.def.sig === i.def.sig ? "ok" : AN(o.def.sig) && AN(i.def.sig) ? "level" : "none";
+    const mode = cableMode(o.def.sig, i.def.sig);
     return { ok: true, msg: "", o, i, mode };
   }
   note(cb: Cable) {

@@ -4,22 +4,12 @@ import { motionFrame } from "./motion";
 import { rails } from "./objects";
 import { CENTRE, isSub } from "./channels";
 import { safeSample } from "./discrete";
-import { DB, G } from "./util";
+import { G } from "./util";
+import { DEFAULT_HALL_VOLUME, HALL_GAIN, distanceProfile, hallVolumeGain } from "./hall-gain";
+import { ROOM_WET, roomImpulse } from "./hall-room";
 
-// Hall calibration only. The rack master and all channel trims remain at unity.
-const HALL_OFFSET_DB = 12;
-const HALL_GAIN = .25 * DB(HALL_OFFSET_DB);
-const MAIN_DISTANCE = { ref: 4, rolloff: .85 };
-const SUB_DISTANCE = { ref: 8, rolloff: .7 };
-const distanceProfile = (channel: number) => isSub(channel) ? SUB_DISTANCE : MAIN_DISTANCE;
+export { DEFAULT_HALL_VOLUME, MIN_HALL_VOLUME, hallDistanceGain, hallVolumeGain } from "./hall-gain";
 
-export function hallDistanceGain(channel: number, distance: number) {
-  const { ref, rolloff } = distanceProfile(channel);
-  return ref / (ref + rolloff * Math.max(0, distance - ref));
-}
-export const MIN_HALL_VOLUME = -60;
-export const DEFAULT_HALL_VOLUME = 0;
-export const hallVolumeGain = (db: number) => !Number.isFinite(db) || db <= MIN_HALL_VOLUME ? 0 : DB(db);
 
 function panner(c: AudioContext, p: { x: number; y: number; z: number }, ref: number, rolloff: number) {
   const n = c.createPanner();
@@ -34,6 +24,9 @@ export class Spatial {
   readonly preview: GainNode;
   private readonly hallGain: GainNode;
   private readonly subGain: GainNode;
+  private readonly roomConv: ConvolverNode;
+  private readonly roomWet: GainNode;
+  private roomLinked = false;
   private readonly hallVolume: GainNode;
   private transmitting = false;
   private inside = false;
@@ -76,6 +69,13 @@ export class Spatial {
     this.subGain.connect(biq("lowpass", 90, 0, .7)).connect(G(c, .5, 2)).connect(sat)
       .connect(biq("highpass", 140, 0, .7)).connect(biq("lowpass", 305, 0, .7)).connect(G(c, .18, 2)).connect(this.hallVolume);
     this.hallVolume.connect(master);
+    // Optional room tail: a short generated impulse response fed from the main bed only (subs bypass it).
+    // It stays disconnected, and costs no CPU, until the Room knob leaves its minimum.
+    const ir = roomImpulse(c.sampleRate), tail = c.createBuffer(2, ir[0].length, c.sampleRate);
+    ir.forEach((data, ch) => tail.getChannelData(ch).set(data));
+    this.roomConv = c.createConvolver(); this.roomConv.buffer = tail;
+    this.roomWet = G(c, 0, 2);
+    this.roomConv.connect(this.roomWet).connect(this.hallVolume);
     this.preview = G(c, 0, 2);
     this.preview.connect(master);
     this.hall = rails.map(({home,travel,axis,base},index)=>{
@@ -101,6 +101,15 @@ export class Spatial {
     const t = this.c.currentTime;
     this.hallVolume.gain.setTargetAtTime(HALL_GAIN * hallVolumeGain(master), t, .025);
     this.hall.forEach((trim, i) => trim.gain.setTargetAtTime(hallVolumeGain(channels[i]), t, .025));
+  }
+
+  setRoomLevel(db: number) {
+    const gain = ROOM_WET * hallVolumeGain(db), on = gain > 0;
+    this.roomWet.gain.setTargetAtTime(gain, this.c.currentTime, .05);
+    if (on === this.roomLinked) return;
+    this.roomLinked = on;
+    if (on) this.hallGain.connect(this.roomConv);
+    else try { this.hallGain.disconnect(this.roomConv); } catch { /* not connected */ }
   }
 
   private syncOutput() {
