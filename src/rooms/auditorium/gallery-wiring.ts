@@ -6,7 +6,7 @@ import { HALL } from "./hall-speakers";
 import { LFE, HEIGHT } from "./studio/channels";
 
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
-const steel=0xc896ba, brass=0xffc5aa, liner=0x512440;
+const steel=0xdbe5ef, brass=0xffc5aa, liner=0x512440;
 export const cableRadius=.021;
 export function wiring(shell:Shell,metal:T.Material,jacket:T.Material,small:boolean){
   const id=new T.Matrix4(), radial=small?8:12;

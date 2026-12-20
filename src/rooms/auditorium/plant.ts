@@ -1,3 +1,4 @@
+import { feeder,lane } from "./tray-route";
 import { distribution } from "./distribution";
 import { Matrix4, Vector3, type Material } from "three";
 import { fillet, tubeGeo, type Shell } from "./gallery-kit";
@@ -8,7 +9,7 @@ const steel=0xe1bac8, enamel=0xffe1eb, rim=0x885872, black=0x311d30, copper=0xcf
 const phases=[0xdb4234,0xffc633,0x3778cc,0x18232c,0x379457,0xd9ded7];
 const V=(x:number,y:number,z:number)=>new Vector3(x,y,z);
 
-export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,small:boolean,blocks:Box[]){
+export function plantShell(s:Shell,metal:Material,hardware:Material,plain:Material,light:Material,small:boolean,blocks:Box[]){
   const identity=new Matrix4();
   const box=s.box.bind(s), pin=s.pin.bind(s);
   function run(tint:number,r:number,points:Vector3[],bend=.18,mat=plain){
@@ -16,7 +17,7 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
     s.add(geo,mat,tint,identity);
   }
   for(const [l,r,t,b] of slabs)s.floor(metal,0xbe9daa,l,r,t,b,-.006,true,.85,2);
-  distribution(s,metal,plain,light,small,blocks);
+  distribution(s,metal,hardware,plain,light,small,blocks);
   // Sealed riser with a recessed floor sleeve and a removable gland plate.
   const {x:bx,z:bz}=board;
   box(metal,steel,bx-.94,1.19,bz+.24,3.36,2.38,.32);
@@ -34,18 +35,21 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
     run(phases[i],.032,[V(x,2.36,-4.54),V(x,2.82,-4.54),V(x,2.82,-5.24)]);
   }
   // The two banks share one continuous U-shaped ladder around the lift.
+  const path=(offset:number,y:number)=>lane(feeder,offset,.89,small?7:12).map(([x,z])=>V(x,y,z));
   for(let i=0;i<10;i++){
-    const offset=(i-4.5)*.074, x=2.68+offset;
-    run(i<6?black:phases[i-6],i<6?.033:.026,[
-      V(-37.15,2.81,-5.23-offset),V(x,2.81,-5.23-offset),
-      V(x,2.81,16.23+offset),V(-32.79-offset,2.81,16.23+offset),V(-32.79-offset,2.81,18.8+offset),V(-37.15,2.81,18.8+offset)
-    ],.94+offset);
+    const tube=tubeGeo(path((i-4.5)*.074,2.81),i<6?.033:.026,small?7:10);
+    s.add(tube,plain,i<6?black:phases[i-6],identity);
   }
+  for(const sign of [-1,1])
+    s.add(tubeGeo(path(sign*.427,2.762),.031,6),hardware,0xdbe4ed,identity);
+  const left=path(-.427,2.746),right=path(.427,2.746);
+  for(let i=0;i<left.length;i+=2)s.rod(hardware,0xdbe4ed,left[i],right[i],.025,6);
   for(let z=-4;z<=15;z+=.8){
-    box(metal,steel,2.68,2.745,z,.94,.055,.08);
-    for(const d of [-.44,.44])pin(metal,steel,2.68+d,3,z,"y",.014,.53);
+    box(hardware,0xdbe4ed,2.68,2.745,z,.94,.055,.08);
+    for(const d of [-.427,.427])pin(hardware,0xdbe4ed,2.68+d,3,z,"y",.014,.53);
   }
-  for(const x of [2.24,3.12])box(metal,steel,x,2.8,5.5,.044,.14,20);
+  for(const [a,b,z] of [[-36.6,-32,-5.23],[-36.6,-33.7,18.8]])
+    for(let x=a;x<b;x+=.72)box(hardware,0xdbe4ed,x,2.745,z,.083,.053,.9);
   for(let z=-3;z<16;z+=3){
     s.lamp(1.64,2.86,z);
     box(metal,rim,1.64,3.1,z,.17,.32,1.4);
@@ -54,16 +58,16 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
   for(const d of [-1,1]){
     const z=5.5+d*10.73;
 
-    for(const h of [-.44,.44])box(metal,steel,-15.1,2.8,z+h,33.8,.145,.045);
+
     for(let i=0;i<44;i++){
       const x=-31.5+i*.77;
-      box(metal,steel,x,2.745,z,.09,.055,.95);
+      box(hardware,0xdbe4ed,x,2.745,z,.09,.055,.95);
       if(i%2===0){
         box(plain,black,x,2.854,z,.043,.025,.76);
         for(const side of [-1,1]){
-          const a=z+side*.44;
-          pin(metal,steel,x,3,a,"y",.016,.53);
-          pin(metal,rim,x,2.704,a,"y",.034,.03,6);
+          const a=z+side*.427;
+          pin(hardware,0xdbe4ed,x,3,a,"y",.016,.53);
+          pin(hardware,0xcbd4dc,x,2.704,a,"y",.034,.03,6);
         }
       }
     }
@@ -71,18 +75,18 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
       if(d<0&&x===-6)continue;
       const a=z+d*1.26;
       s.lamp(x,2.79,a);
-      box(metal,steel,x,2.92,a,1.84,.105,.23);
+      box(hardware,0xdbe4ed,x,2.92,a,1.84,.105,.23);
       box(light,0xffffff,x,2.852,a,1.76,.04,.184);
-      for(const k of [-.73,.73])pin(metal,rim,x+k,3.09,a,"y",.014,.35);
+      for(const k of [-.73,.73])pin(hardware,0xcbd4dc,x+k,3.09,a,"y",.014,.35);
     }
     box(plain,0xffbd39,-20,.001,z+d*.71,22,.009,.054);
     // Rigid return conduits turn down into a floor pull box beyond the last bay.
     for(let i=0;i<6;i++){
       const a=z+d*(.48+i*.055);
-      run(steel,.022,[V(-31.45+i*.07,0,a),V(-31.45+i*.07,3.04,a),V(-8.9,3.04,a),V(-8.9,2.81,z)],.32-i*.028,metal);
+      run(0xdbe4ed,.022,[V(-31.45+i*.07,0,a),V(-31.45+i*.07,3.04,a),V(-8.9,3.04,a),V(-8.9,2.81,z)],.32-i*.028,hardware);
     }
     box(metal,rim,-31.27,.055,z+d*.62,.62,.12,.46);
-    for(let x=-31;x<-9;x+=1.5)box(metal,rim,x,3.16,z+d*.62,.05,.21,.38);
+    for(let x=-31;x<-9;x+=1.5)box(hardware,0xcbd4dc,x,3.16,z+d*.62,.05,.21,.38);
   }
   bays.forEach(({x,z,face:d},i)=>{
     const panel=(color:number,u:number,y:number,v:number,w:number,h:number,depth:number,mat=metal)=>
@@ -165,8 +169,8 @@ export function plantShell(s:Shell,metal:Material,plain:Material,light:Material,
       pin(metal,steel,u,2.27,z,"y",.039,.082);
       run(k===0?phases[4]:k===1?phases[1]:black,.032,[V(u,2.28,z),V(u,2.58,z),V(u,2.58,-5.23),V(u,2.78,-5.23)],.15);
     }
-    for(const dx of [-.36,.36])box(metal,steel,x+dx,2.56,-7.24,.038,.12,3.94);
-    for(let k=0;k<8;k++)box(metal,rim,x,2.525,-9+k*.5,.74,.044,.055);
+    for(const dx of [-.36,.36])box(hardware,0xdbe4ed,x+dx,2.56,-7.24,.038,.12,3.94);
+    for(let k=0;k<8;k++)box(hardware,0xcad5de,x,2.525,-9+k*.5,.74,.044,.055);
   }
   // Paired supply and return headers, flanged pump skids and isolators.
   box(plain,0xffbc35,-19,.002,18.92,22,.01,.054);

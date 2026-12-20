@@ -13,7 +13,7 @@ import type { Box } from "./gallery-light";
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const steel=0xf2d2df, black=0x49203b, gold=0xffd2b9, bronze=0xd28183;
 export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,materials:ReturnType<typeof cabinetMaterials>,
-  metal:T.Material,light:T.Material,
+  metal:T.Material,hardware:T.Material,light:T.Material,
   loom:ReturnType<typeof wiring>,plate:ReturnType<typeof plates>["plate"],blocks:Box[]){
   function deck(l:number,r:number,t:number,b:number,y:number){
     shell.box(metal,steel,(l+r)/2,y-.052,(t+b)/2,r-l,.1,b-t);
@@ -24,12 +24,12 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
     const n=Math.ceil(a.distanceTo(b)/1.15);
     for(let i=0;i<=n;i++){
       const p=a.clone().lerp(b,i/n);
-      shell.pin(metal,steel,p.x,p.y+.52,p.z,"y",.019,1.04);
-      shell.pin(metal,steel,p.x,p.y+.034,p.z,"y",.04,.068);
+      shell.pin(hardware,0xdde6ee,p.x,p.y+.52,p.z,"y",.019,1.04);
+      shell.pin(hardware,0xdde6ee,p.x,p.y+.034,p.z,"y",.04,.068);
     }
     for(const h of [.12,.54,1.055]){
       const up=V(0,h,0);
-      shell.rod(metal,steel,a.clone().add(up),b.clone().add(up),h>1?.024:.013,8);
+      shell.rod(hardware,0xdde6ee,a.clone().add(up),b.clone().add(up),h>1?.024:.013,8);
     }
   }
   function strip(x:number,y:number,z:number,yaw=0){
@@ -113,7 +113,7 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
       }
       bar(phi,y,.175,.16,.18,.026,flange);
       for(const sign of [-1,1])
-        shell.rod(metal,steel,arc(rad+.185,phi+sign*.0038,y),arc(rad+.201,phi+sign*.0038,y),.014,6);
+        shell.rod(hardware,0xdde6ee,arc(rad+.185,phi+sign*.0038,y),arc(rad+.201,phi+sign*.0038,y),.014,6);
     }
     // Alternate diagonal stays across the open upper span, above the speakers.
     if(i<12 && i%2===0){
@@ -156,7 +156,7 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
       // from the next service deck, roof underside or outer ceiling.
       const top=y===0?level-.127:y===level?3*level-.127:p.x<-33?15.52:roof-.133;
       const base=p.y+.077;
-      shell.pin(metal,steel,p.x,(base+top)/2,p.z,"y",.022,top-base,8);
+      shell.pin(hardware,0xdde6ee,p.x,(base+top)/2,p.z,"y",.022,top-base,8);
     }
   }
   // Three curved distribution rails share a riser at the north end.
@@ -190,11 +190,11 @@ export function backstage(shell:Shell,parts:ReturnType<typeof cabinetGeometry>,m
         loom.lead([tap,arc(railR+.085,phi+side*.028,bus-.13),
           arc(railR+.03,a,bus-.24),arc(rad+.38,a,y-.23),arc(rad+.22,phi+side*.01,y-.23)],.013);
         const high=arc(rad+.235,phi+side*.009,drumY+dir*.86);
-        shell.rod(metal,steel,arc(rad+.235,phi+side*.009,drumY),high,.009);
+        shell.rod(hardware,0xdde6ee,arc(rad+.235,phi+side*.009,drumY),high,.009);
         shell.rod(metal,bronze,high,arc(rad,phi+side*.009,high.y),.025);
       }
       const shaft=(angle:number)=>arc(rad+.22,angle,drumY);
-      shell.rod(metal,steel,shaft(phi-.02),shaft(phi+.02),.073,14);
+      shell.rod(hardware,0xdde6ee,shaft(phi-.02),shaft(phi+.02),.073,14);
       for(let j=-3;j<=3;j++) shell.rod(metal,black,shaft(phi+j*.004-.001),shaft(phi+j*.004+.001),.094,14);
     }
   }

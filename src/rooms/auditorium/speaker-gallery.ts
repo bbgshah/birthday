@@ -38,6 +38,7 @@ const subtract = (r: Rect, holes: Rect[]) => holes.reduce<Rect[]>((list, h) => l
 export function galleryShell(small:boolean) {
   const t = tex(), shell = new Shell();
   const timber = shell.material(t.wood), carpet = shell.material(t.carpet), metal = shell.material(t.steel), plain = shell.material();
+  const hardware=shell.material();
   const lampMat = new T.MeshBasicMaterial({ color: 0xffdcec });
   const cloth=shell.material(t.cloth), identify=plates(shell,small);
   const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -50,7 +51,7 @@ export function galleryShell(small:boolean) {
       const overReturn=x<-33 && z===south;
       const top=overReturn?roof-.127:x>=-33&&x<=-9?roof-.133:15.52;
       const anchor=z===north?z+.4:z-.4;
-      shell.pin(metal,STEEL,x,(soffit+.1+top)/2,anchor,"y",.033,top-soffit-.1,8);
+      shell.pin(hardware,STEEL,x,(soffit+.1+top)/2,anchor,"y",.033,top-soffit-.1,8);
     }
   }
   shell.box(metal,STEEL,aisleX,soffit+.05,A.z,1.66,.1,south-north-1.66);
@@ -64,9 +65,9 @@ export function galleryShell(small:boolean) {
     for(const side of [-1,1]){
       shell.box(metal, BRASS,x,y+.014,z+side*.086,.99,.054,.014);
       const end=x+side*.39;
-      shell.pin(metal,STEEL,end,(mount+y+.068)/2,z,"y",.014,mount-y-.068,8);
-      shell.pin(metal,BRASS,end,y+.078,z,"y",.021,.028,8);
-      shell.pin(metal,NICKEL,end,mount,z,"y",.037,.019,8);
+      shell.pin(hardware,STEEL,end,(mount+y+.068)/2,z,"y",.014,mount-y-.068,8);
+      shell.pin(hardware,BRASS,end,y+.078,z,"y",.021,.028,8);
+      shell.pin(hardware,NICKEL,end,mount,z,"y",.037,.019,8);
     }
   }
 
@@ -116,24 +117,24 @@ export function galleryShell(small:boolean) {
       if (i % 10 === 0) lamp(x, y + 2.4, stair,15.4);
       if (i % 4 === 0) for (const side of [-1, 1]) {
         const length=1.08-rise/2;
-        shell.pin(metal,STEEL,x,y+length/2,stair+side*.98,"y",.018,length,8);
+        shell.pin(hardware,STEEL,x,y+length/2,stair+side*.98,"y",.018,length,8);
       }
     }
     for (const side of [-1, 1]) {
       const z = stair + side * .98;
       shell.box(timber, UNDER, (start + end) / 2, (low + high) / 2 - .14, stair + side * 1.0, Math.hypot(start - end, high - low), .26, .05, 0, 0, ang);
-      shell.rod(metal, STEEL, V(start, low + 1.08, z), V(end, high + 1.08, z), .024, small ? 6 : 10);
-      shell.rod(metal, STEEL, V(start, low + .54, z), V(end, high + .54, z), .012, 6);
+      shell.rod(hardware, STEEL, V(start, low + 1.08, z), V(end, high + 1.08, z), .024, small ? 6 : 10);
+      shell.rod(hardware, STEEL, V(start, low + .54, z), V(end, high + .54, z), .012, 6);
     }
   }
   function rail(x:number,z:number,u:number,v:number,y:number,end=y) {
     const n=Math.ceil(Math.hypot(u-x,v-z)/1.25);
     for(let i=0;i<=n;i++){
       const t=i/n;
-      shell.pin(metal, STEEL, x+t*(u-x), y+t*(end-y)+.54, z+t*(v-z), "y", .019, 1.08, 6);
+      shell.pin(hardware, STEEL, x+t*(u-x), y+t*(end-y)+.54, z+t*(v-z), "y", .019, 1.08, 6);
     }
     for(const h of [.09,.56,1.08])
-      shell.rod(metal,STEEL,V(x,y+h,z),V(u,end+h,v),h===1.08?.026:.015,6);
+      shell.rod(hardware,STEEL,V(x,y+h,z),V(u,end+h,v),h===1.08?.026:.015,6);
   }
   const h=DECK_Y;
   rail(outerX,north-1,outerX,south+1,h);
@@ -204,7 +205,7 @@ export function galleryShell(small:boolean) {
   }
 
   // ---- Rails, wall channels, portal frames, vents and cable runs ----
-  const loom=wiring(shell,metal,plain,small);
+  const loom=wiring(shell,hardware,plain,small);
   const anchors: T.Vector3[] = [], alongs: T.Vector3[] = [];
   const nLouvre = small ? 5 : 9, cableR = cableRadius;
   for (const m of movers) {
@@ -234,7 +235,7 @@ export function galleryShell(small:boolean) {
       // Wall channel, brass edges and bolts carry the rails.
       boxA(metal, STEEL, u0, yR, cf + s * .025, 2 * tr + .9, .1, .05);
       for (const k of [-1, 1]) boxA(metal, BRASS, u0, yR + k * .056, cf + s * .025, 2 * tr + .9, .012, .054);
-      for (let u = u0 - tr - .35; u <= u0 + tr + .36; u += .5) pinA(metal, NICKEL, u, yR, cf + s * .053, "c", .014, .01);
+      for (let u = u0 - tr - .35; u <= u0 + tr + .36; u += .5) pinA(hardware, NICKEL, u, yR, cf + s * .053, "c", .014, .01);
       for (const e of [-1, 1]) {
         const far = c0 + s * .1625, near = cf + s * .05;
         boxA(metal, STEEL, u0 + e * (tr + .235), yR, (far + near) / 2, .02, .09, Math.abs(far - near));
@@ -245,33 +246,33 @@ export function galleryShell(small:boolean) {
       boxA(metal,DARK,u0,yR,c,2*tr+.44,.055,.038);
       boxA(metal,STEEL,u0,yR+.029,c,2*tr+.44,.009,.046);
       // Round running surface, oil groove and captive end bumpers.
-      pinA(metal,NICKEL,u0,yR-.027,c,"u",.009,2*tr+.4);
+      pinA(hardware,NICKEL,u0,yR-.027,c,"u",.009,2*tr+.4);
       boxA(metal,BRASS,u0,yR,c+k*.021,2*tr+.4,.006,.004);
       for(const sign of [-1,1]){
         const end=u0+sign*(tr+.195);
         boxA(plain,0x282529,end,yR+.048,c,.027,.031,.039);
-        pinA(metal,BRASS,end,yR+.067,c,"y",.009,.008);
+        pinA(hardware,BRASS,end,yR+.067,c,"y",.009,.008);
       }
     }
     // Motor casing, reduction gear, indexing bands and cable strain relief.
     const motor=u0-tr-.228;
     boxA(metal,DARK,motor,yR+.072,c0,.142,.134,.16);
-    pinA(metal,NICKEL,motor,yR+.072,c0,"c",.058,.198);
+    pinA(hardware,NICKEL,motor,yR+.072,c0,"c",.058,.198);
     for(const side of [-1,1]){
-      pinA(metal,BRASS,motor,yR+.072,c0+side*.103,"c",.032,.014);
+      pinA(hardware,BRASS,motor,yR+.072,c0+side*.103,"c",.032,.014);
       pinA(plain,0x161719,motor,yR+.072,c0+side*.112,"c",.016,.008);
     }
     if(!small)for(let f=-3;f<=3;f++)boxA(metal,STEEL,motor+f*.018,yR+.144,c0,.006,.012,.135);
     for (const e of [-1, 1]) {
       const uE = u0 + e * (tr + .235);
-      for (const k of [-1, 1]) pinA(metal, NICKEL, uE + e * .016, yR, c0 + k * .12, "u", .012, .012);
+      for (const k of [-1, 1]) pinA(hardware, NICKEL, uE + e * .016, yR, c0 + k * .12, "u", .012, .012);
       if (!upper) continue;
       boxA(metal, STEEL, uE, yR, c0, .02, .09, .6);
       for (const k of [-1, 1]) {
         const cp = c0 + k * .285, yB = 12.03;
-        pinA(metal, NICKEL, uE, (yB + yR - .045) / 2, cp, "y", .014, yR - .045 - yB);
-        pinA(metal, NICKEL, uE, yB + .004, cp, "y", .04, .008);
-        shell.rod(metal, NICKEL, V(...P(uE, yR - .25, cp)), V(...P(uE + e * .2, yB, cp)), .008, 6);
+        pinA(hardware, NICKEL, uE, (yB + yR - .045) / 2, cp, "y", .014, yR - .045 - yB);
+        pinA(hardware, NICKEL, uE, yB + .004, cp, "y", .04, .008);
+        shell.rod(hardware, NICKEL, V(...P(uE, yR - .25, cp)), V(...P(uE + e * .2, yB, cp)), .008, 6);
       }
     }
     const a = V(...P(u0 + tr + .3, yR + .07, c0 + s * .22));
@@ -280,24 +281,27 @@ export function galleryShell(small:boolean) {
     alongs.push(V(...P(-1,0,0)));
   }
   const body=cabinetGeometry(small), cabMats=cabinetMaterials();
-  backstage(shell,body,cabMats,metal,lampMat,loom,identify.plate,occluders);
-  plantShell(shell,metal,plain,lampMat,small,occluders);
-  return { metal, shell, lampMat, movers, anchors, alongs, occluders, cableR, body, cabMats };
+  backstage(shell,body,cabMats,metal,hardware,lampMat,loom,identify.plate,occluders);
+  plantShell(shell,metal,hardware,plain,lampMat,small,occluders);
+  return { metal, hardware, shell, lampMat, movers, anchors, alongs, occluders, cableR, body, cabMats };
 }
 
 export function buildGallery(parent:T.Group,interact:Interact) {
   const small=simple(), root=new T.Group();
-  const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats,metal}=galleryShell(small);
+  const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats,metal,hardware}=galleryShell(small);
   metal.envMap=plantReflection();
   metal.combine=T.MixOperation;
-  metal.reflectivity=.23;
+  metal.reflectivity=.035;
+  hardware.envMap=metal.envMap;
+  hardware.combine=T.MixOperation;
+  hardware.reflectivity=.13;
   const bake=galleryBake(small,shell.vertexCount(),movers.length);
   shell.flush(root,bake?.vertices);
   const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
   root.name="B • Speaker gallery";
   root.userData.galleryLighting=bake?"file":"fallback";
   parent.add(root);
-  const silver=new T.MeshBasicMaterial({color:0xe9c6d6,envMap:metal.envMap,combine:T.MixOperation,reflectivity:.22});
+  const silver=new T.MeshBasicMaterial({color:0xe9c6d6,envMap:metal.envMap,combine:T.MixOperation,reflectivity:.045});
   buildPowerPanel(root,interact,{silver});
   const instruments=buildSwitchgear(root,interact);
 
