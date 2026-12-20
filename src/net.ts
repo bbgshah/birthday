@@ -4,7 +4,7 @@ import { changes, mergeState, receiveAction } from "./party-state";
 import { PRELOAD_SECONDS, guestPreload, playbackGuard, bufferPercent, groupProgress } from "./drive-buffer";
 import { cinemaLocal } from "./rooms/mansion/basement";
 import { TIER_Y } from "./rooms/auditorium/layout";
-import type { DriveMovie } from "./rooms/auditorium/drive/source";
+import { isDriveMovie, type DriveMovie } from "./rooms/auditorium/drive/source";
 import * as THREE from 'three';
 import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt-sync';
 import { replay, startUiSync, type UiMsg } from './ui-sync';
@@ -35,7 +35,7 @@ async function refreshRelay(){
   }catch{ /* Direct ICE remains available without a relay. */ }
 }
 type Cine = { round?: number; waiting?: boolean; minimum?: number; ready?: number; total?: number; drive?: DriveMovie; demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
-type Msg = {k:"chat"; id:string; text:string} | {k:"phone"; id:string; frame:string} | { k:"action"; key:string; value:number } | {k:"buffer"; id:string; round:number; percent:number} | UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
+type Msg = {k:"transport";command:string;value?:unknown;id?:string} | {k:"chat"; id:string; text:string} | {k:"phone"; id:string; frame:string} | { k:"action"; key:string; value:number } | {k:"buffer"; id:string; round:number; percent:number} | UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 const room = () => (window as any).Room;
 const conns = new Set<DataConnection>();
@@ -53,7 +53,7 @@ const avatars = new Map<string, ReturnType<typeof createAvatar>>();
 const members = new Map<string, string>();
 let myName = '';
 let peer: PartyPeer|undefined, hosting = false, last: Cine | null = null;
-(window as Window & { isCinemaPartyHost?: () => boolean }).isCinemaPartyHost = () => hosting && Boolean(peer?.open);
+
 
 const partyDialog = document.querySelector<HTMLDialogElement>('.party-dialog')!;
 const partyStatus = partyDialog.querySelector<HTMLElement>('[data-party-status]')!;
@@ -122,12 +122,12 @@ function pose(p: Pose) {
 };
 
 const cinema = () => (window as any).Cinema as {
-  readyForDrive():boolean; video: HTMLVideoElement; controls: HTMLElement; active(): boolean; transmitting(): boolean;
+  selectDrive(movie:DriveMovie):boolean; readyForDrive():boolean; video: HTMLVideoElement; controls: HTMLElement; active(): boolean; transmitting(): boolean;
   output(on: boolean): void; drive(): DriveMovie | undefined; useSharedDrive(movie: DriveMovie): boolean; clearSharedDrive(): void;
 } | undefined;
 const snapshot = (): Cine => {
   const c = cinema()!, transmitting = c.transmitting();
-  return { ...group, round, waiting, transmitting, drive: hosting && transmitting ? c.drive() : undefined,
+  return { ...group, round, waiting, transmitting, drive: hosting ? c.drive() : undefined,
     paused: c.video.paused, t: c.video.currentTime, at: Date.now() };
 };
 const target = (s: Cine) => s.t + (s.paused || s.waiting ? 0 : (Date.now() - s.at) / 1000);
@@ -201,8 +201,8 @@ function driveTick() {
   const v=c.video, now=performance.now();
   const misaligned=!hosting && last?.waiting && Math.abs(v.currentTime-last.t)>.06;
   const guestHold=!hosting && last?.drive?.id===movie.id && last.waiting && c.transmitting();
-  const stalled=guestHold && !blocked && preload.tick(v,last!.t,now);
-  const local=preload.running() || blocked || misaligned || (!hosting && !c.transmitting()) || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
+  const stalled=v.src!=="" && guestHold && !blocked && preload.tick(v,last!.t,now);
+  const local=!v.src || preload.running() || blocked || misaligned || (!hosting && !c.transmitting()) || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
   if (hosting) {
     group=groupProgress(conns,reports,local,now);
     if (!c.transmitting()) waiting=false;
@@ -214,7 +214,10 @@ function driveTick() {
           if (c.drive()===movie && round===startRound && c.transmitting() && error.name==="NotAllowedError") { blocked=true; hold(); }
         });
         publish();
-      } else if (!waiting && !v.paused && guard.rebuffer(group.minimum,now)) hold();
+      } else if (!waiting && !v.paused && guard.rebuffer(Math.min(local,...Array.from(conns,c=>{
+        const sample=reports.get(c);
+        return sample&&now-sample.at<3500?sample.percent:100;
+      })),now)) hold();
       else if (now>=heartbeat) { heartbeat=now+1000; publish(); }
     }
   } else if (last?.drive?.id===movie.id) {
@@ -223,7 +226,8 @@ function driveTick() {
   const summary=hosting ? group : last;
   const label=c.controls.querySelector<HTMLElement>("[data-buffer]");
   if (label) {
-    const message=v.error ? "Server unavailable" : blocked ? "Tap Enable playback" :
+    const message=v.dataset.download!==undefined ? "Downloading "+v.dataset.download+"%" :
+      v.src.startsWith("blob:") && !v.error && !blocked ? "Downloaded · "+local+"% ready" : v.error ? "Server unavailable" : blocked ? "Tap Enable playback" :
       "Preload "+local+"% · " + PRELOAD_SECONDS + "s target";
     const text=message+(c.transmitting() ? " · Party "+(summary?.minimum??0)+"% · "+(summary?.ready??0)+"/"+(summary?.total??1)+" ready" : "");
     if (label.textContent!==text) label.textContent=text;
@@ -347,18 +351,18 @@ function hookRoom() {
         .catch(()=>{blocked=true;});
       return;
     }
-    if (!hosting && el.closest("[data-play],[data-transmit],[data-preview-mode],[data-open-media]")) {
-      event.stopImmediatePropagation(); notice("The host controls Server playback"); return;
-    }
+
     if (hosting && waiting && el.closest("[data-play]")) {
       cancelScrub();
       event.stopImmediatePropagation();waiting=false;c.video.pause();el.textContent="Play";publish();
     }
   },true);
-  c.controls.addEventListener("input",event=>{
-    if (!c.drive() || !(event.target as Element).matches("[data-seek]")) return;
-    if (!hosting) {event.stopImmediatePropagation();apply();}
-  },true);
+  c.controls.addEventListener("party-command",event=>{
+    if(hosting||!conns.size)return;
+    event.preventDefault();
+    const {command,value}=(event as CustomEvent).detail;
+    send({k:"transport",command,value,id:c.drive()?.id});
+  });
   let wasPaused = true;
   c.controls.addEventListener('click', () => { wasPaused = c.video.paused; }, true);
   c.controls.addEventListener('click', e => {
@@ -379,12 +383,12 @@ function hookRoom() {
   // Both the field monitor and the phone can seek. Collapse a slider drag
   // into one new readiness round instead of repeatedly seeking every guest.
   const scrub=()=>{
-    if (!hosting || !c.drive() || !c.transmitting())return;
+    if (!hosting || !c.drive())return;
     cancelScrub();
     seekTimer=window.setTimeout(()=>{
       seekTimer=0;
-      if(c.video.seeking || !c.drive() || !c.transmitting())return;
-      if(waiting || !c.video.paused)hold();
+      if(c.video.seeking || !c.drive())return;
+      if(c.transmitting()&&(waiting || !c.video.paused))hold();
       else publish();
     },150);
   };
@@ -392,7 +396,7 @@ function hookRoom() {
   c.video.addEventListener("seeked",scrub);
   for (const event of ["play","pause","ended"])
     c.video.addEventListener(event, () => {
-      if (hosting && c.drive() && c.transmitting() && !seekTimer && !c.video.seeking) {
+      if (hosting && c.drive() && !seekTimer && !c.video.seeking) {
         if(c.video.paused)guard.reset();
         publish();
       }
@@ -437,6 +441,23 @@ function wire(c: DataConnection) {
       lastChat=now;
       chat.add(name,m.text.trim());
       if(hosting)send({k:"chat",id:c.peer,text:m.text.trim()},c);
+      return;
+    }
+    if(m.k==="transport"){
+      const player=cinema();
+      if(!hosting||!player)return;
+      if(m.command==="select"){
+        if(isDriveMovie(m.value)&&player.selectDrive(m.value))publish();
+        return;
+      }
+      if(!m.id||player.drive()?.id!==m.id)return;
+      const v=player.video;
+      if(m.command==="seek"&&typeof m.value==="number"&&Number.isFinite(m.value)&&Number.isFinite(v.duration)){
+        v.currentTime=Math.min(v.duration,Math.max(0,m.value));
+      }else if(m.command==="toggle"||m.command==="transmit"||m.command==="preview"){
+        const control=m.command==="toggle"?"play":m.command==="preview"?"preview-mode":"transmit";
+        player.controls.querySelector<HTMLButtonElement>("[data-"+control+"]")?.click();
+      }
       return;
     }
     if (m.k==="buffer") {

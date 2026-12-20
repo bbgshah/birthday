@@ -6,7 +6,7 @@ const formats = new Set(["video/mp4","video/x-m4v","video/webm","video/quicktime
 
 export type DriveMovie = { id: string; title: string; kind?: "audio" };
 
-function isDriveMovie(value: unknown): value is DriveMovie {
+export function isDriveMovie(value: unknown): value is DriveMovie {
   const movie = value as Partial<DriveMovie> | null;
   return !!movie && typeof movie.id === "string" && validId.test(movie.id)
     && (movie.kind === undefined || movie.kind === "audio") && typeof movie.title === "string" && movie.title.length > 0 && movie.title.length <= 512;

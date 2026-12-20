@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · Shared Server transport
+
+- Enabled guest selection and transport commands. Cache complete titles up to 64 MiB per device, cancel superseded downloads and ignore expired progress reports during playback.
+
 ## 2026-12-20 · Gallery plant floor
 
 - Moved the main board out of the left mezzanine room. Added 22 branch cabinets, four patch racks and four pump skids with independent isolation valves.

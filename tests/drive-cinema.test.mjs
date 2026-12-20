@@ -30,3 +30,14 @@ test("Drive permission failures suggest the public folder and key settings", asy
   await assert.rejects(() => listMovies("browser-test",undefined,async () => new Response(null,{status:403})),
     /Anyone with the link/);
 });
+
+import {cacheTitle} from "../src/rooms/auditorium/drive/cache.ts";
+test("cache complete media, fall back above the limit and cancel obsolete loads",async()=>{
+  const signal=new AbortController().signal;
+  const url="data:audio/wav;base64,AQIDBA==";
+  const title=await cacheTitle(url,signal,()=>{},4);
+  assert.equal(title.size,4);
+  assert.equal(title.type,"audio/wav");
+  assert.equal(await cacheTitle(url,signal,()=>{},3),undefined);
+  await assert.rejects(cacheTitle(url,AbortSignal.abort(),()=>{}),{name:"AbortError"});
+});

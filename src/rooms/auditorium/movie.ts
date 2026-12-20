@@ -1,3 +1,4 @@
+import { cacheTitle } from "./drive/cache";
 import { createDriveAudioCard } from "./drive/audio-card";
 import type { DriveMovie } from "./drive/source";
 import { driveMediaURL, mountDriveLibrary } from "./drive/library";
@@ -27,6 +28,10 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   let label = "", transmitting = false, selection = 0, waitingForRack = false;
   let transport: AudioTransport | undefined;
   let queuedTransmit: HTMLMediaElement | undefined;
+  let download:AbortController|undefined;
+  function request(command:string,value?:unknown){
+    return !controls.dispatchEvent(new CustomEvent("party-command",{cancelable:true,detail:{command,value}}));
+  }
   let driveMovie: DriveMovie | undefined, remoteDrive = false;
   let driveAudioCard: ReturnType<typeof createDriveAudioCard> | undefined;
 
@@ -69,8 +74,9 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     transport?.output(on);
     if (changed && driveMovie && !remoteDrive) controls.dispatchEvent(new Event("cinema-drive-state"));
   }
-  preview.onclick = () => setOutput(false);
+  preview.onclick = () => {if(!remoteDrive||!request("preview"))setOutput(false);};
   transmit.onclick = () => {
+    if(remoteDrive&&request("transmit"))return;
     const alreadyPlaying=media()?.paused===false;
     setOutput(true);
     if (!transmitting) {
@@ -170,6 +176,9 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   function releaseVideo() {
     if (driveMovie && !remoteDrive && transmitting) setOutput(false);
     controls.dispatchEvent(new Event("cinema-drive-clear"));
+    download?.abort();
+    download=undefined;
+    delete video.dataset.download;
     video.pause();
     if (video.hasAttribute("src")) {
       video.removeAttribute("src");
@@ -205,8 +214,19 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     status.textContent = label;
     video.preload="auto";
     video.crossOrigin = "anonymous";
-    video.src = url;
-    video.load();
+    const job=download=new AbortController();
+    video.dataset.download="0";
+    const timeout=setTimeout(()=>job.abort(),120000);
+    void cacheTitle(url,job.signal,n=>{
+      if(download===job)video.dataset.download=String(n);
+    }).catch(()=>undefined).then(blob=>{
+      clearTimeout(timeout);
+      if(download!==job)return;
+      download=undefined;
+      delete video.dataset.download;
+      video.src=blob?(videoURL=URL.createObjectURL(blob)):url;
+      video.load();
+    });
     syncTransport();
     return true;
   }
@@ -219,20 +239,22 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     syncTransport();
   }
   mountDriveLibrary(controls, movie => {
+    if(request("select",movie))return true;
     if (!useDrive(movie,false)) return false;
     controls.dispatchEvent(new Event("cinema-drive-state"));
     return true;
   });
 
   function togglePlayback() {
-    if (remoteDrive) return;
+    if (remoteDrive && request("toggle"))return;
     if (current instanceof HTMLAudioElement) { if (current.paused) start(); else transport?.setPlaying(false); }
     else if (current === video) { if (video.paused) start(); else video.pause(); }
   }
   play.onclick = togglePlayback;
   function seekMedia(time:number) {
     const el=media();
-    if (!remoteDrive && el && Number.isFinite(time)) el.currentTime=time;
+    if(remoteDrive && request("seek",time))return;
+    if (el && Number.isFinite(time)) el.currentTime=time;
   }
   seek.oninput = () => { if (!seek.disabled) seekMedia(seek.valueAsNumber); };
   seek.onchange = () => seek.blur();
@@ -344,6 +366,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     readyForDrive:()=>!transport?.playbackBlock(transmitting),
     active: () => current === video && Boolean(videoURL || driveMovie),
     drive: () => driveMovie,
+    selectDrive:(movie:DriveMovie)=>useDrive(movie,false),
     useSharedDrive: (movie: DriveMovie) => useDrive(movie,true),
     clearSharedDrive,
     transmitting: () => transmitting,
@@ -356,7 +379,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     media,
     get title() { return label; },
     togglePlayback, seekMedia,
-    setOutput: (on:boolean)=>{ if (!remoteDrive) setOutput(on); },
+    setOutput: (on:boolean)=>{ if (!remoteDrive||!request(on?"transmit":"preview")) setOutput(on); },
     clearTransmission: () => setOutput(false),
     isAudio,
     signal,
