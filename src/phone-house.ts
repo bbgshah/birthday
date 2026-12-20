@@ -10,7 +10,7 @@ export function instructions(container:HTMLElement) {
     <h2>Lift</h2><p>1 goes upstairs, G to the main floor and B to the cinema. For L1, use 0201 on the rear keypad at G. Tap the door to enter or leave.</p>
     <h2>Cinema</h2><p>At B, open Home for media anywhere, even backstage. Use Appliances for curtains. Server files load in Preview. Tap Transmit to play in the hall. Drive waits for everyone to buffer 10 seconds.</p>
     <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Follow the end wall to the metal landing and descend to 01 SCREEN for the cabinets or 00 LOOMS for the wiring. Open Movement on a studio PC for live positions, levels and test sounds.</p>
-    <h2>Power</h2><p>If a room is dark, check the breakers upstairs in the auditorium electrical room.</p></div>`;
+    <h2>Power</h2><p>If a room is dark, check the breakers inside the speaker gallery at B, to the right of the entrance.</p></div>`;
   comfort(container.firstElementChild as HTMLElement);
 }
 
@@ -51,7 +51,7 @@ export function roomControls() {
     power("Screen and sound","cinemaAV");
     power("Studio ceiling","studioCeiling");
     power("Studio strips","studioStrip");
-    power("Electrical room","powerRoom");
+    power("Pumps and electrical room","powerRoom");
   } else if (zone!=="elevator") {
     power("Room power",zone==="archive"?"L1":zone as Circuit);
     if (zone==="foyer") power("Cove lights","foyerCove");

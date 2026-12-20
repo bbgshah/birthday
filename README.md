@@ -103,16 +103,18 @@ Phone **Instructions** includes reduced motion, reduced flashes and **Copy bug r
 
 ## Power
 
-**Electrical plant** · Upstairs at B, enter the left control room and tap a cabinet. Twelve stations share the house breakers. Opening a breaker cuts the named circuit. Closing it restores power if the upstream supply is on. **Cycle meter** switches between simulated voltage and frequency, phase status and bus ID. **Test lamps** lights the three indicators without energizing the circuit. Closing the panel ends the test. Readings are illustrative, not physical measurements.
+**Electrical plant** · At B enter the piano bay, then the signed speaker gallery. Stay on the bottom floor. Turn right for **House power** and its physical main switch. The old left mezzanine room is empty. Turn left for the first bank, or follow the marked aisle behind the lift to reach the second bank and water plant.
 
-The **House power** panel in the upper auditorium electrical room controls the mains and every room circuit. The physical bank beside it uses the same state as the panel and the studio wall switches.
+The incoming floor sleeve feeds the main board. Tap any of the 22 cabinets to open or close its branch, cycle the simulated meter or test the phase lamps. The four patch racks opposite the first bank access the same AV, studio, lift and foyer circuits. The AV cabinet bar follows audio telemetry. Meter pages, lamp tests and breakers are shared in multiplayer.
+
+Tap a pump to command it on or off and turn its red handwheel to isolate or reconnect it. An isolated pump or a pump without auxiliary power stops delivering flow. Command and valve settings persist through a supply interruption and sync in multiplayer. The four screens show simulated flow and common header pressure. Cooling is a local simulation and does not trip house circuits.
 
 | Physical switch | Controls |
 | --- | --- |
 | **Main supply** | All house circuits. Both panels remain usable during an outage. A moving lift completes its trip before new calls are blocked. |
 | **Hall lights** | Auditorium room and aisle lighting, including the ceiling chandelier, wall coves and stair LED strips. |
 | **Screen + audio** | Curved-screen feed and hall audio. Studio preview can continue. |
-| **Panel room** | Electrical control room lighting. |
+| **Panel room** | Pump auxiliaries and empty control room lighting. |
 | **Studio supply** | Rack power and the two studio lighting branches. Restoring supply starts the rack and consoles. |
 | **Studio room** | Studio room lighting, also controlled by the wall rocker. |
 | **Rack wash** | Console and rack lighting, also controlled by the wall rocker. |

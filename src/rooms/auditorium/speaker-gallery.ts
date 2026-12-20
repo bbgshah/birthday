@@ -1,3 +1,7 @@
+import { plantShell } from "./plant";
+import { buildSwitchgear } from "./switchgear";
+import { buildPowerPanel } from "./power-panel";
+import type { Interact } from "../mansion/kit";
 import * as T from "three";
 import { wiring, cableRadius } from "./gallery-wiring";
 import { backstage } from "./backstage";
@@ -277,10 +281,11 @@ export function galleryShell(small:boolean) {
   }
   const body=cabinetGeometry(small), cabMats=cabinetMaterials();
   backstage(shell,body,cabMats,metal,lampMat,loom,identify.plate,occluders);
+  plantShell(shell,metal,plain,lampMat,small,occluders);
   return { metal, shell, lampMat, movers, anchors, alongs, occluders, cableR, body, cabMats };
 }
 
-export function buildGallery(parent:T.Group) {
+export function buildGallery(parent:T.Group,interact:Interact) {
   const small=simple(), root=new T.Group();
   const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats,metal}=galleryShell(small);
   metal.envMap=bakedReflection("cinema");
@@ -292,6 +297,9 @@ export function buildGallery(parent:T.Group) {
   root.name="B • Speaker gallery";
   root.userData.galleryLighting=bake?"file":"fallback";
   parent.add(root);
+  const silver=new T.MeshBasicMaterial({color:0xbcc6cb,envMap:metal.envMap,combine:T.MixOperation,reflectivity:.22});
+  buildPowerPanel(root,interact,{silver});
+  const instruments=buildSwitchgear(root,interact);
 
   // ---- Moving cabinets: instanced parts, trolleys and one flexible lead per speaker ----
   const dynamic: T.InstancedMesh[] = [];
@@ -365,6 +373,7 @@ export function buildGallery(parent:T.Group) {
     if (now - last < (small ? 16 : 10)) return;
     last = now;
     const f = motionFrame(), power = housePower.on("auditorium"), reduce = soft();
+    instruments(now,f,reduce);
     if(powered!==power){
       powered=power;
       shell.mats.forEach(m => m.color.setScalar(power ? 1 : .12));
