@@ -73,7 +73,7 @@ probe.width = 8; probe.height = 4;
 const pixels = probe.getContext("2d", { willReadFrequently: true })!;
 const target = new Color();
 let source: CanvasImageSource | null = null;
-let running = false, last = 0, lastSample = 0;
+let running = false, dirty = false, last = 0, lastSample = -Infinity;
 const linear = (v: number) => (v / 255) ** 2.2;
 function sample() {
   target.setRGB(0, 0, 0);
@@ -89,13 +89,19 @@ function sample() {
 function tick(now: number) {
   const dt = Math.min(.1, (now - last) / 1000 || .016);
   last = now;
-  if (now - lastSample >= 33) { lastSample = now; sample(); }
+  if (dirty && now - lastSample >= 33) { dirty=false; lastSample = now; sample(); }
   const tint = screenTint.value as Color;
   tint.lerp(target, 1 - Math.exp(-dt * 18));
-  if (!source && tint.r + tint.g + tint.b < .002) { tint.setRGB(0, 0, 0); running = false; return; }
+  if (!dirty && Math.max(Math.abs(tint.r-target.r),Math.abs(tint.g-target.g),Math.abs(tint.b-target.b)) < .001) {
+    tint.copy(target);
+    running=false;
+    return;
+  }
   requestAnimationFrame(tick);
 }
 export function watchScreen(next: CanvasImageSource | null) {
   source = next;
+  dirty=!!next;
+  if(!next)target.setRGB(0,0,0);
   if (!running && next) { running = true; last = performance.now(); requestAnimationFrame(tick); }
 }

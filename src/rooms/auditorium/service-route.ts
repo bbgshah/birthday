@@ -16,7 +16,8 @@ export const flights=[
 ];
 // Graded links bridge the 365 mm offset to the curved screen run.
 // Stay between the switchback columns and the outside of the end wall.
-export const linkLeft=edge+.16, linkRight=A.x1-WALL-.14;
+export const linkLeft=edge+.16;
+const linkRight=A.x1-WALL-.14;
 export const links=[-1,1].map(side=>({
   side, start:A.z+side*halfSpan, end:side<0?north+1:south-1,
   l:linkLeft, r:linkRight, low:screenLevel, high:DECK_Y
@@ -49,7 +50,10 @@ export function serviceFloor(x:number,z:number,m=.26,level=0){
     return h;
   }
 }
-export function serviceWalk(x:number,z:number,h:number,m:number){
+export function serviceWalk(x:number,z:number,h:number,m:number,doorOpen=false){
+  // The wall ends at the screen corner. Keep the rear aisle outside its span.
+  if(h<.45 && x>A.x1-WALL-m && x<A.x2 && Math.abs(z-A.z1)<m)
+    return doorOpen && Math.abs(x-access)<.84-m;
   const y=serviceFloor(x,z,m,h);
   if(y===undefined||Math.abs(y-h)>.35)return false;
   for(const [dx,dz] of [[m,0],[-m,0],[0,m],[0,-m]]){

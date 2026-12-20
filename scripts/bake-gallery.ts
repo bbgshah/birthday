@@ -78,10 +78,10 @@ function bakeTier(small: boolean) {
         const irradiance = light(x+nx*.16,y+ny*.16,z+nz*.16,nx,ny,nz);
         // A narrow grazing highlight on the machined surfaces, stored in the bake.
         const sheen = material===hardware
-          ? .13+.39*Math.pow(Math.abs(nx*.51+ny*.80+nz*.31),8)
+          ? .095+.49*Math.pow(Math.abs(nx*.51+ny*.80+nz*.31),8)
           : material===metal ? .05*Math.pow(Math.abs(nx*.42+ny*.81+nz*.40),8) : 0;
         // Compress hot fixture pools to retain steel edges in SDR.
-        const energy=material===hardware ? .87*irradiance/(.82+.35*irradiance)+sheen : irradiance+sheen;
+        const energy=material===hardware ?  .83*irradiance/(.86+.39*irradiance)+sheen : irradiance+sheen;
         values[offset++] = encode(material===hardware?Math.min(1.02,energy):energy);
       }
     }

@@ -7,7 +7,8 @@ import { wiring, cableRadius } from "./gallery-wiring";
 import { backstage } from "./backstage";
 import { west, entry, landing } from "./backstage-route";
 import { AUDITORIUM as A, DECK_Y, WALL } from "./layout";
-import { plantReflection } from "./plant-reflection";
+import silverMap from "../../assets/brushed-silver.png?url";
+import { bindPlantReflections } from "./plant-reflection";
 import { rearWall, rearTrack, guardX, outerX, aisleX, rightStair, linkLeft, links, decks, flights, stair, north, south, roof } from "./service-route";
 import { rails } from "./studio/objects";
 import { simple, motionFrame, soft } from "./studio/motion";
@@ -18,8 +19,8 @@ import { galleryBake, type Box } from "./gallery-light";
 import { KEYS, cabinetGeometry, cabinetMaterials, glandSide, glandTip, rigGeometry } from "./gallery-speaker";
 
 // Tints follow the auditorium palette (wall, timber, deck, brass) lifted a little for the baked-only gallery.
-const WALL_C = 0x924c68, WOOD = 0xaa586e, BASE = 0x70354b, CEIL = 0x804760, DECK = 0xb26a85, UNDER = 0x673044;
-const BRASS = 0xffbd9b, NICKEL = 0xf3d0e4, STEEL = 0xffeaf3, DARK = 0x975e83;
+const WALL_C = 0x924c68, BASE = 0x70354b, CEIL = 0x804760, DECK = 0xb7c3ce, UNDER = 0x673044;
+const BRASS = 0xffbd9b, NICKEL = 0xf3d0e4, STEEL = 0xd8d4dc, DARK = 0x975e83;
 type Rect = [number, number, number, number];
 
 function cut(r: Rect, h: Rect): Rect[] {
@@ -37,8 +38,11 @@ const subtract = (r: Rect, holes: Rect[]) => holes.reduce<Rect[]>((list, h) => l
 
 export function galleryShell(small:boolean) {
   const t = tex(), shell = new Shell();
-  const timber = shell.material(t.wood), carpet = shell.material(t.carpet), metal = shell.material(t.steel), plain = shell.material();
-  const hardware=shell.material();
+  const timber = shell.material(t.wood), plateSteel = shell.material(t.deck), metal = shell.material(t.steel), plain = shell.material();
+  const finish=new T.TextureLoader().load(silverMap);
+  finish.wrapT=T.RepeatWrapping;
+  const hardware=shell.material(finish);
+  hardware.userData.brushed=true;
   const lampMat = new T.MeshBasicMaterial({ color: 0xffdcec });
   const cloth=shell.material(t.cloth), identify=plates(shell,small);
   const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -79,16 +83,16 @@ export function galleryShell(small:boolean) {
   const holes: Rect[] = movers.filter(m => m.upper).map(m =>
     [m.home.x - m.travel - .5, m.home.x + m.travel + .5, m.home.z - .36, m.home.z + .36]);
 
-  // ---- Walkways: carpet, timber fascia and a dark soffit; the ceiling deck opens around each overhead rail ----
+  // ---- Walkways: steel plate, silver fascia and a dark soffit; the ceiling deck opens around each overhead rail ----
   for (const [l, r, tz, bz, y] of decks) {
     const pieces = y === roof ? subtract([l, r, tz, bz], holes) : [[l, r, tz, bz] as Rect];
     for (const [a, b, c, d] of pieces) {
-      shell.floor(carpet, DECK, a, b, c, d, y - .003, true, 1.15, 1.4);
+      shell.floor(plateSteel, DECK, a, b, c, d, y - .003, true, 1.15, 1.4);
       shell.floor(plain, UNDER, a, b, c, d, y - .133, false, 2.5);
       occluders.push([a, b, y - .133, y - .003, c, d]);
     }
-    for (const z of [tz, bz]) shell.box(timber, WOOD, (l + r) / 2, y - .068, z, r - l, .13, .02);
-    for (const x of [l, r]) shell.box(timber, WOOD, x, y - .068, (tz + bz) / 2, .02, .13, bz - tz);
+    for (const z of [tz, bz]) shell.box(hardware, STEEL, (l + r) / 2, y - .068, z, r - l, .13, .02);
+    for (const x of [l, r]) shell.box(hardware, STEEL, x, y - .068, (tz + bz) / 2, .02, .13, bz - tz);
     for (const z of [tz, bz]) shell.box(metal, BRASS, (l + r) / 2, y - .004, z, r - l, .008, .026);
   }
   for (const [x1, x2, z1, z2] of holes) {
@@ -100,7 +104,7 @@ export function galleryShell(small:boolean) {
     for (const z of [z1, z2]) shell.box(metal, BRASS, (x1 + x2) / 2, y + .004, z, x2 - x1 + .03, .014, .03);
     for (const x of [x1, x2]) shell.box(metal, BRASS, x, y + .004, (z1 + z2) / 2, .03, .014, z2 - z1);
   }
-  shell.floor(metal, DARK, A.x1, A.x2, A.z1, A.z2, 12.026, true, 2.4, .9);
+  shell.floor(plateSteel, DECK, A.x1, A.x2, A.z1, A.z2, 12.026, true, 2.4, .9);
 
   // ---- Stairs ----
   for (const { start, end, low, high, count, z:stair } of flights) {
@@ -110,9 +114,9 @@ export function galleryShell(small:boolean) {
       // Each exposed face belongs to one part. A solid nosing replaces the
       // leading edge of the tread instead of sharing its face with the riser.
       const front=x+run/2, nose=.045, cap=.055;
-      shell.box(timber, WOOD, x-nose/2, y-cap/2, stair, run-nose, cap, 2);
-      shell.box(plain, BRASS, front-nose/2, y-cap/2, stair, nose, cap, 2);
-      shell.box(timber, BASE, front-.024, y-(rise+cap)/2, stair, .032, rise-cap, 1.99);
+      shell.box(plateSteel, DECK, x-nose/2, y-cap/2, stair, run-nose, cap, 2);
+      shell.box(hardware, STEEL, front-nose/2, y-cap/2, stair, nose, cap, 2);
+      shell.box(metal, DARK, front-.024, y-(rise+cap)/2, stair, .032, rise-cap, 1.99);
       shell.box(lampMat, 0xffffff, front-.006, y-.071, stair, .009, .018, 1.9);
       if (i % 10 === 0) lamp(x, y + 2.4, stair,15.4);
       if (i % 4 === 0) for (const side of [-1, 1]) {
@@ -122,7 +126,7 @@ export function galleryShell(small:boolean) {
     }
     for (const side of [-1, 1]) {
       const z = stair + side * .98;
-      shell.box(timber, UNDER, (start + end) / 2, (low + high) / 2 - .14, stair + side * 1.0, Math.hypot(start - end, high - low), .26, .05, 0, 0, ang);
+      shell.box(metal, DARK, (start + end) / 2, (low + high) / 2 - .14, stair + side * 1.0, Math.hypot(start - end, high - low), .26, .05, 0, 0, ang);
       shell.rod(hardware, STEEL, V(start, low + 1.08, z), V(end, high + 1.08, z), .024, small ? 6 : 10);
       shell.rod(hardware, STEEL, V(start, low + .54, z), V(end, high + .54, z), .012, 6);
     }
@@ -179,7 +183,7 @@ export function galleryShell(small:boolean) {
   shell.wall(timber, WALL_C, "x", wallW, wallN, wallS, bottom, top, 1);
   shell.wall(timber, WALL_C, "x", wallE, wallN, wallS, bottom, top, -1);
   shell.floor(timber, CEIL, wallW, wallE, wallN, wallS, top, false, 2.4);
-  shell.floor(carpet, DECK, wallW, wallE, wallN, wallS, bottom, true, 2.4);
+  shell.floor(plateSteel, DECK, wallW, wallE, wallN, wallS, bottom, true, 2.4);
   // Sealed rear service plenum separates the complete carriage travel from
   // the moving lift and both approaches. Each end returns to the hall wall.
   const length=A.z2-A.z1+.4;
@@ -281,27 +285,28 @@ export function galleryShell(small:boolean) {
     alongs.push(V(...P(-1,0,0)));
   }
   const body=cabinetGeometry(small), cabMats=cabinetMaterials();
-  backstage(shell,body,cabMats,metal,hardware,lampMat,loom,identify.plate,occluders);
-  plantShell(shell,metal,hardware,plain,lampMat,small,occluders);
-  return { metal, hardware, shell, lampMat, movers, anchors, alongs, occluders, cableR, body, cabMats };
+  backstage(shell,body,cabMats,plateSteel,metal,hardware,lampMat,loom,identify.plate,occluders);
+  plantShell(shell,plateSteel,metal,hardware,plain,lampMat,small,occluders);
+  return { plateSteel, metal, hardware, shell, lampMat, movers, anchors, alongs, occluders, cableR, body, cabMats };
 }
 
 export function buildGallery(parent:T.Group,interact:Interact) {
   const small=simple(), root=new T.Group();
-  const {shell,lampMat,movers,anchors,alongs,cableR,body,cabMats,metal,hardware}=galleryShell(small);
-  metal.envMap=plantReflection();
+  const {plateSteel,shell,lampMat,movers,anchors,alongs,cableR,body,cabMats,metal,hardware}=galleryShell(small);
   metal.combine=T.MixOperation;
   metal.reflectivity=.035;
-  hardware.envMap=metal.envMap;
+  plateSteel.combine=T.MixOperation;
+  plateSteel.reflectivity=.025;
   hardware.combine=T.MixOperation;
-  hardware.reflectivity=.13;
+  hardware.reflectivity=.09;
   const bake=galleryBake(small,shell.vertexCount(),movers.length);
   shell.flush(root,bake?.vertices);
   const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
   root.name="B • Speaker gallery";
   root.userData.galleryLighting=bake?"file":"fallback";
   parent.add(root);
-  const silver=new T.MeshBasicMaterial({color:0xe9c6d6,envMap:metal.envMap,combine:T.MixOperation,reflectivity:.045});
+  const silver=new T.MeshBasicMaterial({color:0xe9c6d6,combine:T.MixOperation,reflectivity:.045});
+  root.userData.setReflectionMode=bindPlantReflections([plateSteel,metal,hardware,silver]);
   buildPowerPanel(root,interact,{silver});
   const instruments=buildSwitchgear(root,interact);
 

@@ -2,7 +2,8 @@
 export const LAYOUT = "22.4.16";
 export const BANK_WIDTH = 14;
 export const BANKS = 3;
-export const LEFT = 0, CENTRE = 2, RIGHT = 4;
+const LEFT = 0, RIGHT = 4;
+export const CENTRE = 2;
 export const LEFT_SIDE = 5, RIGHT_SIDE = 10, REAR = 15;
 export const LFE = 22, HEIGHT = 26, TOP = 34;
 export const CHANNEL_COUNT = BANK_WIDTH * BANKS;

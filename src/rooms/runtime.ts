@@ -25,7 +25,7 @@ import { createDaylight } from "./mansion/daylight";
 import { createTVOS } from "../tvos";
 import { appleRenderScale, createDrawWatchdog, protectOverlay, createFrameMeter, createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "../video-render";
 import { ClippingGroup } from "three/webgpu";
-import { applyTextureFiltering, createRoomRenderer, roomEffects } from "./renderer";
+import { applyTextureFiltering, openRoomRenderer, roomEffects } from "./renderer";
 import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics } from "../graphics-settings";
 
 import { createResolution } from "./resolution";
@@ -35,8 +35,11 @@ export let startWakeUp;
 
 ;var $=function(s){return document.querySelector(s)},core=null;window.AU=AU;startWakeUp=async function(state){
   var glEl=$("#gl"), mobile=isMobileScreen(navigator);
-  core ||= createRoomRenderer(glEl,{mode:state.mode,mobile,p3:!!window.AV?.p3})
-    .then(output=>buildRoom(output,glEl,mobile))
+  core ||= openRoomRenderer(glEl,{mode:state.mode,p3:!!window.AV?.p3})
+    .then(({output,canvas})=>{
+      if(canvas!==glEl)glEl.replaceWith(canvas);
+      return buildRoom(output,canvas,mobile,state.mode);
+    })
     .catch(error=>{
       core=null;
       console.error("Room renderer initialization failed",error);
@@ -50,7 +53,7 @@ export let startWakeUp;
   window.dispatchEvent(new Event("mansion:room-ready"));
   return ready.start(state);
 };function pad(n){return n<10?"0"+n:""+n}var runtimeSession;
-async function buildRoom(output,glEl,mobileVideoBudget){
+async function buildRoom(output,glEl,mobileVideoBudget,displayMode){
   runtimeSession?.abort();
   runtimeSession=new AbortController();
   const {signal:runtimeSignal}=runtimeSession;
@@ -392,8 +395,10 @@ var echoSave=null,eEl=$("#echo"),epg=$("#epg"),enav=$("#enav"),ePage="home";var 
 function hubDate(d) {
   return d.toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"});
 }
+var weatherDue=0;
 function ewxLoad() {
-  if (document.hidden) return;
+  if(document.hidden||performance.now()<weatherDue)return;
+  weatherDue=performance.now()+600000;
   fetch("https://api.open-meteo.com/v1/forecast?latitude=40.728&longitude=-73.716&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=celsius&timezone=America%2FNew_York&forecast_days=1")
     .then(function(response) {
       if (!response.ok) throw new Error("Weather request failed");
@@ -412,13 +417,15 @@ function ewxLoad() {
     .catch(function(){});
 }
 $("#ewx").innerHTML = IX.cloud + "—";
-ewxLoad();
-schedule(ewxLoad, 6e5);
+
 $("#eexit").innerHTML = IX.x;
 var NAV=[["home","Home"],["lights","Lights"],["dev","Devices"],["scn","Scenes"],["gfx","Graphics"],["av","Audio & Video"]];var COLS=[["warm","Warm","#ffe2b0"],["pink","Pink","#ffa8d2"],["lilac","Lilac","#c9b3ff"],["blue","Blue","#9cc8ff"],["mint","Mint","#a8ffd9"],["rainbow","Aurora","linear-gradient(90deg,#ff7eb6,#ffe08a,#8affc1,#7ab8ff,#c9a0ff)"]];function sw(on,a,t,s,dis){return'<button class="rw'+(dis?" dis":"")+'"'+(dis?" disabled":"")+' data-a="'+a+'"><span><b>'+t+"</b>"+(s?"<small>"+s+"</small>":"")+'</span><i class="sw'+(on?" on":"")+'"></i></button>'}function tile(a,ic,t,on,dis,status){return'<button class="tl'+(on?" on":"")+(dis?" dis":"")+'"'+(dis?" disabled":"")+' data-a="'+a+'"><em>'+ic+"</em><b>"+t+"</b><small>"+(status || (on?"On":"Off"))+"</small></button>"}function card(a,ic,t,s,bt){return'<div class="cd"><em>'+ic+"</em><b>"+t+"</b><small>"+s+'</small><button data-a="'+a+'">'+bt+"</button></div>"}
 function hdrK(){return output.hdr}
 function applyDetail(){var on=!!G.md,Wt=new THREE.Color(1,1,1),seen=new Set;scene.traverse(function(o){var m=o.material;m&&(Array.isArray(m)?m:[m]).forEach(function(mm){if(seen.has(mm)||!mm.isMeshPhysicalMaterial)return;seen.add(mm);var u=mm.userData,s;if(u.fabric){s=on?.55:0;var was=mm.sheen>0;mm.sheen=s;if(s){mm.sheenRoughness=.5;mm.sheenColor.copy(mm.color).lerp(Wt,.5)}was!==s>0&&(mm.needsUpdate=!0)}if(u.coat){var wc=mm.clearcoat>0;mm.clearcoat=on?u.coat:0;mm.clearcoatRoughness=.18;wc!==on&&(mm.needsUpdate=!0)}})})}
+var setGalleryReflections;
 scene.userData.prepareGallery=function(root){
+  setGalleryReflections=root.userData.setReflectionMode;
+  setGalleryReflections?.(G.reflections);
   applyAniso(root);
   resolution.reset(performance.now());
   resolution.beginUpload(performance.now());
@@ -436,12 +443,14 @@ function setGfx(k,v){
   if(k==="q"||k==="md")applyDetail();
   if(k==="q"||k==="reflections"){
     roomReflections.setMode(G.reflections);
+    setGalleryReflections?.(G.reflections);
     if(G.reflections!=="high")effects.dispose();
   }
   fpsEl.style.display=G.meter?"block":"none";
   try{localStorage.setItem(GRAPHICS_KEY,JSON.stringify(G))}catch(e){}
 }function seg(k,t,o){
 return'<div class="gp"><div class="lbl">'+t+'</div><div class="sg">'+o.map(function(x){return'<button class="'+(String(G[k])===x[0]?"on":"")+'" data-a="g:'+k+":"+x[0]+'">'+x[1]+"</button>"}).join("")+"</div></div>"}var AVx=window.AV||(window.AV={vol:"100",sfx:1,amb:1,spatial:1,hdrb:0,capt:0,hap:1,silent:0,p3:0,lowlat:1,surr:"auto",sr:"48",hrtf:0,plat:"pc"});function segA(k,t,o){return'<div class="gp"><div class="lbl">'+t+'</div><div class="sg">'+o.map(function(x){return'<button class="'+(String(AVx[k])===x[0]?"on":"")+'" data-a="av:'+k+":"+x[0]+'">'+x[1]+"</button>"}).join("")+"</div></div>"}function swA(k,t,s){return sw(AVx[k],"av:"+k+":"+(AVx[k]?0:1),t,s)}function avSet(k,v){AVx[k]=/^(vol|surr|sr)$/.test(k)?v:+v;try{localStorage.setItem("birthday-av2",JSON.stringify(AVx))}catch(e){}if("vol"===k)AU.vol(+v/100);else if("amb"===k)AU.amb(AVx.amb?1:0);else if("hdrb"===k)lamps.forEach(function(o){o.ap(o.cur)});else if(/^(surr|sr|lowlat|silent|p3)$/.test(k))toast("Restart to apply this setting")}function avPage(){var P=AVx.plat,c3;c3="ios"===P?swA("hap","Haptic Feedback","Taptic Engine feedback on supported room taps")+swA("silent","Play Over Silent Switch","Keep sound on when the ringer is muted")+swA("p3","Vivid Colors (Display P3)","Richer colors on iPhone screens"):"and"===P?swA("lowlat","Low-Latency Audio","Faster sound response")+swA("p3","Vivid Colors (Display P3)","Richer colors on wide-gamut screens"):segA("surr","Speaker Layout",[["auto","Auto"],["stereo","Stereo"],["5.1","5.1"],["7.1","7.1"]])+segA("sr","Sample Rate",[["44","44.1 kHz"],["48","48 kHz"],["96","96 kHz"]])+swA("hrtf","Headphone Virtualization","Surround-style 3D sound on headphones");return'<div class="lt"><div class="col">'+segA("vol","Room Volume",[["50","50%"],["80","80%"],["100","100%"]])+swA("sfx","Sound Effects","Room, lamp, drawer and TV sounds")+swA("amb","Ambient Room Sound","Soft night atmosphere outside")+'</div><div class="col">'+swA("spatial","Spatial Audio","3D positioned sound around the room")+swA("hdrb","HDR Highlight Boost","Brighter TV screen on HDR displays")+swA("capt","Captions","Shown on TV videos when available")+'</div><div class="col"><div class="lbl">'+{ios:"iPhone",and:"Android",pc:"PC"}[P]+' Options</div>'+c3+'<div class="lbl" style="font-size:10.5px;line-height:1.45">Some settings apply after restarting.</div></div></div>'}function gfxPage(){return'<div class="lt"><div class="col">'+seg("q","Quality Preset",[["low","Low"],["med","Medium"],["high","High"],["ultra","Ultra"]])+seg("res","Render Scale",[["auto","Auto"],["0.75","75%"],["1","100%"],["1.5","150%"],["2","200%"]])+'<div class="lbl">Auto adapts to screen density and quality. Manual percentages use CSS pixels within the preset’s pixel budget.</div></div><div class="col">'+seg("an","Texture Sharpness",[["1","Off"],["2","2×"],["4","4×"],["8","8×"],["16","16×"]])+seg("fps","Frame Rate Limit",[["0","Max"],["60","60 FPS"],["30","30 FPS"]])+'</div><div class="col">'+sw(G.drs,"g:drs:"+(G.drs?0:1),"Dynamic Resolution","Lowers the Render Scale automatically to keep the frame rate stable")+sw(G.meter,"g:meter:"+(G.meter?0:1),"FPS Counter","Shows frames per second on screen")+sw(G.md,"g:md:"+(G.md?0:1),"Material Detail","Fabric sheen and polished clearcoat on furniture and floors")+seg("reflections","Reflections",REFLECTION_OPTIONS)+'<div class="lbl">Reflections are baked per floor. High adds sharper reflections, contact shading and bloom.</div>'+'</div></div>'}function greet(d){var h=d.getHours();return h<12?"Good morning":h<18?"Good afternoon":"Good evening"}function hubDashboard(d) {
+  ewxLoad();
   var weather = hubWeather;
   var scenes = [["morn","Good morning","Warm lights"],["movie","Movie night","Dim lights · TV on"],["bed","Bedtime","Quiet lighting"]];
   var sceneButtons = scenes.map(function(item) {
@@ -455,7 +464,7 @@ return'<div class="gp"><div class="lbl">'+t+'</div><div class="sg">'+o.map(funct
     '</div></section></div></div>';
 }
 function render(){if(echoOpen){var d=new Date,h="";h="home"===ePage?hubDashboard(d):"lights"===ePage?'<div class="lt"><div class="col">'+sw(L.room,"room","Ceiling light","",false)+sw(L.desk,"desk","Desk lamp")+sw(L.bed,"bed","Bedside lamp")+'</div><div class="col">'+""+'</div><div class="col"><div class="lbl">Brightness</div><input id="ebri" type="range" min="10" max="100" value="'+Math.round(100*L.bri)+'"><div class="lbl">Strip colour</div><div class="sws">'+COLS.map(function(c){return'<button class="cs'+(L.col===c[0]?" on":"")+'" data-a="col:'+c[0]+'" style="background:'+c[2]+'"><span>'+c[1]+"</span></button>"}).join("")+"</div></div></div>":"dev"===ePage?'<div class="dv">'+card("tv",IX.tv,"Bedroom TV",L.tv?"On":"Standby",L.tv?"Turn off":"Turn on")+card("spk",IX.spk,"Desk speaker",L.spk?"On · ready for audio":"Off",L.spk?"Turn off":"Turn on")+"</div>":"gfx"===ePage?gfxPage():"av"===ePage?avPage():'<div class="sc">'+[["movie",IX.film,"Movie night"],["bed",IX.bed,"Bedtime"],["party",IX.party,"Party"],["morn",IX.sun,"Good morning"],["off",IX.moon,"All off"]].map(function(s){return'<button class="tl" data-a="scene:'+s[0]+'"><em>'+s[1]+"</em><b>"+s[2]+"</b></button>"}).join("")+"</div>";epg.classList.remove("pg");if(epg.dataset.p===ePage&&epg.firstChild){var tmp=document.createElement("div");tmp.innerHTML=h;morph(epg.firstChild,tmp.firstChild)}else{epg.innerHTML=h;epg.dataset.p=ePage;epg.offsetWidth;epg.classList.add("pg")}enav.firstChild||(enav.innerHTML='<i id="npill"></i>'+NAV.map(function(n){return'<button data-a="nav:'+n[0]+'">'+n[1]+"</button>"}).join(""));var ni=0;[].forEach.call(enav.querySelectorAll("button"),function(b,j){var on=NAV[j][0]===ePage;b.classList.toggle("on",on);on&&(ni=j)});$("#npill").style.transform="translateX("+100*ni+"%)";tick1()}}function morph(a,b){if(a.nodeType===b.nodeType&&a.nodeName===b.nodeName)if(3!==a.nodeType){var i,t;for(i=a.attributes.length-1;i>=0;i--){t=a.attributes[i].name;b.hasAttribute(t)||a.removeAttribute(t)}
-for(i=0;i<b.attributes.length;i++){t=b.attributes[i];a.getAttribute(t.name)!==t.value&&a.setAttribute(t.name,t.value)}if(a.childNodes.length===b.childNodes.length)for(i=0;i<b.childNodes.length;i++)morph(a.childNodes[i],b.childNodes[i]);else a.innerHTML=b.innerHTML}else a.nodeValue!==b.nodeValue&&(a.nodeValue=b.nodeValue);else a.replaceWith(b)}function tick1(){if(document.hidden)return;if(hubIdle)hubSync();if(echoOpen){var d=new Date,t=pad(d.getHours())+":"+pad(d.getMinutes());$("#eclk").textContent=t;var b=$("#ebig");if(b){b.textContent=hubTime(d);$("#hub-date").textContent=hubDate(d);$("#hub-greeting").textContent=greet(d)}}}schedule(tick1,1e3);function refresh(){render()}eEl.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b){var a=b.getAttribute("data-a").split(":"),k=a[0],v=a[1];AU.click();if("party"===k){window.dispatchEvent(new Event("mansion:party-settings"));return}if("nav"===k)ePage=v;else"col"===k?L.col=v:"g"===k?setGfx(v,a[2]):"av"===k?avSet(v,a[2]):"scene"===k?function(){Sc[v]()}():null!=L[k]&&(L[k]=L[k]?0:1);render();if("nav"!==k){var el=epg.querySelector('[data-a="'+b.getAttribute("data-a")+'"]');if(el){el.classList.remove("bmp");el.offsetWidth;el.classList.add("bmp")}}}});eEl.addEventListener("input",function(e){"ebri"===e.target.id&&(L.bri=e.target.value/100)});function hubPose(){var n=new THREE.Vector3(0,0,1).applyQuaternion(ep.getWorldQuaternion(new THREE.Quaternion)),fz=.42,w=innerWidth,h=LVH(),px=w<h?Math.min(.92*h,1.46*w):Math.min(.92*w,1.44*h),d=.307*h/(2*Math.tan(fovBase*fz*Math.PI/360)*px),p=ep.getWorldPosition(new THREE.Vector3).addScaledVector(n,d);return{x:p.x,y:p.y,z:p.z,yaw:Math.atan2(n.x,n.z),pitch:-Math.asin(n.y),rz:w<h?Math.PI/2:0,fz:fz}}
+for(i=0;i<b.attributes.length;i++){t=b.attributes[i];a.getAttribute(t.name)!==t.value&&a.setAttribute(t.name,t.value)}if(a.childNodes.length===b.childNodes.length)for(i=0;i<b.childNodes.length;i++)morph(a.childNodes[i],b.childNodes[i]);else a.innerHTML=b.innerHTML}else a.nodeValue!==b.nodeValue&&(a.nodeValue=b.nodeValue);else a.replaceWith(b)}function tick1(){if(document.hidden)return;if(echoOpen)ewxLoad();if(hubIdle)hubSync();if(echoOpen){var d=new Date,t=pad(d.getHours())+":"+pad(d.getMinutes());$("#eclk").textContent=t;var b=$("#ebig");if(b){b.textContent=hubTime(d);$("#hub-date").textContent=hubDate(d);$("#hub-greeting").textContent=greet(d)}}}function refresh(){render()}eEl.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b){var a=b.getAttribute("data-a").split(":"),k=a[0],v=a[1];AU.click();if("party"===k){window.dispatchEvent(new Event("mansion:party-settings"));return}if("nav"===k)ePage=v;else"col"===k?L.col=v:"g"===k?setGfx(v,a[2]):"av"===k?avSet(v,a[2]):"scene"===k?function(){Sc[v]()}():null!=L[k]&&(L[k]=L[k]?0:1);render();if("nav"!==k){var el=epg.querySelector('[data-a="'+b.getAttribute("data-a")+'"]');if(el){el.classList.remove("bmp");el.offsetWidth;el.classList.add("bmp")}}}});eEl.addEventListener("input",function(e){"ebri"===e.target.id&&(L.bri=e.target.value/100)});function hubPose(){var n=new THREE.Vector3(0,0,1).applyQuaternion(ep.getWorldQuaternion(new THREE.Quaternion)),fz=.42,w=innerWidth,h=LVH(),px=w<h?Math.min(.92*h,1.46*w):Math.min(.92*w,1.44*h),d=.307*h/(2*Math.tan(fovBase*fz*Math.PI/360)*px),p=ep.getWorldPosition(new THREE.Vector3).addScaledVector(n,d);return{x:p.x,y:p.y,z:p.z,yaw:Math.atan2(n.x,n.z),pitch:-Math.asin(n.y),rz:w<h?Math.PI/2:0,fz:fz}}
 // Pin the Hub's 512x320 DOM interface onto the four projected corners of the 3D screen.
 /* Idle Hub: show the real DOM dashboard on the wall panel, so it is sharp and HDR. It repaints only when its content changes. */
 var hubIdle=!1,hubKey="",hubT=0,hubIW=0,hubClk=null,hubCt=null,hubWall=ep.material.map;
@@ -465,7 +474,11 @@ function hubShow(on){if(on===hubIdle)return;hubIdle=on;if(on){hubKey="";hubSync(
 function hubOff(e){for(var x=0,y=0,s=$("#escr"),n=e;n&&n!==s;n=n.offsetParent)x+=n.offsetLeft,y+=n.offsetTop;return{x:x,y:y,w:e.offsetWidth}}
 function hubFly(a){var b=$("#ebig");if(a&&b&&a.w){var z=hubOff(b),s=b.style;s.transition="none";s.transformOrigin="0 0";s.transform="translate("+(a.x-z.x)+"px,"+(a.y-z.y)+"px) scale("+a.w/z.w+")";b.offsetWidth;s.transition="transform 1.15s cubic-bezier(.22,1,.3,1)";s.transform="none";eEl.classList.add("fl");setTimeout(function(){s.transition=s.transform=s.transformOrigin="";eEl.classList.remove("fl")},1700)}}
 function hubGate(){if(!housePower.on(deviceRooms.active)||!(awake||sitting)||tw||cupBusy||window.WINFULL||(window.PHN&&PHN.held)||!deviceRooms.isBedroom(houseZone(camera.position.x,camera.position.z)))return!1;var d=camera.position.clone().sub(ep.getWorldPosition(new THREE.Vector3));return d.length()<6&&d.dot(new THREE.Vector3(0,0,1).applyQuaternion(ep.getWorldQuaternion(new THREE.Quaternion)))>0}
-function hubStep(){if(!echoOpen){var hn=performance.now();if(hn-hubT<250)return;hubT=hn}ep.updateWorldMatrix(!0,!1);camera.updateMatrixWorld();if(!echoOpen){var on=hubGate()&&[[-1,1],[1,1],[1,-1],[-1,-1]].every(function(c){return new THREE.Vector3(.1535*c[0],.096*c[1],0).applyMatrix4(ep.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z<-camera.near});hubShow(on);return}var W=innerWidth,H=LVH(),q=[[-1,1],[1,1],[1,-1],[-1,-1]].map(function(c){var v=new THREE.Vector3(.1535*c[0],.096*c[1],0).applyMatrix4(ep.matrixWorld).project(camera);return[(.5*v.x+.5)*W,(.5-.5*v.y)*H]}),p0=q[0],p1=q[1],p2=q[2],p3=q[3],dx1=p1[0]-p2[0],dx2=p3[0]-p2[0],dx3=p0[0]-p1[0]+p2[0]-p3[0],dy1=p1[1]-p2[1],dy2=p3[1]-p2[1],dy3=p0[1]-p1[1]+p2[1]-p3[1],den=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/den,k=(dx1*dy3-dx3*dy1)/den;if(!Number.isFinite(g)||!Number.isFinite(k)||Math.abs(den)<.001)return;$("#escr").style.transform="matrix3d("+[(p1[0]-p0[0]+g*p1[0])/512,(p1[1]-p0[1]+g*p1[1])/512,0,g/512,(p3[0]-p0[0]+k*p3[0])/320,(p3[1]-p0[1]+k*p3[1])/320,0,k/320,0,0,1,0,p0[0],p0[1],0,1].join(",")+")"}
+var nextHubTick=0;
+function hubStep(){
+  var now=performance.now();
+  if((hubIdle||echoOpen)&&now>=nextHubTick){nextHubTick=now+1000;tick1()}
+if(!echoOpen){var hn=performance.now();if(hn-hubT<250)return;hubT=hn}ep.updateWorldMatrix(!0,!1);camera.updateMatrixWorld();if(!echoOpen){var on=hubGate()&&[[-1,1],[1,1],[1,-1],[-1,-1]].every(function(c){return new THREE.Vector3(.1535*c[0],.096*c[1],0).applyMatrix4(ep.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z<-camera.near});hubShow(on);return}var W=innerWidth,H=LVH(),q=[[-1,1],[1,1],[1,-1],[-1,-1]].map(function(c){var v=new THREE.Vector3(.1535*c[0],.096*c[1],0).applyMatrix4(ep.matrixWorld).project(camera);return[(.5*v.x+.5)*W,(.5-.5*v.y)*H]}),p0=q[0],p1=q[1],p2=q[2],p3=q[3],dx1=p1[0]-p2[0],dx2=p3[0]-p2[0],dx3=p0[0]-p1[0]+p2[0]-p3[0],dy1=p1[1]-p2[1],dy2=p3[1]-p2[1],dy3=p0[1]-p1[1]+p2[1]-p3[1],den=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/den,k=(dx1*dy3-dx3*dy1)/den;if(!Number.isFinite(g)||!Number.isFinite(k)||Math.abs(den)<.001)return;$("#escr").style.transform="matrix3d("+[(p1[0]-p0[0]+g*p1[0])/512,(p1[1]-p0[1]+g*p1[1])/512,0,g/512,(p3[0]-p0[0]+k*p3[0])/320,(p3[1]-p0[1]+k*p3[1])/320,0,k/320,0,0,1,0,p0[0],p0[1],0,1].join(",")+")"}
 function openEcho(){if(!(echoOpen||tw||sitting)){var fa=hubIdle&&hubIW?{x:(512-hubIW)/2,y:90.47,w:hubIW}:null;hubShow(!1);$("#escr").style.filter="";echoOpen=!0;awake=!1;standBtn.style.display="none";echoSave={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:yaw,pitch:pitch};AU.chime();ePage="home";epg.dataset.p="";render();hubStep();eEl.classList.add("on");hubFly(fa);goTo(hubPose(),1200)}}function hubBack(){var b=$("#ebig");eEl.classList.add("bk");if(!b||!hubIW)return;var z=hubOff(b),t=b.style;t.transformOrigin="0 0";t.transition="transform .95s cubic-bezier(.65,0,.35,1)";t.transform="translate("+((512-hubIW)/2-z.x)+"px,"+(90.47-z.y)+"px) scale("+hubIW/z.w+")"}
 function closeEcho(){if(echoOpen&&!tw){AU.click();var s=echoSave;hubBack();goTo({x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,rz:0,fz:1},1100,function(){eEl.classList.remove("on","bk");var b=$("#ebig");b&&(b.style.transition=b.style.transform=b.style.transformOrigin="");echoOpen=!1;awake=!0;pvx=pvz=0})}}$("#eexit").onclick=closeEcho;eEl.addEventListener("click",function(e){e.target===eEl&&closeEcho()});addEventListener("keydown",function(event){if(event.key==="Escape"&&eEl.classList.contains("on"))closeEcho()});function resize(){var w=innerWidth,h=LVH(),a=w/h;sizeBuffer(w,h);camera.aspect=a;fovBase=a<1?Math.min(104,2*Math.atan(Math.tan(.7)/a)*180/Math.PI):70;setFov();sitting&&"chair"===sitting.k&&!tw&&(chairFit(sitting),goTo({x:sitting.x,y:sitting.y,z:sitting.z,yaw:sitting.yaw,pitch:sitting.pitch},500))}addEventListener("keydown",function(e){if(!typing(e)&&!studioFocus&&!echoOpen&&!window.WINFULL&&!PHN.held)keys[e.code]=!0});addEventListener("keyup",function(e){delete keys[e.code]});addEventListener("blur",releaseMovement,{signal:runtimeSignal});addEventListener("room:computer",releaseMovement,{signal:runtimeSignal});var acceptedHapticTap=false;
 var hapticLayer=AVx.plat==="ios"?mountRoomHaptics(stage,function(){
@@ -573,10 +586,11 @@ const syncAccent=protectOverlay("Seat",()=>PHN.post());
 document.addEventListener("visibilitychange",()=>stalled(0,false));
 function tick(now){
 requestAnimationFrame(tick);
+if(document.hidden)return;
 var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo());
 var limit=videoBudget?30:(+G.fps||0);
 if(mobileVideoBudget&&studioFocus&&!tw)limit=Math.min(limit||30,30);
-var canDraw=!document.hidden&&(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL;
+var canDraw=(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL;
 if(!canDraw){
   frameMeter.reset();
   resolution.clearSamples();
@@ -665,8 +679,7 @@ try{
 }catch(error){
   output.lost=true;
   console.error("Room rendering failed",error);
-  if(recovery) {hint.textContent="The renderer stopped. Reload to resume.";hint.style.opacity=1}
-  else recoverRenderer();
+  recoverRenderer();
 }
 }
 if(!canDraw)syncTV(now);
@@ -701,7 +714,7 @@ batchRoomGeometry(scene, [...home.groups, PHN.root, ...deviceRooms.roots], [dk, 
 installFixtureLighting(...home.groups);
 var [setBedroomProbeStrength]=await Promise.all([installLightProbes(scene,home.groups),whenBakedReflectionsReady()]);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);
-var roomReflections,effects,recovery,retryAfter=0;
+var roomReflections,effects,recovery,retryAfter=0,lastNativeRetry=-Infinity;
 function attachEffects(){
   roomReflections=createRoomReflections(home.estate,home.cinema,home.liftShaft);
   effects=roomEffects(renderer,scene,camera,mobileVideoBudget);
@@ -714,22 +727,24 @@ function recoverRenderer(){
   var nextCanvas=glEl.cloneNode(false);
   nextCanvas.width=nextCanvas.height=1;
   retryAfter=performance.now()+4000;
-  recovery=createRoomRenderer(nextCanvas,{forceWebGL:true,mobile:mobileVideoBudget})
-    .then(next=>{
+  const retryNative=output.native&&performance.now()-lastNativeRetry>60000;
+  if(retryNative)lastNativeRetry=performance.now();
+  recovery=openRoomRenderer(nextCanvas,{forceWebGL:!retryNative,mode:displayMode,p3:!!window.AV?.p3})
+    .then(({output:next,canvas})=>{
       roomReflections.setMode("off");
       output.detach();
       try{effects.dispose();renderer.dispose()}catch(e){console.warn("Lost renderer cleanup failed",e)}
-      glEl.replaceWith(nextCanvas);
-      glEl=nextCanvas;output=next;renderer=next.renderer;
+      glEl.replaceWith(canvas);
+      glEl=canvas;output=next;renderer=next.renderer;
       resolution.reset(performance.now());frameMeter.reset();
       resize();applyAniso();attachEffects();
-      recovery=null;
-      hint.textContent="Using WebGL 2 compatibility mode.";
+      hint.textContent=next.native?"WebGPU restored.":"Using WebGL 2 compatibility mode.";
       setTimeout(()=>{if(!output.lost)hint.style.opacity=0},2500);
     }).catch(error=>{
       console.error("Graphics recovery failed",error);
-      hint.textContent="The graphics device reset. Reload to resume in compatibility mode.";
-    });
+      retryAfter=performance.now()+15000;
+      hint.textContent="Graphics reset. Retrying in 15 seconds…";
+    }).finally(()=>{recovery=null;});
 }
 attachEffects();
 applyAniso();applyDetail();fpsEl.style.display=G.meter?"block":"none";

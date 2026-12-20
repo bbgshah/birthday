@@ -10,7 +10,7 @@ export const dim=()=>localStorage.getItem("rail-flash")==="1";
 let current:AudioWorkletNode|undefined;
 let read: (()=>void)|undefined;
 export function motionFrame(){read?.();return telemetry;}
-export function playObject(object:SoundObject) {
+function playObject(object:SoundObject) {
   if(!current || !object.stream.length || !Number.isFinite(object.x+object.y+object.z+object.size) ||
     object.path?.some(p=>!Number.isFinite(p.x+p.y+p.z+p.time))) return false;
   current.port.postMessage(object);

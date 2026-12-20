@@ -1,9 +1,31 @@
 import * as T from "three";
-import { broadloom } from "./finishes";
 import { paint, rng, woodTexture } from "./tex";
 
 // Shared finishes for the speaker gallery. Textures come from the auditorium's own generators so both spaces match.
 const wrap = (t: T.Texture) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 1); return t; };
+
+// One shared static tile. Stamped ridges have a shadow lip and a narrow crown.
+function treadPlate(){
+  return wrap(paint(512,512,(c,w,h)=>{
+    const roll=c.createLinearGradient(0,0,0,h);
+    for(const [k,v] of ["#929ca5","#c9d1d5","#abb6bf","#dbe0e2","#929ca5"].entries())
+      roll.addColorStop(k/4,v);
+    c.fillStyle=roll;c.fillRect(0,0,w,h);
+    const noise=rng(31);
+    for(let i=0;i<1600;i++){
+      c.fillStyle=noise()<.5?"#ffffff13":"#12283a12";
+      c.fillRect(noise()*w,noise()*h,noise()*92,.75);
+    }
+    for(let j=0;j<16;j++)for(let i=0;i<16;i++){
+      c.save();c.translate(i*32+16,j*32+16);c.rotate((i+j)%2?Math.PI/4:-Math.PI/4);
+      const rib=c.createLinearGradient(0,-4,0,4);
+      rib.addColorStop(0,"#62707c");rib.addColorStop(.26,"#f8fbff");
+      rib.addColorStop(.58,"#aebac1");rib.addColorStop(1,"#49525c");
+      c.fillStyle=rib;c.beginPath();c.ellipse(0,0,15,4,0,0,Math.PI*2);c.fill();c.restore();
+    }
+    c.strokeStyle="#596673";c.lineWidth=2;c.strokeRect(0,0,w,h);
+  }));
+}
 
 function brushedSteel() {
   const r = rng(11);
@@ -33,7 +55,7 @@ function weaveTexture() {
 }
 let textures: ReturnType<typeof make> | undefined;
 function make() {
-  return { wood: woodTexture(), carpet: wrap(broadloom()), steel: brushedSteel(), cloth: clothTexture(), weave: weaveTexture() };
+  return { wood: woodTexture(), deck: treadPlate(), steel: brushedSteel(), cloth: clothTexture(), weave: weaveTexture() };
 }
 export const tex = () => (textures ??= make());
 
@@ -72,7 +94,7 @@ const unit = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1);
 export const at = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) =>
   new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, "YXZ")), one);
 // Unit cylinder (height 1) stretched between two points.
-export function between(a: T.Vector3, b: T.Vector3) {
+function between(a: T.Vector3, b: T.Vector3) {
   const dir = new T.Vector3().subVectors(b, a), len = dir.length();
   const q = new T.Quaternion().setFromUnitVectors(unit, len ? dir.divideScalar(len) : unit);
   return new T.Matrix4().compose(new T.Vector3().addVectors(a, b).multiplyScalar(.5), q, new T.Vector3(1, len, 1));
@@ -174,6 +196,22 @@ export class Shell {
   }
   add(g: T.BufferGeometry, mat: T.Material, tint: number, m: T.Matrix4) {
     const c = g.clone();
+    // Fit the baked strip highlight across the short axis of each face.
+    if(mat.userData.brushed){
+      const uv=c.getAttribute("uv");
+      if(g instanceof T.BoxGeometry){
+        for(let f=0;f<24;f+=4){
+          const w=uv.getX(f+1), h=uv.getY(f);
+          for(let j=f;j<f+4;j++){
+            const u=uv.getX(j), v=uv.getY(j);
+            uv.setXY(j,w<h?u/w:v/h,w<h?v:u);
+          }
+        }
+      }else if(g instanceof T.CylinderGeometry){
+        const scale=.6/(Math.PI*(g.parameters.radiusTop+g.parameters.radiusBottom));
+        for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*scale);
+      }
+    }
     c.applyMatrix4(m);
     const n = c.getAttribute("position").count, col = new Float32Array(n * 3), t = new T.Color(tint);
     for (let i = 0; i < n; i++) { col[i * 3] = t.r; col[i * 3 + 1] = t.g; col[i * 3 + 2] = t.b; }
