@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 · Party chat and shared equipment
+
+- Added party text chat with five-second tap-to-reply banners, C and two-finger swipe down.
+- Shared AV desktop sessions and cabinet meters and lamp tests, including on join.
+- Added seated poses, bent knees and gestures for interactions, drinks and controls.
+
 ## 2026-12-20 · AV monitor state and phone performance
 
 - Replaced the old right-hand playback surface with a cached desktop view. Each monitor retains its own screen on exit. PINs are excluded.

@@ -375,10 +375,11 @@ function tog(k){if(k==="room"){toggleCeiling(function(){return L.room},function(
 }function sit(s){if(!(sitting||tw||echoOpen)){sitting=s;if(s.k==="chair"){deskChair.visible=false;chairFit(s)}awake=!1;AU.rustle(cpos(.6),5);AU.creak(cpos(.4));AU.sit(cpos(.5));goTo({x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,fz:s.fit?1:null},1e3,function(){standBtn.style.display="block"})}}function stand(){var s=sitting;if(s&&!tw){deskChair.visible=true;standBtn.style.display="none";try{window.WinOS&&WinOS.close()}catch(e){}AU.rustle(cpos(.6),4);goTo({x:s.out.x,y:EYE+floorHeight(s.out.x,s.out.z),z:s.out.z,yaw:s.out.yaw,pitch:0,fz:s.fit?1:null},900,function(){sitting=null;awake=!0;pvx=pvz=0;AU.step("wood",cpos(0),.8)})}}standBtn.onclick=stand;var guideReady=false;var rc=new THREE.Raycaster,v2=new THREE.Vector2;function pick(cx,cy){v2.set(cx/innerWidth*2-1,-cy/LVH()*2+1);rc.setFromCamera(v2,camera);var player=camera.position,zone=houseZone(player.x,player.z);
 var objects=inter.filter(function(object){return canInteract(object,player,zone)});
 if(zone==="L1"&&home.legacyReady)for(var target of legacyTargets)if(canInteract(target,player,zone))objects.push(target);
-var hs=rc.intersectObjects(objects,!1);for(var pi=0;pi<hs.length;pi++)if(hs[pi].object.userData.pri)return hs[pi];return hs[0]||null}function tap(cx,cy){
+var hs=rc.intersectObjects(objects,!1);for(var pi=0;pi<hs.length;pi++)if(hs[pi].object.userData.pri)return hs[pi];return hs[0]||null}var reachUntil=0;function tap(cx,cy){
   if(!(awake||sitting)||echoOpen||tw)return false;
   var h=pick(cx,cy);
   if(!h||h.distance>h.object.userData.r)return false;
+  reachUntil=performance.now()+520;
   h.object.userData.f(h);
   return true;
 }function canInteract(obj,player,zone){
@@ -486,7 +487,8 @@ pocketControls(stage,canDrawPhone,()=>{td=drag=null},()=>{
   AU.click();
   PHN.held=1;
   phone.open(()=>{PHN.held=0});
-});
+},()=>window.dispatchEvent(new Event("party:chat")));
+window.addEventListener("party:chat-open",()=>{td=drag=null;releaseMovement()},{signal:runtimeSignal});
 stage.addEventListener("pointerdown",function(e){if(e.button!==0||td&&td.id!==e.pointerId)return;acceptedHapticTap=false;if("mouse"===e.pointerType&&mlOk&&(awake||sitting)&&!echoOpen&&!tw){if(document.pointerLockElement===stage){var br=stage.getBoundingClientRect(),hh=pick(br.left+br.width/2,br.top+br.height/2),nn=hh&&hh.object.userData&&hh.object.userData.n||"";tap(br.left+br.width/2,br.top+br.height/2);/phone|tv|laptop|hub|screen|echo|note|card|photo/i.test(nn)&&setTimeout(function(){document.exitPointerLock()},60)}else{try{stage.requestPointerLock()?.catch(()=>{mlOk=false})}catch(x){mlOk=false}}return}td={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,haptic:e.target===hapticLayer};if(awake||sitting){drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{(td.haptic?hapticLayer:stage).setPointerCapture(e.pointerId)}catch(x){}}});stage.addEventListener("pointermove",function(e){if(drag&&td&&td.id===e.pointerId){drag.x=e.clientX;drag.y=e.clientY;if(isLookDrag(drag.x-drag.x0,drag.y-drag.y0))td.look=true}});var mdx=0,mdy=0,mlOk=matchMedia("(pointer:fine)").matches&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);document.addEventListener("pointerlockchange",function(){mdx=mdy=0;if(document.pointerLockElement!==stage)keys={};},{signal:runtimeSignal});document.addEventListener("mousemove",function(e){document.pointerLockElement===stage&&(mdx+=e.movementX,mdy+=e.movementY)});["pointerup","pointercancel"].forEach(function(n){addEventListener(n,function(e){if(!td||td.id!==e.pointerId)return;
   var touch=td;
   td=null;
@@ -668,7 +670,10 @@ try{
 }
 }
 if(!canDraw)syncTV(now);
-}var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={scene:scene,camera:camera,rooms:{ids:WORLD_ROOMS,current:function(){return houseZone(camera.position.x,camera.position.z)},inspect:home.inspectRoom},frameStats:()=>({...frameMeter.stats,gpuPending:output.backlog.pending}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
+}var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={partyPose:()=>({
+  seated:!!sitting,
+  activity:cupBusy?"drink":studioFocus?"console":echoOpen?"hub":performance.now()<reachUntil?"reach":""
+}),scene:scene,camera:camera,rooms:{ids:WORLD_ROOMS,current:function(){return houseZone(camera.position.x,camera.position.z)},inspect:home.inspectRoom},frameStats:()=>({...frameMeter.stats,gpuPending:output.backlog.pending}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
 function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"}
 var deviceRooms=mountDeviceRooms({desk:dk,tv:tg,hub:bd});
 for(var deviceRoot of deviceRooms.roots)deviceRoot.traverse(function(o){if(o.userData.f)o.userData.roomDevice=true});

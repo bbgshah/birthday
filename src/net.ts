@@ -1,3 +1,4 @@
+import { partyChat } from "./party-chat";
 import { capturePhone } from "./phone-view";
 import { changes, mergeState, receiveAction } from "./party-state";
 import { PRELOAD_SECONDS, bufferPercent, groupProgress } from "./drive-buffer";
@@ -34,7 +35,7 @@ async function refreshRelay(){
   }catch{ /* Direct ICE remains available without a relay. */ }
 }
 type Cine = { round?: number; waiting?: boolean; minimum?: number; ready?: number; total?: number; drive?: DriveMovie; demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
-type Msg = {k:"phone"; id:string; frame:string} | { k:"action"; key:string; value:number } | {k:"buffer"; id:string; round:number; percent:number} | UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
+type Msg = {k:"chat"; id:string; text:string} | {k:"phone"; id:string; frame:string} | { k:"action"; key:string; value:number } | {k:"buffer"; id:string; round:number; percent:number} | UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 const room = () => (window as any).Room;
 const conns = new Set<DataConnection>();
@@ -69,6 +70,12 @@ function notice(text: string) {
 function send(m: Msg, except?: DataConnection) {
   for (const c of conns) if (c !== except && c.open) void c.send(m);
 }
+
+const chat=partyChat(text=>{
+  if(!peer?.id || !Array.from(conns).some(c=>c.open))return false;
+  send({k:"chat",id:peer.id,text});
+  return true;
+});
 
 function trackMember(id: string, name: string) {
   const displayName = typeof name === "string" ? name.trim().slice(0, 16) : "";
@@ -345,6 +352,7 @@ function hookRoom() {
 }
 
 function wire(c: DataConnection) {
+  let lastChat=-Infinity;
   const owner = peer;
   const timer = hosting ? 0 : window.setTimeout(() => { if (peer === owner && !c.open) retry(); }, 20000);
   c.on('open', () => {
@@ -373,6 +381,15 @@ function wire(c: DataConnection) {
     if (!conns.has(c)) return;
     const m = d as Msg;
     if (!m || typeof m!=="object") return;
+    if (m.k==="chat") {
+      const name=members.get(m.id), now=performance.now();
+      if(!name || (hosting && (m.id!==c.peer || now-lastChat<200)) ||
+        typeof m.text!=="string" || m.text.length>400 || !m.text.trim())return;
+      lastChat=now;
+      chat.add(name,m.text.trim());
+      if(hosting)send({k:"chat",id:c.peer,text:m.text.trim()},c);
+      return;
+    }
     if (m.k==="buffer") {
       if (hosting && m.round===round && m.id===cinema()?.drive()?.id && Number.isInteger(m.percent) && m.percent>=0 && m.percent<=100)
         reports.set(c,{percent:m.percent,at:performance.now()});
@@ -390,10 +407,10 @@ function wire(c: DataConnection) {
       if (hosting && m.p?.id!==c.peer) return;
       pose(m.p);
     }
-    else if (m.k === 'hello') trackMember(m.id, m.name);
+    else if (m.k === 'hello') { if(hosting && m.id!==c.peer)return; trackMember(m.id, m.name); }
     else if (m.k === 'bye') drop(m.id);
     else if (m.k === 'state') {
-      if (typeof m.key!=="string" || (!Object.hasOwn(shared,m.key) && !/^(cake:|curtain:|door:|hinge:|drawer:|desk:|tap:|lift$|housePower$)/.test(m.key)) || !m.v || typeof m.v!=="object") return;
+      if (typeof m.key!=="string" || (!Object.hasOwn(shared,m.key) && !/^(cake:|curtain:|door:|hinge:|drawer:|cabinet:|desktop:|desk:|tap:|lift$|housePower$)/.test(m.key)) || !m.v || typeof m.v!=="object") return;
       const queue=pending[m.key]??=[];
       if (queue.length>=64) queue.shift();
       queue.push(m.v);
@@ -422,6 +439,7 @@ let again = 0;
 const direction = new THREE.Vector3();
 
 function resetShared() {
+  chat.clear();
   for (const key of Object.keys(known)) delete known[key];
   for (const key of Object.keys(pending)) delete pending[key];
   waiting=blocked=false;reports.clear();
@@ -434,7 +452,7 @@ function tickPose() {
   const cam = room()?.camera;
   if (!cam) return;
   cam.getWorldDirection(direction);
-  send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z), phone:Boolean((window as any).PHN?.held) } });
+  send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z), phone:Boolean((window as any).PHN?.held), ...room()?.partyPose?.() } });
 }
 
 let partyStarted=false;

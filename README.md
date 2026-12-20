@@ -122,6 +122,8 @@ The **House power** panel in the upper auditorium electrical room controls the m
 
 ## Friends and graphics
 
+- **Party chat** · Press **C**, swipe down with two fingers on the game view or choose **Watch party → Open chat**. Tap a five-second banner to reply. Messages go to all connected players. The last 100 messages stay in memory and are not sent to late joiners.
+- **Shared equipment** · Each AV PC shares its unlocked session, active app, equipment selection, matrix preview selection, window size and position. Files, PIN digits and live video pixels stay local. Cabinet meters and lamp tests sync independently. Other players can see you sit, reach, drink and use a console or hub.
 - **Watch party** in Home Hub shows your name and connection status. The first player hosts. Named avatars, house power, doors, lift, rack settings and cables, and supported device controls sync.
 - Bedroom TV YouTube shares playback state. For local cinema playback, everyone opens the same file. Position and transport sync. Local files stay on each device.
 - **Interiors** · Both lift approaches are open. The ground-floor lift keeps its ceiling lighting. Upstairs uses the original ceiling and slim glass joints. The cinema picture runs to the edge of the curved surface. Table tennis and billiards use fixed simulation steps for consistent bounces and collisions.

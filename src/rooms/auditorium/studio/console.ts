@@ -154,7 +154,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
     selection?.readings();
   }
 
-  function setup(app:string) {
+  function setup(app:string, remote=false) {
     article.hidden=app==="motion";movement.panel.hidden=!article.hidden;
     if(article.hidden){movement.draw();return;}
     const overview=app==="overview", media=app==="media", pcm=app==="pcm";
@@ -174,9 +174,9 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
     }
     select.value = overview || rack ? (right ? remembered.video : remembered.audio) : media ? "ms" : pcm ? "mx" : app;
     if (!select.value) select.selectedIndex=0;
-    movie.mount(get("[data-movie]"));
+    if (!remote || !screen.hidden) movie.mount(get("[data-movie]"));
     selectDevice();
-    movie.syncTransport();
+    if (!remote || !screen.hidden) movie.syncTransport();
     get("article").scrollTop = 0;
   }
 
@@ -186,7 +186,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       upload();
     } catch (err) { console.warn("Could not cache studio desktop", err); }
   }
-  const desktop=studioDesktop(screen,e,right,()=>e.ensure(),setup,leave,freeze);
+  const desktop=studioDesktop(screen,e,right,()=>e.ensure(),setup,leave,freeze,select,matrixPreview);
 
   article.after(movement.panel);
   movement.panel.style.flex="1";
