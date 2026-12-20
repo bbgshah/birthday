@@ -1,7 +1,7 @@
 import { partyChat } from "./party-chat";
 import { capturePhone } from "./phone-view";
 import { changes, mergeState, receiveAction } from "./party-state";
-import { PRELOAD_SECONDS, bufferPercent, groupProgress } from "./drive-buffer";
+import { PRELOAD_SECONDS, guestPreload, bufferPercent, groupProgress } from "./drive-buffer";
 import { cinemaLocal } from "./rooms/mansion/basement";
 import { TIER_Y } from "./rooms/auditorium/layout";
 import type { DriveMovie } from "./rooms/auditorium/drive/source";
@@ -132,6 +132,7 @@ const snapshot = (): Cine => {
 };
 const target = (s: Cine) => s.t + (s.paused || s.waiting ? 0 : (Date.now() - s.at) / 1000);
 
+const preload=guestPreload();
 function apply() {
   const c = cinema(), s = last;
   if (!c || !s) return;
@@ -139,6 +140,10 @@ function apply() {
     if (s.drive && !c.useSharedDrive(s.drive)) return;
     if (!s.drive) c.clearSharedDrive();
   }
+  if (!hosting && s.drive && s.waiting && s.transmitting) {
+    // Identical host heartbeats must not cancel a pending decoder warm-up.
+    if(preload.align(s.drive.id+"/"+s.round+"/"+s.t))return;
+  } else preload.reset();
   if (s.demo || !c.active()) return;
   const v = c.video;
   if (!v.src) return;
@@ -148,7 +153,7 @@ function apply() {
     if (s.transmitting !== undefined && c.transmitting() !== s.transmitting) c.output(s.transmitting);
     const position = Math.max(0,Math.min(Number.isFinite(v.duration) ? v.duration : Infinity,target(s)));
     if (Number.isFinite(position) && Math.abs(v.currentTime-position) > (s.paused || s.waiting ? .06 : .45)) v.currentTime = position;
-    if (s.paused || s.waiting) v.pause();
+    if (s.paused || s.waiting) { if (!v.paused) v.pause(); }
     else if (v.paused && !blocked) void v.play().catch(error => {
       if (last?.drive?.id === s.drive?.id && error.name === "NotAllowedError") {
         blocked=true;
@@ -186,7 +191,9 @@ function driveTick() {
   if (!c || !movie) return;
   const v=c.video, now=performance.now();
   const misaligned=!hosting && last?.waiting && Math.abs(v.currentTime-last.t)>.06;
-  const local=blocked || misaligned || (!hosting && !c.transmitting()) || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
+  const guestHold=!hosting && last?.drive?.id===movie.id && last.waiting && c.transmitting();
+  const stalled=guestHold && !blocked && preload.tick(v,last!.t,now);
+  const local=preload.running() || blocked || misaligned || (!hosting && !c.transmitting()) || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
   if (hosting) {
     group=groupProgress(conns,reports,local,now);
     if (c.transmitting()) {
@@ -205,16 +212,16 @@ function driveTick() {
   const summary=hosting ? group : last;
   const label=c.controls.querySelector<HTMLElement>("[data-buffer]");
   if (label) {
-    const message=v.error ? "Drive unavailable" : blocked ? "Tap Enable playback" :
+    const message=v.error ? "Server unavailable" : blocked ? "Tap Enable playback" :
       "Preload "+local+"% · " + PRELOAD_SECONDS + "s target";
     const text=message+(c.transmitting() ? " · Party "+(summary?.minimum??0)+"% · "+(summary?.ready??0)+"/"+(summary?.total??1)+" ready" : "");
     if (label.textContent!==text) label.textContent=text;
   }
   const button=c.controls.querySelector<HTMLButtonElement>("[data-enable]");
-  const enable=blocked || (local===0 && !v.error && v.readyState<3 && v.paused);
+  const enable=blocked || stalled || (!preload.running() && local===0 && !v.error && v.readyState<3 && v.paused);
   if (button) {
     if (enable && button.hidden && c.transmitting() && !blocked && !hosting)
-      notice("Drive loading. If it stalls, open Phone → Home and tap Enable playback.");
+      notice("Server buffering. Open Phone → Home and tap Enable playback if needed.");
     button.hidden=!enable;
   }
   if (hosting && waiting) {
@@ -299,6 +306,7 @@ function hookRoom() {
   if (last&&!hosting) apply();
   c.video.addEventListener("loadedmetadata",()=>{if(!hosting)apply();});
   c.controls.addEventListener("cinema-drive-clear",()=>{
+    preload.reset();
     blocked=waiting=false;
     reports.clear();
   });
@@ -311,6 +319,10 @@ function hookRoom() {
     const el=event.target as Element;
     if (!c.drive()) return;
     if (el.closest("[data-enable]")) {
+      if(!hosting && last?.waiting && !blocked && bufferPercent(c.video)<100) {
+        preload.prime(c.video,last.t,performance.now());
+        return;
+      }
       blocked=false;
       const paused=hosting?waiting||c.video.paused:last?.waiting||last?.paused;
       void c.video.play().then(()=>{if(paused)c.video.pause();})
@@ -318,7 +330,7 @@ function hookRoom() {
       return;
     }
     if (!hosting && el.closest("[data-play],[data-transmit],[data-preview-mode],[data-open-media]")) {
-      event.stopImmediatePropagation(); notice("The host controls Drive playback"); return;
+      event.stopImmediatePropagation(); notice("The host controls Server playback"); return;
     }
     if (hosting && waiting && el.closest("[data-play]")) {
       event.stopImmediatePropagation();waiting=false;c.video.pause();el.textContent="Play";publish();
@@ -439,6 +451,7 @@ let again = 0;
 const direction = new THREE.Vector3();
 
 function resetShared() {
+  preload.reset();
   chat.clear();
   for (const key of Object.keys(known)) delete known[key];
   for (const key of Object.keys(pending)) delete pending[key];

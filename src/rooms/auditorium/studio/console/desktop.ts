@@ -99,7 +99,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
   const apps: [string, string, string][] = [
     ["overview", right ? "Video console" : "Audio console", "▥"],
     ["motion", "Movement", "◎"],
-    ["media", "Media & Drive", "▶"],
+    ["media", "Server", "▶"],
     ["pcm", "WAV stems", "≋"],
     ["rack", "Rack controls", "☷"],
   ];

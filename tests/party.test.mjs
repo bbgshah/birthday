@@ -87,3 +87,47 @@ test('pocket shortcut requires two upward strokes or an unmodified P press',asyn
     assert.equal(opens,2);
   } finally { delete globalThis.window; }
 });
+
+test("a paused guest stalled at 22% primes once and rejoins at the held time",async()=>{
+  const {guestPreload}=await import("../src/drive-buffer.ts");
+  const old=globalThis.window, doc=globalThis.document;
+  globalThis.window=globalThis;
+  globalThis.document={hidden:false};
+  const preload=guestPreload();
+  let end=7.2,plays=0;
+  const video={currentTime:5,duration:90,readyState:3,paused:true,muted:false,playbackRate:1,
+    dataset:{},buffered:{length:1,start:()=>5,end:()=>end},
+    pause(){this.paused=true;},async play(){plays++;this.paused=false;}};
+  try {
+    preload.align("song/1/5");
+    assert.equal(bufferPercent(video),22);
+    preload.tick(video,5,0);
+    preload.tick(video,5,2999);
+    assert.equal(plays,0);
+    preload.tick(video,5,3000);
+    assert.equal(video.muted,true);
+    assert.equal(preload.align("song/1/5"),true);
+    video.currentTime=5.25;
+    end=17;
+    preload.tick(video,5,3500);
+    assert.equal(video.currentTime,5);
+    assert.equal(video.paused,true);
+    assert.equal(video.muted,false);
+    assert.equal(video.playbackRate,1);
+    assert.equal(bufferPercent(video),100);
+    assert.equal(plays,1);
+    preload.align("song/2/5");
+    end=7.2;
+    video.play=async()=>{throw new Error("gesture required");};
+    preload.tick(video,5,4000);
+    preload.tick(video,5,7000);
+    await Promise.resolve();
+    assert.equal(preload.running(),false);
+    assert.equal(video.muted,false);
+    assert.equal(preload.tick(video,5,10001),true);
+  } finally {
+    preload.reset();
+    if(old===undefined)delete globalThis.window;else globalThis.window=old;
+    if(doc===undefined)delete globalThis.document;else globalThis.document=doc;
+  }
+});

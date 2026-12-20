@@ -105,6 +105,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   });
   e.subs.add(os.syncTransport);
   video.addEventListener("play", () => {
+    if (video.dataset.preloading) return;
     prepareMedia();
     e.stopTests();
     e.set(server, "play", 0);
@@ -154,7 +155,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       if (!heard) { output = null; scene.update(camera, ""); return; }
 
       const now = performance.now();
-      if (document.hidden) return;
+      if (document.hidden || video.dataset.preloading) return;
       const preview = !os.transmitting && inside && scene.needsPreview();
       if (now >= lastFrame) {
         lastFrame = now + (os.transmitting ? 1000 / 30 - 1 : 90);
