@@ -1,8 +1,6 @@
 import { listMovies, mediaURL, type DriveMovie } from "./source";
 
 const browserKey = import.meta.env.VITE_DRIVE_API_KEY?.trim() ?? "";
-const host = () => (window as Window & { isCinemaPartyHost?: () => boolean }).isCinemaPartyHost?.() === true;
-
 export function driveMediaURL(movie: unknown) {
   return mediaURL(movie,browserKey);
 }
@@ -28,7 +26,6 @@ export function mountDriveLibrary(controls: HTMLElement, load: (movie: DriveMovi
     section.hidden = false;
     if (!browserKey) { info.textContent = "Server will be available after the browser API key is configured."; return; }
     if (busy) return;
-    if (!host()) { info.textContent = "The party host selects the Server title."; return; }
     busy = true;
     sync();
     info.textContent = "Loading Server library…";
@@ -54,7 +51,7 @@ export function mountDriveLibrary(controls: HTMLElement, load: (movie: DriveMovi
   more.onclick = () => void browse(true);
   choose.onclick = () => {
     const movie = catalog.get(picker.value);
-    if (!host() || !movie || !load(movie)) return;
+    if (!movie || !load(movie)) return;
     info.textContent = "Media loaded. Press Play to cue it, then Transmit to share playback.";
   };
   picker.onchange = sync;
