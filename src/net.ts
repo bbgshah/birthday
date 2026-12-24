@@ -13,12 +13,19 @@ import { viewPhone, createAvatar, disposeAvatar, moveAvatar, stepAvatar, type Po
 // Load PeerJS asynchronously so signaling never blocks the mansion.
 import type {DataConnection,Peer as PartyPeer} from "peerjs";
 let Peer:typeof import("peerjs").Peer;
-const PEER_OPTIONS={config:{iceServers:[{urls:"stun:stun.l.google.com:19302"}] as RTCIceServer[]}};
+// Metered TURN relay for players whose networks block a direct link. These values are public in the built game.
+const relay=(urls:string)=>({urls,username:'98cdae8fc4fd091f69a29636',credential:'pPKLqCVy/W4qa+sJ'});
+const PEER_OPTIONS={config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},
+  relay('turn:global.relay.metered.ca:80'),
+  relay('turn:global.relay.metered.ca:80?transport=tcp'),
+  relay('turn:global.relay.metered.ca:443'),
+  relay('turns:global.relay.metered.ca:443?transport=tcp'),
+] as RTCIceServer[]}};
 async function loadPeer(){
   Peer=(await import("peerjs")).Peer;
 }
 async function refreshRelay(){
-  PEER_OPTIONS.config.iceServers.length=1;
+  PEER_OPTIONS.config.iceServers.length=5;
   const endpoint=import.meta.env.VITE_TURN_ENDPOINT;
   if(!endpoint)return;
   try{
