@@ -648,7 +648,7 @@ if(stalled(now,canDraw&&output.native&&!output.lost&&!output.backlog.ready)){
 if(output.lost)recoverRenderer();
 var gpuAge=output.backlog.oldestAge(now);
 if(canDraw)frameMeter.observeQueue(gpuAge);
-if(canDraw&&G.drs&&!videoBudget&&gpuAge>2.5*1000/(limit||60)){
+if(canDraw&&G.drs&&!videoBudget&&gpuAge>Math.max(150,2.5*1000/(limit||60))){
   resolution.reduce(now,gpuAge>100?2:1);
 }
 var drawRoom=canDraw&&!output.lost&&output.backlog.ready&&roomDrawDue(now,limit);

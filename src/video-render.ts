@@ -34,14 +34,14 @@ export function createRoomDrawGate() {
   };
 }
 
-// Leave one slot for the CPU to prepare the next frame while the GPU is busy.
+// Bound a runaway queue without capping frame rate: completion notices can arrive ~100 ms late during video playback.
 // Never block input or wait synchronously for GPU progress.
 export function createRenderBacklog(queue?: Pick<GPUQueue, "onSubmittedWorkDone">) {
   const frames = new Map<number, number>();
   let serial = 0;
   let enabled = Boolean(queue);
   return {
-    get ready() { return !enabled || frames.size < 2; },
+    get ready() { return !enabled || frames.size < 8; },
     get pending() { return frames.size; },
     oldestAge(now: number) {
       const started = frames.values().next().value;

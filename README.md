@@ -52,7 +52,7 @@ VITE_DRIVE_API_KEY is browser-visible. Restrict the Drive API key by HTTP referr
 
 The repository builds a static browser client. Party coordination runs on peers. Drive and TURN are external dependencies. No application server is deployed by this build.
 
-The room limits queued GPU frames to two when queue completion is available. Hidden tabs skip room drawing. Gallery visits retain auditorium audio while skipping the cinema picture feed. Server polling starts on load and stops on clear. Weather refresh is requested from the dashboard.
+The room limits queued GPU frames to eight when queue completion is available. Hidden tabs skip room drawing. Gallery visits retain auditorium audio while skipping the cinema picture feed. Server polling starts on load and stops on clear. Weather refresh is requested from the dashboard.
 
 
 Use Node 22.13+ on the Node 22 line, or Node 24. GitHub Pages tests and builds `main` before deployment. [Workflow](.github/workflows/deploy.yml)

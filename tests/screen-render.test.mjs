@@ -7,6 +7,8 @@ test("an unresolved mobile GPU queue triggers recovery only after continuous vis
   const stalled = createDrawWatchdog();
   queue.submitted(0);
   assert.equal(queue.ready,true);
+  for(let frame=2;frame<8;frame++)queue.submitted(frame);
+  assert.equal(queue.ready,true);
   queue.submitted(16);
   assert.equal(queue.ready,false);
   assert.equal(stalled(32,!queue.ready),false);
@@ -17,7 +19,7 @@ test("an unresolved mobile GPU queue triggers recovery only after continuous vis
   assert.equal(stalled(62501,false),false);
 });
 
-test("completed submissions release both draw slots", async () => {
+test("completed submissions release their draw slots", async () => {
   const fences=[];
   const queue=createRenderBacklog({onSubmittedWorkDone:()=>new Promise(resolve=>fences.push(resolve))});
   queue.submitted(1);
