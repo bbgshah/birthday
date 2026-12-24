@@ -66,7 +66,7 @@ export function screenFixtures(parent: Object3D) {
   }
 }
 
-// Average colour of the live picture. Sampled at up to 30 Hz, then eased every frame so the
+// Average colour of the live picture. Sampled at up to 10 Hz, then eased every frame so the
 // room follows the picture smoothly without strobing on cuts.
 const probe = document.createElement("canvas");
 probe.width = 8; probe.height = 4;
@@ -75,21 +75,32 @@ const target = new Color();
 let source: CanvasImageSource | null = null;
 let running = false, dirty = false, last = 0, lastSample = -Infinity;
 const linear = (v: number) => (v / 255) ** 2.2;
-function sample() {
-  target.setRGB(0, 0, 0);
-  if (!source) return;
+// Downscale off the render path: drawing a GPU-backed picture straight into a CPU canvas blocks each sample.
+let sampling = false;
+async function sample() {
+  const from = source;
+  if (!from) return;
+  sampling = true;
   try {
-    pixels.drawImage(source, 0, 0, 8, 4);
+    const small = await createImageBitmap(from, { resizeWidth: 8, resizeHeight: 4, resizeQuality: "low" });
+    if (from !== source) { small.close(); return; }
+    pixels.drawImage(small, 0, 0);
+    small.close();
     const d = pixels.getImageData(0, 0, 8, 4).data;
     let r = 0, g = 0, b = 0;
     for (let i = 0; i < d.length; i += 4) { r += linear(d[i]); g += linear(d[i + 1]); b += linear(d[i + 2]); }
     target.setRGB(r / 32, g / 32, b / 32);
-  } catch { /* tainted or unready source: treat as dark */ }
+  } catch { target.setRGB(0, 0, 0); /* tainted or unready source: treat as dark */ }
+  finally {
+    sampling = false;
+    // Wake the easing loop if it settled while this sample was in flight.
+    if (!running && source) { running = true; last = performance.now(); requestAnimationFrame(tick); }
+  }
 }
 function tick(now: number) {
   const dt = Math.min(.1, (now - last) / 1000 || .016);
   last = now;
-  if (dirty && now - lastSample >= 33) { dirty=false; lastSample = now; sample(); }
+  if (dirty && !sampling && now - lastSample >= 100) { dirty=false; lastSample = now; void sample(); }
   const tint = screenTint.value as Color;
   tint.lerp(target, 1 - Math.exp(-dt * 18));
   if (!dirty && Math.max(Math.abs(tint.r-target.r),Math.abs(tint.g-target.g),Math.abs(tint.b-target.b)) < .001) {
