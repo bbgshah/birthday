@@ -22,6 +22,7 @@ import { convertOldCinemaSave } from "./mansion/basement";
 import { whenBakedReflectionsReady } from "./mansion/baked-reflections";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import { createEstateWeather } from "./mansion/weather";
+import { estateAtmosphere } from "./mansion/atmosphere";
 import { sampleRoomEnvironment } from "./mansion/environment-audio.ts";
 import { createDaylight } from "./mansion/daylight";
 import { createTVOS } from "../tvos";
@@ -113,7 +114,7 @@ function halo(x,y,z,size,parent,color){
   parent.add(sprite);
   return sprite;
 }
-var daySample=createDaylight(), updateSky=installSky(scene), estateWeather=createEstateWeather(scene);
+var daySample=createDaylight(), updateSky=installSky(scene), estateWeather=createEstateWeather(scene),atmosphere=estateAtmosphere(scene.fog);
 var environmentSample=null, environmentAt=-Infinity, environmentZone=null;
 function shadeKit(p,x,yb,z,Rb,Rt,h,col,key,own){var n=48,tk=.0035,pl=function(r0){var g=lathe([[r0(Rb),0],[r0(Rt),h]],n),a=g.attributes.position;for(var q=0;q<a.count;q++){var X=a.getX(q),Z=a.getZ(q),f=1+.018*Math.sin(28*Math.atan2(Z,X));a.setX(q,X*f);a.setZ(q,Z*f)}g.computeVertexNormals();return g};var o=M(col,{roughness:.93,side:THREE.DoubleSide,emissive:col,emissiveIntensity:0}),i=new THREE.MeshBasicMaterial({color:col,side:THREE.BackSide}),tr=M(col,{roughness:.8});o.color.multiplyScalar(.92);PT(pl(function(r){return r}),o,x,yb,z,p);PT(pl(function(r){return r-tk}),i,x,yb,z,p);[[Rb,0],[Rt,h]].forEach(function(e){PT(new THREE.TorusGeometry(e[0]-tk/2,.0045,6,n),tr,x,yb+e[1],z,p,Math.PI/2)});PT(new THREE.TorusGeometry(.35*Rt,.002,4,20),brassM,x,yb+h,z,p,Math.PI/2);for(var s=0;s<3;s++){var a=2.094*s;PT(cyl(.0018,.0018,.65*Rt,4),brassM,x+Math.cos(a)*.67*Rt,yb+h,z+Math.sin(a)*.67*Rt,p,0,-a,Math.PI/2)}var reg=function(){lamp(function(){return L[key]},function(c){o.emissiveIntensity=.55*c*(.5+.5*L.bri);own&&i.color.setHex(col).multiplyScalar(.2+.8*c)})};reg();return{o:o,i:i}}function lampKit(p,x,y0,z,bh,Rb,Rt,h,bc,sc,key){var cer=M(bc,{roughness:.28}),hb=.6*bh,rs=.55*Rb,nk=bh-.93*hb,ys=y0+bh,ht=ys+h+.012;PT(lathe([[0,0],[.5,0],[.55,.025],[.6,.2],[.66,.42],[.58,.62],[.36,.8],[.2,.88],[.16,.93],[0,.93]].map(function(v){return[v[0]*rs,v[1]*hb]}),40),cer,x,y0,z,p);PT(cyl(.03,.03,.008,24),brassM,x,y0+.004,z,p);PT(cyl(.008,.011,nk,12),brassM,x,y0+.93*hb+nk/2,z,p);PT(cyl(.016,.014,.035,16),brassM,x,ys-.005,z,p);[-1,1].forEach(function(sd){PT(cyl(.0022,.0022,ht-ys,6),brassM,x+sd*.33*Rt,(ys+ht)/2,z,p)});PT(U,brassM,x,ht+.012,z,p).scale.setScalar(.011);return shadeKit(p,x,ys,z,Rb,Rt,h,sc,key).i}var lamps=[];function lamp(t,ap){var o={cur:t(),t:t,ap:ap};lamps.push(o);ap(o.cur);return o}function warm(m,s){m.color.setRGB(s,.95*s,.8*s)}var legacyTargets=[], legacyHits=new THREE.Group();
 function roomTarget(size,pos,label,range,available,action,parent,targets){
@@ -656,6 +657,7 @@ wasLegacy=inLegacy;
 if(!tw&&!sitting&&!echoOpen&&!cupBusy)deviceRooms.anchor(inLegacy&&!home.legacyReady?null:zone);
 estateWeather.step(dt);
 var day=estateWeather.daylight(daySample(now));
+atmosphere.step(zone,day.rain??0,rawDt);
 
 spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk&&roomPowered?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);if(!environmentSample||environmentZone!==zone||now-environmentAt>=100){
   environmentZone=zone;environmentAt=now;
@@ -683,7 +685,7 @@ PHN.projected=undefined;
 syncPhone(now);
 if(resolution.dirty)sizeBuffer(innerWidth,LVH());
 updateSky(day,now);
-scene.fog.color.copy(day.sky);
+atmosphere.draw(day.sky);
 
 home.view(camera,zone,day);
 estateWeather.draw(camera,G.q,home.estate.visible,now);
