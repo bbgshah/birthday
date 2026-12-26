@@ -1,3 +1,4 @@
+import {quietDeckSurface} from "./rooms/mansion/quiet-garden-layout.ts";
 import {groundFootstep,type FootstepMaterial} from "./audio-model.ts";
 import {estateZone,within} from "./rooms/mansion/layout.ts";
 import {BASEMENT_Y,cinemaLocal,LIFT} from "./rooms/mansion/basement.ts";
@@ -13,6 +14,7 @@ export function remoteSurface(p:Point):FootstepMaterial{
   }
   if(Math.abs(p.y)<.45&&archiveSurface(p.x,p.z))return inLegacyRoom(p.x,p.z)?"wood":"tile";
   const zone=estateZone(p.x,p.z,p.y);
+  if(zone==="quiet")return quietDeckSurface(p.x,p.z);
   if(zone==="grounds"||zone==="campus")return groundFootstep(p.x,p.z);
   if(zone==="screening")return "rug";
   return ["gallery","foyer","conservatory","wellness","observatory","atelier","court","library","koi","chess","greenhouse","spa","fitness","arcade","reception","art","workshop","terrace"].includes(zone??"")?"tile":"wood";

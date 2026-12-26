@@ -8,6 +8,7 @@ export function roomSupplyLabel(title:string,status:string,upstream?:{title:stri
 }
 
 const roomLabels:Record<string,string>={
+  quiet:"G · Quiet meditation garden",
   art:"G · Form / Field art gallery",
   workshop:"G · South maker workshop",
   reception:"G · Guest reception & party planning",

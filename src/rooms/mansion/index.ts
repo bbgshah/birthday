@@ -1,3 +1,4 @@
+import {buildQuietGarden} from "./quiet-garden.ts";
 import {buildArtGallery} from "./art-gallery.ts";
 import {buildWorkshop} from "./workshop.ts";
 import {buildReception} from "./reception.ts";
@@ -100,6 +101,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   doors.push(annexStep("Music pavilion",buildMusicPavilion),annexStep("Arcade",buildArcade),annexStep("Fitness",buildFitness));
   doors.push(annexStep("Reception lounge",buildReception));
   doors.push(annexStep("Art gallery",buildArtGallery),annexStep("Maker workshop",buildWorkshop));
+  doors.push(annexStep("Quiet meditation garden",buildQuietGarden));
   const terrace=annex("Outdoor cinema terrace",buildCinemaTerrace).value;
   const screening=annex("Private screening",buildScreening).value;  buildRotunda(kit);
   const curtains = SUITES.map(suite => suiteCurtains(root, m, interact, suite));

@@ -1,3 +1,5 @@
+import {bakedTransportOwner} from "../src/rooms/mansion/power";
+import {diffuseTransport,finishReflectance,sameOwnerSeed,transportLinks,transportReceivers,type TransportGrid} from "../src/rooms/mansion/probe-transport.ts";
 import {ART,artWalls} from "../src/rooms/mansion/art-layout.ts";
 import {WORKSHOP} from "../src/rooms/mansion/workshop-layout.ts";
 import {terraceBakeOccluders} from "../src/rooms/mansion/terrace-layout.ts";
@@ -5,13 +7,13 @@ import {musicBakeOccluders} from "../src/rooms/mansion/music-layout.ts";
 import { bakeGallery } from "./bake-gallery";
 import { Color, ColorManagement, MathUtils, Scene, Vector3, Box3, Ray, type Group } from "three";
 import { bollardAngularFalloff } from "../src/rooms/mansion/garden-path-lights.ts";
-import { fixtureFalloff,linearEmitterSamples,spotAngularFalloff,ownedBounceEnergy } from "../src/rooms/mansion/fixture-energy";
+import { fixtureFalloff,linearEmitterSamples,spotAngularFalloff } from "../src/rooms/mansion/fixture-energy";
 import { createHouse } from "../src/house";
 import { AUDITORIUM, CONTROL_HEIGHT, CONTROL_ROOMS, MEZZANINE, MEZZANINE_THICKNESS, TIER_Y } from "../src/rooms/auditorium/layout";
 import { BASEMENT_Y, cinemaLocal, cinemaWorld } from "../src/rooms/mansion/basement";
 import { CORE, ROTUNDA, STAIR, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
 import { ANNEX_LIGHTS,annexAtPoint,annexLightFade,annexSupplyBounds,ESTATE_PROBE_SPACING,type AnnexLightRoom } from "../src/rooms/mansion/annex-lighting.ts";
-import {CAMPUS_GROUNDS,campusWithin} from "../src/rooms/mansion/campus-layout.ts";
+import {campusWithin} from "../src/rooms/mansion/campus-layout.ts";
 import { WELLNESS } from "../src/rooms/mansion/wellness-layout.ts";
 import { ATELIER } from "../src/rooms/mansion/atelier-layout.ts";
 import type { Block } from "../src/rooms/mansion/kit";
@@ -30,8 +32,40 @@ const mezzanineSlab = new Box3().setFromPoints([
   cinemaWorld({ x: MEZZANINE.x2, y: TIER_Y - MEZZANINE_THICKNESS, z: MEZZANINE.z2 }),
 ].map(p => new Vector3(p.x, p.y, p.z)));
 
+function fixedTransport(occluders:Box3[]){
+  const grid:TransportGrid={size:[NX,NY,NZ],origin:ORIGIN.toArray() as [number,number,number],step:STEP};
+  const n=NX*NY*NZ,owners=new Uint16Array(n),active=new Uint8Array(n),seed=new Float32Array(n);
+  const names=new Map<string,number>(),albedo:number[]=[0];
+  const owner=(name:string)=>{
+    let id=names.get(name);if(id===undefined){id=names.size+1;names.set(name,id);albedo[id]=finishReflectance(name).luminance;}return id;
+  };
+  for(let z=0;z<NZ;z++)for(let y=0;y<NY;y++){
+    const pz=ORIGIN.z+(z+.5)*STEP,py=ORIGIN.y+(y+.5)*STEP;
+    if(py<-.4||py>8.9)continue;
+    for(let x=0;x<NX;x++){
+      const px=ORIGIN.x+(x+.5)*STEP,i=x+NX*(y+NY*z);
+      // Include neighbors outside active transport so the guard ring matches
+      // the shader's actual independently switchable region precedence.
+      owners[i]=owner(bakedTransportOwner(px,py,pz));
+      if(within(CORE,px,pz)||annexAtPoint(px,py,pz)||campusWithin(px,pz))active[i]=1;
+    }
+  }
+  const links=transportLinks(grid,occluders.map(b=>({min:b.min.toArray() as [number,number,number],max:b.max.toArray() as [number,number,number]})));
+  // Preserve the authored upper floor slab barrier, but don't seal the
+  // real stair/rotunda opening wherever the native floor has no slab.
+  for(let y=1;y<NY-1;y++){
+    const py=ORIGIN.y+(y+.5)*STEP;if((py-4.1)*(py+STEP-4.1)>0)continue;
+    for(let z=1;z<NZ-1;z++)for(let x=1;x<NX-1;x++){
+      const px=ORIGIN.x+(x+.5)*STEP,pz=ORIGIN.z+(z+.5)*STEP;
+      if(within(CORE,px,pz)&&estateFloor(px,pz,UPPER)===UPPER)links[x+NX*(y+NY*z)]|=2;
+    }
+  }
+  return {grid,owners,seed,albedo,owner,links,receivers:transportReceivers(grid,owners,active,links)};
+}
+
 function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
   const samples = new Float32Array(NX * NY * NZ * 4);
+  const transport=layer==="fixed"?fixedTransport(occluders):undefined;
   const independent=(Object.keys(ANNEX_LIGHTS) as AnnexLightRoom[]).map(annexSupplyBounds);
   const enclosed=(p:Vector3)=>independent.some(b=>p.x>=b.x1&&p.x<=b.x2&&p.z>=b.z1&&p.z<=b.z2&&p.y>=b.y1&&p.y<=b.y2);
   const pos = new Vector3(),center=new Vector3(),emitterAxis=new Vector3(),target = new Vector3(), axis = new Vector3();
@@ -55,6 +89,8 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
     const studio = layer === "studioCeiling" || layer === "studioStrip";
     const estate = !basement && within(CORE, pos.x, pos.z, -.24);
     const annex=annexAtPoint(pos.x,pos.y,pos.z);
+    const sourceOwner=transport&&pos.y>=-.4&&pos.y<=8.9
+      ? transport.owner(fixture.userData.campus?"campus":bakedTransportOwner(pos.x,pos.y,pos.z)):0;
     const power = fixture.intensity*weight;
     const radius = fixture.distance;
     const low = (center: number, origin: number) => Math.max(1, Math.floor((center - radius - origin) / STEP));
@@ -116,48 +152,22 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           samples[i + 1] += delta.y * direct;
           samples[i + 2] += delta.z * direct;
           samples[i + 3] += direct + bounce;
+          // Only unobstructed, same-electrical-owner direct energy may
+          // seed the new transport. Preserve authored direct illumination
+          // and its existing local bounce approximation unchanged.
+          if(transport&&sourceOwner&&mask>=.5)
+            transport.seed[i/4]+=sameOwnerSeed(transport.owners,i/4,sourceOwner,direct);
         }
       }
     }
   }
-  // Gather low-frequency indirect illumination over the surrounding 1.6 m.
-  // Keep the directional lobe intact and avoid mixing through the upper slab.
-  if (layer === "fixed") {
-    const energy=samples.filter((_,i)=>i%4===3);
-    // The low-frequency bounce must stay on the same electrical region.
-    // Source photons already use each annex's spill mask; without this
-    // ownership check a neighboring room can inherit a second bounce
-    // from a circuit that is switched off on a different breaker.
-    const owners=new Int16Array(NX*NY*NZ);
-    const zones=independent;
-    for(let z=0;z<NZ;z++)for(let y=0;y<NY;y++){
-      const py=ORIGIN.y+(y+.5)*STEP,pz=ORIGIN.z+(z+.5)*STEP;
-      if(py<-.4||py>8.9)continue;
-      for(let x=0;x<NX;x++){
-        const px=ORIGIN.x+(x+.5)*STEP;
-        if(within(CORE,px,pz)){owners[x+NX*(y+NY*z)]=1;continue;}
-        const k=zones.findIndex(b=>px>=b.x1&&px<=b.x2&&pz>=b.z1&&pz<=b.z2&&py>=b.y1&&py<=b.y2);
-        if(k>=0)owners[x+NX*(y+NY*z)]=k+2;
-        else if(within(CAMPUS_GROUNDS,px,pz))owners[x+NX*(y+NY*z)]=zones.length+2;
-      }
-    }
-    for (let z=2; z<NZ-2; z++) for (let y=2; y<NY-2; y++) {
-      const py = ORIGIN.y + (y+.5)*STEP;
-      if (py < -.4 || py > 8.9) continue;
-      for (let x=2; x<NX-2; x++) {
-        const px=ORIGIN.x+(x+.5)*STEP, pz=ORIGIN.z+(z+.5)*STEP;
-        if(!within(CORE,px,pz)&&!annexAtPoint(px,py,pz)&&!campusWithin(px,pz))continue;
-        const i=x+NX*(y+NY*z);
-        let sum=0;
-        for (const stride of [1,NX*NY]) {
-          sum+=ownedBounceEnergy(energy,owners,i,i+stride)+ownedBounceEnergy(energy,owners,i,i-stride);
-          sum+=.5*(ownedBounceEnergy(energy,owners,i,i+2*stride)+ownedBounceEnergy(energy,owners,i,i-2*stride));
-        }
-        if ((py-4.1)*(py+STEP-4.1)>0) sum+=ownedBounceEnergy(energy,owners,i,i+NX);
-        if ((py-4.1)*(py-STEP-4.1)>0) sum+=ownedBounceEnergy(energy,owners,i,i-NX);
-        samples[4*i+3] += .022*sum;
-      }
-    }
+  // Two bounded offline transport passes; add only isotropic energy.
+  // Directional lobes, texture format, quantization and mobile shader remain
+  // byte-for-byte compatible. Actual per-voxel RGB bleed would require an
+  // additional encoded chroma term; this scalar field cannot represent it.
+  if(transport){
+    const {first,second}=diffuseTransport(transport.grid,transport.owners,transport.receivers,transport.links,transport.seed,transport.albedo);
+    for(let i=0;i<first.length;i++)samples[4*i+3]+=first[i]+second[i];
   }
   const min = [NX, NY, NZ], max = [0, 0, 0];
   for (let z = 1; z < NZ - 1; z++) for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) {

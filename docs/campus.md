@@ -29,7 +29,7 @@ Use the plot constants and campusPlotEntrance in campus-layout.ts.
 | Arcade | 22.2…35.8 | 46.5…58.5 |
 | Workshop | 22.2…35.8 | 62.5…74.5 |
 | Outdoor terrace | 40…54 | 46.5…58.5 |
-| Reserve | 40…54 | 62.5…74.5 |
+| Quiet meditation garden | 40…54 | 62.5…74.5 |
 
 Keep each pavilion's electrical region ahead of the campus-wide fallback.
 The campus's outdoor circuit must not absorb any independent room breaker.
@@ -41,3 +41,19 @@ After baking, run node scripts/check-campus.mjs (optionally --mobile) to
 verify real old-fence collision, uninterrupted promenade traversal, per-room
 switch operation and the actual baked glow. BIRTHDAY_CAMPUS_CHART saves a
 reference image. No extra live lights or dynamic reflection render targets.
+
+## Quiet meditation garden and matching bake
+
+The final campus plot is the open-air quiet garden. A protected timber
+deck, four native seats, two reflecting pools, cedar privacy screens and
+six shielded fixtures use the same controls, collision and location-aware
+reflections as other campus plots. The optional positional water spout
+starts off. Mobile keeps a reduced five-drop budget.
+
+The matched release includes a 128-face compact and 256-face desktop
+quiet cubemap. Native desktop/Android-UA garden fixtures verify six faces,
+four seats, six controls, fourteen collision blocks, and independent
+power. The actual nine-circuit WebGL chart
+`node scripts/check-campus-probes.mjs` (also `--mobile`) verifies the
+campus walkway and all eight leisure areas: each breaker removes only
+its own sample, exact restoration, and master-off all zero.

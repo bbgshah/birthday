@@ -1,4 +1,5 @@
 // @ts-nocheck
+import {quietDeckSurface} from "./mansion/quiet-garden-layout.ts";
 import {installHousePuzzle} from "../house-puzzle.ts";
 import {installPartyCountdown} from "../party-countdown.ts";
 import {interactionHintDue,updateInteractionHint} from "../interaction-hint.ts";
@@ -635,6 +636,7 @@ document.addEventListener("pointerlockchange",function(){mdx=mdy=0;gesture.cance
 document.addEventListener("mousemove",function(e){if(document.pointerLockElement===stage){mdx+=e.movementX;mdy+=e.movementY}},{signal:runtimeSignal});
 var last=performance.now();function surface(){
   var p=camera.position,zone=houseZone(p.x,p.z);
+  if(zone==="quiet")return quietDeckSurface(p.x,p.z);
   if(zone==="grounds"||zone==="campus")return groundFootstep(p.x,p.z);
   if(zone==="speaker-gallery"||zone==="elevator")return "steel";
   if(zone==="fitness"||zone==="arcade"||zone==="terrace")return "tile";

@@ -1,3 +1,4 @@
+import {buildWellnessGlassware} from "./decorative-glass";
 import {waterShore} from "./water-impacts";
 import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import { wettableSurface } from "./wet-surfaces";
@@ -131,6 +132,7 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
   let activeBefore:boolean|undefined;
 
   // Two lounge banks keep a generous center route and all six exit points clear.
+  const glassware=buildWellnessGlassware(kit);
   for(const side of [-1,1]){
     const x=B.x+side*4.91,z=-14.15,yaw=side*Math.PI/2;
     const frame=batch.frame(x,.03,z,yaw);
@@ -152,11 +154,12 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
     batch.add(cylG(.34,.34,.07,28),m.stone,[tableX,.60,z]);
     batch.add(cylG(.053,.075,.49,16),m.brass,[tableX,.31,z]);
     batch.add(cylG(.23,.25,.06,22),m.hardware,[tableX,.07,z]);
-    batch.add(cylG(.09,.073,.12,20),m.privacyGlass,[tableX,.695,z]);
+    glassware.add(tableX,.635,z);
     shadow(tableX,.028,z,.75,.75,0,"base");
     block(tableX,z,.68,.68,0,.65);
   }
 
+  glassware.dispose();
   return (p:Point,dt:number,visual=true)=>{
     door(p,dt);
     const active=housePower.on("wellness")&&enabled;

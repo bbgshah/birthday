@@ -26,6 +26,7 @@ export function instructions(container:HTMLElement) {
     <h2>Form / Field art gallery</h2><p>In the south campus gallery, tap Orbital or Interval to change the kinetic sculptures. Try the seating and read the exhibition labels.</p>
     <h2>Maker workshop</h2><p>Follow the south campus promenade to the maker room. Explore the visual motion model and Boolean logic exhibit. These are virtual demonstrations only.</p>
     <h2>Open-air cinema terrace</h2><p>At the east campus plot, the rear kiosk opens private local files by default. Tap its panel to opt into the picture from an already active party auditorium stream, or tap again to return to your paused local file. Shared view is read-only and picture-only; no change to auditorium playback or audio. Your private file stays on your device.</p>
+    <h2>Quiet meditation garden</h2><p>The southeast garden beyond the terrace has four seats beside reflecting pools. Use the physical control stand or Home to enable the quiet water spout and switch the garden lights.</p>
     <h2>South leisure campus</h2><p>Pass through the new southern gateway at the circular arrival drive. Covered and open stone promenades connect the leisure plots. Home controls the independent campus walkway lights and estate weather.</p>
     <h2>North botanical greenhouse</h2><p>Follow the observatory path to the short north-facing spur. Use the room controller for lights, irrigation and roof ventilation. Each planted bed has a readable botanical specimen card; the rear observation bench has two native seats.</p>
     <h2>West koi garden</h2><p>Follow the path north of the conservatory. Sit beside the two ponds or tap the circulation, feeding mode and lights controls at the far end of the central aisle. Home controls the same shared switches.</p>
@@ -91,13 +92,14 @@ export function roomControls() {
     power(zone==="screening"?"Screening lights":"Room power",zone==="archive"?"L1":zone as Circuit);
     if (zone==="foyer") power("Cove lights","foyerCove");
     if (zone==="grounds") shared("Garden fountain pump","tap:garden-fountain");
-    if(zone==="grounds"||zone==="campus"||zone==="terrace"||zone==="observatory"||zone==="court"||zone==="koi")shared("Estate rain","tap:weather-rain");
+    if(zone==="grounds"||zone==="campus"||zone==="terrace"||zone==="quiet"||zone==="observatory"||zone==="court"||zone==="koi")shared("Estate rain","tap:weather-rain");
     if (zone==="bath") shared("Basin tap","tap:bath");
     if (zone==="wellness") shared("Hydrotherapy jets","tap:wellness-jets");
     if (zone==="greenhouse"){shared("Irrigation","tap:greenhouse-irrigation");shared("Roof ventilation","tap:greenhouse-ventilation");}
     if (zone==="spa"){shared("Sauna heat","tap:spa-sauna");shared("Steam generator","tap:spa-steam");}
     if (zone==="koi"){shared("Pond circulation","tap:koi-pump");shared("Koi feeding mode","tap:koi-feeder");}
     if (zone==="art"){shared("Orbital · change pose","art:pose:orbital");shared("Interval · change pose","art:pose:interval");}
+    if (zone==="quiet") shared("Quiet water circulation","tap:quiet-water");
     if (zone==="atelier") shared("Sculpture turntable","tap:atelier-turntable");
     if (zone==="observatory") shared("Telescope tracking","tap:observatory-tracking");
     if (zone==="conservatory"){

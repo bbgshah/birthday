@@ -11,6 +11,7 @@ import {RECEPTION_LIGHTS} from "../src/rooms/mansion/reception-layout.ts";
 import {ART_LIGHTS} from "../src/rooms/mansion/art-layout.ts";
 import {WORKSHOP_LIGHTS} from "../src/rooms/mansion/workshop-layout.ts";
 import {TERRACE_LIGHTS} from "../src/rooms/mansion/terrace-layout.ts";
+import {QUIET_LIGHTS} from "../src/rooms/mansion/quiet-garden-layout.ts";
 const entries:ReadonlyArray<{id:Circuit;x:number;z:number}>=[
  {id:"campus",x:18,z:CAMPUS_CANOPY_LIGHTS[0].z},
  {id:"spa",x:SPA_LIGHTS[5].x,z:SPA_LIGHTS[5].z},
@@ -19,7 +20,8 @@ const entries:ReadonlyArray<{id:Circuit;x:number;z:number}>=[
  {id:"reception",x:RECEPTION_LIGHTS[0].x,z:RECEPTION_LIGHTS[0].z},
  {id:"art",x:ART_LIGHTS[6].tx,z:ART_LIGHTS[6].tz},
  {id:"workshop",x:WORKSHOP_LIGHTS[0].x,z:WORKSHOP_LIGHTS[0].z},
- {id:"terrace",x:TERRACE_LIGHTS[0].x+2.15,z:TERRACE_LIGHTS[0].z-.12}
+ {id:"terrace",x:TERRACE_LIGHTS[0].x+2.15,z:TERRACE_LIGHTS[0].z-.12},
+ {id:"quiet",x:QUIET_LIGHTS[0].x+1.20,z:QUIET_LIGHTS[0].z}
 ];
 export async function checkCampusProbes(){
  const canvas=document.createElement("canvas");document.body.append(canvas);

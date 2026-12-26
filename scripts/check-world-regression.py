@@ -236,6 +236,10 @@ def run_case(browser,case,mode,trace):
         result={"room":case["id"],"mode":mode,"status":"pass","readyMs":ready_ms,"metrics":metrics,
                 "targetFps":target,"targetMet":metrics["fpsMedian"]>=target,
                 "quality":ending["quality"],"ending":{k:ending[k] for k in ("zone","position","backend","galleryLighting","estateVisible","cinemaVisible")}}
+        # Keep real completed frame measurements even if a separately
+        # requested canvas screenshot or comparison misses its deadline.
+        # A screenshot failure still fails the requested verification.
+        trace["measured"]={"readyMs":ready_ms,"metrics":metrics.copy()}
         if args.screenshots or args.golden_dir:
             trace["stage"]="screenshot"
             path=args.output/name

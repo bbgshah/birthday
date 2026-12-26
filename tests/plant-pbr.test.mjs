@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {plantFinishSample,plantFinishMaps,plantTextureBudget,metricFinishUV,plantOptics} from "../src/rooms/auditorium/plant-finish-model.ts";
+import {velvetMaps,velvetSample,velvetMapSize,velvetUV,VELVET_TILE_METRES} from "../src/rooms/auditorium/velvet-model.ts";
 
 test("industrial paired maps are deterministic, periodic and physically bounded",()=>{
  for(const kind of ["enamel","machined"]){
@@ -43,4 +44,13 @@ test("mobile close-ups have two color-only texture allocations and desktop high 
  }
  assert.deepEqual(metricFinishUV(1,1,.055,.185,.1,true),[1.8499999999999999,.5499999999999999]);
  assert.deepEqual(metricFinishUV(1,1,.055,.185,.1,false),[.5499999999999999,1.8499999999999999]);
+});
+test("velvet preserves colour with bounded pile roughness and physical UVs",()=>{
+ for(const mobile of [true,false]){
+  const size=velvetMapSize(mobile),a=velvetMaps(size,mobile);assert.deepEqual(a,velvetMaps(size,mobile));
+  assert.equal(a.color.length,size*size*4);assert.equal(a.linear===null,mobile);
+  for(let i=0;i<a.color.length;i+=4)assert.ok(a.color[i]>=229&&a.color[i]<=253);
+ }
+ for(const [u,v] of [[.07,.55],[.98,.03],[0,1]])assert.deepEqual(velvetSample(u,v).map(Math.round),velvetSample(u+1,v-1).map(Math.round));
+ assert.deepEqual(velvetUV(1,0,VELVET_TILE_METRES*4,VELVET_TILE_METRES*5),[4,5]);
 });

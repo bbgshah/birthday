@@ -1,3 +1,4 @@
+import {QUIET_CAPTURE} from "./quiet-garden-layout.ts";
 import {ART,ART_CAPTURE} from "./art-layout.ts";
 import {WORKSHOP,WORKSHOP_CAPTURE} from "./workshop-layout.ts";
 import {RECEPTION,RECEPTION_CAPTURE} from "./reception-layout.ts";
@@ -28,6 +29,7 @@ const hall=cinemaWorld({x:AUDITORIUM.x+2,y:DECK_Y+1.6,z:AUDITORIUM.z});
 const studioRoom=CONTROL_ROOMS[0],studio=cinemaWorld({x:(studioRoom.x1+studioRoom.x2)/2,y:TIER_Y+1.55,z:(studioRoom.z1+studioRoom.z2)/2});
 const suite=(i:number):V3=>[(SUITES[i].x1+SUITES[i].x2)/2,UPPER+1.65,(SUITES[i].z1+SUITES[i].z2)/2];
 export const REFLECTION_CAPTURE_POINTS:Record<ReflectionRoom,V3>={
+ quiet:[...QUIET_CAPTURE],
  art:[...ART_CAPTURE],
  workshop:[...WORKSHOP_CAPTURE],
  reception:[...RECEPTION_CAPTURE],

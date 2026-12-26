@@ -92,6 +92,16 @@ def world_failure_trace(trace):
     stage=trace.get("stage")
     result={"stage":stage if stage in WORLD_DIAG_STAGES else "context"}
     if isinstance(trace.get("last"),dict):result["lastDiagnostic"]=trace["last"]
+    measured=trace.get("measured")
+    if isinstance(measured,dict) and numeric(measured.get("readyMs")) and not isinstance(measured["readyMs"],bool):
+        values=measured.get("metrics")
+        if isinstance(values,dict):
+            # Only known numerical metrics; never copy a raw page object.
+            allow=set(summarize([{}]))-{"backend"}
+            metrics={k:v for k,v in values.items() if k in allow and (v is None or (numeric(v) and not isinstance(v,bool)))}
+            backend=values.get("backend")
+            if backend in ("webgl2","webgpu"):metrics["backend"]=backend
+            result["verifiedMeasurements"]={"readyMs":measured["readyMs"],"metrics":metrics}
     errors=trace.get("errors",[])
     result["runtimeErrorKinds"]=sorted({x for x in errors if x in ("uncaught-page-error","page-crash","renderer-console-error")})
     return result

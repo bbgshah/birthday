@@ -1,3 +1,4 @@
+import {QUIET} from "./quiet-garden-layout.ts";
 import {ART} from "./art-layout.ts";
 import {WORKSHOP} from "./workshop-layout.ts";
 import {RECEPTION} from "./reception-layout.ts";
@@ -14,7 +15,7 @@ import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
 import {LIBRARY} from "./library-layout.ts";
 
-export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library","spa","campus","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace"] as const;
+export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library","spa","campus","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace","quiet"] as const;
 export type CompactReflectionRoom = typeof REFLECTION_ROOMS[number];
 export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground","observatory","koi"] as const;
 export type DetailedReflectionRoom = typeof DETAILED_REFLECTION_ROOMS[number];
@@ -28,7 +29,7 @@ export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" 
 export function isDetailedProbe(probe: ReflectionRoom): probe is DetailedReflectionRoom {
   return (DETAILED_REFLECTION_ROOMS as readonly ReflectionRoom[]).includes(probe);
 }
-export type EstateProbe = "estate" | "upper" | "garden" | "conservatory" | "wellness" | "atelier" | "library" | "spa" | "campus" | "greenhouse" | "chess" | "music" | "screening" | "arcade" | "fitness" | "reception" | "art" | "workshop" | "terrace";
+export type EstateProbe = "estate" | "upper" | "garden" | "conservatory" | "wellness" | "atelier" | "library" | "spa" | "campus" | "greenhouse" | "chess" | "music" | "screening" | "arcade" | "fitness" | "reception" | "art" | "workshop" | "terrace" | "quiet";
 
 export function chooseEstateProbe(
   previous: EstateProbe, eyeY: number, x: number, z: number, zone: string | null,
@@ -55,6 +56,8 @@ export function chooseEstateProbe(
   if(previous==="greenhouse"&&zone==="grounds"&&x>=GREENHOUSE.x1-.55&&x<=GREENHOUSE.x2+.55&&z>=GREENHOUSE.z1-.55&&z<=GREENHOUSE.z2+.55)return "greenhouse";
   if(zone==="spa")return "spa";
   if(previous==="spa"&&zone==="campus"&&x>=SPA.x1-.55&&x<=SPA.x2+.55&&z>=SPA.z1-.55&&z<=SPA.z2+.55)return "spa";
+  if(zone==="quiet")return "quiet";
+  if(previous==="quiet"&&zone==="campus"&&x>=QUIET.x1-.4&&x<=QUIET.x2+.4&&z>=QUIET.z1-.4&&z<=QUIET.z2+.4)return "quiet";
   if(zone==="terrace")return "terrace";
   if(previous==="terrace"&&(zone==="campus"||zone==="grounds")&&x>=TERRACE.x1-.45&&x<=TERRACE.x2+.45&&z>=TERRACE.z1-.45&&z<=TERRACE.z2+.45)return "terrace";
   if(zone==="campus")return "campus";

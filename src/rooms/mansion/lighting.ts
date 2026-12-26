@@ -19,6 +19,7 @@ import { bakedSupply, legacyView } from "./power";
 import { GRAZING_EXPONENT } from "./glazing-profile.ts";
 import { LEAF_BACKSCATTER,leafDaylightStrength } from "./leaf-light-model.ts";
 import {applyArchitecturalOptics} from "./glass-optics-node";
+import {applyDecorativeOptics} from "./decorative-optics-node";
 import {applyGlassRain} from "./glass-rain";
 import {applyPuddleShading} from "./puddle-shading";
 import {isMobileScreen} from "../../video-render";
@@ -170,7 +171,9 @@ export function installFixtureLighting(...roots: Group[]) {
       target.emissiveNode=target.emissiveNode?vec3(target.emissiveNode as Node<"vec3">).add(leafTransmissionNode):leafTransmissionNode;
     }
     if(!isMobileScreen(navigator)&&(source.userData.weatherSurface==="stone"||source.userData.weatherSurface==="aggregate"))applyPuddleShading(target);
-    if (source.userData.glazing) {
+    if(source.userData.decorativeOptic&&target instanceof MeshPhysicalNodeMaterial){
+      applyDecorativeOptics(target,source.userData.decorativeOptic);
+    }else if (source.userData.glazing) {
       const grazing = normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus();
       const limit=Number(source.userData.glazingGrazing ?? .98);
       const kind=source.userData.glazing;

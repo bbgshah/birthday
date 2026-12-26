@@ -31,7 +31,7 @@ function region(group:string):Bounds|undefined{
 // occupied room. Low sun needs a wider caster reach for long shadows.
 // Ground views use a hysteretic grid, not a moving shadow on every step.
 export function estateShadowFocus(zone:string|null,x:number,z:number,angle:number,previous?:ShadowFocus):ShadowFocus {
-  if(zone==="campus"||zone==="terrace")zone="grounds";
+  if(zone==="campus"||zone==="terrace"||zone==="quiet")zone="grounds";
   const elevation=Math.sin(Number.isFinite(angle)?angle:0);
   const extra=elevation>=.65?0:elevation>=.3?6:16;
   if(zone==="grounds"&&previous&&previous.group!=="grounds"){

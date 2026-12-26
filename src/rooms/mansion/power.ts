@@ -8,6 +8,7 @@ import { annexSupplyBounds } from "./annex-lighting.ts";
 import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
 
 const circuits = {
+  quiet:"Quiet meditation garden lights and water",
   art:"South campus art gallery lighting and installations",
   workshop:"South maker workshop lighting and exhibits",
   reception:"Guest reception & party planning",
@@ -181,13 +182,18 @@ const regions = [
     return region(circuit, edge(west ? CORE.x1 : 25.2, west ? 10.8 : CORE.x2, [-10, -3, 11.7][row], [-3, 11.7, 20][row]), -.23, UPPER + .015);
   }),
   region("foyer", CORE, -.23, UPPER + .015),
-  ...(["conservatory","wellness","observatory","atelier","court","library","koi","spa","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace"] as const).map(circuit=>{
+  ...(["conservatory","wellness","observatory","atelier","court","library","koi","spa","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace","quiet"] as const).map(circuit=>{
     const bounds=annexSupplyBounds(circuit);
     return region(circuit,bounds,bounds.y1,bounds.y2);
   }),
   region("campus",CAMPUS_GROUNDS,-.5,7.0),
 ];
 
+// Offline probe transport reads the exact same ordered bounds as
+// bakedSupply. L1 is a separate analytic field and excluded in both paths.
+export function bakedTransportOwner(x:number,y:number,z:number):Circuit {
+  return regions.find(r=>r.circuit!=="L1"&&x>=r.x1&&x<=r.x2&&y>=r.y1&&y<=r.y2&&z>=r.z1&&z<=r.z2)?.circuit??"grounds";
+}
 const hallSupplyRegion=regions.find(r=>r.circuit==="auditorium")!;
 const independentHallRegions=regions.filter(r=>r.circuit==="lift"||r.circuit==="studio"||r.circuit==="powerRoom");
 const calculateBakedSupply = Fn(() => {

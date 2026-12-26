@@ -1,3 +1,4 @@
+import {QUIET_SOURCE} from "./quiet-garden-layout.ts";
 import {SPA_STEAM} from "./spa-layout.ts";
 import {KOI} from "./koi-layout.ts";
 import { WELLNESS_POOL } from "./wellness-layout.ts";
@@ -13,6 +14,7 @@ export const ENVIRONMENTAL_SOURCES:readonly EnvironmentalSource[]=[
   {id:"garden-fountain",position:{x:18,y:.72,z:30},range:22,roll:.85,lowHz:650,highHz:2050,lowGain:.047,highGain:.027},
   {id:"wellness-jets",position:{x:WELLNESS_POOL.x,y:WELLNESS_POOL.height,z:WELLNESS_POOL.z},range:15,roll:1.05,lowHz:420,highHz:1850,lowGain:.043,highGain:.021},
   {id:"bath-tap",position:{x:30.675,y:1.05,z:-6.5},range:5,roll:1.4,lowHz:850,highHz:2400,lowGain:.018,highGain:.032},
+  {id:"quiet-water",position:QUIET_SOURCE,range:10,roll:1.15,lowHz:520,highHz:2100,lowGain:.021,highGain:.012},
   {id:"koi-circulation",position:{x:KOI.x,y:.72,z:KOI.z},range:12,roll:1.05,lowHz:510,highHz:1800,lowGain:.037,highGain:.019},
 ];
 const smooth=(a:number,b:number,v:number)=>{
@@ -27,7 +29,7 @@ function state(channels:Channels,key:string){
 
 export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:Channels){
   const underground=zone==="auditorium"||zone==="speaker-gallery"||listener.y< -1;
-  const open=zone==="grounds"||zone==="campus"||zone==="terrace"||zone==="observatory"||zone==="court"||zone==="koi";
+  const open=zone==="grounds"||zone==="campus"||zone==="terrace"||zone==="quiet"||zone==="observatory"||zone==="court"||zone==="koi";
   // An open terrace is outdoors, glazing attenuates garden wind, and
   // the isolated basement must not inherit exterior noise.
   const outdoor=underground?0:open?1:zone==="conservatory"||zone==="greenhouse" ? .32 : zone==="wellness" ? .12 : zone==="atelier" ? .19 : zone==="library" ? .15 : zone==="fitness" ? .12 : zone==="arcade" ? .12 : zone==="chess" ? .14 : zone==="music" ? .06 : zone==="reception" ? .14 : zone==="art" ? .06 : zone==="workshop" ? .13 : zone==="screening" ? .04 : 0;
@@ -38,16 +40,17 @@ export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:C
     powered("wellness")&&state(channels,"tap:wellness-jets").open===true,
     // The basin tap is mechanical, not an electric pump.
     state(channels,"tap:bath").open===true,
+    powered("quiet")&&state(channels,"tap:quiet-water").open===true,
     powered("koi")&&state(channels,"tap:koi-pump").open===true,
   ];
   const water=ENVIRONMENTAL_SOURCES.map((source,i):EnvironmentalTarget=>{
     const distance=source.position?Math.hypot(listener.x-source.position.x,listener.y-source.position.y,listener.z-source.position.z):0;
-    const nearRoom=i===0?open:i===1?zone==="wellness":i===3?zone==="koi":
+    const nearRoom=i===0?open:i===1?zone==="wellness":i===3?zone==="quiet":i===4?zone==="koi":
       zone==="foyer"&&listener.x>25.2&&listener.z< -3;
-    const transmission=nearRoom ? 1 : i===0 ? .22 : i===3 ? (open?.22:.10) : i===1 ? (open ? .30 : .13) : .16;
+    const transmission=nearRoom ? 1 : i===0 ? .22 : (i===3||i===4) ? (open?.22:.10) : i===1 ? (open ? .30 : .13) : .16;
     const distanceFade=Number.isFinite(distance)?1-smooth(source.range*.68,source.range,distance):0;
     const gain=enabled[i]&&!underground?transmission*distanceFade*.78:0;
-    return {...source,gain,cutoff:nearRoom?4200:i===0||i===3?820:i===1?1150:700};
+    return {...source,gain,cutoff:nearRoom?4200:i===0||i===3||i===4?820:i===1?1150:700};
   });
   if(zone==="spa"&&powered("spa")&&state(channels,"tap:spa-steam").open===true){
     const position={x:SPA_STEAM.x2-.40,y:.55,z:SPA_STEAM.z};

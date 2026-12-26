@@ -1,11 +1,21 @@
 import * as THREE from "three";
-import { cylG } from "../../auditorium/prop";
+import { cylG,rboxG,type V3 } from "../../auditorium/prop";
 import type { Kit } from "../kit";
+import {scaleMasonryUV} from "../../masonry-uv";
+import {COUNTER_METRES_PER_TILE} from "../decorative-optics-model.ts";
 
 export function buildKitchen({ batch, box, block, materials: m }: Kit) {
+  const slab=(w:number,h:number,d:number,p:V3,r:number)=>{
+    // Clone the cached rounded primitive; the aligned projection keeps
+    // mineral grain, pores and roughness at the same metre scale on all
+    // six counter slabs instead of stretching a whole map over each one.
+    const g=rboxG(w,h,d,r).clone(),transform=new THREE.Matrix4().makeTranslation(...p);
+    g.applyMatrix4(transform);scaleMasonryUV(g,transform,COUNTER_METRES_PER_TILE);
+    batch.add(g,m.stone,[0,0,0]);g.dispose();
+  };
   for (const z of [-8.55, -7.4, -6.25, -5.1, -3.95]) {
     box(.66, .86, 1.12, [4.57, .45, z], m.walnut, .035);
-    box(.76, .064, 1.16, [4.57, .908, z], m.stone, .024);
+    slab(.76,.064,1.16,[4.57,.908,z],.024);
     box(.716,.018,1.118,[4.57,.876,z],m.rubber,.007);
     for (const y of [.24,.51,.76]) {
       box(.023,.228,1.079,[4.904,y,z],m.walnut,.009);
@@ -15,7 +25,7 @@ export function buildKitchen({ batch, box, block, materials: m }: Kit) {
   }
   block(4.57, -6.25, .76, 5.78, 0, 1.05);
   box(1.24, .84, 2.12, [7.5, .42, -7.48], m.walnut, .07);
-  box(1.45, .095, 2.33, [7.5, .89, -7.48], m.stone, .044);
+  slab(1.45,.095,2.33,[7.5,.89,-7.48],.044);
   box(1.32,.019,2.21,[7.5,.837,-7.48],m.rubber,.008);
   box(.51, .024, .6, [7.5, .943, -7.84], m.iron, .012);
   for (const z of [-7.97, -7.71]) for (const x of [7.37, 7.63]) {

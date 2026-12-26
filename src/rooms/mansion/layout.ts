@@ -1,3 +1,4 @@
+import {QUIET,QUIET_ROOM} from "./quiet-garden-layout.ts";
 import {ART,ART_ROOM} from "./art-layout.ts";
 import {WORKSHOP,WORKSHOP_ROOM} from "./workshop-layout.ts";
 import {RECEPTION,RECEPTION_ROOM} from "./reception-layout.ts";
@@ -53,7 +54,7 @@ export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 
 
 export const SUITES = [gardenSuite, silkSuite, westGuest, eastGuest] as const;
 type Suite = typeof SUITES[number];
-export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | typeof CAMPUS_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof SPA_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM | typeof ARCADE_ROOM | typeof FITNESS_ROOM | typeof RECEPTION_ROOM | typeof ART_ROOM | typeof WORKSHOP_ROOM | typeof TERRACE_ROOM;
+export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | typeof CAMPUS_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof SPA_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM | typeof ARCADE_ROOM | typeof FITNESS_ROOM | typeof RECEPTION_ROOM | typeof ART_ROOM | typeof WORKSHOP_ROOM | typeof TERRACE_ROOM | typeof QUIET_ROOM;
 export type Point = { x: number; y: number; z: number };
 
 export function within(b: Bounds, x: number, z: number, margin = 0) {
@@ -85,6 +86,7 @@ export function estateFloor(x: number, z: number, previous: number) {
 }
 
 export function estateZone(x: number, z: number, floor: number): EstateZone | null {
+  if(floor<1&&within(QUIET,x,z))return QUIET_ROOM;
   if(floor<1&&within(ART,x,z))return ART_ROOM;
   if(floor<1&&within(WORKSHOP,x,z))return WORKSHOP_ROOM;
   if(floor<1 && within(RECEPTION,x,z))return RECEPTION_ROOM;

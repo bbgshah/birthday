@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import {isMobileScreen} from "../../video-render";
+import {decorativeGlass,cutCrystalGeometry} from "./decorative-glass";
 import { cylG, type V3 } from "../auditorium/prop";
 import { bakeFixture } from "./light-fixtures";
 import { circuitGlow, type Kit } from "./kit";
@@ -10,20 +12,13 @@ export function buildChandelier(batch: Kit["batch"], materials: Finish, at: V3 |
   const p = Array.isArray(at) ? { x: at[0], y: at[1], z: at[2] } : at;
   const frame = batch.frame(p.x, p.y, p.z);
   const silver = materials.hardware;
-  // The crystal uses the baked room reflection to show facets without a refraction pass.
-  const glass = new THREE.MeshPhysicalMaterial({
-    color: 0xdce7ef, roughness: .13, metalness: .78, clearcoat: 1,
-    clearcoatRoughness: .09, transparent: true, opacity: .56, depthWrite: false,
-    envMap: materials.polishedSteel?.envMap ?? null, envMapIntensity: 1.06,
-    userData: { estateReflection: "glass" },
-  });
+  // Lead crystal is dielectric, never metallic silver. The existing
+  // room-local reflection and native faceting give the restrained glints.
+  const compact=isMobileScreen(navigator),glass=decorativeGlass("crystal",materials.polishedSteel?.envMap??null,compact);
   const wax = materials.trim;
   const flame = circuitGlow(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(3.3, 1.94, .80) }), circuit);
   const pearl = new THREE.SphereGeometry(1, 10, 7);
-  const drop = new THREE.LatheGeometry([
-    new THREE.Vector2(0, -.9), new THREE.Vector2(.60, -.69), new THREE.Vector2(1, -.22),
-    new THREE.Vector2(.73, .39), new THREE.Vector2(.24, .82), new THREE.Vector2(0, 1),
-  ], 8);
+  const drop = cutCrystalGeometry(compact);
   const bulb = new THREE.LatheGeometry([
     new THREE.Vector2(0, 0), new THREE.Vector2(.047, .022), new THREE.Vector2(.060, .11),
     new THREE.Vector2(.039, .21), new THREE.Vector2(0, .29),

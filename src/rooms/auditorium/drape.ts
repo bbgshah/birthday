@@ -2,20 +2,31 @@ import * as THREE from "three";
 import { curtainControl } from "../mansion/curtains";
 import { CENTER, SCREEN } from "./layout";
 import type { Kit } from "./kit";
-import {fabricTexture} from "./tex";
+import {paint} from "./tex";
+import {velvetMapSize,velvetMaps,velvetUV} from "./velvet-model.ts";
 import {isMobileScreen} from "../../video-render";
 import {curtainColumns,curtainRows,curtainShape,CURTAIN_FOLDS} from "./hall-detail-model.ts";
 
+const velvet=new Map<boolean,{color:THREE.Texture;linear:THREE.Texture|null}>();
+function velvetFinish(mobile:boolean){
+  const old=velvet.get(mobile);if(old)return old;
+  const size=velvetMapSize(mobile),data=velvetMaps(size,mobile);
+  const texture=(pixels:Uint8ClampedArray,srgb:boolean)=>{
+    const t=paint(size,size,(c,w,h)=>{const image=c.createImageData(w,h);image.data.set(pixels);c.putImageData(image,0,0);},srgb);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=mobile?2:4;t.name=srgb?"Cinema velvet nap reflectance":"Cinema velvet nap microrelief";return t;
+  };
+  const result={color:texture(data.color,true),linear:data.linear?texture(data.linear,false):null};velvet.set(mobile,result);return result;
+}
 export function screenDrape(kit:Kit) {
   const control=curtainControl("cinema",true,3.2,3.6);
 
-  const mobile=isMobileScreen(navigator);
-  const base:THREE.MeshStandardMaterialParameters={vertexColors:true,roughness:.46,metalness:0,side:THREE.DoubleSide,
-    bumpMap:fabricTexture(),bumpScale:.0055,emissive:0x140c07};
+  const mobile=isMobileScreen(navigator),finish=velvetFinish(mobile);
+  const base:THREE.MeshStandardMaterialParameters={vertexColors:true,roughness:mobile?.61:.70,metalness:0,side:THREE.DoubleSide,
+    map:finish.color,bumpMap:finish.linear,roughnessMap:finish.linear,bumpScale:.0015,emissive:0x140c07,userData:{cinemaReflection:"finish"}};
   // Satin/velvet fibre reflection is dielectric, not metallic paint.
   // The mobile path keeps the same colour and texture on a simpler lobe.
   const cloth=mobile?new THREE.MeshStandardMaterial(base):new THREE.MeshPhysicalMaterial({...base,
-    sheen:.58,sheenColor:new THREE.Color(0xab8066),sheenRoughness:.77,clearcoat:.07,clearcoatRoughness:.5});
+    sheen:.70,sheenColor:new THREE.Color(0xab8066),sheenRoughness:.71,clearcoat:.025,clearcoatRoughness:.63});
   const {radius,panelWidth,panelHeight,bottom}=SCREEN;
   const top=bottom+panelHeight+.19, outer=.824;
   const rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(
@@ -46,7 +57,7 @@ export function screenDrape(kit:Kit) {
       const c=edge?gold:fold;
       // Closely spaced hem rows do not stretch the fabric grain: texture
       // coordinates follow the real pattern cut, not row number.
-      uv.setXY(index,u,1-v);
+      uv.setXY(index,...velvetUV(u,v,panelWidth/2,panelHeight+.30));
       colors.setXYZ(index,c.r*shade,c.g*shade,c.b*shade);
     }
     return (open:number)=>{

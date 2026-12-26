@@ -1,3 +1,4 @@
+import {QUIET} from "../src/rooms/mansion/quiet-garden-layout.ts";
 import {TERRACE} from "../src/rooms/mansion/terrace-layout.ts";
 import {WORKSHOP} from "../src/rooms/mansion/workshop-layout.ts";
 import {ART} from "../src/rooms/mansion/art-layout.ts";
@@ -37,7 +38,7 @@ test("all registered rooms have unique cold/warm fixtures or a documented servic
 });
 
 test("extension and suite cold seeds are interior and warm approach starts beyond their registered bounds",()=>{
- const bounds={conservatory:CONSERVATORY,wellness:WELLNESS,observatory:OBSERVATORY,atelier:ATELIER,court:COURT,library:LIBRARY,koi:KOI,greenhouse:GREENHOUSE,chess:CHESS,music:MUSIC,screening:SCREENING,arcade:ARCADE,spa:SPA,fitness:FITNESS,reception:RECEPTION,art:ART,workshop:WORKSHOP,terrace:TERRACE,
+ const bounds={conservatory:CONSERVATORY,wellness:WELLNESS,observatory:OBSERVATORY,atelier:ATELIER,court:COURT,library:LIBRARY,koi:KOI,greenhouse:GREENHOUSE,chess:CHESS,music:MUSIC,screening:SCREENING,arcade:ARCADE,spa:SPA,fitness:FITNESS,reception:RECEPTION,art:ART,workshop:WORKSHOP,terrace:TERRACE,quiet:QUIET,
   L2:gardenSuite,L3:silkSuite,L4:westGuest,L5:eastGuest};
  const inside=(box,point)=>point.x>box.x1&&point.x<box.x2&&point.z>box.z1&&point.z<box.z2;
  for(const [id,box] of Object.entries(bounds)){
