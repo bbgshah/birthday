@@ -1,6 +1,6 @@
-import { DirectionalLight, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
-import { DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder } from "three/webgpu";
-import { materialEmissive, materialOpacity, min, normalView, positionViewDirection, positionWorld, smoothstep, vec3 } from "three/tsl";
+import { AmbientLight, DirectionalLight, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
+import { AmbientLightNode, DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder, type Node } from "three/webgpu";
+import { materialEmissive, materialOpacity, min, normalView, normalWorld, positionViewDirection, positionWorld, smoothstep, vec3 } from "three/tsl";
 import { CORE } from "./layout";
 import { bakedSupply, legacyView } from "./power";
 
@@ -18,6 +18,35 @@ class EstateSunNode extends DirectionalLightNode {
   }
 }
 EstateSun.registerNode(EstateSunNode);
+
+// Directional skylight wraps objects outdoors and enters the glass mansion
+// from each facade. This is a low-cost approximation to diffuse daylight
+// transport; artificial fixture probes and switchable circuits are unchanged.
+export class EstateSkyLight extends AmbientLight {}
+class EstateSkyLightNode extends AmbientLightNode {
+  override setup(builder: NodeBuilder) {
+    // Approximate the solid angle of each window wall as distance increases.
+    // A broad diffuse component keeps indirect bounce on floors and ceilings.
+    const aperture = (distance: Node<"float">, direction: Node<"vec3">) => {
+      const falloff = distance.max(0).mul(.28).pow(2).add(1).reciprocal();
+      const facing = normalWorld.dot(direction.normalize()).max(0).mul(.66).add(.34);
+      return falloff.mul(facing);
+    };
+    const wallLight = aperture(positionWorld.x.sub(low.x), vec3(-1,.45,0))
+      .add(aperture(high.x.sub(positionWorld.x), vec3(1,.45,0)))
+      .add(aperture(positionWorld.z.sub(low.z), vec3(0,.45,-1)))
+      .add(aperture(high.z.sub(positionWorld.z), vec3(0,.45,1)));
+    // Upper suites have curtains, privacy glass and smaller apertures.
+    const upper = smoothstep(4.12,4.42,positionWorld.y).mul(.48).oneMinus();
+    const interior = wallLight.mul(.66).clamp(.06,.82).mul(indoors).mul(upper);
+    const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors);
+    const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
+    const context = builder.context as { irradiance: ReturnType<typeof vec3> };
+    context.irradiance.addAssign(colorNode.mul(interior.add(exterior)).mul(legacyView.oneMinus()));
+    return null;
+  }
+}
+EstateSkyLight.registerNode(EstateSkyLightNode);
 
 // Environment maps contribute specular reflections. Surface illumination comes from fixtures and the outdoor sun.
 class SpecularEnvironment extends EnvironmentNode {

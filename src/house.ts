@@ -10,7 +10,7 @@ import { createArchive } from "./rooms/mansion/archive";
 import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./rooms/mansion/legacy-room/layout";
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
 import { legacyView, shareHousePower } from "./rooms/mansion/power";
-import { EstateSun } from "./rooms/mansion/lighting";
+import { EstateSun, EstateSkyLight } from "./rooms/mansion/lighting";
 import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
@@ -98,8 +98,10 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   const localCamera = new THREE.PerspectiveCamera();
   const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
   const daylight = new EstateSun(0xffdec2, 0);
-  root.add(daylight);
-  function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; strength: number; angle: number }) {
+  const skylight = new EstateSkyLight(0xc9ddff,0);
+  const skyWhite = new THREE.Color(0xffffff);
+  root.add(daylight,skylight);
+  function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; sky?: THREE.Color; strength: number; angle: number }) {
     const atB = zone === "elevator" && lift.height === BASEMENT_Y;
     aud.cinema.remote.atLanding = atB;
     const inCinema = zone === "auditorium" || visitingService || atB, inArchive = zone === "archive", inOriginal = zone === "L1";
@@ -122,7 +124,9 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     }
     if (!inCinema) aud.cinema.pause();
     daylight.intensity = (day?.strength ?? 1) * .48;
+    skylight.intensity = THREE.MathUtils.smoothstep(day?.strength ?? 1,.055,.9)*2.4;
     if (day) {
+      skylight.color.copy(day.sky ?? day.sun).lerp(skyWhite,.38);
       daylight.color.copy(day.sun);
       daylight.position.set(35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 26);
     }

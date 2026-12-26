@@ -5,12 +5,12 @@ import { UPPER } from "./layout";
 import type { Reflections } from "../../graphics-settings";
 
 const finishes = {
-  // Roughness and reflection strength for Baked and High.
-  floor: [[.16, 1.08], [.11, 1.36]],
-  wall: [[.49, .32], [.36, .48]],
-  glass: [[.13, 1.24], [.09, 1.5]],
-  finish: [[.22, 1.02], [.16, 1.28]],
-  satin: [[.34, .56], [.26, .76]],
+  // Reflection strength for Baked and High. Preserve authored PBR roughness.
+  floor: [1.08, 1.36],
+  wall: [.32, .48],
+  glass: [1.24, 1.5],
+  finish: [1.02, 1.28],
+  satin: [.56, .76],
 } as const;
 
 // Renderer recovery reuses the scene materials, even if Off has cleared their maps.
@@ -66,9 +66,10 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
           upstairs && zone === "estate" && map === ground ? upper : map;
         if (!!material.envMap !== !!target) material.needsUpdate = true;
         material.envMap = target;
-        const [sharpness, gain] = finishes[kind][mode === "high" ? 1 : 0];
-        material.roughness = mode === "off" || (kind === "glass" && roughness >= .4)
-          ? roughness : Math.min(roughness, sharpness);
+        const gain = finishes[kind][mode === "high" ? 1 : 0];
+        // Reflection quality must not make matte plaster, fabrics or timber
+        // artificially glossy. Use the material's actual microfacet roughness.
+        material.roughness = roughness;
         material.envMapIntensity = mode === "off" ? intensity :
           gain * Math.min(1, intensity / .6);
       }
