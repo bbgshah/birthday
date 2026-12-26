@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {CityWorld} from "./world.ts";
 import {clearCityGate} from "./gate-route.ts";
-import {openRoomRenderer} from "../rooms/renderer.ts";
+import {openRoomRenderer,roomEffects} from "../rooms/renderer.ts";
 import {createCityWeather} from "./weather.ts";
 import {weatherPresets} from "./weather-state.ts";
 import {refreshCityGlass} from "./sky.ts";
@@ -9,14 +9,17 @@ import type {WebGPURenderer} from "three/webgpu";
 import {CITY_SITE,cityStart,cityGateReturn} from "./site.ts";
 import {createMansionPreview} from "./property.ts";
 import {getOverview,type MapOverview} from "./data.ts";
+import {CityStartupDetail,type CityQuality} from "./startup-detail.ts";
 import {distanceToSegment,moveWithCollision,pixelRatioFor} from "./model.ts";
 const el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 let canvas=el<HTMLCanvasElement>("city-canvas");
 const start=el<HTMLButtonElement>("start-walk"),status=el("city-status"),mapPanel=el("city-map-panel"),mapCanvas=el<HTMLCanvasElement>("city-map"),ret=el<HTMLAnchorElement>("estate-return"),place=el<HTMLSelectElement>("places"),mapToggle=el<HTMLButtonElement>("map-toggle");
 const mobile=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
 document.body.classList.toggle("touch",mobile);
+let effects:ReturnType<typeof roomEffects>|undefined;
 let renderer:WebGPURenderer,world:CityWorld,output:Awaited<ReturnType<typeof openRoomRenderer>>["output"];
-let quality:"Auto"|"Detail"|"Performance"="Auto",reduced=false,slowFrames=0;
+let quality:CityQuality="Auto",reduced=false,slowFrames=0;
+const startupDetail=new CityStartupDetail();
 let pos={...cityStart},returning=false,yaw=CITY_SITE.theta+Math.PI/2,pitch=0,ready=false,walking=false,teleporting=false,preview:THREE.Group|null=null;
 if(new URLSearchParams(location.search).get("from")==="estate")yaw=CITY_SITE.theta+Math.PI;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(66,1,.11,5500);
@@ -36,8 +39,9 @@ for(let i=0;i<points.length;i++){const o=document.createElement("option");o.valu
 const estateURL=new URL(import.meta.env.BASE_URL,location.origin);estateURL.searchParams.set("from","nyc");ret.href=estateURL.href;
 function resize(){if(!renderer)return;const w=innerWidth,h=innerHeight;renderer.setPixelRatio(pixelRatioFor(w,h,devicePixelRatio,mobile,reduced?.65:1));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 function setStatus(s:string){status.textContent=s}
+function applyDetailPolicy(){const p=startupDetail.policy(quality,reduced);world?.setDetailPolicy(p.low,p.realism,p.near)}
 function qualityMode(low:boolean){
-  reduced=low;world?.setLowDetail(low);resize();
+  reduced=low;applyDetailPolicy();resize();
   el("quality-toggle").textContent="Quality: "+quality+(quality==="Auto"&&low?" (low)":"");
 }
 el("quality-toggle").onclick=()=>{
@@ -119,9 +123,13 @@ function frame(now:number){
   if(ready&&!preview&&Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)<700){try{preview=createMansionPreview();world.root.add(preview)}catch(e){console.warn("Mansion preview unavailable",e);preview=new THREE.Group()}}
   if(preview){preview.visible=Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)<1200;if(preview.visible&&weather&&now>=nextHUD)refreshCityGlass(preview,weather.profile,weather.day)}
   if(output.lost||output.backlog.failed){setStatus("Graphics device was interrupted. Reload to restore WebGPU or WebGL 2.");el("reload-city").hidden=false;el("city-start").hidden=false;start.disabled=true;return}
+  // Present collision-safe base geometry before compiling either close-detail
+  // mesh tier. Apply the active quality only after submitted frames and a clear
+  // queue; manual selection and Auto fallback still take priority.
+  if(startupDetail.tryRelease(output.drawMetrics.read().drawSerial,()=>output.backlog.ready&&fallbackReady()))applyDetailPolicy();
   const active=keys.size>0||Math.hypot(joy.x,joy.z)>.02||lastLook!==null||document.pointerLockElement===canvas;
   const drawEvery=active?(reduced?1000/30:1000/60):(reduced?1000/12:1000/20);
-  if(output.backlog.ready&&now-lastDraw>=drawEvery&&fallbackReady()){lastDraw=now;output.drawMetrics.draw(()=>renderer.render(scene,camera),()=>"off");output.backlog.submitted(now);markFallbackFrame();}
+  if(output.backlog.ready&&now-lastDraw>=drawEvery&&fallbackReady()){lastDraw=now;output.drawMetrics.draw(()=>{if(effects)effects.draw(quality==="Detail"&&!mobile&&!reduced,output.native);else renderer.render(scene,camera)},()=>canvas.dataset.postEffects??"off");output.backlog.submitted(now);markFallbackFrame();}
   if(now>=nextHUD){nextHUD=now+650;const n=world.status(),s=world.street(pos.x,pos.z);
     el("location-name").textContent=s?.name||"Manhattan";ret.textContent=Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)<22?"Enter mansion":"Estate";
     el("city-perf").textContent=n.loaded+" blocks · "+(output.native?"WebGPU":"WebGL 2");document.body.dataset.cityLoaded=String(n.loaded);if(!mapPanel.hidden)drawMap();
@@ -130,9 +138,9 @@ function frame(now:number){
 async function boot(){try{
   const opened=await openRoomRenderer(canvas,{});
   if(opened.canvas!==canvas){canvas.replaceWith(opened.canvas);canvas=opened.canvas}
-  output=opened.output;renderer=output.renderer;renderer.shadowMap.enabled=true;sun.shadow.autoUpdate=false;bindCanvas();resize();window.addEventListener("resize",resize);
+  output=opened.output;renderer=output.renderer;renderer.shadowMap.enabled=true;sun.shadow.autoUpdate=false;effects=roomEffects(renderer,scene,camera,mobile);window.addEventListener("pagehide",e=>{if(!e.persisted)effects?.dispose()});bindCanvas();resize();window.addEventListener("resize",resize);
   world=new CityWorld(scene,mobile);weather=createCityWeather(scene,world.materials,sun,hemi,mobile);weatherLabel();camera.position.set(pos.x,CITY_SITE.y+1.67,pos.z);
-  world.setLowDetail(reduced);await world.initialize();await world.waitAt(pos.x,pos.z);ready=true;last=performance.now();requestAnimationFrame(frame);document.body.dataset.cityReady="true";start.disabled=false;start.textContent="Start walking";setStatus("Actual Manhattan geometry loaded");
-  Object.defineProperty(window,"NYC",{value:Object.freeze({stats:()=>({...world.status(),position:{...pos},backend:output.native?"webgpu":"webgl2",drawCalls:output.drawMetrics.read().drawCalls,triangles:output.drawMetrics.read().triangles,mansionPreview:!!preview?.parent,quality,reduced,weather:weather?.profile,sky:scene.userData.urbanSkyKey,skyPhoto:scene.userData.urbanSkyPhoto,skyHDR:scene.userData.urbanSkyHDR,skyEnvironment:scene.userData.urbanSkyEnvironment})})});
+  applyDetailPolicy();await world.initialize();await world.waitAt(pos.x,pos.z);ready=true;last=performance.now();requestAnimationFrame(frame);document.body.dataset.cityReady="true";start.disabled=false;start.textContent="Start walking";setStatus("Actual Manhattan geometry loaded");
+  Object.defineProperty(window,"NYC",{value:Object.freeze({stats:()=>({...world.status(),position:{...pos},backend:output.native?"webgpu":"webgl2",drawSerial:output.drawMetrics.read().drawSerial,drawCalls:output.drawMetrics.read().drawCalls,triangles:output.drawMetrics.read().triangles,mansionPreview:!!preview?.parent,quality,reduced,weather:weather?.profile,sky:scene.userData.urbanSkyKey,skyPhoto:scene.userData.urbanSkyPhoto,skyHDR:scene.userData.urbanSkyHDR,skyEnvironment:scene.userData.urbanSkyEnvironment,postEffects:canvas.dataset.postEffects??"off"})})});
 }catch(e){setStatus(e instanceof Error?e.message:"Could not initialize the city.");start.textContent="Map unavailable";el("reload-city").hidden=false}}
 void boot();

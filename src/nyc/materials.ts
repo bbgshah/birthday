@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {createTreeDetailMaterials} from "./tree-detail.ts";
 type Painter=(ctx:CanvasRenderingContext2D,w:number,h:number)=>void;
 function texture(w:number,h:number,paint:Painter,repeat=true){
   const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
@@ -120,12 +121,12 @@ function cc0Texture(i:HTMLImageElement,color:boolean){
 }
 async function applySurfaceMaterial(mat:THREE.MeshStandardMaterial,asset:string){
   try{const [diff,nor,rough]=await Promise.all([imageAsset(asset+"_diff"),imageAsset(asset+"_nor_gl"),imageAsset(asset+"_rough")]);
-    if(mat.userData.cityDisposed)return;mat.map?.dispose();mat.map=cc0Texture(diff,true);mat.normalMap=cc0Texture(nor,false);mat.roughnessMap=cc0Texture(rough,false);mat.normalScale.set(.75,.75);mat.needsUpdate=true;
+    if(mat.userData.cityDisposed)return;mat.map?.dispose();mat.map=cc0Texture(diff,true);mat.normalMap=cc0Texture(nor,false);mat.roughnessMap=cc0Texture(rough,false);mat.normalScale.set(.75,.75);mat.userData.cc0Source=asset;mat.needsUpdate=true;
   }catch{/* Authored local procedural fallback remains. */}
 }
 async function applyBrickMaterial(mat:THREE.MeshStandardMaterial,asset:string,variant:number){
   try{const [diff,nor,rough]=await Promise.all([imageAsset(asset+"_diff"),imageAsset(asset+"_nor_gl"),imageAsset(asset+"_rough")]);
-    if(mat.userData.cityDisposed)return;mat.map?.dispose();mat.map=facade("brick",variant,diff);mat.normalMap=brickDataMap(nor,variant,"normal");mat.roughnessMap=brickDataMap(rough,variant,"roughness");mat.normalScale.set(.65,.65);mat.needsUpdate=true;
+    if(mat.userData.cityDisposed)return;mat.map?.dispose();mat.map=facade("brick",variant,diff);mat.normalMap=brickDataMap(nor,variant,"normal");mat.roughnessMap=brickDataMap(rough,variant,"roughness");mat.normalScale.set(.65,.65);mat.userData.cc0Source=asset;mat.needsUpdate=true;
   }catch{/* Authored local procedural fallback remains. */}
 }
 function surfaceRelief(seed:number,lines=false){
@@ -153,7 +154,14 @@ export function createCityMaterials(){
     const mat=standard(map,0xffffff,kind==="glass"?.43:.83,kind==="glass"?.13:0,true);
     mat.bumpMap=relief;mat.bumpScale=kind==="glass"?.035:.075;mat.emissiveMap=facadeLights(kind,variant);mat.emissive.setHex(0xffffff);mat.emissiveIntensity=0;return mat;
   };
+  const closeStandard=(color:number,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,vertexColors:true,side:THREE.DoubleSide});
+  const solid=(color:string,seed:number)=>standard(surface(color,seed),0xffffff,.86,0,true);
   const m={
+    ...createTreeDetailMaterials(),
+    closeBrick:solid("#9a6652",422),closeBrick2:solid("#9b7661",423),closeStone:solid("#b6aea0",424),
+    closeTrim:solid("#c7bfb0",425),closeMetal:closeStandard(0x454746,.43,.35),
+    closeGlass:closeStandard(0xc5d1d6,.22,.13),closeLit:closeStandard(0xd3d7d5,.24,.12),
+    closeRecess:closeStandard(0x383532,.95),closeWood:solid("#70513d",429),
     brick:facadeMaterial("brick",0),brick2:facadeMaterial("brick",1),
     stone:facadeMaterial("stone",0),stone2:facadeMaterial("stone",1),
     glass:facadeMaterial("glass",0),glass2:facadeMaterial("glass",1),
@@ -178,6 +186,11 @@ export function createCityMaterials(){
     far:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,vertexColors:false}),
     water:standard(waterTexture(),0x9cc1cb,.67,.08),
   };
+  m.closeBrick.bumpMap=surfaceRelief(422);m.closeBrick.bumpScale=.04;
+  m.closeBrick2.bumpMap=surfaceRelief(423);m.closeBrick2.bumpScale=.04;
+  m.closeStone.bumpMap=surfaceRelief(424);m.closeStone.bumpScale=.028;
+  m.closeTrim.bumpMap=surfaceRelief(425);m.closeTrim.bumpScale=.014;
+  m.closeLit.emissive.setHex(0xffd3a0);m.closeLit.emissiveIntensity=0;
   m.water.map!.repeat.set(120,120);
   m.road.bumpMap=surfaceRelief(83);m.road.bumpScale=.032;
   m.walkway.bumpMap=surfaceRelief(239,true);m.walkway.bumpScale=.018;
@@ -193,8 +206,16 @@ export function createCityMaterials(){
   return m;
 }
 export type CityMaterials=ReturnType<typeof createCityMaterials>;
+const realisticPrepared=new WeakSet<CityMaterials>();
+export function prepareRealismMaterials(m:CityMaterials){
+  if(realisticPrepared.has(m))return;realisticPrepared.add(m);
+  // Reuse the same verified local CC0 brick sources. Their original maps
+  // are loaded only on explicit high detail, with a procedural fallback.
+  void applySurfaceMaterial(m.closeBrick,"red_brick");
+  void applySurfaceMaterial(m.closeBrick2,"brown_brick_02");
+}
 export function disposeMaterials(materials:CityMaterials){
   const textures=new Set<THREE.Texture>();
-  for(const m of Object.values(materials)){m.userData.cityDisposed=true;if("map" in m&&m.map)textures.add(m.map);if("bumpMap" in m&&m.bumpMap)textures.add(m.bumpMap);if("emissiveMap" in m&&m.emissiveMap)textures.add(m.emissiveMap);if("normalMap" in m&&m.normalMap)textures.add(m.normalMap);if("roughnessMap" in m&&m.roughnessMap)textures.add(m.roughnessMap);m.dispose()}
+  for(const m of Object.values(materials)){m.userData.cityDisposed=true;if("map" in m&&m.map)textures.add(m.map);if("bumpMap" in m&&m.bumpMap)textures.add(m.bumpMap);if("emissiveMap" in m&&m.emissiveMap)textures.add(m.emissiveMap);if("alphaMap" in m&&m.alphaMap)textures.add(m.alphaMap);if("normalMap" in m&&m.normalMap)textures.add(m.normalMap);if("roughnessMap" in m&&m.roughnessMap)textures.add(m.roughnessMap);m.dispose()}
   for(const t of textures)t.dispose();
 }

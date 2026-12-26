@@ -1,3 +1,4 @@
+import {urbanLightDirection} from "./nyc/sky.ts";
 import {CHEF,CHEF_ENTRY,CHEF_ROOM} from "./rooms/mansion/chef-layout.ts";
 import {QUIET,QUIET_ENTRY,QUIET_ROOM} from "./rooms/mansion/quiet-garden-layout.ts";
 import {resolveSavedPosition} from "./rooms/resume-position.ts";
@@ -164,7 +165,9 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       // Translate both light and aim together: the solar direction,
       // indoor transmission and foliage shading must remain unchanged.
       daylight.target.position.set(focus.x,0,focus.z);
-      daylight.position.set(focus.x+35*Math.cos(day.angle),8+34*Math.sin(day.angle),focus.z+26);
+      const skyLight=urbanLightDirection(day);
+      const lightDistance=Math.hypot(35*Math.cos(day.angle),8+34*Math.sin(day.angle),26);
+      daylight.position.set(focus.x+skyLight.x*lightDistance,skyLight.y*lightDistance,focus.z+skyLight.z*lightDistance);
       setLeafDaylight(daylight.position,daylight.target.position,day.strength);
       sunShadows.update(estate.visible,day.angle);
     }
