@@ -1,3 +1,4 @@
+import {KOI,KOI_ROOM} from "./koi-layout.ts";
 import { LIFT } from "./basement";
 import { CORE_BOUNDS } from "./core-bounds.ts";
 import { CONSERVATORY, CONSERVATORY_ROOM } from "./conservatory-layout.ts";
@@ -40,7 +41,7 @@ export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 
 
 export const SUITES = [gardenSuite, silkSuite, westGuest, eastGuest] as const;
 type Suite = typeof SUITES[number];
-export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM;
+export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM;
 export type Point = { x: number; y: number; z: number };
 
 export function within(b: Bounds, x: number, z: number, margin = 0) {
@@ -72,6 +73,7 @@ export function estateFloor(x: number, z: number, previous: number) {
 }
 
 export function estateZone(x: number, z: number, floor: number): EstateZone | null {
+  if(floor<1 && within(KOI,x,z))return KOI_ROOM;
   if(floor<1 && within(LIBRARY,x,z))return LIBRARY_ROOM;
   if(floor<1 && within(COURT,x,z))return COURT_ROOM;
   if(floor<1 && within(ATELIER,x,z))return ATELIER_ROOM;

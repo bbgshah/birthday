@@ -80,7 +80,7 @@ export function bakeReflections() {
   const views=names.map(name=>REFLECTION_CAPTURE_POINTS[name]);
   for (const [row, position] of views.entries()) {
     const detail=row>=REFLECTION_ROOMS.length;
-    const outdoorDetail=names[row]==="observatory";
+    const outdoorDetail=names[row]==="observatory"||names[row]==="koi";
     const exterior=row>=4&&!detail||outdoorDetail;
     house.estate.visible = row < 2 || exterior || detail;
     house.liftShaft.visible = row < 2 || exterior || detail;
@@ -105,7 +105,7 @@ export function bakeReflections() {
       ambient.intensity=1.55;
       key.intensity=1.4;
       key.position.set(35,37,26);
-      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||row===7&&light.userData.atelier===true||names[row]==="library"&&light.userData.library===true||outdoorDetail&&light.userData.observatory===true;
+      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||row===7&&light.userData.atelier===true||names[row]==="library"&&light.userData.library===true||names[row]==="observatory"&&light.userData.observatory===true||names[row]==="koi"&&light.userData.koi===true;
     }
     if(detail&&!outdoorDetail){
       scene.background.setHex(0x9faecc);

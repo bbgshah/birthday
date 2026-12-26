@@ -5,12 +5,12 @@ import {LIBRARY} from "./library-layout.ts";
 
 export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library"] as const;
 export type CompactReflectionRoom = typeof REFLECTION_ROOMS[number];
-export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground","observatory"] as const;
+export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground","observatory","koi"] as const;
 export type DetailedReflectionRoom = typeof DETAILED_REFLECTION_ROOMS[number];
 export type ReflectionRoom = CompactReflectionRoom | DetailedReflectionRoom;
 const SUITE_PROBES = {L2:"suite-l2",L3:"suite-l3",L4:"suite-l4",L5:"suite-l5"} as const;
 export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" | "garden" {
-  return probe==="observatory"?"garden":probe.startsWith("suite-") ? "upper" : "estate";
+  return probe==="observatory"||probe==="koi"?"garden":probe.startsWith("suite-") ? "upper" : "estate";
 }
 export function isDetailedProbe(probe: ReflectionRoom): probe is DetailedReflectionRoom {
   return (DETAILED_REFLECTION_ROOMS as readonly ReflectionRoom[]).includes(probe);
@@ -21,7 +21,7 @@ export function chooseEstateProbe(
   previous: EstateProbe, eyeY: number, x: number, z: number, zone: string | null,
   core: {x1:number;x2:number;z1:number;z2:number}, upper: number,
 ): EstateProbe {
-  if(zone==="observatory"||zone==="court")return "garden";
+  if(zone==="observatory"||zone==="court"||zone==="koi")return "garden";
   if(zone==="library")return "library";
   if(previous==="library"&&zone==="grounds"&&x>=LIBRARY.x1-.55&&x<=LIBRARY.x2+.55&&z>=LIBRARY.z1-.55&&z<=LIBRARY.z2+.55)return "library";
   if(zone==="atelier")return "atelier";
@@ -49,6 +49,7 @@ export function chooseDetailedEstateProbe(
   core: {x1:number;x2:number;z1:number;z2:number}, enabled: boolean,
 ): ReflectionRoom {
   if (!enabled) return base;
+  if(base==="garden"&&zone==="koi")return "koi";
   if(base==="garden"&&zone==="observatory")return "observatory";
   if (base === "upper" && zone && Object.hasOwn(SUITE_PROBES, zone)) {
     return SUITE_PROBES[zone as keyof typeof SUITE_PROBES];

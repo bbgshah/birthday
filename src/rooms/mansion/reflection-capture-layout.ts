@@ -1,3 +1,4 @@
+import {KOI} from "./koi-layout.ts";
 import {AUDITORIUM,CONTROL_ROOMS,DECK_Y,TIER_Y} from "../auditorium/layout";
 import {cinemaWorld} from "./basement";
 import {SUITES,UPPER} from "./layout";
@@ -17,7 +18,7 @@ export const REFLECTION_CAPTURE_POINTS:Record<ReflectionRoom,V3>={
  estate:[18,1.65,2.1],upper:[18,5.85,2.1],cinema:[hall.x,hall.y,hall.z],studio:[studio.x,studio.y,studio.z],
  garden:[18,1.65,35],conservatory:[CONSERVATORY.x,1.65,CONSERVATORY.z],wellness:[WELLNESS.x,1.65,WELLNESS.z],atelier:[ATELIER.x,1.65,ATELIER.z],library:[LIBRARY.x-2,1.65,LIBRARY.z],
  "suite-l2":suite(0),"suite-l3":suite(1),"suite-l4":suite(2),"suite-l5":suite(3),
- "west-ground":[8.2,1.65,9],"east-ground":[27.8,1.65,9],observatory:[OBSERVATORY.x,1.65,OBSERVATORY.z],
+ "west-ground":[8.2,1.65,9],"east-ground":[27.8,1.65,9],observatory:[OBSERVATORY.x,1.65,OBSERVATORY.z],koi:[KOI.x,1.65,KOI.z],
 };
 export type ReflectionProxy={min:V3;max:V3;capture:V3;strength:number};
 function enclosed(room:ReflectionRoom,b:{x1:number;x2:number;z1:number;z2:number},y1:number,y2:number,strength=1):ReflectionProxy{

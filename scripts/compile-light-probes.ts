@@ -13,10 +13,10 @@ import type { Block } from "../src/rooms/mansion/kit";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansion/light-fixtures";
 
 const STEP = ESTATE_PROBE_SPACING, RANGE = 24;
-// Expand twelve lattice cells west for the outdoor half-court; keep
+// Extend the lattice three cells west for the koi garden; keep
 // the original .8 m sample alignment and east boundary.
-const ORIGIN = new Vector3(-19.6, -15.2, -61.6);
-const NX = 90, NY = 38, NZ = 124;
+const ORIGIN = new Vector3(-22.0, -15.2, -61.6);
+const NX = 93, NY = 38, NZ = 124;
 const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd, screen: 0xffffff, hallPendant: 0xffbe83 };
 const smooth = MathUtils.smoothstep;
 

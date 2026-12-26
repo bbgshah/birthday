@@ -1,3 +1,4 @@
+import hdKoi from "../../assets/mansion-reflections-koi-hd.png?url";
 import { CubeTexture, SRGBColorSpace } from "three";
 import { isMobileScreen } from "../../video-render";
 import { ReflectionRetry } from "./reflection-retry.ts";
@@ -53,7 +54,7 @@ const highUrls:Record<ReflectionRoom,string> = {
   "suite-l5":hdSuiteL5,
   "west-ground":hdWestGround,
   "east-ground":hdEastGround,
-  observatory:hdObservatory,
+  observatory:hdObservatory,koi:hdKoi,
 };
 
 function setRow(map: CubeTexture,image: HTMLImageElement,size: number,row: number) {

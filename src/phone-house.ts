@@ -13,6 +13,7 @@ export function instructions(container:HTMLElement) {
     <h2>South art atelier</h2><p>Follow the paved path east from the circular arrival drive. Tap the silver sculpture to turn it, the entry switch to control gallery power, or use Home. Four benches offer views of the original abstract art.</p>
     <h2>West half-court</h2><p>Follow the path beside the west entrance to the outdoor basketball court. Watch the release meter and tap the ball in the green zone. Tap the scoreboard to reset, or use Home for floodlights and rain.</p>
     <h2>North library</h2><p>Follow the rear garden path east to the reading pavilion. Tap a chair or sit at the draughts table; choose a piece and a green square. Captures are mandatory and repeated jumps stay with the same piece. Use Home for lights.</p>
+    <h2>West koi garden</h2><p>Follow the path north of the conservatory. Sit beside the two ponds or tap the circulation, feeding mode and lights controls at the far end of the central aisle. Home controls the same shared switches.</p>
     <h2>Lift</h2><p>1 goes upstairs, G to the main floor and B to the cinema. For L1, use 0201 on the rear keypad at G. Tap the door to enter or leave.</p>
     <h2>Cinema</h2><p>At B, open Home for media anywhere, even backstage. Use Appliances for curtains. Server files load in Preview. Tap Transmit to play in the hall. Drive waits for everyone to buffer 10 seconds.</p>
     <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Follow the end wall to the metal landing and descend to 01 SCREEN for the cabinets or 00 LOOMS for the wiring. Open Movement on a studio PC for live positions, levels and test sounds.</p>
@@ -62,9 +63,10 @@ export function roomControls() {
     power("Room power",zone==="archive"?"L1":zone as Circuit);
     if (zone==="foyer") power("Cove lights","foyerCove");
     if (zone==="grounds") shared("Garden fountain pump","tap:garden-fountain");
-    if(zone==="grounds"||zone==="observatory"||zone==="court")shared("Estate rain","tap:weather-rain");
+    if(zone==="grounds"||zone==="observatory"||zone==="court"||zone==="koi")shared("Estate rain","tap:weather-rain");
     if (zone==="bath") shared("Basin tap","tap:bath");
     if (zone==="wellness") shared("Hydrotherapy jets","tap:wellness-jets");
+    if (zone==="koi"){shared("Pond circulation","tap:koi-pump");shared("Koi feeding mode","tap:koi-feeder");}
     if (zone==="atelier") shared("Sculpture turntable","tap:atelier-turntable");
     if (zone==="observatory") shared("Telescope moon tracking","tap:observatory-tracking");
     if (zone==="conservatory"){
@@ -118,7 +120,7 @@ export function homeApp(container:HTMLElement) {
       last=snapshot;
       card.scrollTop=0;
       location.textContent=atB?(zone==="speaker-gallery"?"B  ·  Speaker gallery":"B  ·  Auditorium floor"):
-        zone==="elevator"?"Use the lift panel to select a floor.":zone==="conservatory"?"G · West conservatory":zone==="wellness"?"G · East wellness pavilion":zone==="observatory"?"G · North observatory terrace":zone==="atelier"?"G · South art atelier":zone==="court"?"G · West half-court":zone==="library"?"G · North library":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
+        zone==="elevator"?"Use the lift panel to select a floor.":zone==="conservatory"?"G · West conservatory":zone==="wellness"?"G · East wellness pavilion":zone==="observatory"?"G · North observatory terrace":zone==="atelier"?"G · South art atelier":zone==="court"?"G · West half-court":zone==="library"?"G · North library":zone==="koi"?"G · West koi garden":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
       switches.replaceChildren();
       function group(title:string,groupItems:Switch[]){
         if(!groupItems.length)return;

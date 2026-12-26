@@ -1,3 +1,4 @@
+import {KOI} from "./koi-layout.ts";
 // The detached pavilions share the fixed directional volume with the
 // mansion. Keep their fixture spill and breaker regions in agreement,
 // including the very last trilinear probe sample outside the walls.
@@ -14,6 +15,7 @@ export const ANNEX_LIGHTS={
   atelier:{bounds:ATELIER,roof:ATELIER.height,spill:1.2,falloff:2},
   court:{bounds:COURT,roof:COURT.height,spill:.58,falloff:1},
   library:{bounds:LIBRARY,roof:LIBRARY.height,spill:.5,falloff:2},
+  koi:{bounds:KOI,roof:KOI.height,spill:.45,falloff:1},
 } as const;
 export type AnnexLightRoom=keyof typeof ANNEX_LIGHTS;
 export const ESTATE_PROBE_SPACING=.8;

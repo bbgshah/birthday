@@ -547,7 +547,7 @@ document.addEventListener("mousemove",function(e){if(document.pointerLockElement
 var last=performance.now();function surface(){
   var p=camera.position,zone=houseZone(p.x,p.z);
   if(zone==="grounds")return "gravel";
-  if(zone==="archive"||zone==="gallery"||zone==="conservatory"||zone==="wellness"||zone==="observatory"||zone==="atelier"||zone==="court"||zone==="library")return "tile";
+  if(zone==="archive"||zone==="gallery"||zone==="conservatory"||zone==="wellness"||zone==="observatory"||zone==="atelier"||zone==="court"||zone==="library"||zone==="koi")return "tile";
   return zone==="auditorium"?"rug":zone==="foyer"?"tile":"wood";
 }
 var studioFocus = null;

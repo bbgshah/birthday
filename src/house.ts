@@ -1,3 +1,4 @@
+import {KOI,KOI_ENTRY,KOI_ROOM} from "./rooms/mansion/koi-layout.ts";
 import * as THREE from "three";
 import { SERVICE_ROOM, CONSERVATORY_ROOM, WELLNESS_ROOM, OBSERVATORY_ROOM, ATELIER_ROOM, COURT_ROOM, LIBRARY_ROOM, type RoomId } from "./rooms";
 import {
@@ -206,7 +207,8 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     get rearVisible() { return lift.rearFraction > 0; },
     get legacyReady() { return archive.ready; },
     bedroomLighting: archive.bedroomLighting,
-    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM) {
+    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM) {
+      if(id===KOI_ROOM)return {id,...KOI,floor:0,entrance:{x:KOI_ENTRY.x,y:0,z:KOI_ENTRY.z}};
       if(id===LIBRARY_ROOM)return {id,...LIBRARY,floor:0,entrance:{x:LIBRARY_ENTRY.x,y:0,z:LIBRARY_ENTRY.z}};
       if(id===COURT_ROOM)return {id,...COURT,floor:0,entrance:{x:COURT_ENTRY.x,y:0,z:COURT_ENTRY.z}};
       if(id===ATELIER_ROOM)return {id,...ATELIER,floor:0,entrance:{x:ATELIER_ENTRY.x,y:0,z:ATELIER_ENTRY.z}};

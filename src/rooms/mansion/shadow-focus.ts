@@ -1,3 +1,4 @@
+import {KOI} from "./koi-layout.ts";
 import { CONSERVATORY } from "./conservatory-layout.ts";
 import { WELLNESS } from "./wellness-layout.ts";
 import { OBSERVATORY } from "./observatory-layout.ts";
@@ -9,7 +10,7 @@ import { CORE_BOUNDS as CORE } from "./core-bounds.ts";
 export type ShadowFocus={group:string;x:number;z:number;radius:number};
 export const DEFAULT_SHADOW_FOCUS:ShadowFocus={group:"wide",x:18,z:2,radius:56};
 const GRID=8;
-const annexes={conservatory:CONSERVATORY,wellness:WELLNESS,observatory:OBSERVATORY,atelier:ATELIER,court:COURT,library:LIBRARY} as const;
+const annexes={conservatory:CONSERVATORY,wellness:WELLNESS,observatory:OBSERVATORY,atelier:ATELIER,court:COURT,library:LIBRARY,koi:KOI} as const;
 type Bounds={x1:number;x2:number;z1:number;z2:number};
 const inside=(b:Bounds,x:number,z:number,margin:number)=>x>=b.x1-margin&&x<=b.x2+margin&&z>=b.z1-margin&&z<=b.z2+margin;
 function region(group:string):Bounds|undefined{
@@ -24,7 +25,7 @@ export function estateShadowFocus(zone:string|null,x:number,z:number,angle:numbe
   const extra=elevation>=.65?0:elevation>=.3?6:16;
   if(zone==="grounds"&&previous&&previous.group!=="grounds"){
     const bounds=region(previous.group);
-    if(bounds&&inside(bounds,x,z,1.5))return {...previous,radius:(previous.group==="observatory"||previous.group==="court"?34:26)+extra};
+    if(bounds&&inside(bounds,x,z,1.5))return {...previous,radius:(previous.group==="observatory"||previous.group==="court"||previous.group==="koi"?34:26)+extra};
   }
   if(zone!=="grounds"&&previous?.group==="grounds"){
     const group=zone&&Object.hasOwn(annexes,zone)?zone:"mansion",bounds=region(group);
@@ -39,7 +40,7 @@ export function estateShadowFocus(zone:string|null,x:number,z:number,angle:numbe
   }
   if(zone&&Object.hasOwn(annexes,zone)){
     const annex=annexes[zone as keyof typeof annexes];
-    return {group:zone,x:annex.x,z:annex.z,radius:(zone==="observatory"||zone==="court"?34:26)+extra};
+    return {group:zone,x:annex.x,z:annex.z,radius:(zone==="observatory"||zone==="court"||zone==="koi"?34:26)+extra};
   }
   return {group:"mansion",x:18,z:5,radius:26+extra};
 }

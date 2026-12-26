@@ -5,6 +5,7 @@ import { installLightProbes } from "../src/rooms/mansion/light-probes";
 import { housePower } from "../src/rooms/mansion/power";
 import { screenTint,screenBands,watchScreen } from "../src/rooms/mansion/screen-light";
 import { cinemaWorld } from "../src/rooms/mansion/basement";
+import {KOI_LIGHTS,KOI_PONDS} from "../src/rooms/mansion/koi-layout.ts";
 import { SCREEN } from "../src/rooms/auditorium/layout";
 
 // Test the actual ProbeLightNode and its real baked texture, not just a
@@ -113,6 +114,32 @@ export async function checkProbePower() {
   if(!lit(libraryResults[0],0)||libraryResults[1][0]<=8||libraryResults[1][1]>=5||libraryResults[2][0]>=5||libraryResults[2][1]<=8||!dark(libraryResults[3]))
     throw Error("Library probe circuit isolation failed: "+JSON.stringify(libraryResults));
   housePower.set("library",true);scene.remove(libraryRoot);
+  // The new western garden lights include recessed underwater fixtures.
+  // Both samples must use the koi breaker even with the grounds bus off.
+  const koiPoints=[
+    [KOI_LIGHTS[0].x+.55,.04,KOI_LIGHTS[0].z+.35],
+    [KOI_PONDS[0].x-1.6,.22,KOI_PONDS[0].z+KOI_PONDS[0].feedDirection*.85]
+  ],koiRoot=new THREE.Group();scene.add(koiRoot);
+  for(const [x,y,z] of koiPoints){
+    const tile=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),new THREE.MeshStandardMaterial({color:0xe9e9e9,roughness:1}));
+    tile.position.set(x,y,z);tile.rotation.x=-Math.PI/2;koiRoot.add(tile);
+  }
+  installFixtureLighting(koiRoot);renderer.setSize(320,240,false);
+  const koiX=(koiPoints[0][0]+koiPoints[1][0])/2,koiZ=(koiPoints[0][2]+koiPoints[1][2])/2;
+  const koiCamera=new THREE.OrthographicCamera(-3,3,2.25,-2.25,.01,20);
+  koiCamera.position.set(koiX,8,koiZ);koiCamera.up.set(0,0,-1);koiCamera.lookAt(koiX,0,koiZ);
+  const koiResults:number[][]=[];
+  for(const [grounds,koi,master] of [[true,true,true],[false,true,true],[true,false,true],[true,true,false]]){
+    housePower.set("master",master);housePower.set("grounds",grounds);housePower.set("koi",koi);
+    renderer.render(scene,koiCamera);
+    koiResults.push(koiPoints.map(([x,_y,z])=>{
+      const pixel=new Uint8Array(4);gl.readPixels(Math.floor((x-koiX+3)/6*320),Math.floor((koiZ-z+2.25)/4.5*240),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      return pixel[1];
+    }));
+  }
+  if(!lit(koiResults[0],0)||!lit(koiResults[1],0)||!dark(koiResults[2])||!dark(koiResults[3]))
+    throw Error("Koi garden probe circuit isolation failed: "+JSON.stringify(koiResults));
+  housePower.set("koi",true);scene.remove(koiRoot);
   // Exercise the real cinema screen probe, changing the sample after the
   // renderer is already compiled. A standalone shader can pass while the
   // ambient-light pipeline incorrectly retains its initial uniform value.
@@ -222,5 +249,5 @@ export async function checkProbePower() {
   const [front,back,night]=foliagePixels;
   if(back[0][1]<front[0][1]+12||JSON.stringify(back[1])!==JSON.stringify(front[1])||JSON.stringify(night)!==JSON.stringify(front))
     throw Error("Leaf backscatter failed to update or contaminated other materials: "+JSON.stringify(foliagePixels));
-  return {results,atelierResults,courtResults,libraryResults,screenPixels,spatial,fallbackPixels,hungPixels,cleared,foliagePixels,backend:canvas.dataset.renderer};
+  return {results,atelierResults,courtResults,libraryResults,koiResults,screenPixels,spatial,fallbackPixels,hungPixels,cleared,foliagePixels,backend:canvas.dataset.renderer};
 }

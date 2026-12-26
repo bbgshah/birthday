@@ -1,3 +1,4 @@
+import {KOI,KOI_PATH} from "./koi-layout.ts";
 import { CONSERVATORY, CONSERVATORY_ENTRY } from "./conservatory-layout.ts";
 import { OBSERVATORY,OBSERVATORY_PATH } from "./observatory-layout.ts";
 import { WELLNESS,WELLNESS_PATH } from "./wellness-layout.ts";
@@ -72,7 +73,8 @@ const within=(b:Bounds,x:number,z:number,m=.15)=>x>b.x1-m&&x<b.x2+m&&z>b.z1-m&&z
 // Match existing slabs, structures and walkways. Microgeometry must never
 // stick through interiors, conservatory glazing, stone paths or the fountain.
 export function lawnDetailAllowed(x:number,z:number,bounds:Bounds,core:Bounds) {
-  if(!within(bounds,x,z,-.25)||within(core,x,z)||within(CONSERVATORY,x,z,.35)||within(WELLNESS,x,z,.35)||within(OBSERVATORY,x,z,.35)||within(ATELIER,x,z,.35)||within(COURT,x,z,.35)||within(LIBRARY,x,z,.35))return false;
+  if(!within(bounds,x,z,-.25)||within(core,x,z)||within(CONSERVATORY,x,z,.35)||within(WELLNESS,x,z,.35)||within(OBSERVATORY,x,z,.35)||within(ATELIER,x,z,.35)||within(COURT,x,z,.35)||within(LIBRARY,x,z,.35)||within(KOI,x,z,.35))return false;
+  if(rect(x,z,KOI_PATH.x,KOI_PATH.z,KOI_PATH.width,KOI_PATH.depth))return false;
   if(rect(x,z,LIBRARY_PATH.x,LIBRARY_PATH.z,LIBRARY_PATH.width,LIBRARY_PATH.depth))return false;
   if(rect(x,z,COURT_PATH.x,COURT_PATH.z,COURT_PATH.width,COURT_PATH.depth))return false;
   if(rect(x,z,ATELIER_PATH.x,ATELIER_PATH.z,ATELIER_PATH.width,ATELIER_PATH.depth))return false;
