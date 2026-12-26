@@ -5,6 +5,7 @@ import { trayCeiling } from "./tray-ceiling";
 import { type Circuit } from "./power";
 import { circuitGlow, type Kit } from "./kit";
 import { buildChandelier, chandelierLights } from "./chandelier";
+import { GARDEN_BOLLARDS } from "./garden-path-lights.ts";
 import { CORE, STAIR, SUITES } from "./layout";
 
 export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Group) {
@@ -75,16 +76,16 @@ export function buildEstateDetails(interior: Kit, exterior: Kit, root: THREE.Gro
   }
 
   const garden = exterior.batch;
-  for (const z of [-13.4, -17.6, -21.8, -26, -28.4]) {
-    for (const side of [-1, 1]) {
-      const x = (z > -20 ? 14 : 18) + side * 1.57;
-      garden.add(cylG(.12, .16, .10, 12), m.limestone, [x, .052, z]);
-      garden.add(cylG(.048, .064, .51, 12), m.steel, [x, .32, z]);
-      garden.add(cylG(.063, .063, .09, 12), lens("grounds"), [x, .56, z]);
-      garden.add(cylG(.079, .075, .027, 12), m.steel, [x, .618, z]);
-      const light = new THREE.PointLight(0xffdeb3, 3.3, 2.6);
-      light.position.set(x, .57, z);
-      root.add(bakeFixture(light, "fixed"));
-    }
+  for(const {x,z,range,power} of GARDEN_BOLLARDS){
+    garden.add(cylG(.12,.16,.10,16),m.limestone,[x,.052,z]);
+    garden.add(cylG(.048,.064,.51,16),m.steel,[x,.32,z]);
+    garden.add(cylG(.063,.063,.09,20),lens("grounds"),[x,.56,z]);
+    garden.add(cylG(.071,.069,.015,20),m.hardware,[x,.505,z]);
+    garden.add(cylG(.079,.075,.027,20),m.steel,[x,.618,z]);
+    exterior.block(x,z,.31,.31,0,.65);
+    const light=bakeFixture(new THREE.PointLight(0xffdeb3,power,range),"fixed");
+    light.position.set(x,.57,z);
+    light.userData.gardenPathLight=true;
+    root.add(light);
   }
 }

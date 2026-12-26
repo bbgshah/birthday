@@ -1,5 +1,6 @@
 import { bakeGallery } from "./bake-gallery";
 import { Color, ColorManagement, MathUtils, Scene, Vector3, Box3, Ray, type Group } from "three";
+import { bollardAngularFalloff } from "../src/rooms/mansion/garden-path-lights.ts";
 import { fixtureFalloff } from "../src/rooms/mansion/fixture-energy";
 import { createHouse } from "../src/house";
 import { AUDITORIUM, CONTROL_HEIGHT, CONTROL_ROOMS, MEZZANINE, MEZZANINE_THICKNESS, TIER_Y } from "../src/rooms/auditorium/layout";
@@ -84,7 +85,8 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           const falloff = fixtureFalloff(distance,radius);
           // Limit the light on the ceiling immediately above the tape.
           const cove = layer === "foyerCove" ? .70 - .49 * Math.max(0, -delta.y) : 1;
-          const focused = power * falloff * cone ** 2 * (3 - 2 * cone) * cove * spill;
+          const shield=fixture.userData.gardenPathLight?bollardAngularFalloff(delta.y):1;
+          const focused = power * falloff * cone ** 2 * (3 - 2 * cone) * cove * spill * shield;
           const direct = focused * mask;
           // Diffuse bounce fills the softer part of the shadow as the direct ray is blocked.
           const bounce = focused * (mask < .5 ? .20 : .12);

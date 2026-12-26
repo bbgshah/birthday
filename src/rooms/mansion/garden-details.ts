@@ -6,6 +6,7 @@ import type { Kit } from "./kit";
 import { CORE,GROUNDS } from "./layout";
 import { lawnCell,lawnDetailAllowed } from "./ground-surface.ts";
 import { isMobileScreen } from "../../video-render";
+import { GARDEN_BOLLARDS } from "./garden-path-lights.ts";
 import { waterSurface } from "./water-surface";
 
 const LOD_DISTANCE = 30;
@@ -147,19 +148,20 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     }
   }
 
-  // Painted light pools replace per-bollard real-time lights.
+  // Low-strength near-field glow complements the baked photometric light.
+  // The same fixture locations drive both, so there are no floating halos.
   const glowMap = paint(64, 64, (c, w, h) => {
     const glow = c.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/2);
-    glow.addColorStop(0, "rgba(255,200,110,.72)");
-    glow.addColorStop(.45, "rgba(255,176,78,.29)");
-    glow.addColorStop(1, "rgba(255,150,66,0)");
+    glow.addColorStop(0, "rgba(255,216,166,.48)");
+    glow.addColorStop(.45, "rgba(255,202,141,.19)");
+    glow.addColorStop(1, "rgba(255,187,130,0)");
     c.fillStyle = glow; c.fillRect(0, 0, w, h);
   });
-  const pools = new THREE.MeshBasicMaterial({ map: glowMap, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
+  const pools = new THREE.MeshBasicMaterial({ map: glowMap, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, userData:{gardenPathGlow:true} });
 
-  const pool = new THREE.PlaneGeometry(2.6, 2.6);
-  for (const x of [16.35, 19.65]) for (const z of [-13.4, -17.6, -21.8, -26, -28.4]) {
-    batch.add(pool, pools, [x, .011, z], [-Math.PI / 2, 0, 0]);
+  const pool = new THREE.PlaneGeometry(1,1);
+  for(const {x,z,range} of GARDEN_BOLLARDS){
+    batch.add(pool,pools,[x,.018,z],[-Math.PI/2,0,0],[range,range,1]);
   }
 
   // Reflecting basin set back from the veranda path. Ripple normals reuse the
@@ -188,7 +190,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
       bed.far.visible = !close;
     }
     const dusk = 1 - THREE.MathUtils.smoothstep(dayStrength, .13, .65);
-    pools.opacity = housePower.on("grounds") ? dusk * .64 : 0;
+    pools.opacity = housePower.on("grounds") ? dusk * .42 : 0;
     pools.visible = pools.opacity > .01;
     reflectingWater.step(dt,false);
   };

@@ -1,4 +1,4 @@
-import { Fn, If, positionWorld, uniform, vec3, float } from "three/tsl";
+import { Fn, If, positionWorld, uniform, renderGroup, vec3, float } from "three/tsl";
 import { CONTROL_ROOMS, AUDITORIUM, CONTROL_HEIGHT, TIER_Y } from "../auditorium/layout";
 import { BASEMENT_Y, cinemaWorld, LIFT } from "./basement";
 import { CORE, SUITES, UPPER, type Bounds } from "./layout";
@@ -20,10 +20,12 @@ export type Circuit = keyof typeof circuits;
 export type Breaker = Circuit | "master";
 export const breakerTitles = { master: "Main supply", ...circuits };
 const breakers = Object.keys(breakerTitles) as Breaker[];
-const levels = Object.fromEntries(breakers.map(key => [key, uniform(1)])) as Record<Breaker, ReturnType<typeof uniform<"float">>>;
-const branchTrips = uniform(0);
-export const legacyCeiling = uniform(1);
-export const legacyView = uniform(0);
+// These controls are shared by the actual baked light shaders, not per-mesh
+// material state. A render-scoped uniform refreshes every light pipeline.
+const levels = Object.fromEntries(breakers.map(key => [key, uniform(1).setGroup(renderGroup)])) as Record<Breaker, ReturnType<typeof uniform<"float">>>;
+const branchTrips = uniform(0).setGroup(renderGroup);
+export const legacyCeiling = uniform(1).setGroup(renderGroup);
+export const legacyView = uniform(0).setGroup(renderGroup);
 const callbacks = new Set<() => void>();
 const state = Object.fromEntries(breakers.map(key => [key, true])) as Record<Breaker, boolean>;
 
