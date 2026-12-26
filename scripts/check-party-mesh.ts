@@ -33,11 +33,21 @@ const inspect=(id:string)=>client(id).inspect();
 const all=(fn:(s:Inspection)=>boolean)=>[...clients.keys()].every(id=>fn(inspect(id)));
 function receipt(from:string,k:string,key?:string){return (p:Packet)=>p.from===from&&p.to==="host"&&p.message.k===k&&(key===undefined||p.message.key===key);}
 const color=(a:number[]|null|undefined,channel:number)=>!!a&&a[channel]>210&&a.every((v,i)=>i===channel||v<45);
-async function until(test:()=>boolean,text:string,timeout=6000){
- const end=performance.now()+timeout;
+async function until(test:()=>boolean,text:string,timeout=6000,retry?:()=>Promise<void>){
+ const end=performance.now()+timeout;let lastPose=0,lastCapture=performance.now();
  while(performance.now()<end){
   if(test())return;
-  for(const c of clients.values())c.render();drain();await delay(30);
+  const now=performance.now();
+  // The fixture freezes native intervals for deterministic packet delivery.
+  // While awaiting asynchronous browser decoding, keep their normal 100ms
+  // pose cadence so the native stale-avatar guard doesn't expire a live phone.
+  if(now-lastPose>=100){tick();lastPose=now;}
+  else {for(const c of clients.values())c.render();drain();}
+  // A deliberately disposable JPEG may miss its decode deadline under
+  // renderer contention. Model the real sender's 500ms retry cadence when
+  // validating an eventual privacy-safe screen, not injected test frames.
+  if(retry&&now-lastCapture>=500){await retry();drain();lastCapture=now;}
+  await delay(30);
  }
  throw Error(text);
 }
@@ -151,7 +161,7 @@ export async function checkPartyMesh(){
   const beforePin=inspect("a").epoch;client("a").setPhone(true,"pc");await delay();drain();tick();
   check(inspect("a").epoch>beforePin&&inspect("host").remote.a?.color===0x080808,"PIN privacy epoch did not invalidate previous raster");
   await client("a").capture();drain();tick();
-  await until(()=>inspect("host").remote.a?.color===0xffffff&&!!inspect("host").remote.a?.screen,"Redacted PIN placeholder did not arrive");
+  await until(()=>inspect("host").remote.a?.color===0xffffff&&!!inspect("host").remote.a?.screen&&inspect("b").remote.a?.color===0xffffff&&!!inspect("b").remote.a?.screen,"Redacted PIN placeholder did not arrive",12000,()=>client("a").capture());
   client("a").setPhone(false);await delay();drain();tick();
   for(let i=0;i<70;i++)for(const c of clients.values())c.render();
   check(!inspect("host").remote.a?.visible&&!inspect("b").remote.a?.visible,"Received handset remained raised after close");

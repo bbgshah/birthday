@@ -1,0 +1,9 @@
+# Native party mesh regression
+
+`node scripts/check-party-mesh.mjs` runs an isolated Vite server on an ephemeral loopback port, then opens three same-origin Chromium iframe/JavaScript contexts. Use `--mobile` to exercise the Android mobile user-agent path. Set `BIRTHDAY_CHROME` to your Chromium executable and `BIRTHDAY_CHROME_NO_SANDBOX=1` only if your execution environment requires it.
+
+The test-only development adapter suppresses external PeerJS connection/open calls; all native incoming packet processing, authoritative state, app state, avatar JPEG receiver, and native mechanism models remain unchanged. The synthetic channel can reorder/drop/duplicate packets. Nothing connects to a real party or reads real user media. Media decoding readiness is a controlled test double, not an actual WebRTC or hardware codec test.
+
+Coverage includes authoritative breaker snapshots; lazy B gallery slider and curtain motion; conflicting lift requests; competing seats and stale pose rejection; genuine canvas JPEG capture, frame-before-pose buffering, epoch invalidation, PIN/private DOM exclusions, fresh raster after reopening and receiver lowering after close; court/chess actions and late reconnect; local preference isolation; remote UI restrictions; and media readiness/host-loss pause.
+
+Native timer intervals are frozen for deterministic packet scheduling. While waiting for asynchronous image decoding, the harness explicitly maintains the game's 100ms pose/state cadence, and retries the actual privacy-safe phone capture at the normal 500ms interval when checking eventual PIN-placeholder delivery. This lets the production stale-peer guard and disposable-image decode timeout retain their ordinary meaning under headless browser/CPU contention. It does not change production protocol or privacy checks. Both receivers must display the redacted placeholder, and the previous image must be cleared immediately on the PIN privacy epoch change.

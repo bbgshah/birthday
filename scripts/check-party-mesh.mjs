@@ -24,7 +24,7 @@ try{await import("/scripts/check-party-mesh-client.ts");}
 catch(e){parent.__partyClientReady(new URLSearchParams(location.search).get("id"),e.stack||String(e));}
 </script>`;
 const server=await createServer({
- cacheDir:"/tmp/birthday-party-mesh-vite-cache",server:{host:"127.0.0.1",port:0,hmr:false},
+ cacheDir:join(profile,"vite-cache"),server:{host:"127.0.0.1",port:0,hmr:false},
  plugins:[{name:"birthday-native-party-fixture",enforce:"pre",
   async load(id){
    if(id.split("?")[0].replaceAll("\\","/").endsWith("/src/net.ts")&&new URLSearchParams(id.split("?")[1]??"").has("party-harness")){
