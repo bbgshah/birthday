@@ -1303,8 +1303,8 @@
     },
     {
       "path": "src/rooms/mansion/power.ts",
-      "bytes": 13793,
-      "sha256": "3459ec9be453d6d5f5731de1e5d4b79c637dcbc42db103dd4237a27610d14671"
+      "bytes": 13939,
+      "sha256": "71a26cb69754828fcaef5cc25dabeee805ef69db586f06b6543e45c7d5b45e4d"
     },
     {
       "path": "src/rooms/mansion/probe-format.ts",
@@ -2444,6 +2444,12 @@
       "previousSha256": "b9bfea08e1f8474f52c1e59e00abf91e2d3081c0eaadf449fdf0360cfd1bc956",
       "sha256": "caa65223bb43bb6afb36bd251cc3482aa1568e0f7cb99cc8e81c066759b5eaa1",
       "reason": "Runtime-only last successful draw counter snapshot, actual WebGL same-sampler evidence and null unavailable metrics; no reset/readback/geometry/fixture/capture changes. All59 outputs exact."
+    },
+    {
+      "path": "src/rooms/mansion/power.ts",
+      "priorBakeInputSha256": "3459ec9be453d6d5f5731de1e5d4b79c637dcbc42db103dd4237a27610d14671",
+      "sha256": "71a26cb69754828fcaef5cc25dabeee805ef69db586f06b6543e45c7d5b45e4d",
+      "reason": "Statement-only callback removes accidental inline Return diagnostic from runtime bakedSupply TSL. Actual offline GLSL and WGSL emitted shader tokens identical after whitespace/comment normalization. No change to authored fixture, power semantics, bakedTransportOwner or bake output."
     }
   ]
 }

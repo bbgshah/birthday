@@ -213,7 +213,9 @@ const calculateBakedSupply = Fn(() => {
     If(levels.auditorium.lessThan(1),()=>{
       If(insideRegion(hallSupplyRegion),()=>{
         const independent=insideRegion(independentHallRegions[0]).or(insideRegion(independentHallRegions[1])).or(insideRegion(independentHallRegions[2]));
-        If(independent.not(),()=>supply.assign(levels.auditorium));
+        // TSL branch callbacks are statements: returning AssignNode
+        // accidentally emits a shader return (warned/commented in r187).
+        If(independent.not(),()=>{supply.assign(levels.auditorium);});
       });
     });
   });
