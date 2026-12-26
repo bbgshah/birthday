@@ -784,7 +784,7 @@ function recoverRenderer(){
     .then(({output:next,canvas})=>{
       roomReflections.setMode("off");
       output.detach();
-      try{effects.dispose();renderer.dispose()}catch(e){console.warn("Lost renderer cleanup failed",e)}
+      try{roomReflections.dispose();effects.dispose();renderer.dispose()}catch(e){console.warn("Lost renderer cleanup failed",e)}
       glEl.replaceWith(canvas);
       glEl=canvas;output=next;renderer=next.renderer;
       resolution.reset(performance.now());frameMeter.reset();

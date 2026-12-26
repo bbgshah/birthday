@@ -10,6 +10,9 @@ import { reflectionCircuit,reflectionExposure,easeReflectionExposure } from "./r
 import { brushedMetalAnisotropy } from "../auditorium/metal-detail.ts";
 import { isMobileScreen } from "../../video-render";
 import type { Reflections } from "../../graphics-settings";
+import type {MeshStandardNodeMaterial} from "three/webgpu";
+import {BoxReflectionNode} from "./box-reflection";
+import {reflectionProxy} from "./reflection-capture-layout";
 
 const finishes = {
   // Reflection strength for Baked and High. Preserve authored PBR roughness.
@@ -65,8 +68,25 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   const floorMaterials = Array.from(materials.values()).filter(entry =>
     entry.zone === "estate" && entry.map === ground);
   const estateMaterials=Array.from(materials.values()).filter(entry=>entry.zone==="estate");
+  const projectedMaterials=floorMaterials.filter(entry=>{
+    const material=entry.material as unknown as MeshStandardNodeMaterial;
+    return material.isNodeMaterial&&!material.envNode&&
+      (entry.kind==="floor"||entry.kind==="glass"||entry.kind==="finish"&&(entry.roughness<=.35||material.metalness>.5));
+  }).map(entry=>entry.material as unknown as MeshStandardNodeMaterial);
+  let boxReflection:BoxReflectionNode|undefined;
   let mode: Reflections | undefined;
   let exposure=1,appliedExposure=1,lastExposure=NaN;
+  function syncBoxProjection(){
+    const enabled=mode==="high"&&!mobile;
+    if(enabled){
+      boxReflection??=new BoxReflectionNode(activeTexture);
+      boxReflection.setProbe(activeTexture,reflectionProxy(activeTexture.userData.probe as ReflectionRoom|undefined));
+    }
+    for(const material of projectedMaterials){
+      const target=enabled?boxReflection!:null;
+      if(material.envNode!==target){material.envNode=target;material.needsUpdate=true;}
+    }
+  }
   const reflectionGain=(entry:Reflective)=>mode==="off"?entry.intensity:
     finishes[entry.kind][mode==="high"?1:0]*Math.min(1,entry.intensity/.6);
   function updateExposure(x:number,z:number,zone:string|null,strength:number){
@@ -106,6 +126,12 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
         }
         material.envMapIntensity=reflectionGain(entry)*(zone==="estate"?appliedExposure:1);
       }
+      syncBoxProjection();
+    },
+    dispose(){
+      for(const material of projectedMaterials)if(material.envNode===boxReflection){material.envNode=null;material.needsUpdate=true;}
+      boxReflection?.dispose();
+      boxReflection=undefined;
     },
     update(eyeY: number, x: number, z: number, zone: string | null, dayStrength=1) {
       activeEstate=chooseEstateProbe(activeEstate,eyeY,x,z,zone,CORE,UPPER);
@@ -116,6 +142,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       if(target!==activeTexture){
         activeTexture=target;
         for(const {material} of floorMaterials)if(material.envMap)material.envMap=target;
+        if(mode==="high"&&!mobile)boxReflection?.setProbe(target,reflectionProxy(target.userData.probe as ReflectionRoom|undefined));
       }
       updateExposure(x,z,zone,dayStrength);
       if(mode==="high"){
