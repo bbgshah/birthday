@@ -1,5 +1,6 @@
 // PeerJS packets are untrusted structured data. Keep malformed packets and
 // stale connection failures from interrupting other players' shared state.
+import { validPhoneFrame } from "./phone-frame.ts";
 import { isDriveMovie } from "./rooms/auditorium/drive/source.ts";
 
 const record=(v:unknown):v is Record<string,any>=>!!v&&typeof v==="object"&&!Array.isArray(v);
@@ -7,6 +8,38 @@ const string=(v:unknown,max:number):v is string=>typeof v==="string"&&v.length<=
 const id=(v:unknown)=>string(v,160)&&v.length>0;
 const finite=(v:unknown)=>typeof v==="number"&&Number.isFinite(v);
 const optionalBool=(v:unknown)=>v==null||typeof v==="boolean";
+// Generous limits cover all estate, cinema and service corridors while
+// preventing huge transforms or recursive peer payloads reaching the renderer.
+const worldCoordinate=(v:unknown)=>finite(v)&&Math.abs(v as number)<=512;
+const worldAngle=(v:unknown)=>finite(v)&&Math.abs(v as number)<=Math.PI*4;
+export function validSharedState(value:unknown) {
+  if(!record(value))return false;
+  const stack:{value:unknown;depth:number}[]=[{value,depth:0}];
+  let nodes=0,characters=0;
+  while(stack.length){
+    const {value:v,depth}=stack.pop()!;
+    if(++nodes>8192||depth>12)return false;
+    if(v===null||typeof v==="boolean")continue;
+    if(typeof v==="number"){if(!Number.isFinite(v)||Math.abs(v)>Number.MAX_SAFE_INTEGER)return false;continue;}
+    if(typeof v==="string"){characters+=v.length;if(v.length>16384||characters>131072)return false;continue;}
+    if(Array.isArray(v)){
+      if(v.length>2048||nodes+stack.length+v.length>8192)return false;
+      for(const child of v)stack.push({value:child,depth:depth+1});
+      continue;
+    }
+    if(!record(v))return false;
+    const prototype=Object.getPrototypeOf(v);
+    if(prototype!==Object.prototype&&prototype!==null)return false;
+    const keys=Object.keys(v);
+    if(keys.length>1024||nodes+stack.length+keys.length>8192)return false;
+    for(const key of keys){
+      characters+=key.length;
+      if(key.length>160||characters>131072||key==="__proto__"||key==="constructor"||key==="prototype")return false;
+      stack.push({value:v[key],depth:depth+1});
+    }
+  }
+  return true;
+}
 const videoId=(v:unknown)=>typeof v==="string"&&/^[\w-]{11}$/.test(v);
 
 export function validUiPacket(m:unknown) {
@@ -23,17 +56,17 @@ export function validPartyPacket(m:unknown,hosting:boolean,peerId:string) {
       if(!id(m.id)||(hosting&&m.id!==peerId))return false;
       if(m.k==="hello")return string(m.name,128)&&!!m.name.trim();
       if(m.k==="chat")return string(m.text,400)&&!!m.text.trim();
-      return string(m.frame,24000)&&m.frame.startsWith("data:image/jpeg;base64,");
+      return validPhoneFrame(m.frame);
     case "bye":
       // Only the host announces disconnects. A guest cannot evict another avatar.
       return !hosting&&id(m.id);
     case "pose":{
       const p=m.p;
       return record(p)&&id(p.id)&&(!hosting||p.id===peerId)&&string(p.n,128)&&
-        [p.x,p.y,p.z,p.ry].every(finite)&&optionalBool(p.phone)&&optionalBool(p.seated)&&
+        [p.x,p.y,p.z].every(worldCoordinate)&&worldAngle(p.ry)&&optionalBool(p.phone)&&optionalBool(p.seated)&&
         (p.activity==null||string(p.activity,64));
     }
-    case "state":return string(m.key,160)&&m.key.length>0&&record(m.v);
+    case "state":return string(m.key,160)&&m.key.length>0&&validSharedState(m.v);
     case "action":return string(m.key,160)&&m.key.length>0&&finite(m.value);
     case "ui":return validUiPacket(m);
     case "yid":return m.key==="tv"&&(m.id===""||videoId(m.id));

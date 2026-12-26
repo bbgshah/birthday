@@ -1,5 +1,6 @@
 // Only a small raster of the game phone crosses the connection. Never accept peer DOM or input.
 import {drawPhoneSnapshot,drawLockedSnapshot,sanitizedPhoneCopy,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT} from "./phone-snapshot";
+import { MAX_PHONE_FRAME_LENGTH } from "./phone-frame.ts";
 let css="", busy=false, previous="", refreshed=0;
 let surface:HTMLCanvasElement|undefined;
 let exportBlocked=false,failedExports=0;
@@ -64,7 +65,7 @@ export async function capturePhone(send:(frame:string)=>void) {
       }
       try { frame=canvas.toDataURL("image/jpeg",.65); } catch { return; }
     }
-    if (!screen.closest("#ph.on")||document.hidden||mode()!==initialMode||!frame.startsWith("data:image/jpeg;base64,")||frame.length>24000)return;
+    if (!screen.closest("#ph.on")||document.hidden||mode()!==initialMode||!frame.startsWith("data:image/jpeg;base64,")||frame.length>MAX_PHONE_FRAME_LENGTH)return;
     const now=performance.now();
     if (frame===previous && now-refreshed<2500) return;
     send(frame);

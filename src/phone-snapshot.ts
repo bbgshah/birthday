@@ -1,7 +1,8 @@
 // A local, read-only raster fallback for game-phone screens. WebKit may
 // forbid exporting an SVG foreignObject through canvas; drawing visible
 // geometry and text directly still works without loading any remote media.
-export const SNAPSHOT_WIDTH=144,SNAPSHOT_HEIGHT=310;
+import { SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT } from "./phone-frame.ts";
+export { SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT } from "./phone-frame.ts";
 export const PRIVATE_PHONE_ELEMENTS="#phpc,.pk,.pcd,.pw.hid,[hidden],[data-no-share],script,style,link,object,embed,iframe,video,audio,canvas,img,image,foreignObject,input,textarea,select,[contenteditable]";
 type Rect={left:number;top:number;right:number;bottom:number};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));

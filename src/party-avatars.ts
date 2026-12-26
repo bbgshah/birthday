@@ -1,3 +1,4 @@
+import { validPhoneFrame,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT } from "./phone-frame.ts";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -205,12 +206,12 @@ export function stepAvatar(avatar: Avatar, dt: number) {
 
 export function viewPhone(avatar:Avatar,frame:string) {
   const phone=avatar.phone;
-  if (!phone || !avatar.holding || phone.pending) return;
+  if (!phone || !avatar.holding || phone.pending || !validPhoneFrame(frame)) return;
   const image=new Image();
   phone.pending=true;
   image.onload=()=>{
     phone.pending=false;
-    if (avatar.phone!==phone || !avatar.holding || image.width!==144 || image.height!==310) return;
+    if (avatar.phone!==phone || !avatar.holding || image.width!==SNAPSHOT_WIDTH || image.height!==SNAPSHOT_HEIGHT) return;
     const mat=phone.display.material;
     if (!mat.map) {
       mat.map=new THREE.Texture(image);

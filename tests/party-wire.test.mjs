@@ -1,16 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validPartyPacket,validUiPacket,sendPartyPacket} from "../src/party-wire.ts";
+import {validPartyPacket,validUiPacket,sendPartyPacket,validSharedState} from "../src/party-wire.ts";
+import {validPhoneFrame} from "../src/phone-frame.ts";
+import {applySharedBatch} from "../src/party-state.ts";
 import {replay} from "../src/ui-sync.ts";
 
 const guest="guest-a",other="guest-b",movie={id:"movie_1",title:"Test"};
+// Construct a minimal header for parser tests; browser JPEG rendering is
+// tested with a real canvas rather than treating this as an encoded image.
+function jpegHeader(width=144,height=310,marker=0xc0){
+  const bytes=[0xff,0xd8,0xff,marker,0,11,8,height>>8,height&255,width>>8,width&255,1,1,0x11,0,
+    0xff,0xda,0,8,1,1,0,0,63,0,0,0xff,0xd9];
+  return "data:image/jpeg;base64,"+Buffer.from(bytes).toString("base64");
+}
 const pose={id:guest,n:"Guest",x:1,y:2,z:3,ry:1,phone:false,seated:false,activity:""};
 test("healthy party packets and existing shared interactions remain compatible",()=>{
   for(const msg of [
     {k:"hello",id:guest,name:"Guest"},
     {k:"chat",id:guest,text:"Hi"},
     {k:"pose",p:pose},
-    {k:"phone",id:guest,frame:"data:image/jpeg;base64,abcdef"},
+    {k:"phone",id:guest,frame:jpegHeader()},
     {k:"state",key:"housePower",v:{conservatory:false}},
     {k:"state",key:"studio",v:{s:{gain:1},c:["a>b"]}},
     {k:"action",key:"serve",value:0},
@@ -69,4 +78,40 @@ test("send failures are handled independently without blocking good peers",async
   assert.deepEqual(accepted,[false,true,false,true,true]);
   assert.deepEqual(failures,[0,3]);
   assert.deepEqual(good,[msg,msg]);
+});
+
+
+test("phone header rejects oversized bitmap dimensions and malformed frames before image decode",()=>{
+  assert.equal(validPhoneFrame(jpegHeader()),true);
+  assert.equal(validPhoneFrame(jpegHeader(144,310,0xc2)),true);
+  for(const invalid of [jpegHeader(65535,65535),jpegHeader(310,144),jpegHeader(144,310,0xc3),
+    "data:image/jpeg;base64,abcdef","data:image/jpeg;base64,%%%%",
+    jpegHeader().slice(0,-4),"data:image/jpeg;base64,"+"A".repeat(24001)]){
+    assert.equal(validPhoneFrame(invalid),false);
+    assert.equal(validPartyPacket({k:"phone",id:guest,frame:invalid},true,guest),false);
+  }
+});
+test("finite but absurd pose coordinates and excessive shared state are rejected",()=>{
+  for(const p of [{...pose,x:1e200},{...pose,y:513},{...pose,z:-513},{...pose,ry:1e20}])
+    assert.equal(validPartyPacket({k:"pose",p},true,guest),false);
+  assert.equal(validPartyPacket({k:"pose",p:{...pose,x:57,y:-40,z:-110,ry:Math.PI}},true,guest),true);
+  const cyclic={};cyclic.self=cyclic;
+  let deep={leaf:true};for(let i=0;i<15;i++)deep={child:deep};
+  for(const bad of [cyclic,deep,{a:Array(2049).fill(1)},{num:Infinity},{num:1e50},
+    {str:"a".repeat(16385)},JSON.parse('{"__proto__":{"bad":true}}'),
+    {a:Array(128).fill("x".repeat(1300))}]){
+    assert.equal(validSharedState(bad),false);
+    assert.equal(validPartyPacket({k:"state",key:"studio",v:bad},true,guest),false);
+  }
+  assert.equal(validSharedState({power:true,layout:{x:12,y:-2},cables:["a>b"],slots:[null,{gain:.2}]}),true);
+});
+test("a failed interactive channel is discarded while healthy and deferred channels remain independent",()=>{
+  const state={on:false,settings:{gain:1}},updates=[{on:true},{settings:{gain:.4}}];
+  const failure=applySharedBatch({set(){throw Error("obsolete fixture")}},state,updates);
+  assert.equal(failure.status,"rejected");
+  assert.deepEqual(applySharedBatch({set(){return false}},state,updates),{status:"deferred"});
+  let result;
+  assert.deepEqual(applySharedBatch({set(v){result=v;}},state,updates),{status:"applied"});
+  assert.deepEqual(result,{on:true,settings:{gain:.4}});
+  assert.deepEqual(state,{on:false,settings:{gain:1}});
 });

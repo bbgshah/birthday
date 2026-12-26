@@ -55,3 +55,16 @@ export function mergeState(base:State, delta:State):State {
   }
   return result;
 }
+
+
+// A broken or partially loaded interactive object must not wedge the shared
+// state loop. Keep deferred snapshots, but discard a rejected batch so other
+// rooms and controls can continue to acknowledge their own updates.
+export function applySharedBatch(channel:{set(v:State):void|boolean},state:State,updates:State[]):
+  {status:"applied"|"deferred"}|{status:"rejected";error:unknown} {
+  try{
+    let next=state;
+    for(const change of updates)next=mergeState(next,change);
+    return {status:channel.set(next)===false?"deferred":"applied"};
+  }catch(error){return {status:"rejected",error};}
+}

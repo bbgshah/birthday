@@ -1,6 +1,6 @@
 import { partyChat } from "./party-chat";
 import { capturePhone } from "./phone-view";
-import { changes, mergeState, receiveAction } from "./party-state";
+import { changes, applySharedBatch, receiveAction } from "./party-state";
 import { validPartyPacket, sendPartyPacket } from "./party-wire.ts";
 import { PRELOAD_SECONDS, guestPreload, playbackGuard, bufferPercent, groupProgress } from "./drive-buffer";
 import { cinemaLocal } from "./rooms/mansion/basement";
@@ -295,33 +295,45 @@ const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
   },
 };
 const known: Record<string, string> = Object.create(null), pending: Record<string, any[]> = Object.create(null);
+const sharedWarningAt=new Map<string,number>();
+function warnShared(key:string,error:unknown){
+  const now=performance.now();
+  if(now-(sharedWarningAt.get(key)??-Infinity)<5000)return;
+  sharedWarningAt.set(key,now);
+  console.warn("Party shared object rejected an update",key,error);
+}
 function syncShared() {
   if (!conns.size) return;
   Object.assign(shared,(window as any).SyncShared);
   for (const [key,channel] of Object.entries(shared)) {
-    const state=channel.get();
-    if (!state) continue;
-    const now=JSON.stringify(state), before=known[key];
-    if (hosting && before===undefined) send({k:"state",key,v:state});
-    if (before!==undefined && before!==now) {
-      const delta=changes(JSON.parse(before),state);
-      if (Object.keys(delta).length) send({k:"state",key,v:delta});
-    }
-    known[key]=now;
-    const updates=pending[key];
-    if (!updates) continue;
-    let next=state;
-    for (const change of updates) next=mergeState(next,change);
-    if (channel.set(next)===false) continue;
-    delete pending[key];
-    known[key]=JSON.stringify(channel.get());
-    if (hosting) {
-      // Acknowledge contested fields even when the final value equals our baseline.
-      const accepted=channel.get(), reply:Record<string,unknown>=Object.create(null);
-      for (const change of updates) for (const field of Object.keys(change))
-        if (Object.hasOwn(accepted,field)) reply[field]=accepted[field];
-      send({k:"state",key,v:reply});
-    }
+    try{
+      const state=channel.get();
+      if (!state) continue;
+      const now=JSON.stringify(state), before=known[key];
+      if (hosting && before===undefined) send({k:"state",key,v:state});
+      if (before!==undefined && before!==now) {
+        const delta=changes(JSON.parse(before),state);
+        if (Object.keys(delta).length) send({k:"state",key,v:delta});
+      }
+      known[key]=now;
+      const updates=pending[key];
+      if (!updates) continue;
+      const applied=applySharedBatch(channel,state,updates);
+      if(applied.status==="deferred")continue;
+      delete pending[key];
+      if(applied.status==="rejected")warnShared(key,applied.error);
+      const accepted=channel.get();
+      if(!accepted)continue;
+      known[key]=JSON.stringify(accepted);
+      if (hosting) {
+        // Reconcile contested fields, including a rejected batch, against
+        // the authoritative object without blocking subsequent channels.
+        const reply:Record<string,unknown>=Object.create(null);
+        for (const change of updates) for (const field of Object.keys(change))
+          if (Object.hasOwn(accepted,field)) reply[field]=accepted[field];
+        send({k:"state",key,v:reply});
+      }
+    }catch(error){warnShared(key,error);}
   }
 }
 
@@ -495,8 +507,7 @@ function wire(c: DataConnection) {
     }
     if (m.k==="phone") {
       if (!positions.get(m.id)?.phone) return;
-      if ((hosting && m.id!==c.peer) || typeof m.frame!=="string" || m.frame.length>24000 ||
-          !m.frame.startsWith("data:image/jpeg;base64,")) return;
+      if (hosting && m.id!==c.peer) return;
       const avatar=avatars.get(m.id);
       if (avatar) viewPhone(avatar,m.frame);
     }
