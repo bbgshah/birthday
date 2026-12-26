@@ -15,6 +15,10 @@
 | Read the fourth rack | Live carriage positions, estimated coverage at seated ear height and 42 peak/RMS meters. Coverage is active in Transmit. Below it are the active programme name, play/pause and tap-to-seek controls for movie or discrete WAV playback. |
 | Check missing audio | Check the rack startup, selected input, amplifier mute and speaker patch. Highlights on the input panel can appear while the hall is silent in Preview. **NO SIGNAL** means the powered screen is waiting for a feed. |
 
+### Architectural glazing
+
+The cinema’s warm-tinted balustrades and control-room observation windows share the estate’s thin dielectric sheet optics. Frontal glass remains clear, grazing views reflect more strongly, and desktop/mobile both use the existing baked cinema or studio captures without a refraction render target. The original tint, opacity and roughness remain unchanged in offline reflection captures. Screen and media surfaces retain their own materials.
+
 ### Speaker layout
 
 The **22.4.16** auditorium renders 42 discrete feeds before the browser mixes them for the listener. Nine speakers stay fixed. The other 33 move along rails behind the vents.
