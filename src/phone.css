@@ -79,3 +79,11 @@
 
 /* The video iframe only exists while the held phone's Island is expanded. */
 #phmsg.on #phmx{pointer-events:auto}
+
+/* Keep the projected handset lightweight on mobile. A live GPU canvas
+   underneath nested perspective, mask and blurred backdrop surfaces can
+   exhaust the mobile compositor. Gradients, rounded corners and controls
+   remain; only expensive compositor-dependent decoration is removed. */
+#ph.safe-phone #phscr{-webkit-mask-image:none;mask-image:none;-webkit-clip-path:none;clip-path:none}
+#ph.safe-phone #phscr *,#ph.safe-phone #phscr *::before,#ph.safe-phone #phscr *::after,#phmsg.safe-phone{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#ph.safe-phone #phscr *{filter:none!important;will-change:auto!important}

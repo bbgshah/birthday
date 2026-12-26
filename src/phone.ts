@@ -1,5 +1,7 @@
 // @ts-nocheck
 import { roomControls } from "./phone-house";
+import {isMobileScreen} from "./video-render";
+import {phoneProjection} from "./phone-projection.ts";
 import "./phone.css";
 export {};
 // Pocket access raises runtime.ts' PHN model into a
@@ -7,7 +9,7 @@ export {};
 // corners every frame (PhoneIntro.place) and this file maps the DOM onto them with a matrix3d homography.
 // Double-tapping maximizes the held phone. The side control locks it or puts it away.
 (function () {
-  var EW = 393, EH = 846; // screen element in CSS px; matches the PHN screen (.0712 x .1532 m, r .0091)
+  var protectedPhone=isMobileScreen(navigator);
 
   var wrap = document.createElement("div");
   wrap.innerHTML =
@@ -75,12 +77,14 @@ export {};
   }
   wl.addEventListener("click", function () { try { roomControls().items[0]?.change(); } catch (x) {} setTimeout(function () { wg(); lightChk(); }, 60); });
   var ph = $("#ph"), pill = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr");
+  if(protectedPhone){ph.classList.add("safe-phone");pill.classList.add("safe-phone");}
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   // island width that fits between the carrier / clock on the left and the signal icons on the right (design px of the 393 wide screen)
   var ISL_C = 89.675; // centre of the carrier text (centred in the 151.35 left area, shifted 14)
   function fitIsl() {
     var p = scr.clientWidth / 393; if (!p) return;
     var cx = fitIsl.x || (fitIsl.x = document.createElement("canvas").getContext("2d"));
+    if (!cx) return;
     cx.font = '600 15.5px -apple-system,"SF Pro Text",Helvetica,Arial,sans-serif';
     var cr = ISL_C + cx.measureText("T-Mobile").width / 2, r = $("#phsb .r"), rw = r && r.offsetWidth ? r.offsetWidth / p : 90, il = 352.9 - rw;
     var half = Math.min(196.5 - (cr + 6), (il - 6) - 196.5), w = Math.max(90.3, Math.min(150, 2 * half));
@@ -156,22 +160,13 @@ export {};
   try { navigator.getBattery && navigator.getBattery().then(function (b) { var u = function () { bat(b.level, b.charging); }; u(); b.addEventListener("levelchange", u); b.addEventListener("chargingchange", u); }); } catch (e) {}
 
   function T(f, ms) { timers.push(setTimeout(f, ms)); }
-  // Homography (Heckbert square->quad) for the EW x EH element onto corners TL, TR, BR, BL (CSS px).
-  function hom(q) {
-    var x0 = q[0][0], y0 = q[0][1], x1 = q[1][0], y1 = q[1][1], x2 = q[2][0], y2 = q[2][1], x3 = q[3][0], y3 = q[3][1];
-    if ((x1 - x0) * (y3 - y0) - (y1 - y0) * (x3 - x0) <= 1) return null; // back-facing or degenerate
-    var dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, g = 0, h = 0;
-    if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
-      var den = dx1 * dy2 - dx2 * dy1; if (Math.abs(den) < 1e-12) return null;
-      g = (dx3 * dy2 - dx2 * dy3) / den; h = (dx1 * dy3 - dx3 * dy1) / den;
-    }
-    var a = (x1 - x0 + g * x1) / EW, b = (x3 - x0 + h * x3) / EH, d = (y1 - y0 + g * y1) / EW, e = (y3 - y0 + h * y3) / EH;
-    g /= EW; h /= EH;
-    return "matrix3d(" + [a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, x0, y0, 0, 1].join(",") + ")";
-  }
+  let lastHandsetMatrix="";
   function apply(q) {
-    var m = q && hom(q);
-    if (m) { dev.style.transform = m; dev.style.visibility = "visible"; } else dev.style.visibility = "hidden";
+    const m=phoneProjection(q,innerWidth,innerHeight,protectedPhone);
+    if(m){
+      if(lastHandsetMatrix!==m){dev.style.transform=m;lastHandsetMatrix=m;}
+      if(dev.style.visibility!=="visible")dev.style.visibility="visible";
+    }else if(dev.style.visibility!=="hidden")dev.style.visibility="hidden";
   }
 
   // Now Playing in the Dynamic Island, fed by runtime.ts (window.TVC): compact while TV music plays,
@@ -207,7 +202,7 @@ export {};
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
     T(function () { scr.classList.add("lit"); }, 680);
-    if (!guided) hint("Swipe up to unlock · PIN 0201");
+    if (!guided) hint("Swipe up to unlock");
   }
   // maximize / minimize: the same 3D phone glides face-on to the centre of the view and back; the screen DOM keeps following it
   function setBig(on) {

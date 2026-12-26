@@ -1,5 +1,7 @@
 // @ts-nocheck
 import { pocketControls } from "./pocket";
+import {phoneModelDetail} from "../phone-model-profile.ts";
+import {batchPhoneParts} from "../phone-model";
 import { sharedSwitch } from "../party-state";
 import { installSky } from "./sky";
 import { travelScale, stick } from "./walking";
@@ -166,33 +168,33 @@ keepBtn.onclick=function(){if(cupBusy&&!cupRet){cupRet=1}};
 hit(.13,.16,.13,.62,.83,.05,dk,"Tea cup",2.4,cupSip);hit(.61,.35,.08,0,1.19,-.18,dk,"Desktop PC",2.6,function(){if(sitting&&"chair"===sitting.k){window.dispatchEvent(new CustomEvent("room:computer"));S.onComputer&&S.onComputer()}else sit(chairSpot)});var dshM=lampKit(dk,-.98,.78,-.24,.35,.12,.085,.15,16771816,16777215,"desk");var dlb=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),glow(16773840));dlb.position.set(-.98,1.15,-.24);dk.add(dlb);var dpl=new THREE.PointLight(16761466,.9,3.6);dpl.position.set(-.98,1.2,-.24);dk.add(dpl);var dh2=halo(-.98,1.15,-.24,.4,dk,16767392);hit(.3,.5,.3,-.98,1,-.24,dk,"Desk lamp",2.8,function(){tog("desk")});lamp(function(){return L.desk},function(c){var k=hdrK()?1.7:1.05;dpl.intensity=3.2*c*(.5+.5*L.bri);warm(dlb.material,(.12+.88*c)*(hdrK()?2.2:1.1));dshM.color.setRGB(1*(.18+.82*c)*(c>.02?.9*k:1),.96*(.18+.82*c)*(c>.02?.9*k:1),.9*(.18+.82*c)*(c>.02?.9*k:1));dh2.material.opacity=.4*c});C(.085,.095,.28,.85,.92,-.1,darkM,dk);C(.07,.07,.02,.85,1.065,-.1,M(4538444),dk);var led=new THREE.Mesh(new THREE.TorusGeometry(.06,.008,6,24),new THREE.MeshBasicMaterial({color:16744118}));led.rotation.x=Math.PI/2;led.position.set(.85,1.07,-.1);dk.add(led);spkHalo=halo(.85,1.07,-.1,.55,dk,16744118);C(.035,.035,.01,.85,.97,-.005,M(1380634),dk);hit(.24,.36,.24,.85,.93,-.1,dk,"Speaker",2.8,function(){tog("spk")});lamp(function(){return L.spk},function(c){led.material.color.setRGB(1*(.15+.85*c),.49*(.15+.85*c),.71*(.15+.85*c));spkHalo.material.opacity=.7*c});var deskChair=gamingChair();dk.add(deskChair);hit(.6,1.29,.62,0,.66,.85,dk,"Desk chair",2.9,function(){sit(chairSpot)});
 ;var tg=new THREE.Group;tg.position.set(-3.72,0,.5);tg.rotation.y=Math.PI/2;scene.add(tg);buildTV(tg);var tvsM=new THREE.MeshBasicMaterial({color:0x030407});var tvs=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.294),tvsM);tvs.position.set(0,1.48,.029);tg.add(tvs);var tl=new THREE.PointLight(12109055,.9,5);tl.position.set(0,1.48,.6);tg.add(tl);var tvh=halo(0,1.48,.12,3.4,tg,12109055);lamp(function(){return L.tv},function(c){tl.intensity=.45*c*(.5+.5*L.bri);tvh.material.opacity=.08*c});hit(2.34,1.33,.14,0,1.48,.035,tg,"TV",3.2,function(){if(!L.tv)tog("tv")});
 var PHN=window.PHN={held:0,t:0,ta:0,root:null,tl:new THREE.Quaternion().setFromEuler(new THREE.Euler(-.22,0,0)),tp:new THREE.Vector3,tq:new THREE.Quaternion,cc:new THREE.Color,pv:0,mx:0,as:0,ss:1.2,sp:new THREE.Vector3,sq:new THREE.Quaternion};
-(function(){function rr(w,h,r){var s=new THREE.Shape,x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0,!1);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2,!1);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI,!1);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,1.5*Math.PI,!1);return s}
-function slab(w,h,r,d,bv,mat,z,p){var g=new THREE.ExtrudeGeometry(rr(w-2*bv,h-2*bv,Math.max(.0005,r-bv)),{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:6,curveSegments:64});g.translate(0,0,-d/2);var m=new THREE.Mesh(g,mat);m.position.z=z||0;p.add(m);return m}
+(function(){var phoneDetail=phoneModelDetail(mobileVideoBudget);function rr(w,h,r){var s=new THREE.Shape,x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0,!1);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2,!1);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI,!1);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,1.5*Math.PI,!1);return s}
+function slab(w,h,r,d,bv,mat,z,p){var g=new THREE.ExtrudeGeometry(rr(w-2*bv,h-2*bv,Math.max(.0005,r-bv)),{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:phoneDetail.slabBevel,curveSegments:phoneDetail.slabCurve});g.translate(0,0,-d/2);var m=new THREE.Mesh(g,mat);m.position.z=z||0;p.add(m);return m}
 var W=.0746,H=.1566,D=.0078,BZ=.0017,R=BZ+.14*(W-2*BZ),root=new THREE.Group,ph=new THREE.Group;root.add(ph);
 // iPhone 17 Pro style: aluminium unibody, full-width camera plateau, frosted glass back panel with logo, Camera Control.
 var frameM=M(14145756,{metalness:.92,roughness:.28}),backM=M(13882328,{metalness:.8,roughness:.5}),glassM=M(15527665,{metalness:.1,roughness:.22}),scrM=M(263172,{metalness:.1,roughness:.06}),blk=M(0,{roughness:.15,metalness:.1}),l1=M(659996,{metalness:.7,roughness:.08}),l2=M(1317422,{metalness:.7,roughness:.05}),l3=M(1909056,{metalness:.6,roughness:.03}),l4=M(7173048,{roughness:.1}),l5=M(1515048,{metalness:.5,roughness:.1}),polM=M(15001064,{metalness:1,roughness:.12}),gl=M(329226,{metalness:.3,roughness:.04}),ink=M(7040371,{metalness:.5,roughness:.5}),sapM=M(12567240,{metalness:.6,roughness:.1});
 function rr2(w,h,rt,rb){var s=new THREE.Shape,x=-w/2,y=-h/2;s.moveTo(x+rb,y);s.lineTo(x+w-rb,y);s.absarc(x+w-rb,y+rb,rb,-Math.PI/2,0,!1);s.lineTo(x+w,y+h-rt);s.absarc(x+w-rt,y+h-rt,rt,0,Math.PI/2,!1);s.lineTo(x+rt,y+h);s.absarc(x+rt,y+h-rt,rt,Math.PI/2,Math.PI,!1);s.lineTo(x,y+rb);s.absarc(x+rb,y+rb,rb,Math.PI,1.5*Math.PI,!1);return s}
-function slab2(w,h,rt,rb,d,bv,mat,z,y){var g=new THREE.ExtrudeGeometry(rr2(w-2*bv,h-2*bv,Math.max(.0004,rt-bv),Math.max(.0004,rb-bv)),{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:5,curveSegments:40});g.translate(0,0,-d/2);var m=new THREE.Mesh(g,mat);m.position.set(0,y,z);ph.add(m);return m}
+function slab2(w,h,rt,rb,d,bv,mat,z,y){var g=new THREE.ExtrudeGeometry(rr2(w-2*bv,h-2*bv,Math.max(.0004,rt-bv),Math.max(.0004,rb-bv)),{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:phoneDetail.backBevel,curveSegments:phoneDetail.backCurve});g.translate(0,0,-d/2);var m=new THREE.Mesh(g,mat);m.position.set(0,y,z);ph.add(m);return m}
 function bx(w,h,d,x,y,z,mat){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);ph.add(m);return m}
 // Body: frame, flat back plate, front glass, display, Dynamic Island.
 slab(W,H,R,D-.0036,.0018,frameM,0,ph);
 slab(W-.0036,H-.0036,R-.0018,.0004,0,backM,-D/2-.0002,ph);slab(W-.0012,H-.0012,R-.0006,.0003,0,blk,D/2+.0001,ph);
 slab(W-2*BZ,H-2*BZ,R-BZ,.0003,0,scrM,D/2+.00015,ph);
 var iy=H/2-BZ-.07926*(W-2*BZ);slab(.2297*(W-2*BZ),.0893*(W-2*BZ),.04465*(W-2*BZ),.0003,0,blk,D/2+.0004,ph).position.y=iy;
-var fc=new THREE.Mesh(new THREE.CylinderGeometry(.0012,.0012,.0003,24),M(790053,{metalness:.7,roughness:.05}));fc.rotation.x=Math.PI/2;fc.position.set(.0046,iy,D/2+.0007);ph.add(fc);
+var fc=new THREE.Mesh(new THREE.CylinderGeometry(.0012,.0012,.0003,phoneDetail.frontCamera),M(790053,{metalness:.7,roughness:.05}));fc.rotation.x=Math.PI/2;fc.position.set(.0046,iy,D/2+.0007);ph.add(fc);
 // Back: plateau across the top (flush with the sides), glass panel below.
 var hp=.33*H,py=H/2-hp/2;slab2(W,hp,R,.0075,.0016,.0007,backM,-D/2-.0007,py);
 var gh=H-hp-.0012-.005;slab2(W-.0088,gh,.0075,.0075,.0002,.0002,glassM,-D/2-.0005,H/2-hp-.0012-gh/2);
 var ac=document.createElement("canvas");ac.width=ac.height=256;var ax=ac.getContext("2d");ax.scale(256/24,256/24);ax.fillStyle="#fff";ax.fill(new Path2D("M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"));
 var at=new THREE.CanvasTexture(ac);at.anisotropy=8;var lg=new THREE.Mesh(new THREE.PlaneGeometry(.0155,.0155),M(16053751,{map:at,transparent:!0,alphaTest:.35,metalness:.5,roughness:.12}));lg.rotation.y=Math.PI;lg.position.set(0,-.023,-D/2-.00095);ph.add(lg);
 // Camera system, as seen from the back: two lenses left, one centre, flash/LiDAR/mic right.
-var PZ=-D/2-.0022,ringG=new THREE.TorusGeometry(.0088,.0005,10,56),cyG={};
-function cyl(r,h,mat,x,y){var k=r+"_"+h,ge=cyG[k]||(cyG[k]=new THREE.CylinderGeometry(r,r,h,48)),m=new THREE.Mesh(ge,mat);m.rotation.x=Math.PI/2;m.position.set(x,y,PZ-h/2);ph.add(m);return m}
+var PZ=-D/2-.0022,ringG=new THREE.TorusGeometry(.0088,.0005,phoneDetail.ringTube,phoneDetail.ringSegments),cyG={};
+function cyl(r,h,mat,x,y){var k=r+"_"+h,ge=cyG[k]||(cyG[k]=new THREE.CylinderGeometry(r,r,h,phoneDetail.lensSegments)),m=new THREE.Mesh(ge,mat);m.rotation.x=Math.PI/2;m.position.set(x,y,PZ-h/2);ph.add(m);return m}
 function lens(x,y){cyl(.0092,.0012,polM,x,y);cyl(.0083,.0016,gl,x,y);var t=new THREE.Mesh(ringG,polM);t.position.set(x,y,PZ-.0013);ph.add(t);
 cyl(.0062,.0018,l1,x,y);cyl(.0044,.0019,l2,x,y);cyl(.0026,.002,l3,x,y);cyl(.0007,.0021,l4,x+.0009,y+.0009)}
 lens(.0231,.0595);lens(.0231,.0392);lens(.0067,.0485);
 var fx=-.0224;cyl(.0044,.0011,polM,fx,.0392);cyl(.0038,.0013,gl,fx,.0392);
-var ft=new THREE.Mesh(new THREE.TorusGeometry(.0044,.0004,10,40),polM);ft.position.set(fx,.0584,PZ-.001);ph.add(ft);cyl(.0043,.0008,polM,fx,.0584);cyl(.0038,.0011,gl,fx,.0584);cyl(.0016,.0012,l5,fx,.0584);cyl(.0006,.0004,gl,fx,.0485);
+var ft=new THREE.Mesh(new THREE.TorusGeometry(.0044,.0004,phoneDetail.ringTube,phoneDetail.ringSegments),polM);ft.position.set(fx,.0584,PZ-.001);ph.add(ft);cyl(.0043,.0008,polM,fx,.0584);cyl(.0038,.0011,gl,fx,.0584);cyl(.0016,.0012,l5,fx,.0584);cyl(.0006,.0004,gl,fx,.0485);
 // Edges: antenna bands, ports, speaker holes, mic.
 [1,-1].forEach(function(s){bx(.00025,.00028,.0046,s*(W/2-.00004),H/2-.1*H,0,ink);bx(.00025,.00028,.0046,s*(W/2-.00004),-H/2+.093*H,0,ink)});
 bx(.0088,.0006,.0027,0,-H/2+.0001,0,gl);
@@ -200,13 +202,13 @@ var hg=new THREE.CylinderGeometry(.00035,.00035,.0006,10);[-1,1].forEach(functio
 var th=new THREE.Mesh(hg,gl);th.position.set(.0149,H/2-.0001,0);ph.add(th);
 // Buttons. Right: side button and Camera Control. Left: Action button and volume pair, SIM slot.
 var pg=new THREE.Matrix4().set(0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,1);
-function btn(L,wd,out,s,y,mat){var g=new THREE.ExtrudeGeometry(rr(L-.0006,wd-.0006,(wd-.0006)/2*.96),{depth:out,bevelEnabled:!0,bevelThickness:.0002,bevelSize:.0003,bevelSegments:3,curveSegments:16});g.applyMatrix4(pg);var m=new THREE.Mesh(g,mat);m.rotation.y=s<0?Math.PI:0;m.position.set(s*(W/2-.0006),y,0);ph.add(m);return m}
+function btn(L,wd,out,s,y,mat){var g=new THREE.ExtrudeGeometry(rr(L-.0006,wd-.0006,(wd-.0006)/2*.96),{depth:out,bevelEnabled:!0,bevelThickness:.0002,bevelSize:.0003,bevelSegments:phoneDetail.buttonBevel,curveSegments:phoneDetail.buttonCurve});g.applyMatrix4(pg);var m=new THREE.Mesh(g,mat);m.rotation.y=s<0?Math.PI:0;m.position.set(s*(W/2-.0006),y,0);ph.add(m);return m}
 btn(.016,.0026,.001,1,H/2-.34*H,polM);
 btn(.0145,.0028,.0009,1,H/2-.68*H,polM);btn(.0116,.0013,.0011,1,H/2-.68*H,sapM);
 btn(.0085,.0026,.001,-1,H/2-.222*H,polM);btn(.0135,.0026,.001,-1,H/2-.37*H+.00875,polM);btn(.0135,.0026,.001,-1,H/2-.37*H-.00875,polM);
 bx(.0002,.0125,.0007,-W/2,H/2-.66*H,0,ink);
-// Static model: merge the parts into one mesh per material (16 draw calls instead of ~100) and free the originals.
-(function(){var by={};ph.children.slice().forEach(function(c){if(!c.isMesh)return;c.updateMatrix();var g=c.geometry.clone();g.applyMatrix4(c.matrix);if(g.index)g=g.toNonIndexed();(by[c.material.uuid]||(by[c.material.uuid]={m:c.material,g:[]})).g.push(g);ph.remove(c);c.geometry.dispose()});for(var k in by){var L=by[k].g,mg=new THREE.BufferGeometry;["position","normal","uv"].forEach(function(a){var n=0,o=0,it=L[0].attributes[a].itemSize;L.forEach(function(g){n+=g.attributes[a].array.length});var ar=new Float32Array(n);L.forEach(function(g){ar.set(g.attributes[a].array,o);o+=g.attributes[a].array.length});mg.setAttribute(a,new THREE.BufferAttribute(ar,it))});L.forEach(function(g){g.dispose()});ph.add(new THREE.Mesh(mg,by[k].m))}ringG.dispose();hg.dispose();for(var q in cyG)cyG[q].dispose()})();
+// Mobile uses baked local shading and fewer triangles; desktop retains full PBR.
+batchPhoneParts(ph,mobileVideoBudget);
 root.visible=false;
 root.scale.setScalar(1.2);
 scene.add(root);
@@ -259,7 +261,8 @@ PHN.step=function(){
     scale=fitMaximizedPhone(gr,vw,vh);
   }else if(hh){
     var hd=Math.max(.15,.14*camera.projectionMatrix.elements[5]);PHN.tp.set(.008,-.03,-hd).applyMatrix4(camera.matrixWorld);
-    PHN.tq.copy(camera.quaternion).multiply(PHN.tl);
+    PHN.tq.copy(camera.quaternion);
+    if(!mobileVideoBudget)PHN.tq.multiply(PHN.tl);
   }else{
     PHN.tp.set(.075,-.26,-.22).applyMatrix4(camera.matrixWorld);
     PHN.tq.copy(camera.quaternion).multiply(PHN.tl);
@@ -520,7 +523,8 @@ pocketControls(stage,canDrawPhone,()=>gesture.cancel(),()=>{
   releaseMovement();
   AU.click();
   PHN.held=1;
-  phone.open(()=>{PHN.held=0});
+  try{phone.open(()=>{PHN.held=0})}
+  catch(error){PHN.held=0;try{phone.close()}catch{};console.warn("Phone open failed",error);toast("Phone could not open. Try again.")}
 },()=>window.dispatchEvent(new Event("party:chat")));
 window.addEventListener("party:chat-open",releaseMovement,{signal:runtimeSignal});
 var mdx=0,mdy=0,mlOk=matchMedia("(pointer:fine)").matches&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);
@@ -622,7 +626,7 @@ document.addEventListener("visibilitychange",()=>stalled(0,false));
 function tick(now){
 requestAnimationFrame(tick);
 if(document.hidden)return;
-var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo());
+var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo()||PHN.held||window.PhoneIntro?.active());
 var limit=videoBudget?30:(+G.fps||0);
 if(mobileVideoBudget&&studioFocus&&!tw)limit=Math.min(limit||30,30);
 var canDraw=(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL;
