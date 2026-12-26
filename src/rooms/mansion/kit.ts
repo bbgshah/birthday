@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { Batch, boxG, cylG, rboxG, type V3 } from "../auditorium/prop";
 import { paint, rng, woodSurface, linenSurface } from "../auditorium/tex";
 import { generateMarbleMaps, marbleTextureSizes } from "./marble-surface.ts";
+import { generateMasonryMaps, masonryMapSize, type MasonryKind } from "./masonry-surface.ts";
 import { GLAZING, type GlazingKind } from "./glazing-profile.ts";
 import { isMobileScreen } from "../../video-render";
 import type { Bounds, Point } from "./layout";
@@ -78,14 +79,32 @@ export function finishes() {
   palette.walnut.roughnessMap = wood.linear;
   palette.linen.roughnessMap = fabric.linear;
   const satinGrain = grain(24, (_x, y) => 177 + 57 * ((y % 5) / 5));
-  // Fine relief catches low-angle light without displacing the collision mesh.
-  const lime = grain(78, (x,y) => 136 + Math.sin(.55*x + Math.sin(y*.36))*4);
-  lime.wrapS = lime.wrapT = THREE.RepeatWrapping;
-  lime.repeat.set(9,6);
-  for (const surface of [palette.plaster,palette.limestone,palette.trim]) {
-    surface.bumpMap = lime;
-    surface.bumpScale = .014;
+  // Color, pore depth and microfacet roughness are correlated. Shared
+  // metric UVs keep a large wall and a short doorway at the same scale.
+  function masonry(kind:MasonryKind){
+    const size=masonryMapSize(isMobileScreen(navigator)),maps=generateMasonryMaps(size,kind);
+    const texture=(data:Uint8ClampedArray,srgb:boolean)=>{
+      const map=paint(size,size,(c,w,h)=>{
+        const image=c.createImageData(w,h);image.data.set(data);c.putImageData(image,0,0);
+      },srgb);
+      map.wrapS=map.wrapT=THREE.RepeatWrapping;
+      return map;
+    };
+    return {color:texture(maps.pixels,true),linear:texture(maps.linear,false)};
   }
+  for(const kind of ["plaster","limestone"] as const){
+    const maps=masonry(kind),surface=palette[kind];
+    surface.map=maps.color;
+    surface.bumpMap=surface.roughnessMap=maps.linear;
+    surface.bumpScale=kind==="limestone" ? .008 : .0035;
+    surface.roughness=kind==="limestone" ? .87 : .81;
+    surface.userData.masonryTile=.42;
+  }
+  // Painted mouldings retain their much smoother original finish.
+  const lime=grain(78,(x,y)=>136+Math.sin(.55*x+Math.sin(y*.36))*4);
+  lime.wrapS=lime.wrapT=THREE.RepeatWrapping;
+  lime.repeat.set(9,6);
+  palette.trim.bumpMap=lime;palette.trim.bumpScale=.006;
   palette.walnut.bumpMap = palette.walnut.roughnessMap;
   palette.walnut.bumpScale = .007;
   palette.linen.bumpMap = palette.linen.roughnessMap;

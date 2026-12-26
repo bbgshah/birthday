@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { AUDITORIUM } from "./layout";
 import { roundedBoxGeometry } from "./kit";
+import { scaleMasonryUV } from "../masonry-uv";
 import { harpTexture, leatherSurface, woodSurface } from "./tex";
 
 export type V3 = [number, number, number];
@@ -67,7 +68,9 @@ export class Batch {
   }
   place(g: THREE.BufferGeometry, mat: THREE.Material, m: THREE.Matrix4) {
     const c = g.clone();
-    c.applyMatrix4(this.base.clone().multiply(m));
+    const transform=this.base.clone().multiply(m);
+    c.applyMatrix4(transform);
+    if(mat.userData.masonryTile)scaleMasonryUV(c,transform,mat.userData.masonryTile);
     let list = this.by.get(mat);
     if (!list) this.by.set(mat, (list = []));
     list.push(c);
