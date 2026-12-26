@@ -8,11 +8,12 @@ import { BASEMENT_Y, LIFT, LIFT_PORTAL } from "./basement";
 import type { Finish, Interact } from "./kit";
 import { housePower } from "./power";
 import { EYE, UPPER, within, type Point } from "./layout";
+import {LIFT_CABIN_HEIGHT,LIFT_LEAF,liftLeafPlacement} from "./lift-reflection-model.ts";
 
 const WIDTH = LIFT.x2 - LIFT.x1;
 const DEPTH = LIFT.z2 - LIFT.z1;
 const CENTRE_Z = (LIFT.z1 + LIFT.z2) / 2;
-const HEIGHT = 2.85;
+const HEIGHT = LIFT_CABIN_HEIGHT;
 export const REAR_KEYPAD = { x: LIFT.center + 1.35, y: 1.23, z: LIFT.z1 + .185 };
 export const RETURN_BUTTON = { x: LIFT.center + 1.35, y: 1.16, z: LIFT.z1 - .25 };
 const STOPS = [
@@ -29,6 +30,7 @@ export function liftLanding(feet: number) {
 export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) {
   const shaft = new Batch(), cab = new THREE.Group(), body = new Batch();
   cab.name = "Polished silver elevator cabin";
+  cab.userData.liftCabinCapture=true;
   root.add(cab);
   const piece = (batch: Batch, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) =>
     batch.add(rboxG(w, h, d, .016), mat, [x, y, z]);
@@ -73,6 +75,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   }
   const warmLight = new THREE.PointLight(0xffedda, 7, 4.6, 2);
   warmLight.position.set(center, 2.61, CENTRE_Z);
+  warmLight.userData.liftCabinLamp=true;
   cab.add(warmLight);
 
 
@@ -81,7 +84,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   let phase: "docked" | "closing" | "sealed" | "moving" | "levelling" | "opening" = "docked";
   // Separate cabin and landing tracks. Model only the exposed part of each
   // leaf plus a short overlap behind the jamb so it never exits the glass shaft.
-  const half = opening / 2, overlap = .035, seam = .003;
+  const {half,overlap,seam}=LIFT_LEAF;
   const leafGeometry = rboxG(half + overlap - seam, 2.698, .036, .005);
   const movers: { mesh: THREE.Mesh; floor: Floor | "cabin" | "archive"; side: number }[] = [];
   function doors(z: number, floor: Floor | "cabin" | "archive", parent: THREE.Group, y: number) {
@@ -89,6 +92,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
       const mesh = new THREE.Mesh(leafGeometry, steel);
       mesh.name = "Lift door " + floor + (side < 0 ? " left" : " right");
       mesh.position.set(center, y + 1.35, z);
+      if(parent===cab)mesh.userData.liftCabinLeafSide=side;
       parent.add(mesh);
       movers.push({ mesh, floor, side });
     }
@@ -234,14 +238,13 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   const lastFraction=new WeakMap<THREE.Object3D,number>();
   function updateDoors() {
     const served = visibleLanding();
+    cab.userData.liftFrontFraction=gate;cab.userData.liftRearFraction=rear;
     for (const { mesh, floor, side } of movers) {
       const fraction = floor === "archive" ? rear : (floor === "cabin" || served === floor) ? gate : 0;
       if(lastFraction.get(mesh)===fraction)continue;
       lastFraction.set(mesh,fraction);
-      const edge = seam + (half - seam) * fraction;
-      mesh.position.x = center + side * (half + overlap + edge) / 2;
-      mesh.scale.x = (half + overlap - edge) / (half + overlap - seam);
-      mesh.visible = fraction < 1;
+      const pose=liftLeafPlacement(side,fraction);
+      mesh.position.x=pose.x;mesh.scale.x=pose.scaleX;mesh.visible=pose.visible;
     }
   }
   updateDoors();

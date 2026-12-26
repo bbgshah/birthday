@@ -1,10 +1,9 @@
 import { setDisplayReflectionMode } from "./display-glass";
 import { bakedReflection, requestHighReflection, releaseHighReflections, setHighReflectionDemand } from "./baked-reflections";
-import { chooseEstateProbe, chooseDetailedEstateProbe, shouldSwitchReflection, liftReflectionDestination, type EstateProbe, type ReflectionRoom } from "./reflection-probes.ts";
-import { CONTROL_ROOMS, TIER_Y } from "../auditorium/layout";
+import { chooseEstateProbe, chooseDetailedEstateProbe, shouldSwitchReflection, liftReflectionDestination, chooseBasementProbe,basementReflectionProtection,type BasementReflection,type EstateProbe, type ReflectionRoom } from "./reflection-probes.ts";
 import { cinemaLocal } from "./basement";
 import * as THREE from "three";
-import { CORE, UPPER, within } from "./layout";
+import { CORE, UPPER } from "./layout";
 import { housePower } from "./power";
 import { reflectionCircuit,reflectionExposure,easeReflectionExposure,interiorReflectionExposure } from "./reflection-exposure.ts";
 import { brushedMetalAnisotropy } from "../auditorium/metal-detail.ts";
@@ -14,6 +13,7 @@ import type {MeshStandardNodeMaterial} from "three/webgpu";
 import {BoxReflectionNode} from "./box-reflection";
 import {reflectionProxy} from "./reflection-capture-layout";
 import {compactStudioProjection,projectionEnabled} from "./box-reflection-model.ts";
+import {chooseLiftCabinCapture,liftCabinProjectionWeight,liftCabinProxyAt,liftCabinHDProtection} from "./lift-reflection-model.ts";
 
 const finishes = {
   // Reflection strength for Baked and High. Preserve authored PBR roughness.
@@ -32,13 +32,16 @@ const baseFinishes = new WeakMap<THREE.MeshStandardMaterial, {
 }>();
 
 export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, lift: THREE.Group) {
-  type Owner="estate"|"lift"|"cinema"|"studio";
+  type Owner="estate"|"lift"|"lift-cabin"|BasementReflection;
   type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; zone: "estate" | "cinema" | "lift";
     capture:Owner;map: THREE.Texture | null; intensity: number; roughness: number };
-  const studioMeshes = new WeakSet<THREE.Object3D>();
+  const studioMeshes = new WeakSet<THREE.Object3D>(),electricalMeshes=new WeakSet<THREE.Object3D>();
   cinema.traverse(group => {
     if (group.userData.studioCapture) group.traverse(child => studioMeshes.add(child));
+    if (group.userData.electricalCapture) group.traverse(child=>electricalMeshes.add(child));
   });
+  let cabinRoot:THREE.Object3D|undefined;const cabinMeshes=new WeakSet<THREE.Object3D>();
+  lift.traverse(group=>{if(group.userData.liftCabinCapture){cabinRoot=group;group.traverse(child=>cabinMeshes.add(child));}});
   // Architectural materials are intentionally shared when building the
   // rooms. A reflection probe, however, belongs to the space it is in.
   // Split only materials used by multiple capture owners, keeping one
@@ -56,7 +59,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   for (const [root, zone] of [[estate, "estate"], [lift, "lift"], [cinema, "cinema"]] as const) root.traverse(object => {
     if (!(object as THREE.Mesh).isMesh) return;
     const mesh=object as THREE.Mesh,source=mesh.material;
-    const capture=zone==="cinema"&&studioMeshes.has(object)?"studio":zone;
+    const capture=zone==="cinema"?(studioMeshes.has(object)?"studio":electricalMeshes.has(object)?"electrical":"cinema"):zone==="lift"&&cabinMeshes.has(object)?"lift-cabin":zone;
     const local=Array.isArray(source)?source.map(m=>own(m,capture)):own(source,capture);
     if(Array.isArray(source)?(local as THREE.Material[]).some((m,i)=>m!==source[i]):local!==source)mesh.material=local;
     for (const candidate of Array.isArray(local) ? local : [local]) {
@@ -72,7 +75,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       if (!base) {
         // A cinema pane can inherit the mansion envMap in its authored
         // material; always use the correct local cube below ground.
-        const map=zone==="cinema"?bakedReflection(capture as "cinema"|"studio",false):
+        const map=zone==="cinema"?bakedReflection(capture as BasementReflection,false):
           zone==="lift"?bakedReflection("estate",false):material.envMap??bakedReflection("estate");
         base = { map, intensity: material.envMapIntensity, roughness: material.roughness };
         baseFinishes.set(material, base);
@@ -89,8 +92,11 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   const floorMaterials = Array.from(materials.values()).filter(entry =>
     entry.zone === "estate" && entry.map === ground);
   const estateMaterials=Array.from(materials.values()).filter(entry=>entry.zone==="estate");
-  const liftMaterials=Array.from(materials.values()).filter(entry=>entry.zone==="lift");
-  let liftProbe:ReflectionRoom="estate";
+  const liftMaterials=Array.from(materials.values()).filter(entry=>entry.capture==="lift");
+  const cabinMaterials=Array.from(materials.values()).filter(entry=>entry.capture==="lift-cabin");
+  let liftProbe:ReflectionRoom="estate",activeBasement:BasementReflection="cinema";
+  let cabinTexture=bakedReflection("estate",false),cabinClosed=false,cabinWeight=0;
+  const cabinOffset=new THREE.Vector3();
   type ProjectedOwner=Exclude<Owner,"lift">;
   const projectedMaterials=Array.from(materials.values()).filter(entry=>{
     const material=entry.material as unknown as MeshStandardNodeMaterial;
@@ -100,16 +106,18 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   const boxReflections=new Map<ProjectedOwner,BoxReflectionNode>();
   let mode: Reflections | undefined;
   let exposure=1,appliedExposure=1,lastExposure=NaN;
-  const localExposure={cinema:1,studio:1,lift:1};
-  const appliedLocal={cinema:1,studio:1,lift:1};
+  const localExposure={cinema:1,studio:1,electrical:1,lift:1,"lift-cabin":1};
+  const appliedLocal={cinema:1,studio:1,electrical:1,lift:1,"lift-cabin":1};
   const localMaterials=Array.from(materials.values()).filter(entry=>entry.capture!=="estate");
   let lastLocal=NaN;
   function updateLocalExposure(){
     const now=performance.now(),elapsed=(now-lastLocal)/1000;lastLocal=now;
     const targets={cinema:interiorReflectionExposure("cinema",housePower.brightness("auditorium")),
       studio:interiorReflectionExposure("studio",housePower.brightness("studioCeiling"),housePower.brightness("studioStrip")),
-      lift:interiorReflectionExposure("lift",housePower.on("lift"))};
-    for(const key of ["cinema","studio","lift"] as const){
+      electrical:interiorReflectionExposure("electrical",housePower.on("powerRoom")),
+      lift:interiorReflectionExposure("lift",housePower.on("lift")),
+      "lift-cabin":interiorReflectionExposure("lift-cabin",housePower.on("lift"))};
+    for(const key of ["cinema","studio","electrical","lift","lift-cabin"] as const){
       const next=localExposure[key]=easeReflectionExposure(localExposure[key],targets[key],elapsed);
       if(Math.abs(next-appliedLocal[key])<.008&&next!==targets[key]||next===appliedLocal[key])continue;
       appliedLocal[key]=next;
@@ -118,10 +126,11 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
     }
   }
   function projection(owner:ProjectedOwner){
-    const texture=owner==="estate"?activeTexture:bakedReflection(owner,false);
+    const texture=owner==="estate"?activeTexture:owner==="lift-cabin"?cabinTexture:bakedReflection(owner,false);
     let node=boxReflections.get(owner);
     if(!node){node=new BoxReflectionNode(texture);boxReflections.set(owner,node);}
-    node.setProbe(texture,reflectionProxy(texture.userData.probe as ReflectionRoom|undefined));
+    const probe=texture.userData.probe as ReflectionRoom|undefined;
+    node.setProbe(texture,owner==="lift-cabin"?(probe==="lift-cabin"?liftCabinProxyAt(cabinOffset.toArray(),cabinWeight):undefined):reflectionProxy(probe));
     return node;
   }
   function releaseProjectionNodes(){
@@ -142,6 +151,32 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       try{node.dispose();}catch(error){console.warn("Disposing reflection projection after renderer loss",error);}
       boxReflections.delete(owner);
     }
+  }
+  function updateLiftReflection(eyeY:number,zone:string|null){
+    // Landing and shaft finishes retain the actual visible floor cube;
+    // a sealed car has independent interior material ownership.
+    const nextLift:ReflectionRoom=zone==="auditorium"||zone==="speaker-gallery"?"cinema":
+      zone==="gallery"||/^L[2-5]$/.test(zone??"")?"upper":
+      zone==="elevator"?(eyeY< -1?"cinema":eyeY>UPPER+.25?"upper":"estate"):"estate";
+    if(nextLift!==liftProbe){
+      liftProbe=nextLift;
+      const floor=bakedReflection(liftProbe);
+      for(const {material} of liftMaterials)if(material.envMap)material.envMap=floor;
+    }
+    if(!cabinRoot)return;
+    const inCar=zone==="elevator",front=Number(cabinRoot.userData.liftFrontFraction),rear=Number(cabinRoot.userData.liftRearFraction);
+    cabinClosed=chooseLiftCabinCapture(cabinClosed,inCar,front,rear);
+    const compact=inCar?bakedReflection("lift-cabin"):undefined;
+    const next=cabinClosed&&compact&&compact.userData.reflectionResolution>1?compact:bakedReflection(liftProbe);
+    if(cabinTexture!==next){
+      cabinTexture=next;
+      for(const {material} of cabinMaterials)if(material.envMap)material.envMap=next;
+    }
+    if(next.userData.probe==="lift-cabin"){
+      cabinRoot.getWorldPosition(cabinOffset);
+      cabinWeight=liftCabinProjectionWeight(front,rear);
+    }else cabinWeight=0;
+    if(boxReflections.has("lift-cabin"))projection("lift-cabin");
   }
   function selectEstateMap(next:ReflectionRoom){
     activeMap=next;
@@ -183,7 +218,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       for (const entry of materials.values()) {
         const {material,map,roughness,zone}=entry;
         const target = mode === "off" && material.metalness < .3 ? null :
-          zone === "estate" && map === ground ? activeTexture : zone==="lift"?bakedReflection(liftProbe,false):map;
+          zone === "estate" && map === ground ? activeTexture : entry.capture==="lift-cabin"?cabinTexture:zone==="lift"?bakedReflection(liftProbe,false):map;
         if (!!material.envMap !== !!target) material.needsUpdate = true;
         material.envMap = target;
         // Reflection quality must not make matte plaster, fabrics or timber
@@ -206,13 +241,9 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
     update(eyeY: number, x: number, z: number, zone: string | null, dayStrength=1,liftDestination?:number) {
       const high=mode==="high"&&!mobile;
       const displayed=()=>activeTexture.userData.probe as ReflectionRoom;
+      updateLiftReflection(eyeY,zone);
       if(zone==="elevator"){
-        const nextLift:ReflectionRoom=eyeY< -1?"cinema":eyeY>UPPER+.25?"upper":"estate";
-        if(nextLift!==liftProbe){
-          liftProbe=nextLift;
-          const texture=bakedReflection(liftProbe);
-          for(const {material} of liftMaterials)if(material.envMap)material.envMap=texture;
-        }
+        const nextLift=liftProbe;
         // Warm the requested landing while the cabin is in transit, rather
         // than waiting for the eye to cross the destination height.
         const destination=liftReflectionDestination(liftDestination,UPPER)??nextLift;
@@ -222,24 +253,25 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
           updateExposure(x,z,nextLift==="upper"?"gallery":"foyer",dayStrength);
         }
         bakedReflection(destination);
-        if(destination==="cinema")bakedReflection("studio");
+        if(destination==="cinema"){bakedReflection("studio");bakedReflection("electrical");}
         if(high){
-          setHighReflectionDemand([destination],[displayed(),liftProbe]);
-          requestHighReflection(destination);
+          if(cabinRoot){
+            setHighReflectionDemand([destination,"lift-cabin"],liftCabinHDProtection(displayed(),destination,"lift-cabin"));
+            requestHighReflection("lift-cabin");requestHighReflection(destination);
+          }else{setHighReflectionDemand([destination],[displayed(),liftProbe]);requestHighReflection(destination);}
         }
         updateLocalExposure();
         return;
       }
       if(zone==="auditorium"||zone==="speaker-gallery"){
         if(zone==="auditorium"){
-          bakedReflection("cinema");bakedReflection("studio");
-          const local=cinemaLocal({x,y:eyeY,z});
-          const capture=local.y>=TIER_Y&&within(CONTROL_ROOMS[0],local.x,local.z)?"studio":"cinema";
+          bakedReflection("cinema");bakedReflection("studio");bakedReflection("electrical");
+          activeBasement=chooseBasementProbe(activeBasement,cinemaLocal({x,y:eyeY,z}));
           if(high){
-            // Keep both basement captures while their panes are visible
-            // across one another and protect the last estate fallback.
-            setHighReflectionDemand([capture],[displayed(),"cinema","studio"]);
-            requestHighReflection(capture);
+            // Keep the hall, current control room and prior estate image
+            // protected, never four HD rows in a cache that holds three.
+            setHighReflectionDemand([activeBasement],basementReflectionProtection(displayed(),activeBasement));
+            requestHighReflection(activeBasement);
           }
         }else if(high)setHighReflectionDemand([],[displayed()]);
         updateLocalExposure();

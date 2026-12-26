@@ -58,8 +58,8 @@
     },
     {
       "path": "scripts/bake-reflections.ts",
-      "bytes": 8109,
-      "sha256": "86f21d119c9a99219c7550f20dd359c32b8d89c0fcfe8145536b70daa7904b79"
+      "bytes": 10179,
+      "sha256": "0582a05b740d95a30ee284566e39b216d678e79a39a7b8d780f7a332e22af3d3"
     },
     {
       "path": "scripts/bake-validation.mjs",
@@ -723,8 +723,8 @@
     },
     {
       "path": "src/rooms/auditorium/wing.ts",
-      "bytes": 2704,
-      "sha256": "91d2978fff30b20c8b4cf48380b3c7bbc24d4a8401bc05da66e7734d5dae7a34"
+      "bytes": 2868,
+      "sha256": "8ff28b19f07a0778576cde0686190a14c3b88b9cdc301b1ccd8c26a041da0526"
     },
     {
       "path": "src/rooms/canvas-mount.ts",
@@ -883,8 +883,8 @@
     },
     {
       "path": "src/rooms/mansion/box-reflection-model.ts",
-      "bytes": 3278,
-      "sha256": "bc626f6b6bb312036e4ff3139ddcdea75c36a786443bb7733b68858fff5b8f3c"
+      "bytes": 3350,
+      "sha256": "034e0b06c7abca931075c0cff9033ab75389e1a15acf11c3fce140fa0a7c9ebd"
     },
     {
       "path": "src/rooms/mansion/box-reflection.ts",
@@ -1023,8 +1023,8 @@
     },
     {
       "path": "src/rooms/mansion/elevator.ts",
-      "bytes": 14505,
-      "sha256": "b48937bd636fb06d26eede51bb9b705f72c35cd079bc8507118e885b1be8404d"
+      "bytes": 14709,
+      "sha256": "c9e3de77c34bd3cc340b0a0561b916d8d9a766c479850ffbff323e47e6ef8802"
     },
     {
       "path": "src/rooms/mansion/environment-audio.ts",
@@ -1207,6 +1207,11 @@
       "sha256": "968c850227db44f55c3120d89fe935bb411992569dc3961b53745644956a2979"
     },
     {
+      "path": "src/rooms/mansion/lift-reflection-model.ts",
+      "bytes": 2044,
+      "sha256": "49f9a1f502b0d04401e8edb8d9c004ea43fa992101449b89cd48d8fd1490467e"
+    },
+    {
       "path": "src/rooms/mansion/light-fixtures.ts",
       "bytes": 983,
       "sha256": "baa14d1c5a21b0c0365fb8b42f7331894dc8ef2181560311d30babc18ab2d49a"
@@ -1338,18 +1343,18 @@
     },
     {
       "path": "src/rooms/mansion/reflection-capture-layout.ts",
-      "bytes": 5017,
-      "sha256": "880bd264c0aeb41860bfe29214a1c285367bbb9454f77cd31cc50eef4290b41f"
+      "bytes": 5487,
+      "sha256": "62b9561875341e9aebb56899d087a278efdc90fac5473399d0665c902681353c"
     },
     {
       "path": "src/rooms/mansion/reflection-exposure.ts",
-      "bytes": 3552,
-      "sha256": "326bd5a22b4b0a96003479af904764a5f95b4fe15283da9eb9976e314d7d2329"
+      "bytes": 3578,
+      "sha256": "c3bd9202fa0a7b2da760520d31c58b0b6ec7aa8a281e12ddebf59903945214ef"
     },
     {
       "path": "src/rooms/mansion/reflection-probes.ts",
-      "bytes": 8105,
-      "sha256": "14f1f7116367a403b5557a2dc6a599332612d3bb52c23863b2bcbb95f8c4f15b"
+      "bytes": 9376,
+      "sha256": "09a02ef8b5bf87a488d2f2c28acfde48fcf132e5c0db641971195b5ae21dcfb9"
     },
     {
       "path": "src/rooms/mansion/reflection-residency.ts",
@@ -1363,8 +1368,8 @@
     },
     {
       "path": "src/rooms/mansion/reflections.ts",
-      "bytes": 14558,
-      "sha256": "6b5789f09da452b9f7b4e5ebbd239d4edf934b342d7c4da4a07e793ffa916fc2"
+      "bytes": 17361,
+      "sha256": "8f6f6997f1126e3884e434f44c12e54fc4e786643027a810ebfadef74a7597c6"
     },
     {
       "path": "src/rooms/mansion/rooms/ball-motion.ts",
@@ -1794,6 +1799,16 @@
       "sha256": "a3294c04fccb432d2d66ec1ab110ccf8c278c92add666b7f1988879116be9314"
     },
     {
+      "path": "src/assets/mansion-reflections-electrical-compact.png",
+      "bytes": 63583,
+      "sha256": "717692230b66ddbe3173dab020ca0d3cf708050379603d0a291762156bc4d3ab"
+    },
+    {
+      "path": "src/assets/mansion-reflections-electrical-hd.png",
+      "bytes": 189053,
+      "sha256": "0ff527a6f04f472d9505b5aba1e093408f223d41dfe314f76fc3a5d0ad6a8b99"
+    },
+    {
       "path": "src/assets/mansion-reflections-estate-compact.png",
       "bytes": 82337,
       "sha256": "189af07963e7b54cc8c833ab9dd228df08ed62137f9b68d5cc7123d96c569871"
@@ -1847,6 +1862,16 @@
       "path": "src/assets/mansion-reflections-library-hd.png",
       "bytes": 396532,
       "sha256": "39034bc297007c8cd28b059d381fb2092447ae7c66bee2aed9f54f2a0bc01111"
+    },
+    {
+      "path": "src/assets/mansion-reflections-lift-cabin-compact.png",
+      "bytes": 40990,
+      "sha256": "4f8e84c7f5c822adac38daeb62920928e0c4811e0a111c48719b9e19aa0ed1e9"
+    },
+    {
+      "path": "src/assets/mansion-reflections-lift-cabin-hd.png",
+      "bytes": 106798,
+      "sha256": "bc04516081b683dabae6da07b617a321207f51f040e01c8e37d9642539535b2a"
     },
     {
       "path": "src/assets/mansion-reflections-music-compact.png",
@@ -1980,8 +2005,8 @@
     },
     {
       "path": "src/assets/mansion-reflections.png",
-      "bytes": 2411141,
-      "sha256": "89ebbbd47cef20a198a076378535fec6a18e253da102f6e11376a2056f5e2656"
+      "bytes": 2515588,
+      "sha256": "7b1bf5463681d2a2cfe56a65139b4ae7afca54d2c013c730e329032faf2799df"
     }
   ],
   "runtimeOnlyRevalidation": [
@@ -2171,6 +2196,114 @@
       "sha256": "8a8d8e8b1c7489ae8e1f8b75e545d7e9bc19b287182eefa38526e7c12a52154d",
       "matchingReceiptSha256": "20897bb4682ae6f34a0d0597705bab933ea939bd0d3158d3112f27a2e9ca8485",
       "reason": "Post-matching-estate-bake reconciliation of previously tested runtime-only changes: owner migration, cold culling, handset warmup/phone, native observatory, saved standing-position validation, terrace opt-in picture with exact prior offline kiosk pixels, and curtain/skylight runtime shader. Authored quiet/indirect/crystal/velvet geometry and fixed fixtures preserved; all 55 matched asset hashes unchanged."
+    }
+  ],
+  "selectiveReflectionRevalidation": [
+    {
+      "selectedRooms": [
+        "electrical",
+        "lift-cabin"
+      ],
+      "priorCompactRows": 22,
+      "compactRows": 24,
+      "unchangedPriorAtlasPixelRows": 22,
+      "unchangedPriorOutputs": 54,
+      "priorAtlasSha256": "89ebbbd47cef20a198a076378535fec6a18e253da102f6e11376a2056f5e2656",
+      "atlasSha256": "7b1bf5463681d2a2cfe56a65139b4ae7afca54d2c013c730e329032faf2799df",
+      "addedOutputs": [
+        {
+          "path": "src/assets/mansion-reflections-electrical-compact.png",
+          "bytes": 63583,
+          "sha256": "717692230b66ddbe3173dab020ca0d3cf708050379603d0a291762156bc4d3ab"
+        },
+        {
+          "path": "src/assets/mansion-reflections-electrical-hd.png",
+          "bytes": 189053,
+          "sha256": "0ff527a6f04f472d9505b5aba1e093408f223d41dfe314f76fc3a5d0ad6a8b99"
+        },
+        {
+          "path": "src/assets/mansion-reflections-lift-cabin-compact.png",
+          "bytes": 40990,
+          "sha256": "4f8e84c7f5c822adac38daeb62920928e0c4811e0a111c48719b9e19aa0ed1e9"
+        },
+        {
+          "path": "src/assets/mansion-reflections-lift-cabin-hd.png",
+          "bytes": 106798,
+          "sha256": "bc04516081b683dabae6da07b617a321207f51f040e01c8e37d9642539535b2a"
+        }
+      ],
+      "changedInputs": [
+        {
+          "path": "scripts/bake-reflections.ts",
+          "priorBakeInputSha256": "86f21d119c9a99219c7550f20dd359c32b8d89c0fcfe8145536b70daa7904b79",
+          "sha256": "0582a05b740d95a30ee284566e39b216d678e79a39a7b8d780f7a332e22af3d3"
+        },
+        {
+          "path": "src/rooms/auditorium/wing.ts",
+          "priorBakeInputSha256": "91d2978fff30b20c8b4cf48380b3c7bbc24d4a8401bc05da66e7734d5dae7a34",
+          "sha256": "8ff28b19f07a0778576cde0686190a14c3b88b9cdc301b1ccd8c26a041da0526"
+        },
+        {
+          "path": "src/rooms/mansion/box-reflection-model.ts",
+          "priorBakeInputSha256": "bc626f6b6bb312036e4ff3139ddcdea75c36a786443bb7733b68858fff5b8f3c",
+          "sha256": "034e0b06c7abca931075c0cff9033ab75389e1a15acf11c3fce140fa0a7c9ebd"
+        },
+        {
+          "path": "src/rooms/mansion/elevator.ts",
+          "priorBakeInputSha256": "b48937bd636fb06d26eede51bb9b705f72c35cd079bc8507118e885b1be8404d",
+          "sha256": "c9e3de77c34bd3cc340b0a0561b916d8d9a766c479850ffbff323e47e6ef8802"
+        },
+        {
+          "path": "src/rooms/mansion/lift-reflection-model.ts",
+          "priorBakeInputSha256": null,
+          "sha256": "49f9a1f502b0d04401e8edb8d9c004ea43fa992101449b89cd48d8fd1490467e"
+        },
+        {
+          "path": "src/rooms/mansion/reflection-capture-layout.ts",
+          "priorBakeInputSha256": "880bd264c0aeb41860bfe29214a1c285367bbb9454f77cd31cc50eef4290b41f",
+          "sha256": "62b9561875341e9aebb56899d087a278efdc90fac5473399d0665c902681353c"
+        },
+        {
+          "path": "src/rooms/mansion/reflection-exposure.ts",
+          "priorBakeInputSha256": "326bd5a22b4b0a96003479af904764a5f95b4fe15283da9eb9976e314d7d2329",
+          "sha256": "c3bd9202fa0a7b2da760520d31c58b0b6ec7aa8a281e12ddebf59903945214ef"
+        },
+        {
+          "path": "src/rooms/mansion/reflection-probes.ts",
+          "priorBakeInputSha256": "14f1f7116367a403b5557a2dc6a599332612d3bb52c23863b2bcbb95f8c4f15b",
+          "sha256": "09a02ef8b5bf87a488d2f2c28acfde48fcf132e5c0db641971195b5ae21dcfb9"
+        },
+        {
+          "path": "src/rooms/mansion/reflections.ts",
+          "priorBakeInputSha256": "6b5789f09da452b9f7b4e5ebbd239d4edf934b342d7c4da4a07e793ffa916fc2",
+          "sha256": "8f6f6997f1126e3884e434f44c12e54fc4e786643027a810ebfadef74a7597c6"
+        }
+      ],
+      "reason": "Actual selective Chromium/WebGL2 capture of the native AUD-S electrical room and sealed native lift cabin clone (closed exact native door poses, existing warm lamp); no geometry/fixture positions or intensities changed in existing baked estate. Distinct material ownership, independent electrical circuit, cabin world-height-relative projection and bounded residency. All old captures, fixed directional probes and gallery assets byte-identical; 22 prior atlas rows pixel-identical.",
+      "verification": {
+        "focusedTests": 17,
+        "postBakeGraphicsTests": 25,
+        "desktopWebGL2": {
+          "hallElectricalDifference": 0.8774820963541666,
+          "studioElectricalDifference": 7.018168131510417,
+          "closedCabinLandingDifference": 23.446207682291668
+        },
+        "androidUAWebGL2": {
+          "hallElectricalDifference": 0.8778889973958334,
+          "studioElectricalDifference": 7.018229166666667,
+          "closedCabinLandingDifference": 23.429931640625
+        },
+        "nativeGlazing": {
+          "cinema": 14,
+          "studio": 1,
+          "electrical": 1
+        },
+        "electricalDoorMeshes": 9,
+        "electricalFixtures": 1,
+        "cabinLeafCount": 4,
+        "cabinLampCount": 1,
+        "movingProxy": true
+      }
     }
   ]
 }

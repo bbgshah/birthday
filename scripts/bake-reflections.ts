@@ -4,6 +4,7 @@ import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS,reflectionFixtureForRow,typ
 import {REFLECTION_CAPTURE_POINTS} from "../src/rooms/mansion/reflection-capture-layout";
 import { staticCubemapCameras } from "./bake-cube-camera.ts";
 import {bakeSkyPixels} from "../src/rooms/mansion/baked-sky.ts";
+import {liftLeafPlacement} from "../src/rooms/mansion/lift-reflection-model.ts";
 
 const SIZE = 256, COMPACT = 128;
 
@@ -89,10 +90,11 @@ export function bakeReflections(selected?:readonly ReflectionRoom[]) {
     for(const light of lights)light.visible=false;
     const detail=row>=REFLECTION_ROOMS.length;
     const outdoorDetail=names[row]==="observatory"||names[row]==="koi";
-    const exterior=row>=4&&!detail||outdoorDetail;
+    const electrical=names[row]==="electrical",liftCabin=names[row]==="lift-cabin";
+    const exterior=!electrical&&!liftCabin&&(row>=4&&!detail||outdoorDetail);
     house.estate.visible = row < 2 || exterior || detail;
     house.liftShaft.visible = row < 2 || exterior || detail;
-    house.cinema.visible = row >= 2 && !exterior && !detail;
+    house.cinema.visible = row >= 2 && !exterior && !detail && !liftCabin;
     dome.visible=house.estate.visible;
     if(dome.visible)dome.position.fromArray(position);
     if (row === 2) {
@@ -107,6 +109,38 @@ export function bakeReflections(selected?:readonly ReflectionRoom[]) {
       ambient.intensity = 1.08;
       key.intensity = .2;
       for (const light of lights) light.visible = light.userData.bakeLayer === "studioCeiling" || light.userData.bakeLayer === "studioStrip";
+    }
+    if(electrical){
+      scene.background.setHex(0x262531);
+      ambient.color.setHex(0xffe2c8);ambient.intensity=1.05;
+      key.intensity=.18;
+      for(const light of lights)light.visible=reflectionFixtureForRow("electrical",light.userData);
+    }
+    let closedCabin:THREE.Object3D|undefined,hiddenCabinGroups:Map<THREE.Object3D,boolean>|undefined;
+    if(liftCabin){
+      // Clone the native car at its authored zero floor, using the exact
+      // native leaf hardware and closed positions. Do not mutate the
+      // live lift, landing tracks or any state used by subsequent rows.
+      const source=house.liftShaft.children.find(c=>c.userData.liftCabinCapture===true);
+      if(!source)throw Error("Native lift cabin missing from capture");
+      closedCabin=source.clone(true);
+      closedCabin.position.set(0,0,0);closedCabin.visible=true;
+      let closedLeaves=0,cabinLamps=0;
+      closedCabin.traverse(object=>{
+        const side=object.userData.liftCabinLeafSide;
+        if(side===-1||side===1){
+          const pose=liftLeafPlacement(side,0);
+          object.position.x=pose.x;object.scale.x=pose.scaleX;object.visible=pose.visible;closedLeaves++;
+        }
+        if((object as THREE.Light).isLight){object.visible=object.userData.liftCabinLamp===true;if(object.visible)cabinLamps++;}
+      });
+      if(closedLeaves!==4||cabinLamps!==1)throw Error("Unexpected native closed cabin fixtures");
+      hiddenCabinGroups=new Map(house.groups.map(group=>[group,group.visible]));
+      for(const group of hiddenCabinGroups.keys())group.visible=false;
+      scene.add(closedCabin);
+      scene.background.setHex(0x1c1b19);
+      ambient.color.setHex(0xffe2c5);ambient.intensity=.88;
+      key.intensity=.16;
     }
     if(exterior){
       scene.background.setHex(0x9faecc);
@@ -144,6 +178,8 @@ export function bakeReflections(selected?:readonly ReflectionRoom[]) {
       }
     }
     high[names[row]]=hd.toDataURL("image/png").split(",")[1];
+    closedCabin?.removeFromParent();
+    if(hiddenCabinGroups)for(const [group,visible] of hiddenCabinGroups)group.visible=visible;
   }
   skyGeometry.dispose();
   skyTexture.dispose();

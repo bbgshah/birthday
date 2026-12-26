@@ -82,7 +82,7 @@ export async function checkBoxReflection(){
  }else if(!(studioEnv() instanceof BoxReflectionNode)||env()!==null)throw Error("Mobile compact studio projection did not restore");
  controller.dispose();
  if(env()!==null||studioEnv()!==null)throw Error("Renderer disposal retains a projected environment");
- for(const key of ["conservatory","wellness","atelier","library","suite-l2","suite-l3","suite-l4","suite-l5","cinema","studio"] as const){
+ for(const key of ["conservatory","wellness","atelier","library","suite-l2","suite-l3","suite-l4","suite-l5","cinema","studio","electrical"] as const){
   const p=reflectionProxy(key)!;
   if(p.capture!==REFLECTION_CAPTURE_POINTS[key]||p.capture.some((v,i)=>v<=p.min[i]||v>=p.max[i]))throw Error("Invalid proxy or capture "+key);
  }

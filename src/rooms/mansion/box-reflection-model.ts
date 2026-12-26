@@ -29,8 +29,8 @@ export function boxProjectedDirection(point:V3,ray:V3,box:Box):V3{
   point[1]+n[1]*t-box.capture[1]+n[1]*BOX_REFLECTION.epsilon,
   point[2]+n[2]*t-box.capture[2]+n[2]*BOX_REFLECTION.epsilon]);
 }
-// Compact studio uses the same existing cached PMREM lookup as High.
-// Limit it to the nearby sealed control-room's genuinely glossy surfaces;
+// Compact enclosed control-room projection uses the same existing cached PMREM lookup as High.
+// Limit it to the nearby sealed control rooms' genuinely glossy surfaces;
 // no extra HD decode, camera capture, or full-screen render on phones.
 export function compactStudioProjection(kind:string,roughness:number,metalness:number){
  return kind==="glass"?roughness<=.36:
@@ -38,7 +38,7 @@ export function compactStudioProjection(kind:string,roughness:number,metalness:n
    kind==="finish"&&metalness>=.5&&roughness<=.42;
 }
 export function projectionEnabled(owner:string,quality:"off"|"baked"|"high"|undefined,mobile:boolean,compact:boolean){
- return quality==="high"&&!mobile||quality!==undefined&&quality!=="off"&&owner==="studio"&&compact;
+ return quality==="high"&&!mobile||quality!==undefined&&quality!=="off"&&(owner==="studio"||owner==="electrical"||owner==="lift-cabin")&&compact;
 }
 export function boxReflectionWeight(point:V3,roughness:number,box:Box){
  const edge=Math.min(...point.map((x,i)=>Math.min(x-box.min[i],box.max[i]-x)));

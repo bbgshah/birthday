@@ -1,4 +1,5 @@
 import {QUIET} from "./quiet-garden-layout.ts";
+import {CONTROL_ROOMS,TIER_Y,CONTROL_HEIGHT,type Point} from "../auditorium/layout.ts";
 import {ART} from "./art-layout.ts";
 import {WORKSHOP} from "./workshop-layout.ts";
 import {RECEPTION} from "./reception-layout.ts";
@@ -15,13 +16,33 @@ import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
 import {LIBRARY} from "./library-layout.ts";
 
-export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library","spa","campus","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace","quiet"] as const;
+export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library","spa","campus","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace","quiet","electrical","lift-cabin"] as const;
 export type CompactReflectionRoom = typeof REFLECTION_ROOMS[number];
 export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground","observatory","koi"] as const;
 export type DetailedReflectionRoom = typeof DETAILED_REFLECTION_ROOMS[number];
 export type ReflectionRoom = CompactReflectionRoom | DetailedReflectionRoom;
 // Match actual per-room bake fixture tags, never another pavilion's sources.
 export function reflectionFixtureForRow(room:ReflectionRoom,userData:Record<string,unknown>){return Object.hasOwn(userData,room)&&userData[room]===true;}
+export type BasementReflection="cinema"|"studio"|"electrical";
+/** Control rooms own their actual capture independently of the viewer.
+ * This selection only drives the bounded HD request; a small threshold
+ * hold prevents open doorway movement from cancelling a useful decode. */
+export function chooseBasementProbe(previous:BasementReflection,p:Point):BasementReflection{
+ if(![p.x,p.y,p.z].every(Number.isFinite)||p.y<TIER_Y-.10||p.y>TIER_Y+CONTROL_HEIGHT+.10)return "cinema";
+ const has=(i:number,padding=0)=>{
+  const r=CONTROL_ROOMS[i];return p.x>=r.x1-padding&&p.x<=r.x2+padding&&p.z>=r.z1-padding&&p.z<=r.z2+padding;
+ };
+ if(has(0))return "studio";
+ if(has(1))return "electrical";
+ if(previous==="studio"&&has(0,.35))return "studio";
+ if(previous==="electrical"&&has(1,.35))return "electrical";
+ return "cinema";
+}
+/** Three protected HD rows maximum; other fixed local owners retain their
+ * stable compact cubemap when the LRU evicts their desktop HD copy. */
+export function basementReflectionProtection(displayed:ReflectionRoom,current:BasementReflection):ReflectionRoom[]{
+ return [...new Set<ReflectionRoom>([displayed,"cinema",current])];
+}
 const SUITE_PROBES = {L2:"suite-l2",L3:"suite-l3",L4:"suite-l4",L5:"suite-l5"} as const;
 export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" | "garden" {
   return probe==="observatory"||probe==="koi"?"garden":probe.startsWith("suite-") ? "upper" : "estate";
