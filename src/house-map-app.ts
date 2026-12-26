@@ -1,3 +1,4 @@
+import {comparisonRole,comparisonRooms,comparisonSummary,type MapComparison} from "./house-map-comparison.ts";
 import {houseDirectory,houseLocation,houseRoute,currentMappedRoom} from "./house-map-data.ts";
 import {floorKey,mapQuery,midpoint,localRoom,validBounds,type Floor,type MapRoom,type Bounds} from "./house-map-model.ts";
 import {mapFallbackBounds,mapLiftBounds} from "./house-map-layout.ts";
@@ -26,6 +27,11 @@ export function houseMapApp(container:HTMLElement){
  <div class="map-floor-buttons" role="group" aria-label="Map level"></div>
  <div class="map-graphic"><svg role="group" aria-label="Interactive mansion floor map" preserveAspectRatio="xMidYMid meet"></svg></div>
  <p class="map-legend">North is up. Shapes show room footprints, not a walking path.</p>
+ <details class="map-comparison"><summary>Compare estate footprint</summary>
+ <p>Plan-view reference, not an archived screenshot. Core reference shows the main mansion, original bedroom, grounds and cinema wing. Current plan also shows registered extensions, highlighted in amber. Both use the same scale.</p>
+ <div class="map-comparison-buttons" role="group" aria-label="Footprint comparison"><button type="button" data-comparison="reference" aria-pressed="false">Core reference</button><button type="button" data-comparison="expanded" aria-pressed="false">Current + extensions</button></div>
+ <p class="map-comparison-summary" role="status"></p>
+ <p>Comparison changes this map only. The live house, directory and guidance remain unchanged.</p></details>
  <button class="map-locate" type="button">Locate me</button>
  <section class="map-route" aria-label="Route guidance"><h2>Route guidance</h2><p class="map-route-description">Choose a room below.</p><button class="map-guide" type="button">Show route while exploring</button><button class="map-clear" type="button">Clear destination</button><button class="map-hints" type="button">Contextual interaction hints</button></section>
  <section aria-label="House directory"><h2>House directory</h2><label>Find a room<input type="search" class="map-search" placeholder="Search names, floors or room IDs"></label><div class="map-room-list"></div><p class="map-empty" hidden>No matching rooms.</p></section>
@@ -37,6 +43,7 @@ export function houseMapApp(container:HTMLElement){
  const $=<T extends HTMLElement>(selector:string)=>root.querySelector<T>(selector)!;
  const graphic=root.querySelector("svg")!,list=$(".map-room-list"),search=$<HTMLInputElement>(".map-search"),routeText=$(".map-route-description"),tourStatus=$(".map-tour-status"),actions=$(".map-tour-actions");
  let rooms=houseDirectory(),floor:Floor="G",follow=true,interval=0,signature="",mapItems=new Map<string,SVGGElement>();
+ let comparison:MapComparison="normal";
  let playerMarker:SVGGElement|undefined,routeMarker:SVGGElement|undefined,birthdayStep=0;
  const countdownInput=$<HTMLInputElement>(".map-countdown-input"),countdownStatus=$(".map-countdown-status");
  countdownInput.value=localDateTimeValue(Date.now()+5*60_000);
@@ -71,6 +78,14 @@ export function houseMapApp(container:HTMLElement){
  function button(text:string,fn:()=>void){const b=E("button",text);b.type="button";b.onclick=fn;return b;}
  function pick(id:string){if(exploration().target)setExploration({target:""});setMapPrefs({target:id,revealed:true});render(true);}
  for(const id of FLOORS){const b=button(floorNames[id],()=>{follow=false;floor=id;render(true);});b.dataset.floor=id;$(".map-floor-buttons").append(b);}
+ const comparePanel=$<HTMLDetailsElement>(".map-comparison");
+ const compareButtons=root.querySelectorAll<HTMLButtonElement>("[data-comparison]");
+ function setComparison(mode:MapComparison){
+  if(comparison===mode)return;
+  comparison=mode;render(true);
+ }
+ comparePanel.addEventListener("toggle",()=>setComparison(comparePanel.open?"expanded":"normal"));
+ for(const b of compareButtons)b.onclick=()=>setComparison(b.dataset.comparison==="reference"?"reference":"expanded");
  $(".map-photo-mode").onclick=()=>window.dispatchEvent(new Event("mansion:photo-request"));
  $(".map-locate").onclick=()=>{follow=true;render(true);};
  $(".map-guide").onclick=()=>{setMapPrefs({guidance:!mapPrefs().guidance});syncHouseGuidance();render(true);};
@@ -86,8 +101,9 @@ export function houseMapApp(container:HTMLElement){
   const lift=mapLiftBounds;
   if(floor!=="L1"){const el=svg("rect",{x:lift.x1,y:lift.z1,width:lift.x2-lift.x1,height:lift.z2-lift.z1,class:"map-lift"});const t=svg("title");t.textContent="Lift";el.append(t);graphic.append(el);}
   const r=scale*.018;
-  items.filter(room=>room.bounds||room.entrance).sort((a,b)=>((b.bounds?.x2??0)-(b.bounds?.x1??0))*((b.bounds?.z2??0)-(b.bounds?.z1??0))-((a.bounds?.x2??0)-(a.bounds?.x1??0))*((a.bounds?.z2??0)-(a.bounds?.z1??0))).forEach(room=>{
-    const node=svg("g",{role:"button",tabindex:"0","aria-label":room.name,class:"map-room", "data-id":room.id});
+  comparisonRooms(items,comparison).filter(room=>room.bounds||room.entrance).sort((a,b)=>((b.bounds?.x2??0)-(b.bounds?.x1??0))*((b.bounds?.z2??0)-(b.bounds?.z1??0))-((a.bounds?.x2??0)-(a.bounds?.x1??0))*((a.bounds?.z2??0)-(a.bounds?.z1??0))).forEach(room=>{
+    const role=comparisonRole(room),className=comparison==="expanded"&&role==="extension"?"map-room map-extension":"map-room";
+    const node=svg("g",{role:"button",tabindex:"0","aria-label":comparison==="normal"?room.name:room.name+(role==="extension"?", extension":", core reference"),class:className, "data-id":room.id});
     const title=svg("title");title.textContent=room.name;node.append(title);
     if(room.bounds)node.append(svg("rect",{x:room.bounds.x1,y:room.bounds.z1,width:room.bounds.x2-room.bounds.x1,height:room.bounds.z2-room.bounds.z1,rx:r*.22,class:room.kind==="hub"?"outline-hub":"outline-room"}));
     const at=room.entrance??(room.bounds?midpoint(room.bounds):null);
@@ -148,7 +164,13 @@ export function houseMapApp(container:HTMLElement){
     const b=$(selector);b.setAttribute("aria-pressed",String(active));text(b,label+" · "+(active?"On":"Off"));
   }
   for(const b of root.querySelectorAll<HTMLButtonElement>("[data-floor]"))b.setAttribute("aria-pressed",String(b.dataset.floor===floor));
-  const nextSignature=JSON.stringify([floor,search.value,rooms.map(r=>[r.id,r.floor,r.name,r.bounds,r.entrance]),pref.target]);
+  for(const b of compareButtons)b.setAttribute("aria-pressed",String(b.dataset.comparison===comparison));
+  if(comparison!=="normal"){
+    const report=comparisonSummary(rooms.filter(r=>r.floor===floor&&!r.unmapped));
+    const pending=rooms.filter(r=>r.unmapped).length;
+    text($(".map-comparison-summary"),`${floorNames[floor]} · ${report.core} core mapped areas · ${report.extensions} extension mapped areas${report.unmapped?` · ${report.unmapped} without bounds or entrance`:""}${pending?` · ${pending} unmapped across estate`:""}`);
+  }
+  const nextSignature=JSON.stringify([comparison,floor,search.value,rooms.map(r=>[r.id,r.floor,r.name,r.bounds,r.entrance]),pref.target]);
   if(force||signature!==nextSignature){
     const focused=document.activeElement as HTMLElement|SVGElement|null,focusId=focused?.getAttribute("data-id");
     const onMap=focused?.closest(".map-graphic")!==null&&focused?.closest(".map-graphic")!==undefined;
@@ -157,8 +179,8 @@ export function houseMapApp(container:HTMLElement){
   }
   for(const [id,node] of mapItems){node.classList.toggle("selected",id===pref.target);node.classList.toggle("current",id===current?.id);}
   for(const b of list.querySelectorAll<HTMLButtonElement>("button[data-id]"))b.setAttribute("aria-pressed",String(b.dataset.id===pref.target));
-  if(playerMarker){const visible=location&&floorKey(location.zone,location.floor)===floor;playerMarker.style.display=visible?"":"none";if(location&&visible)playerMarker.setAttribute("transform",`translate(${location.x} ${location.z}) rotate(${-(location.yaw??0)*180/Math.PI})`);}
-  if(routeMarker){const portal=route?.route.waypoint;routeMarker.style.display=portal?.floor===floor?"":"none";if(portal?.floor===floor)routeMarker.setAttribute("transform",`translate(${portal.point.x} ${portal.point.z})`);}
+  if(playerMarker){const visible=comparison!=="reference"&&location&&floorKey(location.zone,location.floor)===floor;playerMarker.style.display=visible?"":"none";if(location&&visible)playerMarker.setAttribute("transform",`translate(${location.x} ${location.z}) rotate(${-(location.yaw??0)*180/Math.PI})`);}
+  if(routeMarker){const portal=route?.route.waypoint;routeMarker.style.display=comparison!=="reference"&&portal?.floor===floor?"":"none";if(portal?.floor===floor)routeMarker.setAttribute("transform",`translate(${portal.point.x} ${portal.point.z})`);}
   renderTour();renderCountdown();renderBirthday();puzzle.render();explore.render();
  }
  function hide(){clearInterval(interval);interval=0;}

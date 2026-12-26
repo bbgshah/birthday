@@ -30,3 +30,14 @@
 .map-birthday-confetti span{position:absolute;width:8px;height:15px;border-radius:3px;background:hsl(calc(var(--i)*37) 75% 74%);transform:rotate(calc(var(--i)*31deg));animation:map-birthday-confetti 1.3s ease-in-out both;animation-delay:calc(var(--i)*28ms)}
 @keyframes map-birthday-confetti{from{opacity:0;translate:0 -25px}to{opacity:1;translate:none}}
 .gentle-motion .map-birthday-confetti span{animation:none}@media(prefers-reduced-motion:reduce){.map-birthday-confetti span{animation:none}}
+
+/* Optional in-place schematic comparison; existing room selection unchanged. */
+.map-comparison{margin:8px 0 12px;padding:10px;border:1px solid #54788a;border-radius:12px;background:#162838}
+.map-comparison summary{cursor:pointer;min-height:32px;display:list-item;line-height:32px;font-weight:600;color:#e6f4ff}
+.map-comparison summary:focus-visible{outline:3px solid #ffe394;outline-offset:2px}
+.map-comparison p{font-size:calc(13px * var(--phone-font-scale,1));margin:7px 0!important}
+.map-comparison-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.map-comparison-buttons button{padding:8px 4px;overflow-wrap:anywhere}
+.map-room.map-extension :is(.outline-room,.outline-hub){fill:#b08047;fill-opacity:.6;stroke:#ffc56d;stroke-width:1.7;stroke-dasharray:3 2}
+.map-room.map-extension .map-room-dot{fill:#ffc56d;stroke:#5b3711}
+.map-room.map-extension.selected :is(.outline-room,.outline-hub){stroke:#fff0c5;stroke-width:3}
