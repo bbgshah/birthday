@@ -1,3 +1,4 @@
+import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import * as THREE from "three";
 import {createContactShadows} from "./contact-shadows";
 import {boxG,cylG,rboxG} from "../auditorium/prop";
@@ -38,14 +39,14 @@ export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
    const count=Math.ceil(span/2.2),step=span/count;
    for(let i=0;i<count;i++){
     const at=wall.from+i*step;
-    f.add(new THREE.PlaneGeometry(step-.041,B.height-.56),m.visionGlass,[at+step/2,(B.height+.42)/2,0]);
+    f.add(rainGlassPane(step-.041,B.height-.56,at+wall.at),rainExposedGlass(m.visionGlass),[at+step/2,(B.height+.42)/2,0]);
     f.add(boxG(.055,B.height-.42,.14),m.iron,[at+.028,(B.height+.42)/2,0]);
    }
    f.add(boxG(.055,B.height-.42,.14),m.iron,[wall.to-.028,(B.height+.42)/2,0]);
   }
   block(along?mid:wall.at,along?wall.at:mid,along?span:.25,along?.25:span,0,B.height);
  }
- const door=hingedDoor(root,kit,interact,"z",ENTRY.x,ENTRY.z,ENTRY.width,0,"Library entrance",-1,false);
+ const door=hingedDoor(root,kit,interact,"z",ENTRY.x,ENTRY.z,ENTRY.width,0,"Library entrance",-1,false,true);
  box(.13,B.height-2.76,ENTRY.width,[ENTRY.x,(B.height+2.76)/2,ENTRY.z],m.visionGlass);
  for(const z of [ENTRY.z-ENTRY.width/2,ENTRY.z+ENTRY.width/2])box(.14,B.height,.11,[ENTRY.x,B.height/2,z],m.iron);
  const sign=paint(512,112,(c,w,h)=>{

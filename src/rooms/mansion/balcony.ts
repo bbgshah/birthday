@@ -1,3 +1,4 @@
+import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
 import * as THREE from "three";
@@ -40,7 +41,7 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
     const leaf = new THREE.Group();
     const frame = new Batch();
     const half = panelWidth / 2;
-    frame.add(new THREE.PlaneGeometry(panelWidth - .012, height - .065), m.visionGlass, [0, height / 2, 0]);
+    frame.add(rainGlassPane(panelWidth-.012,height-.065,side*7+i*3.7), rainExposedGlass(m.visionGlass), [0, height / 2, 0]);
     for (const y of [.024, height - .024]) {
       frame.add(rboxG(panelWidth, .043, .044, .008), m.hardware, [0, y, 0]);
     }

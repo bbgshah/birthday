@@ -1,3 +1,4 @@
+import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import { createMotion } from "../motion";
 import { manualDoorTarget } from "../door-hold.ts";
 import { sharedSwitch } from "../../party-state";
@@ -9,11 +10,11 @@ import type { Interact, Kit } from "./kit";
 export function slidingGlassDoor(root: THREE.Group, { batch, box, block, materials }: Kit,
   interact: Interact, x: number, z: number, width: number, label: string) {
   const height = 2.8, half = width / 2;
-  const track = materials.iron, glass = materials.visionGlass;
+  const track = materials.iron, glass = rainExposedGlass(materials.visionGlass);
   const leaves = [-1, 1].map(side => {
     const group = new THREE.Group(), leaf = new Batch();
     group.position.set(x + side * half / 2, 0, z + .061);
-    leaf.add(new THREE.PlaneGeometry(half - .012, height - .064), glass, [0, height / 2, 0]);
+    leaf.add(rainGlassPane(half-.012,height-.064,x+z+side*3.7), glass, [0, height / 2, 0]);
     for (const y of [.029, height - .029]) leaf.add(rboxG(half, .051, .05, .009), materials.hardware, [0, y, 0]);
     for (const edge of [-1,1]) leaf.add(rboxG(.018,height-.096,.026,.004),track,[edge*(half/2-.01),height/2,0]);
     for (const face of [-1,1]) for(const y of [.91,1.24]) {

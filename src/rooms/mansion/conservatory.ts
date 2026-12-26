@@ -1,3 +1,4 @@
+import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import * as THREE from "three";
 import {createContactShadows} from "./contact-shadows";
 import { boxG, cylG, rboxG } from "../auditorium/prop";
@@ -40,7 +41,7 @@ export function buildConservatory(root: THREE.Group, kit: Kit, interact: Interac
     const count=Math.ceil(span/2.1),panelWidth=span/count;
     for(let i=0;i<count;i++){
       const start=wall.from+i*panelWidth;
-      f.add(new THREE.PlaneGeometry(panelWidth-.052,B.height-.31),m.visionGlass,[start+panelWidth/2,(B.height+.21)/2,0]);
+      f.add(rainGlassPane(panelWidth-.052,B.height-.31,start+wall.at),rainExposedGlass(m.visionGlass),[start+panelWidth/2,(B.height+.21)/2,0]);
       f.add(boxG(.062,B.height-.18,.12),frame,[start+.03,(B.height+.18)/2,0]);
     }
     f.add(boxG(.062,B.height-.18,.12),frame,[wall.to-.03,(B.height+.18)/2,0]);
@@ -50,7 +51,7 @@ export function buildConservatory(root: THREE.Group, kit: Kit, interact: Interac
   box(.12, B.height-2.77, DOOR.width,[DOOR.x,(B.height+2.77)/2,DOOR.z],m.visionGlass);
   for(const z of [DOOR.z-DOOR.width/2,DOOR.z+DOOR.width/2])box(.14,B.height,.13,[DOOR.x,B.height/2,z],frame);
   box(.13,.085,DOOR.width+.14,[DOOR.x,2.78,DOOR.z],trim);
-  const door=hingedDoor(root,kit,interact,"z",DOOR.x,DOOR.z,DOOR.width,0,"Conservatory entrance",-1,false);
+  const door=hingedDoor(root,kit,interact,"z",DOOR.x,DOOR.z,DOOR.width,0,"Conservatory entrance",-1,false,true);
   const sign=paint(512,104,(c,w,h)=>{
     c.fillStyle="#24282a";c.fillRect(0,0,w,h);
     c.strokeStyle="#ba9a68";c.lineWidth=3;c.strokeRect(5,5,w-10,h-10);

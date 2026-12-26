@@ -1,3 +1,4 @@
+import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import { wettableSurface } from "./wet-surfaces";
 import {createContactShadows} from "./contact-shadows";
 import * as THREE from "three";
@@ -42,14 +43,15 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
       const count=Math.ceil(span/2.15),step=span/count;
       for(let i=0;i<count;i++){
         const x=wall.from+i*step;
-        frame.add(new THREE.PlaneGeometry(step-.045,B.height-.62),glass,[x+step/2,(B.height+.5)/2,0]);
+        const wet=glass===m.visionGlass;
+        frame.add(wet?rainGlassPane(step-.045,B.height-.62,x+wall.at):new THREE.PlaneGeometry(step-.045,B.height-.62),wet?rainExposedGlass(m.visionGlass):glass,[x+step/2,(B.height+.5)/2,0]);
         frame.add(boxG(.055,B.height-.48,.15),m.iron,[x+.029,(B.height+.48)/2,0]);
       }
       frame.add(boxG(.055,B.height-.48,.15),m.iron,[wall.to-.029,(B.height+.48)/2,0]);
     }
     block(along?center:wall.at,along?wall.at:center,along?span:.24,along?.24:span,0,B.height);
   }
-  const door=hingedDoor(root,kit,interact,"x",DOOR.z,DOOR.x,DOOR.width,0,"Wellness entrance",-1,false);
+  const door=hingedDoor(root,kit,interact,"x",DOOR.z,DOOR.x,DOOR.width,0,"Wellness entrance",-1,false,true);
   box(DOOR.width,.92,.11,[DOOR.x,3.23,DOOR.z],m.visionGlass);
   for(const x of [DOOR.x-DOOR.width/2,DOOR.x+DOOR.width/2])box(.12,B.height,.15,[x,B.height/2,DOOR.z],m.iron);
   box(DOOR.width+.14,.07,.16,[DOOR.x,2.78,DOOR.z],m.hardware);

@@ -1,3 +1,4 @@
+import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
 import { manualDoorTarget } from "../door-hold.ts";
@@ -22,7 +23,9 @@ function walls(kit: Kit) {
         frame.add(new THREE.BoxGeometry(width, .034, .079), m.iron, [start + width / 2, y, 0]);
       }
       for (let i = 0; i < count; i++) {
-        frame.add(new THREE.PlaneGeometry(panelWidth - .011, height - .025), material,
+        const wet=exterior&&material===m.visionGlass;
+        const w=panelWidth-.011,h=height-.025;
+        frame.add(wet?rainGlassPane(w,h,at+start+i*2.17+base):new THREE.PlaneGeometry(w,h), wet?rainExposedGlass(m.visionGlass):material,
           [start + (i + .5) * panelWidth, bottom + height / 2, 0]);
         if (i) frame.add(new THREE.BoxGeometry(.011, height - .035, .024), m.iron,
           [start + i * panelWidth, bottom + height / 2, 0]);
@@ -142,7 +145,7 @@ export function mansionShell(kit: Kit) {
 }
 
 export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, axis: Axis, at: number,
-  center: number, width: number, floor: number, label: string, sign = 1, frosted = floor > 0) {
+  center: number, width: number, floor: number, label: string, sign = 1, frosted = floor > 0, exposed = false) {
   const { block, materials: m } = kit;
   const alongX = axis === "x";
   const x = alongX ? center : at, z = alongX ? at : center;
@@ -152,8 +155,8 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
   pivot.rotation.y = base;
   parent.add(pivot);
   const door = new Batch();
-  const pane = frosted ? m.privacyGlass : m.visionGlass;
-  door.add(new THREE.PlaneGeometry(width - .024, 2.746), pane, [width / 2, 1.39, 0]);
+  const pane = frosted ? m.privacyGlass : exposed?rainExposedGlass(m.visionGlass):m.visionGlass;
+  door.add(exposed&&!frosted?rainGlassPane(width-.024,2.746,x+z):new THREE.PlaneGeometry(width-.024,2.746), pane, [width / 2, 1.39, 0]);
   for (const y of [.022, 2.755]) door.add(rboxG(width-.024,.028,.033,.005),m.hardware,[width/2,y,0]);
   for (const y of [.16, 2.56]) door.add(rboxG(.16, .11, .075, .012), m.hardware, [.075, y, 0]);
   for (const face of [-1, 1]) {
