@@ -3,6 +3,7 @@ import { CONTROL_ROOMS, AUDITORIUM, CONTROL_HEIGHT, TIER_Y } from "../auditorium
 import { BASEMENT_Y, cinemaWorld, LIFT } from "./basement";
 import { CORE, SUITES, UPPER, type Bounds } from "./layout";
 import { CONSERVATORY } from "./conservatory-layout.ts";
+import { WELLNESS } from "./wellness-layout.ts";
 import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
 
 const circuits = {
@@ -14,7 +15,7 @@ const circuits = {
   studio: "Right control room · Studio supply",
   studioCeiling: "Studio · Room lighting", studioStrip: "Studio · Console and rack wash", powerRoom: "Plant pumps and left room lighting",
   lift: "Lift, shaft and landing controls",
-  conservatory: "West conservatory lights",
+  conservatory: "West conservatory lights", wellness: "East wellness pavilion and hydro jets",
 } as const;
 export type Circuit = keyof typeof circuits;
 export type Breaker = Circuit | "master";
@@ -110,6 +111,7 @@ const regions = [
   }),
   region("foyer", CORE, -.23, UPPER + .015),
   region("conservatory",edge(CONSERVATORY.x1-.3,CONSERVATORY.x2+.3,CONSERVATORY.z1-.45,CONSERVATORY.z2+.45),-.2,CONSERVATORY.ridge+.15),
+  region("wellness",edge(WELLNESS.x1-.28,WELLNESS.x2+.28,WELLNESS.z1-.28,WELLNESS.z2+.28),-.2,WELLNESS.height+.22),
 ];
 
 const calculateBakedSupply = Fn(() => {

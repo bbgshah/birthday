@@ -8,6 +8,7 @@ import { hingedDoor, mansionShell } from "./architecture";
 import { dressMansion } from "./furnishings";
 import { buildGardenDetails } from "./garden-details";
 import { buildConservatory } from "./conservatory";
+import { buildWellness } from "./wellness";
 import { buildGrounds } from "./grounds";
 import { buildKit, finishes, type Block, type Interact, type Seating } from "./kit";
 import { CORE, estateFloor, EYE, FRONT, GROUNDS, SUITES, UPPER, within, type Point } from "./layout";
@@ -59,7 +60,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
       x===10.8 && i===0 ? [] : [hingedDoor(root,kit,interact,"z",x,z,[2.2,2,2.1][i],0,
         (x<18?"West ":"East ")+(i===2?"lounge doors":"games doors"),x<18?1:-1)])),
   ];
-  doors.push(buildConservatory(outside,outdoorKit,interact,sit));
+  doors.push(buildConservatory(outside,outdoorKit,interact,sit),buildWellness(outside,outdoorKit,interact,sit));
   buildRotunda(kit);
   const curtains = SUITES.map(suite => suiteCurtains(root, m, interact, suite));
   buildEstateDetails(kit, outdoorKit, root);

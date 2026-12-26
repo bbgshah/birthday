@@ -13,6 +13,7 @@ const highUrls = {
   studio: () => import("../../assets/mansion-reflections-studio-hd.png?url"),
   garden: () => import("../../assets/mansion-reflections-garden-hd.png?url"),
   conservatory: () => import("../../assets/mansion-reflections-conservatory-hd.png?url"),
+  wellness: () => import("../../assets/mansion-reflections-wellness-hd.png?url"),
 };
 
 function setRow(map: CubeTexture,image: HTMLImageElement,size: number,row: number) {

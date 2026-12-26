@@ -4,6 +4,7 @@ import { AUDITORIUM, DECK_Y, TIER_Y, CONTROL_ROOMS } from "../src/rooms/auditori
 import { cinemaWorld } from "../src/rooms/mansion/basement";
 import { REFLECTION_ROOMS } from "../src/rooms/mansion/reflection-probes.ts";
 import { CONSERVATORY } from "../src/rooms/mansion/conservatory-layout.ts";
+import { WELLNESS } from "../src/rooms/mansion/wellness-layout.ts";
 import { staticCubemapCameras } from "./bake-cube-camera.ts";
 
 const SIZE = 256, COMPACT = 128;
@@ -84,7 +85,7 @@ export function bakeReflections() {
   const hall = cinemaWorld({ x: AUDITORIUM.x + 2, y: DECK_Y + 1.6, z: AUDITORIUM.z });
   const room = CONTROL_ROOMS[0];
   const studio = cinemaWorld({ x: (room.x1 + room.x2)/2, y: TIER_Y + 1.55, z: (room.z1 + room.z2)/2 });
-  const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z], [18,1.65,35], [CONSERVATORY.x,1.65,CONSERVATORY.z]];
+  const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z], [18,1.65,35], [CONSERVATORY.x,1.65,CONSERVATORY.z],[WELLNESS.x,1.65,WELLNESS.z]];
   for (const [row, position] of views.entries()) {
     const exterior=row>=4;
     house.estate.visible = row < 2 || exterior;
@@ -110,7 +111,7 @@ export function bakeReflections() {
       ambient.intensity=1.55;
       key.intensity=1.4;
       key.position.set(35,37,26);
-      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true;
+      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true;
     }
     const hd=document.createElement("canvas");
     hd.width=SIZE*6;hd.height=SIZE;

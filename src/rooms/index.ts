@@ -3,5 +3,6 @@ export type RoomId = typeof ROOM_IDS[number];
 // Service spaces have no bedroom device or saved light slots.
 export const SERVICE_ROOM = "speaker-gallery" as const;
 import { CONSERVATORY_ROOM } from "./mansion/conservatory-layout.ts";
-export { CONSERVATORY_ROOM };
-export const WORLD_ROOMS = [...ROOM_IDS,SERVICE_ROOM,CONSERVATORY_ROOM] as const;
+import { WELLNESS_ROOM } from "./mansion/wellness-layout.ts";
+export { CONSERVATORY_ROOM,WELLNESS_ROOM };
+export const WORLD_ROOMS = [...ROOM_IDS,SERVICE_ROOM,CONSERVATORY_ROOM,WELLNESS_ROOM] as const;

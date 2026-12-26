@@ -16,7 +16,7 @@ test("ground maps deterministically correlate relief with grass and stone color"
   assert.equal(groundMapSize(false),2*groundMapSize(true));
 });
 test("microgeometry never overlaps interiors, annex, stairs, fountain or hard paths",()=>{
-  for(const p of [[18,1],[-3.5,5.5],[2.75,5.5],[18,30],[18,40],[18,21],[14,-15],[18,-28],[25.2,-15.8],[33.4,5.5],[-21,0]])assert.equal(lawnDetailAllowed(...p,bounds,core),false,String(p));
+  for(const p of [[18,1],[-3.5,5.5],[2.75,5.5],[18,30],[18,40],[18,21],[14,-15],[18,-28],[25.2,-15.8],[33.4,5.5],[-21,0],[43.5,-17],[43.5,-7]])assert.equal(lawnDetailAllowed(...p,bounds,core),false,String(p));
   for(const p of [[-12,5],[2.5,2],[34.5,14],[-10,-15],[0,25]])assert.equal(lawnDetailAllowed(...p,bounds,core),true,String(p));
   assert.ok(lawnMacroTint(-12,5)>.6 && lawnMacroTint(-12,5)<1.1);
   const a=lawnCell(-4,7,14);assert.deepEqual(a,lawnCell(-4,7,14));assert.notDeepEqual(a,lawnCell(-4,7,15));

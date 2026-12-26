@@ -2,13 +2,18 @@ import { AmbientLight, DirectionalLight, type Group, type Light, type Material, 
 import { AmbientLightNode, DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder, type Node } from "three/webgpu";
 import { materialEmissive, materialOpacity, min, normalView, normalWorld, positionViewDirection, positionWorld, smoothstep, uniform, vec3 } from "three/tsl";
 import { CORE } from "./layout";
+import { WELLNESS } from "./wellness-layout.ts";
 import { bakedSupply, legacyView } from "./power";
 import { GRAZING_EXPONENT } from "./glazing-profile.ts";
 
 const low = vec3(CORE.x1, -.28, CORE.z1);
 const high = vec3(CORE.x2, 8.85, CORE.z2);
 const edge = min(positionWorld.sub(low), high.sub(positionWorld));
-const indoors = smoothstep(-.16, .18, min(edge.x, min(edge.y, edge.z)));
+const mansionIndoors=smoothstep(-.16,.18,min(edge.x,min(edge.y,edge.z)));
+const wellnessLow=vec3(WELLNESS.x1,-.1,WELLNESS.z1),wellnessHigh=vec3(WELLNESS.x2,WELLNESS.height+.14,WELLNESS.z2);
+const wellnessEdge=min(positionWorld.sub(wellnessLow),wellnessHigh.sub(positionWorld));
+const wellnessIndoors=smoothstep(-.16,.18,min(wellnessEdge.x,min(wellnessEdge.y,wellnessEdge.z)));
+const indoors=mansionIndoors.max(wellnessIndoors);
 const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyView).oneMinus());
 // Direct interior sunlight is only enabled while the shadow-casting Ultra
 // pipeline is active; mobile, recovery and indoor unshadowed devices retain
@@ -45,11 +50,14 @@ class EstateSkyLightNode extends AmbientLightNode {
       .add(aperture(high.z.sub(positionWorld.z), vec3(0,.45,1)));
     // Upper suites have curtains, privacy glass and smaller apertures.
     const upper = smoothstep(4.12,4.42,positionWorld.y).mul(.48).oneMinus();
-    const interior = wallLight.mul(.66).clamp(.06,.82).mul(indoors).mul(upper);
+    const interior = wallLight.mul(.66).clamp(.06,.82).mul(mansionIndoors).mul(upper);
+    // The detached pavilion has privacy sides and a narrow central skylight.
+    // Keep diffuse sky fill on mobile; only the shadowed Ultra path admits sun.
+    const wellnessFill=normalWorld.y.max(0).mul(.34).add(.28).mul(wellnessIndoors);
     const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors).mul(.58);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
-    context.irradiance.addAssign(colorNode.mul(interior.add(exterior)).mul(legacyView.oneMinus()));
+    context.irradiance.addAssign(colorNode.mul(interior.add(wellnessFill).add(exterior)).mul(legacyView.oneMinus()));
     return null;
   }
 }
