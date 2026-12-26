@@ -31,29 +31,49 @@ const baseFinishes = new WeakMap<THREE.MeshStandardMaterial, {
 }>();
 
 export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, lift: THREE.Group) {
-  type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; zone: "estate" | "cinema";
+  type Reflective = { material: THREE.MeshStandardMaterial; kind: keyof typeof finishes; zone: "estate" | "cinema" | "lift";
     map: THREE.Texture | null; intensity: number; roughness: number };
   const studioMeshes = new WeakSet<THREE.Object3D>();
   cinema.traverse(group => {
     if (group.userData.studioCapture) group.traverse(child => studioMeshes.add(child));
   });
+  // Architectural materials are intentionally shared when building the
+  // rooms. A reflection probe, however, belongs to the space it is in.
+  // Split only materials used by multiple capture owners, keeping one
+  // shared clone per owner instead of cloning by mesh.
+  type Owner="estate"|"lift"|"cinema"|"studio";
+  const owned=new WeakMap<THREE.Material,Map<Owner,THREE.Material>>();
+  function own(source:THREE.Material,owner:Owner){
+    if(!(source as THREE.MeshStandardMaterial).isMeshStandardMaterial)return source;
+    let variants=owned.get(source);
+    if(!variants){variants=new Map();owned.set(source,variants);}
+    let material=variants.get(owner);
+    if(!material){material=variants.size===0?source:source.clone();variants.set(owner,material);}
+    return material;
+  }
   const materials = new Map<THREE.MeshStandardMaterial, Reflective>();
-  for (const [root, zone] of [[estate, "estate"], [lift, "estate"], [cinema, "cinema"]] as const) root.traverse(object => {
+  for (const [root, zone] of [[estate, "estate"], [lift, "lift"], [cinema, "cinema"]] as const) root.traverse(object => {
     if (!(object as THREE.Mesh).isMesh) return;
-    const source = (object as THREE.Mesh).material;
-    for (const candidate of Array.isArray(source) ? source : [source]) {
+    const mesh=object as THREE.Mesh,source=mesh.material;
+    const capture=zone==="cinema"&&studioMeshes.has(object)?"studio":zone;
+    const local=Array.isArray(source)?source.map(m=>own(m,capture)):own(source,capture);
+    if(Array.isArray(source)?(local as THREE.Material[]).some((m,i)=>m!==source[i]):local!==source)mesh.material=local;
+    for (const candidate of Array.isArray(local) ? local : [local]) {
       const material = candidate as THREE.MeshStandardMaterial;
       if (!material.isMeshStandardMaterial || materials.has(material)) continue;
       const metal = material.metalness >= .3;
       const polished = metal || (!material.transparent && material.roughness <= .36);
-      const capture = studioMeshes.has(object) ? "studio" : zone;
       const kind = (zone === "cinema"
         ? material.userData.cinemaReflection ?? (material.transparent ? "glass" : polished || material.roughness < .66 ? "finish" : "")
         : material.userData.estateReflection ?? (polished ? "finish" : "")) as keyof typeof finishes;
       if (!Object.hasOwn(finishes, kind)) continue;
       let base = baseFinishes.get(material);
       if (!base) {
-        base = { map: material.envMap ?? bakedReflection(capture,zone==="estate"), intensity: material.envMapIntensity, roughness: material.roughness };
+        // A cinema pane can inherit the mansion envMap in its authored
+        // material; always use the correct local cube below ground.
+        const map=zone==="cinema"?bakedReflection(capture as "cinema"|"studio",false):
+          zone==="lift"?bakedReflection("estate",false):material.envMap??bakedReflection("estate");
+        base = { map, intensity: material.envMapIntensity, roughness: material.roughness };
         baseFinishes.set(material, base);
       }
       materials.set(material, { material, kind, zone, ...base });
@@ -68,6 +88,8 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   const floorMaterials = Array.from(materials.values()).filter(entry =>
     entry.zone === "estate" && entry.map === ground);
   const estateMaterials=Array.from(materials.values()).filter(entry=>entry.zone==="estate");
+  const liftMaterials=Array.from(materials.values()).filter(entry=>entry.zone==="lift");
+  let liftProbe:ReflectionRoom="estate";
   const projectedMaterials=floorMaterials.filter(entry=>{
     const material=entry.material as unknown as MeshStandardNodeMaterial;
     return material.isNodeMaterial&&!material.envNode&&
@@ -113,7 +135,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       for (const entry of materials.values()) {
         const {material,map,roughness,zone}=entry;
         const target = mode === "off" && material.metalness < .3 ? null :
-          zone === "estate" && map === ground ? activeTexture : map;
+          zone === "estate" && map === ground ? activeTexture : zone==="lift"?bakedReflection(liftProbe,false):map;
         if (!!material.envMap !== !!target) material.needsUpdate = true;
         material.envMap = target;
         // Reflection quality must not make matte plaster, fabrics or timber
@@ -140,6 +162,14 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       // from its first view.
       if(zone==="auditorium"||zone==="speaker-gallery"||zone==="elevator"&&eyeY< -1){
         bakedReflection("cinema");bakedReflection("studio");
+      }
+      if(zone==="elevator"){
+        const nextLift:ReflectionRoom=eyeY< -1?"cinema":eyeY>UPPER+.25?"upper":"estate";
+        if(nextLift!==liftProbe){
+          liftProbe=nextLift;
+          const texture=bakedReflection(liftProbe);
+          for(const {material} of liftMaterials)if(material.envMap)material.envMap=texture;
+        }
       }
       activeEstate=chooseEstateProbe(activeEstate,eyeY,x,z,zone,CORE,UPPER);
       const next=chooseDetailedEstateProbe(activeMap,activeEstate,x,z,zone,CORE,mode==="high"&&!mobile);

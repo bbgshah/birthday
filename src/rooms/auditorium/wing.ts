@@ -21,7 +21,14 @@ export function buildWing(parent: THREE.Group, { interact }: { interact: Interac
     axis: "x", leaves: 1, slide: -1,
     near: p => Math.abs(p.x - r.doorX) < 2 && Math.abs(p.z - controlDoorZ(r)) < 2.2 && p.y > .5 && p.y < 3.2,
   }));
-  for (const room of CONTROL_ROOMS) buildControlRoom(kit, room);
+  for (const room of CONTROL_ROOMS) {
+    const start=parent.children.length;
+    buildControlRoom(kit,room);
+    // The studio's architectural window also belongs to the studio probe,
+    // not just the equipment assembled in the studioGroup below.
+    if(room===CONTROL_ROOMS[0])for(const child of parent.children.slice(start))child.userData.studioCapture=true;
+  }
+  for(const leaf of sliders[0].leaves)leaf.userData.studioCapture=true;
   const electrical = CONTROL_ROOMS[1];
   const electricalFill = bakeFixture(new THREE.PointLight(0xffdfbd, 17, 5.8), "fixed");
   electricalFill.position.set((electrical.x1 + electrical.x2) / 2, 2.62, (electrical.z1 + electrical.z2) / 2);
