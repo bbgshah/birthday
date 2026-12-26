@@ -20,6 +20,8 @@ function apply() {
 
 export function receive(message: YtMsg) {
   if (message.key !== key) return;
+  if(message.k==="yid" && message.id!=="" && !/^[\w-]{11}$/.test(message.id))return;
+  if(message.k==="yt" && (!message.s || typeof message.s.paused!=="boolean" || !Number.isFinite(message.s.t) || message.s.t<0 || !/^[\w-]{11}$/.test(message.s.id)))return;
   if (message.k === "yid") {
     wanted = message.id;
     remote = undefined;

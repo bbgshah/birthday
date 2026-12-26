@@ -1,4 +1,5 @@
 // Replays taps and typing on the TV and PC screens for everyone else.
+import { validUiPacket } from "./party-wire.ts";
 export type UiMsg = { k: 'ui'; root: string; path: number[]; tag: string; type: 'click' | 'input'; v?: string };
 
 const roots: Record<string, () => Element | null | undefined> = {
@@ -37,13 +38,14 @@ export function startUiSync(send: (m: UiMsg) => void) {
 }
 
 export function replay(m: UiMsg) {
-  if (m.root!=="pc" && m.root!=="tv") return;
+  if (!validUiPacket(m)) return;
   let el: Element | null | undefined = roots[m.root]?.();
   if (m.root==="pc" && el?.getAttribute("data-s")!=="dsk") return;
   for (const i of m.path) el = el?.children[i];
   // Screens that have drifted apart are left alone.
   if (!el || el.tagName !== m.tag || el.matches('input[type=file],input[type=password],input[type=hidden]')) return;
-  const view = el.ownerDocument.defaultView as any;
+  const view = el.ownerDocument.defaultView;
+  if(!view)return;
   if (m.type === 'input') {
     (el as HTMLInputElement).value = m.v ?? '';
     el.dispatchEvent(new view.Event('input', { bubbles: true }));

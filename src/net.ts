@@ -1,6 +1,7 @@
 import { partyChat } from "./party-chat";
 import { capturePhone } from "./phone-view";
 import { changes, mergeState, receiveAction } from "./party-state";
+import { validPartyPacket, sendPartyPacket } from "./party-wire.ts";
 import { PRELOAD_SECONDS, guestPreload, playbackGuard, bufferPercent, groupProgress } from "./drive-buffer";
 import { cinemaLocal } from "./rooms/mansion/basement";
 import { TIER_Y } from "./rooms/auditorium/layout";
@@ -46,6 +47,7 @@ type Msg = {k:"transport";command:string;value?:unknown;id?:string} | {k:"chat";
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 const room = () => (window as any).Room;
 const conns = new Set<DataConnection>();
+const disconnectors = new WeakMap<DataConnection,()=>void>();
 const positions = new Map<string,Pose>();
 const doorPoint=new THREE.Vector3();
 (window as any).partyNearDoor = (near:(p:THREE.Vector3)=>boolean, floor=TIER_Y) => {
@@ -74,14 +76,24 @@ function notice(text: string) {
   window.setTimeout(() => item.remove(), 4000);
 }
 
+function sendOne(c:DataConnection,m:Msg) {
+  return sendPartyPacket(c,m,()=>{
+    // Closing one failed connection triggers its own roster cleanup only.
+    if(conns.has(c)){
+      try{c.close();}catch{ /* the connection is already unusable */ }
+      finally{disconnectors.get(c)?.();}
+    }
+  });
+}
 function send(m: Msg, except?: DataConnection) {
-  for (const c of conns) if (c !== except && c.open) void c.send(m);
+  let sent=false;
+  for (const c of conns) if (c !== except) sent=sendOne(c,m)||sent;
+  return sent;
 }
 
 const chat=partyChat(text=>{
   if(!peer?.id || !Array.from(conns).some(c=>c.open))return false;
-  send({k:"chat",id:peer.id,text});
-  return true;
+  return send({k:"chat",id:peer.id,text});
 });
 
 function trackMember(id: string, name: string) {
@@ -421,35 +433,35 @@ function hookRoom() {
 }
 
 function wire(c: DataConnection) {
-  let lastChat=-Infinity;
+  let lastChat=-Infinity,closed=false;
   const owner = peer;
   const timer = hosting ? 0 : window.setTimeout(() => { if (peer === owner && !c.open) retry(); }, 20000);
   c.on('open', () => {
     clearTimeout(timer);
-    if (peer !== owner) { c.close(); return; }
+    if (closed || peer !== owner) { c.close(); return; }
     if (hosting && conns.size >= MAX - 1) { c.close(); return; }
     conns.add(c);
     updateTimers();
-    if (peer?.id) void c.send({ k: "hello", id: peer.id, name: myName });
-    if (hosting) for (const [id, name] of members) void c.send({ k: "hello", id, name });
-    if (hosting) for (const m of ytState()) void c.send(m);
+    if (peer?.id) sendOne(c,{ k: "hello", id: peer.id, name: myName });
+    if (hosting) for (const [id, name] of members) sendOne(c,{ k: "hello", id, name });
+    if (hosting) for (const m of ytState()) sendOne(c,m);
     if (hosting) for (const [key, channel] of Object.entries(shared)) {
       const v = channel.get();
       if (!v) continue;
       if (conns.size === 1) known[key] = JSON.stringify(v);
-      void c.send({ k: 'state', key, v });
+      sendOne(c,{ k: 'state', key, v });
     }
+    if (!conns.has(c))return;
     status(hosting ? `Friends ${conns.size + 1}/${MAX}` : 'Joined');
     if (hosting && cinema()?.active()) {
       const active=cinema()!;
       if (active.drive() && active.transmitting() && (!active.video.paused||waiting)) hold();
-      else void c.send({ k: 'cine', s: snapshot() });
+      else sendOne(c,{ k: 'cine', s: snapshot() });
     }
   });
   c.on('data', (d: unknown) => {
-    if (!conns.has(c)) return;
+    if (!conns.has(c)||!validPartyPacket(d,hosting,c.peer)) return;
     const m = d as Msg;
-    if (!m || typeof m!=="object") return;
     if (m.k==="chat") {
       const name=members.get(m.id), now=performance.now();
       if(!name || (hosting && (m.id!==c.peer || now-lastChat<200)) ||
@@ -497,6 +509,9 @@ function wire(c: DataConnection) {
     else if (m.k === 'bye') drop(m.id);
     else if (m.k === 'state') {
       if (typeof m.key!=="string" || (!Object.hasOwn(shared,m.key) && !/^(cake:|curtain:|door:|hinge:|drawer:|cabinet:|desktop:|desk:|tap:|lift$|housePower$)/.test(m.key)) || !m.v || typeof m.v!=="object") return;
+      // Late-loaded archive controls can queue before registration, but an
+      // unknown-key flood must not retain arbitrary state indefinitely.
+      if (!Object.hasOwn(shared,m.key)&&!Object.hasOwn(pending,m.key)&&Object.keys(pending).length>=256)return;
       const queue=pending[m.key]??=[];
       if (queue.length>=64) queue.shift();
       queue.push(m.v);
@@ -511,14 +526,26 @@ function wire(c: DataConnection) {
     }
     if (hosting) send(m, c);
   });
-  c.on('close', () => {
-    if (!conns.delete(c)) return;
+  function disconnected() {
+    if(closed)return;
+    closed=true;
+    disconnectors.delete(c);
+    clearTimeout(timer);
+    if(peer!==owner)return;
+    if (!conns.delete(c)) {
+      // PeerJS can close or error before the open event. Retry immediately.
+      if(!hosting)retry();
+      return;
+    }
     updateTimers();
     reports.delete(c);
     drop(c.peer);
     if (hosting) { send({ k: 'bye', id: c.peer }); status(`Friends ${conns.size + 1}/${MAX}`); }
     else retry();
-  });
+  }
+  disconnectors.set(c,disconnected);
+  c.on('close',disconnected);
+  c.on('error',()=>{try{c.close();}catch{ /* still clean up the roster */ }finally{disconnected();}});
 }
 
 let again = 0;
@@ -597,11 +624,14 @@ function open(asHost: boolean) {
   p.on('open', () => {
     if (p !== peer) return;
     if (asHost) status(`Friends 1/${MAX}`);
-    else wire(p.connect(ROOM, { reliable: true }));
+    else { try { wire(p.connect(ROOM, { reliable: true })); } catch { retry(); } }
   });
   if (asHost) p.on('connection', wire);
   // Without the signaling server nobody new can reach this player.
-  p.on('disconnected', () => { if (p === peer && !p.destroyed) p.reconnect(); });
+  p.on('disconnected', () => {
+    if (p !== peer || p.destroyed) return;
+    try { p.reconnect(); } catch { retry(); }
+  });
   p.on('error', (e) => {
     if (p !== peer) return;
     if (asHost && e.type === 'unavailable-id') { p.destroy(); open(false); }
