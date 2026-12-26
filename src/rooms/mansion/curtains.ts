@@ -1,3 +1,4 @@
+import {setSuiteWindowExposure} from "./window-daylight-node";
 import { createMotion,curtainDuration } from "../motion";
 import {sharedMotion} from "../../party-state";
 import { markEstateSunCasterMoved } from "./sun-shadows";
@@ -22,6 +23,7 @@ type Track = {
   label: string;
   available: (player: Point) => boolean;
   control: CurtainControl;
+  onCoverage?: (clearFraction:number)=>void;
 };
 
 export function buildCurtain(root: THREE.Group, materials: Finish, interact: Interact, track: Track) {
@@ -82,10 +84,12 @@ export function buildCurtain(root: THREE.Group, materials: Finish, interact: Int
   const draw = control.draw;
   let scale = control.open ? gathered : 1;
   for (const panel of panels) panel.scale.x = scale;
+  track.onCoverage?.(1-scale);
   return (dt: number) => {
     const next = THREE.MathUtils.lerp(1, gathered, draw(control.open ? 1 : 0, dt));
     if (scale === next) return;
     scale = next;
+    track.onCoverage?.(1-scale);
     markEstateSunCasterMoved();
     for (const panel of panels) panel.scale.x = scale;
   };
@@ -100,11 +104,11 @@ export function suiteCurtains(root: THREE.Group, materials: Finish, interact: In
   const build = (track: Omit<Track, "height" | "available">) => buildCurtain(root, materials, interact, { ...track, height, available });
   const side = build({
     center: [west ? room.x1 + .20 : room.x2 - .20, UPPER, (room.z1 + room.z2) / 2],
-    width: room.z2 - room.z1 - .74, alongX: false, label: "Side curtains", control: curtainControl(`${room.id}:side`,true,trackDuration(room.z2-room.z1-.74)),
+    width: room.z2 - room.z1 - .74, alongX: false, label: "Side curtains", onCoverage:f=>setSuiteWindowExposure(room.id,"side",f),control: curtainControl(`${room.id}:side`,true,trackDuration(room.z2-room.z1-.74)),
   });
   const back = build({
     center: [(room.x1 + room.x2) / 2, UPPER, rear ? room.z1 + .20 : room.z2 - .20],
-    width: room.x2 - room.x1 - .74, alongX: true, label: "Back curtains", control: curtainControl(`${room.id}:back`,true,trackDuration(room.x2-room.x1-.74)),
+    width: room.x2 - room.x1 - .74, alongX: true, label: "Back curtains", onCoverage:f=>setSuiteWindowExposure(room.id,"back",f),control: curtainControl(`${room.id}:back`,true,trackDuration(room.x2-room.x1-.74)),
   });
   return (dt: number) => { side(dt); back(dt); };
 }

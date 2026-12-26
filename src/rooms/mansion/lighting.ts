@@ -1,3 +1,5 @@
+import {SPA} from "./spa-layout.ts";
+import {suiteSkylightNode,wellnessSkylightNode,spaPrivacyNode} from "./window-daylight-node";
 import {ART} from "./art-layout.ts";
 import {WORKSHOP} from "./workshop-layout.ts";
 import {RECEPTION} from "./reception-layout.ts";
@@ -25,7 +27,7 @@ const low = vec3(CORE.x1, -.28, CORE.z1);
 const high = vec3(CORE.x2, 8.85, CORE.z2);
 const edge = min(positionWorld.sub(low), high.sub(positionWorld));
 const mansionIndoors=smoothstep(-.16,.18,min(edge.x,min(edge.y,edge.z)));
-const wellnessLow=vec3(WELLNESS.x1,-.1,WELLNESS.z1),wellnessHigh=vec3(WELLNESS.x2,WELLNESS.height+.14,WELLNESS.z2);
+const wellnessLow=vec3(WELLNESS.x1,-.28,WELLNESS.z1),wellnessHigh=vec3(WELLNESS.x2,WELLNESS.height+.14,WELLNESS.z2);
 const wellnessEdge=min(positionWorld.sub(wellnessLow),wellnessHigh.sub(positionWorld));
 const wellnessIndoors=smoothstep(-.16,.18,min(wellnessEdge.x,min(wellnessEdge.y,wellnessEdge.z)));
 const atelierLow=vec3(ATELIER.x1,-.1,ATELIER.z1),atelierHigh=vec3(ATELIER.x2,ATELIER.height+.14,ATELIER.z2);
@@ -58,7 +60,10 @@ const artIndoors=smoothstep(-.12,.12,min(artEdge.x,min(artEdge.y,artEdge.z)));
 const workshopLow=vec3(WORKSHOP.x1,-.1,WORKSHOP.z1),workshopHigh=vec3(WORKSHOP.x2,WORKSHOP.height+.14,WORKSHOP.z2);
 const workshopEdge=min(positionWorld.sub(workshopLow),workshopHigh.sub(positionWorld));
 const workshopIndoors=smoothstep(-.16,.18,min(workshopEdge.x,min(workshopEdge.y,workshopEdge.z)));
-const indoors=mansionIndoors.max(fitnessIndoors).max(arcadeIndoors).max(wellnessIndoors).max(atelierIndoors).max(libraryIndoors).max(chessIndoors).max(musicIndoors).max(screeningIndoors).max(receptionIndoors).max(artIndoors).max(workshopIndoors);
+const spaLow=vec3(SPA.x1,-.28,SPA.z1),spaHigh=vec3(SPA.x2,SPA.height+.14,SPA.z2);
+const spaEdge=min(positionWorld.sub(spaLow),spaHigh.sub(positionWorld));
+const spaIndoors=smoothstep(-.16,.18,min(spaEdge.x,min(spaEdge.y,spaEdge.z)));
+const indoors=mansionIndoors.max(fitnessIndoors).max(arcadeIndoors).max(wellnessIndoors).max(atelierIndoors).max(libraryIndoors).max(chessIndoors).max(musicIndoors).max(screeningIndoors).max(receptionIndoors).max(artIndoors).max(workshopIndoors).max(spaIndoors);
 const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyView).oneMinus());
 // Direct interior sunlight is only enabled while the shadow-casting Ultra
 // pipeline is active; mobile, recovery and indoor unshadowed devices retain
@@ -77,7 +82,7 @@ const leafScatter=leafAngle.negate().max(0).pow(2).mul(LEAF_BACKSCATTER.back)
 const leafTransmissionNode=materialColor.rgb.mul(vec3(...LEAF_BACKSCATTER.tint)).mul(leafScatter);
 
 export const interiorSunTransmission=uniform(0).setGroup(renderGroup);
-const interiorSun=indoors.mul(artIndoors.oneMinus()).mul(screeningIndoors.oneMinus()).mul(musicIndoors.oneMinus()).mul(legacyView.oneMinus()).mul(interiorSunTransmission);
+const interiorSun=indoors.mul(spaIndoors.oneMinus()).mul(artIndoors.oneMinus()).mul(screeningIndoors.oneMinus()).mul(musicIndoors.oneMinus()).mul(legacyView.oneMinus()).mul(interiorSunTransmission);
 
 export class EstateSun extends DirectionalLight {}
 class EstateSunNode extends DirectionalLightNode {
@@ -102,20 +107,28 @@ class EstateSkyLightNode extends AmbientLightNode {
       const facing = normalWorld.dot(direction.normalize()).max(0).mul(.66).add(.34);
       return falloff.mul(facing);
     };
-    const wallLight = aperture(positionWorld.x.sub(low.x), vec3(-1,.45,0))
-      .add(aperture(high.x.sub(positionWorld.x), vec3(1,.45,0)))
-      .add(aperture(positionWorld.z.sub(low.z), vec3(0,.45,-1)))
-      .add(aperture(high.z.sub(positionWorld.z), vec3(0,.45,1)));
+    const west=aperture(positionWorld.x.sub(low.x),vec3(-1,.45,0));
+    const east=aperture(high.x.sub(positionWorld.x),vec3(1,.45,0));
+    const north=aperture(positionWorld.z.sub(low.z),vec3(0,.45,-1));
+    const south=aperture(high.z.sub(positionWorld.z),vec3(0,.45,1));
+    const wallLight=west.add(east).add(north).add(south);
     // Upper suites have curtains, privacy glass and smaller apertures.
     const upper = smoothstep(4.12,4.42,positionWorld.y).mul(.48).oneMinus();
-    const interior = wallLight.mul(.66).clamp(.06,.82).mul(mansionIndoors).mul(upper);
+    // Upper suites admit sky only from their side/rear apertures and
+    // their actual synchronized curtain opening. Other mansion surfaces
+    // keep the authored broad fill.
+    const suite=suiteSkylightNode(west,east,north,south);
+    const interior=wallLight.mul(.66).clamp(.06,.82).mul(upper).mul(suite.mask.oneMinus())
+      .add(suite.fill).mul(mansionIndoors);
     // The detached pavilion has privacy sides and a narrow central skylight.
     // Keep diffuse sky fill on mobile; only the shadowed Ultra path admits sun.
-    const wellnessFill=normalWorld.y.max(0).mul(.34).add(.28).mul(wellnessIndoors.max(atelierIndoors.mul(1.08)).max(libraryIndoors.mul(.96)).max(chessIndoors.mul(.98)).max(arcadeIndoors.mul(.98)).max(fitnessIndoors.mul(.96)).max(receptionIndoors.mul(.94)).max(workshopIndoors.mul(.96)));
+    const otherFill=normalWorld.y.max(0).mul(.34).add(.28).mul(atelierIndoors.mul(1.08).max(libraryIndoors.mul(.96)).max(chessIndoors.mul(.98)).max(arcadeIndoors.mul(.98)).max(fitnessIndoors.mul(.96)).max(receptionIndoors.mul(.94)).max(workshopIndoors.mul(.96)));
+    const wellnessFill=wellnessSkylightNode(wellnessIndoors);
+    const spaFill=spaPrivacyNode(spaIndoors);
     const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors).mul(.58);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
-    context.irradiance.addAssign(colorNode.mul(interior.add(wellnessFill).add(exterior)).mul(legacyView.oneMinus()));
+    context.irradiance.addAssign(colorNode.mul(interior.add(otherFill).add(wellnessFill).add(spaFill).add(exterior)).mul(legacyView.oneMinus()));
     return null;
   }
 }

@@ -958,8 +958,8 @@
     },
     {
       "path": "src/rooms/mansion/curtains.ts",
-      "bytes": 4861,
-      "sha256": "16b56485c669ac1d394dd02f83cfc889115b08ba8499a9a08f6be377162bb93b"
+      "bytes": 5143,
+      "sha256": "ef3153cf18c44d24b678616e676362b15ffb799794d932a1756708c2b1178264"
     },
     {
       "path": "src/rooms/mansion/daylight.ts",
@@ -1188,8 +1188,8 @@
     },
     {
       "path": "src/rooms/mansion/lighting.ts",
-      "bytes": 13407,
-      "sha256": "089c2a2acc33a30afc27bd87835bf39a316e1e79635935da5d88f883abd7f789"
+      "bytes": 14275,
+      "sha256": "001b9cee2ada321291b2a64e5ba034852dc1ec4e8b1a25deaa13ef18925e34bc"
     },
     {
       "path": "src/rooms/mansion/lotus-pads.ts",
@@ -1500,6 +1500,16 @@
       "path": "src/rooms/mansion/wet-surfaces.ts",
       "bytes": 2264,
       "sha256": "2da62c308da432270501628dfecb0eafbc6f8df390e627118921728decfe97b3"
+    },
+    {
+      "path": "src/rooms/mansion/window-daylight-model.ts",
+      "bytes": 4145,
+      "sha256": "10e47c89ab3199278489fc0810ae333fd60c07ecb9fd41fe4852f5082dd000be"
+    },
+    {
+      "path": "src/rooms/mansion/window-daylight-node.ts",
+      "bytes": 3725,
+      "sha256": "4033b34fc1858c60ac809a369a103dfe27b7848058ae791d0f19fed4c8c4ae50"
     },
     {
       "path": "src/rooms/mansion/workshop-layout.ts",
@@ -1931,6 +1941,28 @@
       "path": "src/rooms/mansion/terrace-shared-player.ts",
       "sha256": "fee75265bcd4cc118bd9bc0be224d03aeddb9a4e178053b46d561e02dd9a89fb",
       "reason": "Read-only opt-in existing party picture. Actual native old/new offline builder audit verified objects, material, every mesh attribute/index, collider and fixture equality and all 327680 initial kiosk RGBA bytes; runtime text changes only after native step. All 53 baked output hashes unchanged."
+    },
+    {
+      "path": "src/rooms/mansion/curtains.ts",
+      "previousSha256": "16b56485c669ac1d394dd02f83cfc889115b08ba8499a9a08f6be377162bb93b",
+      "sha256": "ef3153cf18c44d24b678616e676362b15ffb799794d932a1756708c2b1178264",
+      "reason": "Runtime-only daylight aperture masks and synchronized curtain transmission, actual desktop and Android-UA shader fixture verified. Offline captured geometry/fixture placement and native default curtain pose unchanged; all 53 outputs exact."
+    },
+    {
+      "path": "src/rooms/mansion/lighting.ts",
+      "previousSha256": "089c2a2acc33a30afc27bd87835bf39a316e1e79635935da5d88f883abd7f789",
+      "sha256": "001b9cee2ada321291b2a64e5ba034852dc1ec4e8b1a25deaa13ef18925e34bc",
+      "reason": "Runtime-only daylight aperture masks and synchronized curtain transmission, actual desktop and Android-UA shader fixture verified. Offline captured geometry/fixture placement and native default curtain pose unchanged; all 53 outputs exact."
+    },
+    {
+      "path": "src/rooms/mansion/window-daylight-model.ts",
+      "sha256": "10e47c89ab3199278489fc0810ae333fd60c07ecb9fd41fe4852f5082dd000be",
+      "reason": "Runtime-only daylight aperture masks and synchronized curtain transmission, actual desktop and Android-UA shader fixture verified. Offline captured geometry/fixture placement and native default curtain pose unchanged; all 53 outputs exact."
+    },
+    {
+      "path": "src/rooms/mansion/window-daylight-node.ts",
+      "sha256": "4033b34fc1858c60ac809a369a103dfe27b7848058ae791d0f19fed4c8c4ae50",
+      "reason": "Runtime-only daylight aperture masks and synchronized curtain transmission, actual desktop and Android-UA shader fixture verified. Offline captured geometry/fixture placement and native default curtain pose unchanged; all 53 outputs exact."
     }
   ]
 }
