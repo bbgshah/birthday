@@ -1,4 +1,5 @@
 import { screenDrape } from "./drape";
+import { shouldPreloadGallery,GalleryLoadGate } from "./gallery-preload.ts";
 import * as THREE from "three";
 
 import { housePower } from "../mansion/power";
@@ -55,7 +56,26 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
   box(1.68,H-2.4,WALL,access,(H+2.4)/2,serviceZ,m.wall);
   const service=serviceSlider(kit,{x:access,z:serviceZ,height:2.4,width:1.68,axis:"x",leaves:2,
     name:"Speaker gallery",keepOpen:p=>Math.abs(p.x-access)<.84&&Math.abs(p.z-serviceZ)<.7});
-  let gallery:((visible:boolean)=>void)|undefined,loading=false;
+  let gallery:((visible:boolean)=>void)|undefined;
+  const galleryGate=new GalleryLoadGate();
+  function warmGallery(p:Point,zone:string){
+    if(gallery||!shouldPreloadGallery(zone,p,access)||!galleryGate.begin(performance.now()))return;
+    void import("./speaker-gallery").then(module=>{
+      // Build off-scene first. A rejected construction must not leave a
+      // partially attached gallery or duplicate interaction targets.
+      const staged=new THREE.Group(),registrations:Parameters<Interact>[]=[];
+      const ready=module.buildGallery(staged,(...args)=>{registrations.push(args);});
+      ready(false);
+      for(const args of registrations)serviceInteract(...args);
+      for(const child of [...staged.children])parent.add(child);
+      gallery=ready;
+      releaseStaticGeometryCaches();
+      galleryGate.finish(true,performance.now());
+    }).catch(error=>{
+      console.warn("Gallery load failed",error);
+      galleryGate.finish(false,performance.now());
+    });
+  }
   const sign=document.createElement("canvas");
   sign.width=512;sign.height=64;
   const ink=sign.getContext("2d")!;
@@ -127,11 +147,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
     update(camera: THREE.Camera, zone: string) {
       const p=camera.position;
       const visiting=zone==="speaker-gallery";
-      if(!loading&&!gallery&&(visiting||zone==="auditorium"&&p.y<3&&p.z<a.z1+4&&Math.abs(p.x-access)<4)){
-        loading=true;
-        void import("./speaker-gallery").then(module=>{gallery=module.buildGallery(parent,serviceInteract);releaseStaticGeometryCaches();})
-          .catch(error=>{console.warn("Gallery load failed",error);setTimeout(()=>{loading=false;},5000);});
-      }
+      warmGallery(p,zone);
       // The enclosed gallery has no line of sight to seats or studio equipment.
       westClosure.visible = contents.visible = controlLevel.visible = !visiting;
       gallery?.(visiting || (zone==="auditorium" && service.open()>0 && p.y<3 && p.z<a.z1+8 && Math.abs(p.x-access)<6));
@@ -145,7 +161,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
       wing.update(studioCamera, zone, camera);
     },
     door: {
-      update(player: Point, dt: number) { service.update(player,dt); galleryDoor.update(player,dt); wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },
+      update(player: Point, dt: number,zone:string) { warmGallery(player,zone);service.update(player,dt); galleryDoor.update(player,dt); wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },
     },
   };
 }

@@ -228,7 +228,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       liftFloor = lift.height;
       if (!visitingService && within(LIFT, p.x, p.z)) p.y = liftFloor + EYE;
       archive.step(p, dt, wingAccess);
-      aud.door.update(cinemaLocal(p), dt);
+      aud.door.update(cinemaLocal(p), dt,houseZone(p.x,p.z)??"");
       mansion.step(p, dt);
     },
   };
