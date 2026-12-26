@@ -1,6 +1,6 @@
 import { AmbientLight, Color, PointLight, type Object3D } from "three";
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
-import { float, length, max, min, normalWorld, positionWorld, reflectVector, smoothstep, uniform, vec3 } from "three/tsl";
+import { float, length, max, min, normalWorld, positionWorld, reflectVector, smoothstep, uniform, renderGroup, vec3 } from "three/tsl";
 import { AUDITORIUM, SCREEN } from "../auditorium/layout";
 import { cinemaWorld } from "./basement";
 import { bakeFixture } from "./light-fixtures";
@@ -15,9 +15,11 @@ export const BAKED_SCREEN_GAIN = 7;
 const ANALYTIC_GAIN = 8;
 const DARK_FLOOR = [.105, .11, .13] as const;
 
-export const screenTint = uniform(new Color(0, 0, 0));
-const analytic = uniform(1);
-const hallLights = uniform(1);
+// The probe and analytic glow share the live screen sample across render
+// pipelines. Render-scoped uniforms refresh the ambient light itself.
+export const screenTint = uniform(new Color(0, 0, 0)).setGroup(renderGroup);
+const analytic = uniform(1).setGroup(renderGroup);
+const hallLights = uniform(1).setGroup(renderGroup);
 export const setAnalyticScreenLight = (on: boolean) => { analytic.value = on ? 1 : 0; };
 const syncHall = () => { hallLights.value = Number(housePower.on("auditorium")); };
 housePower.listen(syncHall);

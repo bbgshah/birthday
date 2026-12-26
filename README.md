@@ -82,7 +82,7 @@ npm run build -- --base=./
 git diff --check
 ```
 
-The [bake script](scripts/bake-lighting.mjs) regenerates the light probes, compact reflection atlas, fourteen HD reflection rows and gallery capture. Commit every changed output together. The Pages workflow builds from these files. Run `node scripts/check-probe-power.mjs` with Chromium to exercise actual baked-light rendering and independent grounds, observatory and master supplies, including uniform updates across light pipelines.
+The [bake script](scripts/bake-lighting.mjs) regenerates the light probes, compact reflection atlas, fourteen HD reflection rows and gallery capture. Commit every changed output together. The Pages workflow builds from these files. Run `node scripts/check-probe-power.mjs` with Chromium to exercise actual baked-light rendering and independent grounds, observatory and master supplies, including uniform updates across light pipelines and live red, green, blue and dark cinema screen illumination.
 
 - [mansion-lighting.bin](src/assets/mansion-lighting.bin) contains seven directional layers for fixed lighting, bedrooms, studio ceiling and strip lights, the foyer cove, the cinema screen and the hall pendant. The [gallery compiler](scripts/bake-gallery.ts) appends full and compact lighting data in the same file. No separate phone bake is needed.
 - [gallery-reflection.png](src/assets/gallery-reflection.png) captures six faces in the lit plant aisle. The gallery loads them on demand when reflections are enabled. Brushed steel uses a fixed strip highlight across the short face and baked vertex shading. Switching reflections off detaches the capture.
