@@ -773,8 +773,8 @@
     },
     {
       "path": "src/rooms/mansion/annex-visibility.ts",
-      "bytes": 2874,
-      "sha256": "7b13aa733cffdbc425b1d3fe820df3ebe4723f973ebf2d71a9c71c876936f811"
+      "bytes": 5501,
+      "sha256": "da68c05867a51a2187de0b24ea80fc9678e9ab649ba233b06629c03848946a4d"
     },
     {
       "path": "src/rooms/mansion/arcade-games.ts",
@@ -2261,6 +2261,12 @@
       "priorBakeInputSha256": "71b94f0dc28e6497604b7978be2a6b66346ddcb97dba502f46bbda44fa03b59b",
       "sha256": "0cceaa321370d65724d0072893dcff71136dfca2b2c2c003ed1100fca9a7ca98",
       "reason": "Runtime-only bounded optional native desktop handset shader preparation. No geometry, authored material, visibility of capture scenes, lighting fixture, source intensity, probe or capture generation changed. Native direct-render idle hints limited to existing tiny meshes and detached framing camera; no mobile/WebGL/HDR effects or hidden-room precompile. Single-flight and cancellation/recovery tested in focused pure fixtures; native hardware latency savings not measured. All 53 generated outputs retain identical size/hash."
+    },
+    {
+      "path": "src/rooms/mansion/annex-visibility.ts",
+      "priorBakeInputSha256": "7b13aa733cffdbc425b1d3fe820df3ebe4723f973ebf2d71a9c71c876936f811",
+      "sha256": "da68c05867a51a2187de0b24ea80fc9678e9ab649ba233b06629c03848946a4d",
+      "reason": "Runtime-only first valid annex visibility pass culls conclusively off-frustum, distant padded bounds before first draw/startup compilation; normal subsequent hysteresis, near occupancy, invalid fail-open and live sun casters preserved. Static merged geometry's exact cached Box3 center is reused to avoid duplicate vertex extrema scan in native bounding sphere; dynamic/invalid/instanced/morph cases untouched. Offline bake visibility registry disabled, geometry/material/fixture/capture generation unchanged. All 53 baked outputs retain identical byte size/SHA-256. Authored footprint proxies show first-view uncullable candidates 19→6 mansion spawn and 19→16 campus crossing; no full-world FPS/startup claim."
     }
   ]
 }
