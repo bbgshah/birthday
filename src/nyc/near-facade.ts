@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type {CityMaterials} from "./materials.ts";
+import type {DetailRecipe,TileDetail} from "./detail-sidecars.ts";
 import {appearance,buildingBounds,distanceToSegment,type Tile,type Building} from "./model.ts";
 
 type V=[number,number,number];
@@ -11,22 +12,28 @@ const rng=(id:number,i:number)=>((Math.imul(id^i,1664525)+1013904223)>>>0)/42949
 export function nearFacadeBudget(mobile:boolean){return {radius:mobile?32:58,edges:mobile?6:14,cells:mobile?74:240,triangles:mobile?17000:52000};}
 // Source height is retained. Floor counts, storefront treatment and window
 // layouts are original plausible visual details, not surveyed NYC elevations.
-export function facadePlan(b:Building,len:number){
+export function facadePlan(b:Building,len:number,recipe?:DetailRecipe,edgeIndex=0){
   const [height,,year,id]=b,h=height/10,isGlass=appearance(b).material==="glass";
-  const groundHeight=Math.min(h,year>=1980?3.7:3.8),floorHeight=year>0&&year<1940?3.25:3.35;
-  const floors=Math.max(1,Math.min(4,1+Math.floor((h-groundHeight+.06)/floorHeight)));
+  const groundHeight=Math.min(h,year>=1980?3.7:3.8),originalFloor=year>0&&year<1940?3.25:3.35;
+  // A source-supported administrative floor hint is a scale hint only.
+  // Retain the same mapped height and maximum four near represented bands.
+  const hint=recipe?.floorHint,floorHeight=hint&&hint>1?Math.max(2.1,Math.min(6,(h-groundHeight)/(hint-1))):originalFloor;
+  const floors=Math.max(1,Math.min(4,1+Math.floor((h-groundHeight+.06)/floorHeight),recipe?.bands??4));
   const module=isGlass?1.85:year>0&&year<1940?2.25:2.65;
-  const columns=Math.max(1,Math.round(len/module));
+  const requested=recipe?.bays[edgeIndex],columns=requested?Math.max(1,Math.min(requested,Math.floor(len/1.25))):Math.max(1,Math.round(len/module));
   return {h,groundHeight,floorHeight,floors,columns,isGlass,variation:id%9};
 }
 // Original street-level archetypes keyed to a mapped building, not a
 // reconstruction of its actual entrance, tenant or historic appearance.
-export function streetLevelPlan(b:Building,length:number,columns:number,edgeIndex:number){
+export function streetLevelPlan(b:Building,length:number,columns:number,edgeIndex:number,recipe?:DetailRecipe){
   const [,,,id]=b,glass=appearance(b).material==="glass",wide=length>=5.4&&columns>=2;
   const roll=(salt:number)=>{let x=Math.imul(id|0,0x9e3779b1)^Math.imul(edgeIndex+salt,0x85ebca6b);x=Math.imul(x^(x>>>16),0x7feb352d);return ((x^(x>>>15))>>>0)/4294967296;};
   // Unknown construction year does not imply a known use: variation remains
   // explicitly illustrative, including unbranded storefront-like fronts.
-  const kind=glass?"lobby":wide&&roll(113)>.60?"storefront":"residential";
+  const kind=recipe?(
+    recipe.profile==="commercial"||recipe.profile==="mixed"?wide?"storefront":"lobby":
+    recipe.profile==="elevator"||recipe.profile==="civic"||recipe.profile==="industrial"||recipe.profile==="utility"?"lobby":"residential"
+  ):glass?"lobby":wide&&roll(113)>.60?"storefront":"residential";
   const entrance=length>=3.1&&columns>0?Math.min(columns-1,Math.floor(columns*(.27+.46*roll(117)))):-1;
   const plinth=kind==="residential"?.33+.20*roll(129):kind==="storefront"?.24:.13;
   return {kind,entrance,plinth};
@@ -65,7 +72,7 @@ function materialFor(b:Building):Palette{
   if(kind==="stone")return "closeStone";
   return b[3]%3===0||b[2]>0&&b[2]<1915?"closeBrick2":"closeBrick";
 }
-export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number}){
+export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},detail?:TileDetail){
   const out=new THREE.Group();out.name="High detail original recessed facades";
   const budget=nearFacadeBudget(mobile),keys:Palette[]=["closeBrick","closeBrick2","closeStone","closeTrim","closeMetal","closeGlass","closeLit","closeRecess","closeWood"];
   const batches=Object.fromEntries(keys.map(k=>[k,new Batch(k==="closeBrick"||k==="closeBrick2"?1.55:k==="closeStone"?1.35:1)])) as MeshMap;
@@ -86,17 +93,17 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     }
   }
   candidates.sort((a,b)=>a.distance-b.distance||a.building[3]-b.building[3]||a.edgeIndex-b.edgeIndex);
-  let cells=0,edges=0,streetEntrances=0;const streetLevelTypes=new Set<string>();
+  let cells=0,edges=0,streetEntrances=0,sidecarRecipeEdges=0;const streetLevelTypes=new Set<string>();
   const triangleCount=()=>keys.reduce((n,k)=>n+batches[k].pos.length/9,0);
   for(const {building:b,edge:e,edgeIndex} of candidates){
     if(edges>=budget.edges||cells>=budget.cells||triangleCount()>=budget.triangles)break;
-    const [,base,year,id]=b,y0=base/10,plan=facadePlan(b,e.length),palette=materialFor(b),wall=batches[palette],metal=batches.closeMetal,trim=batches.closeTrim,recess=batches.closeRecess;
-    const outer=plan.isGlass?.13:.215,inner=.037,cellW=e.length/plan.columns,street=streetLevelPlan(b,e.length,plan.columns,edgeIndex);
+    const [,base,year,id]=b,y0=base/10,available=detail?.recipes.get(b),recipe=available?.bays[edgeIndex]?available:undefined,plan=facadePlan(b,e.length,recipe,edgeIndex),palette=materialFor(b),wall=batches[palette],metal=batches.closeMetal,trim=batches.closeTrim,recess=batches.closeRecess;
+    const outer=plan.isGlass?.13:.215,inner=.037,cellW=e.length/plan.columns,street=streetLevelPlan(b,e.length,plan.columns,edgeIndex,recipe);
     // Work in complete frontage strips rather than overlaying just a
     // window rectangle. The base mapped wall remains behind each real recess.
     const maxFloors=Math.min(plan.floors,Math.max(1,Math.floor((budget.cells-cells)/plan.columns)));
     if(maxFloors<1||plan.columns>budget.cells-cells||triangleCount()+maxFloors*plan.columns*150+plan.columns*38>budget.triangles)continue;
-    edges++;streetLevelTypes.add(street.kind);
+    edges++;if(recipe)sidecarRecipeEdges++;streetLevelTypes.add(street.kind);
     const warm=new THREE.Color().setHSL(.075+rng(id,edgeIndex)*.035,.11+rng(id,edgeIndex+1)*.16,.65+rng(id,edgeIndex+3)*.13);
     const panelTint=new THREE.Color().setScalar(.75+rng(id,edgeIndex+12)*.2);
     for(let floor=0;floor<maxFloors;floor++){
@@ -106,8 +113,9 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
         const u=col*cellW,seed=(edgeIndex*91+floor*41+col*71)|0,style=rng(id,seed);
         const ground=floor===0,store=ground&&street.kind==="storefront",residential=ground&&street.kind==="residential",lobby=ground&&street.kind==="lobby";
         const door=ground&&col===street.entrance,woodDoor=door&&residential;
-        const jamb=Math.min(cellW*.34,door&&residential?Math.max(.30,(cellW-1.35)*.5):plan.isGlass?.105:store?.19:.30+.10*style),windowW=Math.max(.38,cellW-2*jamb);
-        const sill=ground?(door?.085:residential?.84+.19*style:store?.39:.29):.67,lintel=ground?(door?.52:store?.35:lobby?.39:.64):.50,windowH=Math.max(.48,height-sill-lintel);
+        const shape=!ground?recipe?.window:undefined;
+        const jamb=Math.min(cellW*.34,shape?cellW*shape.left:door&&residential?Math.max(.30,(cellW-1.35)*.5):plan.isGlass?.105:store?.19:.30+.10*style),windowW=Math.max(.38,cellW-2*jamb);
+        const sill=shape?height*shape.bottom:ground?(door?.085:residential?.84+.19*style:store?.39:.29):.67,lintel=shape?height*(1-shape.top):ground?(door?.52:store?.35:lobby?.39:.64):.50,windowH=Math.max(.48,height-sill-lintel);
         const wx=u+jamb,wy=bottom+sill;
         // Four solid masonry/metal strips form a true aperture with
         // visible sides, measured in metres and textured at world scale.
@@ -206,6 +214,6 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     if(!plan.isGlass&&plan.h>6&&plan.h<36&&triangleCount()<budget.triangles-30)box(trim,e,0,y0+plan.h-.23,e.length,.20,outer+.16,outer-.02,warm);
   }
   for(const k of keys){const mesh=batches[k].mesh(m[k],"Recessed original facade "+k);if(mesh)out.add(mesh)}
-  out.userData={cells,edges,streetEntrances,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),geometry:"original facade relief on measured footprint"};
+  out.userData={cells,edges,streetEntrances,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),geometry:"original facade relief on measured footprint"};
   return out;
 }
