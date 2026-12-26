@@ -55,6 +55,10 @@ Movies use the media element clock. WAV playback follows the AudioContext clock.
 
 **Server** · Anyone in the party can choose a title, transmit, pause, resume or seek. The host coordinates the clock. Each device downloads files up to 64 MiB into a local playback URL before decoding. Larger files and failed downloads use browser streaming with a 10-second contiguous target, capped at the remaining duration. Stale readiness reports cannot interrupt an active stream. Use **Enable playback** if the browser requires a tap. Local files stay on your device.
 
+### Architectural lighting
+
+The hall uses calibrated recessed wall-grazing spotlights to reveal the walnut relief beneath the speaker cove, integrated side-stair guides, foyer riser lights and focused piano-bay downlights. Their visible warm brass apertures and directional light positions share the same layout. All 32 accents are baked into the existing light volume, preserving the mobile path and allowing Hall lights to control them together. No extra live lights or shadow passes are required.
+
 ### Speaker gallery
 
 Steel tread plate covers the plant floor, upper walkways and screen decks. The rear aisle passes the end of the auditorium wall even when the service door is closed.

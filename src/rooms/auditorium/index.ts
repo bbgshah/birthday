@@ -8,6 +8,7 @@ import { buildWing } from "./wing";
 import { buildCovers } from "./cover";
 import { floorDetails } from "./finishes";
 import { buildDecor } from "./decor";
+import { buildArchitecturalLight } from "./architectural-light";
 import { installPiano } from "./play-piano";
 import { buildUnder } from "./under";
 import { createKit } from "./kit";
@@ -96,6 +97,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
     "Play grand piano", 3.5, p => inRoom(p) && p.y < 2.5, play);
 
   buildDecor(kit);
+  buildArchitecturalLight(kit);
   floorDetails(kit);
   const cinema = buildScreen(kit);
   const drape=screenDrape(kit);
