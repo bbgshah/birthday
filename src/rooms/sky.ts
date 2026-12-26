@@ -37,7 +37,7 @@ export function installSky(scene: Scene) {
   lunarMap.magFilter=LinearFilter;
   lunarMap.minFilter=LinearMipmapLinearFilter;
   lunarMap.generateMipmaps=lunarMap.needsUpdate=true;
-  const sunVisible=uniform(1),moonVisible=uniform(0),moonIlluminated=uniform(0);
+  const sunVisible=uniform(1),moonVisible=uniform(0),moonIlluminated=uniform(0),rain=uniform(0);
   const moon=uniform(new Vector3()),moonRight=uniform(new Vector3()),moonUp=uniform(new Vector3()),moonLight=uniform(new Vector3());
   const light=uniform(new Vector3()), strength=uniform(0), drift=uniform(0);
   const ray=positionLocal.normalize();
@@ -45,7 +45,9 @@ export function installSky(scene: Scene) {
   const day=smoothstep(.035,.95,strength);
   const moonFill=moonIlluminated.mul(moonVisible);
   const nightBlue=vec3(.004,.009,.026).add(vec3(.009,.016,.027).mul(moonFill));
-  const blue=mix(nightBlue,vec3(.17,.45,.91),day);
+  const clearBlue=mix(nightBlue,vec3(.17,.45,.91),day);
+  const overcast=mix(vec3(.018,.026,.043),vec3(.33,.39,.46),day);
+  const blue=mix(clearBlue,overcast,rain.mul(.74));
   const alignment=ray.dot(light).clamp(0,1);
   // Forward scattering warms the haze around the sun without tinting the whole sky.
   const twilight=day.mul(strength.oneMinus().clamp(0,1)).mul(2).clamp(0,1);
@@ -58,17 +60,17 @@ export function installSky(scene: Scene) {
   // This creates lit edges and shaded interiors without ray marching or extra textures.
   const sunward=texture(map,cloudUV.add(light.xz.mul(.035))).r;
   const slope=density.sub(sunward).mul(4).add(.5).clamp(0,1);
-  const shape=smoothstep(.39,.67,density);
+  const shape=smoothstep(float(.39).sub(rain.mul(.15)),float(.67).sub(rain.mul(.12)),density);
   const veil=shape.mul(smoothstep(.01,.23,elevation));
   const nightCloud=moonFill.mul(.72).add(.28);
   const shaded=mix(vec3(.027,.042,.069).mul(nightCloud),vec3(.31,.40,.54),day);
   const lit=mix(vec3(.075,.11,.19).mul(nightCloud),sun.mul(.95),day);
   const silver=alignment.pow(16).mul(shape.oneMinus()).mul(day).mul(.45);
-  const cloudColor=mix(shaded,lit,slope).add(sun.mul(silver));
+  const cloudColor=mix(mix(shaded,lit,slope).add(sun.mul(silver)),overcast,rain.mul(.8));
   const clouds=mix(air,cloudColor,veil.mul(.88));
   const starSample=texture(map,ray.xz.div(elevation.add(1)).mul(3));
   const stars=mix(vec3(.74,.85,1),vec3(1,.89,.72),starSample.b)
-    .mul(starSample.g.pow(1.4).mul(1.25)).mul(day.oneMinus()).mul(veil.oneMinus()).mul(smoothstep(.02,.32,elevation));
+    .mul(starSample.g.pow(1.4).mul(1.25)).mul(day.oneMinus()).mul(veil.oneMinus()).mul(rain.mul(.9).oneMinus()).mul(smoothstep(.02,.32,elevation));
   // Project the moving moon into its own tangent frame. The normal of a
   // sphere at each point gives a clean waxing/waning terminator. Its disc
   // is slightly enlarged for legibility at small browser resolutions.
@@ -85,7 +87,7 @@ export function installSky(scene: Scene) {
       const phase=lunarNormal.dot(moonLight).max(0).pow(.8);
       const regolith=texture(lunarMap,lunarUV.mul(.5).add(.5)).r;
       const moonColor=vec3(.9,.93,1).mul(regolith.mul(phase).mul(2.25).add(.014));
-      const moonVisibility=moonVisible.mul(day.mul(.78).oneMinus()).mul(veil.oneMinus());
+      const moonVisibility=moonVisible.mul(day.mul(.78).oneMinus()).mul(veil.oneMinus()).mul(rain.mul(.9).oneMinus());
       const lunarHalo=moonAlignment.pow(1250).mul(moonIlluminated).mul(moonVisibility).mul(day.oneMinus()).mul(.035);
       result.assign(mix(result,moonColor,lunarDisc.mul(moonVisibility)).add(vec3(.75,.84,1).mul(lunarHalo)));
     });
@@ -93,11 +95,12 @@ export function installSky(scene: Scene) {
   })();
   const glow=alignment.pow(18).mul(.13).add(alignment.pow(180).mul(.18)).add(alignment.pow(550).mul(.65));
   const disk=smoothstep(.99991,.99998,alignment).mul(5);
-  scene.backgroundNode=nightSky.add(sun.mul(glow.add(disk)).mul(strength).mul(sunVisible).mul(veil.mul(.85).oneMinus()));
-  return (sample:{sky:Color;sun:Color;strength:number;angle:number;celestial:ReturnType<typeof celestialSample>}, now:number) => {
+  scene.backgroundNode=nightSky.add(sun.mul(glow.add(disk)).mul(strength).mul(sunVisible).mul(rain.mul(.90).oneMinus()).mul(veil.mul(.85).oneMinus()));
+  return (sample:{sky:Color;sun:Color;strength:number;angle:number;celestial:ReturnType<typeof celestialSample>;rain?:number}, now:number) => {
     horizon.value.copy(sample.sky);
     sun.value.copy(sample.sun);
     strength.value=sample.strength;
+    rain.value=sample.rain??0;
     const c=sample.celestial;
     sunVisible.value=c.sunVisible;
     moonVisible.value=c.moonVisible;

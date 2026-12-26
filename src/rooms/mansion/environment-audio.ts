@@ -4,7 +4,7 @@ type Point={x:number;y:number;z:number};
 type Channel={get():unknown};
 type Channels=Record<string,Channel>|undefined;
 export type EnvironmentalSource={
-  id:string;position:Point;range:number;roll:number;lowHz:number;highHz:number;lowGain:number;highGain:number;
+  id:string;position:Point|null;range:number;roll:number;lowHz:number;highHz:number;lowGain:number;highGain:number;
 };
 export type EnvironmentalTarget=EnvironmentalSource&{gain:number;cutoff:number};
 export const ENVIRONMENTAL_SOURCES:readonly EnvironmentalSource[]=[
@@ -37,7 +37,7 @@ export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:C
     state(channels,"tap:bath").open===true,
   ];
   const water=ENVIRONMENTAL_SOURCES.map((source,i):EnvironmentalTarget=>{
-    const distance=Math.hypot(listener.x-source.position.x,listener.y-source.position.y,listener.z-source.position.z);
+    const distance=source.position?Math.hypot(listener.x-source.position.x,listener.y-source.position.y,listener.z-source.position.z):0;
     const nearRoom=i===0?open:i===1?zone==="wellness":
       zone==="foyer"&&listener.x>25.2&&listener.z< -3;
     const transmission=nearRoom ? 1 : i===0 ? .22 : i===1 ? (open ? .30 : .13) : .16;
@@ -45,5 +45,9 @@ export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:C
     const gain=enabled[i]&&!underground?transmission*distanceFade*.78:0;
     return {...source,gain,cutoff:nearRoom?4200:i===0?820:i===1?1150:700};
   });
+  if(!underground&&state(channels,"tap:weather-rain").open===true){
+    water.push({id:"estate-rain",position:null,range:Infinity,roll:0,lowHz:610,highHz:2700,lowGain:.026,highGain:.027,
+      gain:.11+.48*outdoor,cutoff:650+3500*outdoor});
+  }
   return {outdoor,underground,water};
 }
