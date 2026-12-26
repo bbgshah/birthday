@@ -1,3 +1,5 @@
+import {AU} from "./audio";
+import {RemoteFootsteps,remotePoseJump,pickRemoteSteps} from "./party-footsteps.ts";
 import {lightingSceneGuestPatch} from "./rooms/mansion/lighting-scene-model.ts";
 import { partyChat } from "./party-chat";
 import { playheadAt } from "./playback-clock.ts";
@@ -65,6 +67,8 @@ const phoneHeld=()=>{
   return Boolean((window as any).PHN?.held)&&(!panel||panel.classList.contains("on")&&!panel.classList.contains("off"));
 };
 const ownSequence=(m:Msg):Msg=>["pose","phone","state","action","transport","cine","ui"].includes(m.k)?{...m,seq:++sendRevision}:m;
+const footsteps=new Map<string,RemoteFootsteps>();
+let remoteStepDue=0;
 const freshPose=(id:string,now=performance.now())=>now-(positionAt.get(id)??-Infinity)<3000;
 const seatClaims=()=>{
   const claims:{id:string;seat?:string}[]=[];
@@ -139,7 +143,7 @@ function drop(id: string, announce = true) {
   const name = members.get(id);
   if (name && announce) notice(name + " left");
   members.delete(id);
-  positions.delete(id);positionAt.delete(id);dirtyPoses.delete(id);stalePoses.delete(id);
+  footsteps.delete(id);positions.delete(id);positionAt.delete(id);dirtyPoses.delete(id);stalePoses.delete(id);
   phoneInbox.delete(id);poseRevisions.forget(id);phoneRevisions.forget(id);
   const avatar = avatars.get(id);
   if (!avatar) return;
@@ -149,7 +153,7 @@ function drop(id: string, announce = true) {
 
 function clearPlayers() {
   for (const avatar of avatars.values()) disposeAvatar(avatar);
-  avatars.clear();
+  avatars.clear();footsteps.clear();remoteStepDue=0;
   members.clear();
   positions.clear();positionAt.clear();dirtyPoses.clear();stalePoses.clear();
   phoneInbox.clear();poseRevisions.clear();phoneRevisions.clear();
@@ -179,11 +183,16 @@ function inbox(id:string){
     if(!avatar){
       avatar=createAvatar({...p,n:name});
       avatars.set(id,avatar);game.scene.add(avatar.model);
-    }else moveAvatar(avatar,p);
+    }else {
+      if(remotePoseJump(avatar.goal,{x:p.x,y:p.y-1.6,z:p.z}))footsteps.get(id)?.reset();
+      moveAvatar(avatar,p);
+    }
     dirtyPoses.delete(id);
   }
+  const stepCandidates:NonNullable<ReturnType<RemoteFootsteps["sample"]>>[]=[];
   for(const [id,avatar] of avatars){
-    if(!freshPose(id,now)){
+    const fresh=freshPose(id,now);
+    if(!fresh){
       if(!stalePoses.has(id)){hideAvatarPhone(avatar);stalePoses.add(id);phoneInbox.get(id)?.clear();}
     }else {
       const p=positions.get(id);
@@ -193,6 +202,16 @@ function inbox(id:string){
       }
     }
     stepAvatar(avatar,Math.min(Math.max(dt,0),.1));
+    if(game?.camera){
+      let tracker=footsteps.get(id);if(!tracker){tracker=new RemoteFootsteps();footsteps.set(id,tracker);}
+      if(!fresh)tracker.reset();
+      const sample=tracker.sample(avatar.model.position,avatar.model.rotation.y,game.camera.position,dt,fresh&&!avatar.seated&&!document.hidden);
+      if(sample)stepCandidates.push(sample);
+    }
+  }
+  if(now>=remoteStepDue&&stepCandidates.length){
+    remoteStepDue=now+115;
+    for(const step of pickRemoteSteps(stepCandidates,window.AV?.plat==="pc"?2:1))AU.step(step.material,step.position,step.gain);
   }
 };
 

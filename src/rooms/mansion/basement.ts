@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { AUDITORIUM_DOOR } from "../auditorium/layout";
-import type { Point } from "./layout";
+import { AUDITORIUM_DOOR } from "../auditorium/layout.ts";
+import type { Point } from "./layout.ts";
 
 export const BASEMENT_Y = -14;
 export const LIFT = { x1: 16.35, x2: 19.65, z1: -6.15, z2: -2.5, center: 18, opening: 2.1 };

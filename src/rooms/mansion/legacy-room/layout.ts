@@ -1,5 +1,5 @@
-import { LIFT } from "../basement";
-import { within, type Bounds } from "../layout";
+import { LIFT } from "../basement.ts";
+import { within, type Bounds } from "../layout.ts";
 
 // Preserve the original eight-metre room and the offset of its entrance.
 export const ORIGINAL_DOOR = { x: LIFT.center, z: -10.28, width: 1.52 };

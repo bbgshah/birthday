@@ -1,4 +1,6 @@
 // @ts-nocheck
+import {weatherAudio,thunderDue} from "./weather-audio.ts";
+import {gardenWeather} from "./rooms/mansion/outdoor-model.ts";
 import {audioVolume,speakerOutputChannels,roomAcousticProfile,footstepProfile} from "./audio-model.ts";
 // Procedural Web Audio engine (ambience, spatial voices, 5.1/7.1 routing). Self-contained: no room state.
 export const AU = function() {
@@ -232,7 +234,7 @@ export const AU = function() {
   }
 
   function nz(o) {
-    if (ac && (!window.AV || 0 !== AV.sfx)) {
+    if (ac && (!window.AV || (o.category==="ambience" ? 0 !== AV.amb : 0 !== AV.sfx))) {
       var T = ac.currentTime + (o.t || 0),
         s = ac.createBufferSource(),
         f = ac.createBiquadFilter(),
@@ -678,7 +680,7 @@ export const AU = function() {
       if (on && !amb) {
         var garden = layer(null, 0);
         amb = {
-          garden: garden,
+          garden: garden,lastThunderCycle:-1,
           gardenSources:[nsrc(bufP,"bandpass",540,.65,.035,garden.inp),nsrc(nb,"bandpass",1550,.60,.008,garden.inp)],
           environmental:new Map(),
           on: false
@@ -698,8 +700,16 @@ export const AU = function() {
       envAcc=0;
       if(!amb.on){updateEnvironmentalSources([]);return;}
       var air=Math.max(0,Math.min(1,Number(outside)||0));
-      setOcc(amb.garden,360+2440*air,underground?0:.045+.755*air);
-      updateEnvironmentalSources([...(underground?[]:targets),...roomTone]);
+      const epoch=Date.now()/1000,rain=gardenWeather().rain,w=weatherAudio(epoch,rain,air,underground);
+      setOcc(amb.garden,360+2440*air,w.wind);
+      const cycle=thunderDue(epoch,amb.lastThunderCycle,rain,!!window.AV?.thunder&&!document.hidden&&!underground);
+      if(cycle!==null&&w.thunderGain>0){amb.lastThunderCycle=cycle;nz({category:"ambience",ty:"lowpass",f:150,f2:58,q:.70,g:w.thunderGain,a:.42,d:3.2});}
+      // Integrate the existing estate-rain source, not a second noise loop.
+      // Retain the source during the visual fade after the switch turns off.
+      const weatherTargets=underground?[]:targets.filter(target=>target.id!=="estate-rain");
+      if(w.rain>.001)weatherTargets.push({id:"estate-rain",position:null,range:Infinity,roll:0,
+        lowHz:610,highHz:2700,lowGain:.026,highGain:.027,gain:w.rain,cutoff:w.rainCutoff});
+      updateEnvironmentalSources([...weatherTargets,...roomTone]);
     },
     environmentState:function(){
       return amb?{on:amb.on,gardenGain:amb.garden.lastGain||0,sources:Array.from(amb.environmental,([id,entry])=>({

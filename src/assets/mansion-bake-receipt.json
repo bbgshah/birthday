@@ -798,8 +798,8 @@
     },
     {
       "path": "src/rooms/mansion/basement.ts",
-      "bytes": 1073,
-      "sha256": "90b723c591ec3cc8b8b2e202f74eac463870695ffb52bca7b1600c383886f584"
+      "bytes": 1079,
+      "sha256": "8b9bf8ea8b720f4da2d2d90bd4aa676a913ccd47b3459d3412a51f712c35dd45"
     },
     {
       "path": "src/rooms/mansion/box-reflection-model.ts",
@@ -1043,8 +1043,8 @@
     },
     {
       "path": "src/rooms/mansion/layout.ts",
-      "bytes": 5317,
-      "sha256": "4028908582083a0da2f9c36267474d4b91ff7eb7375e9449fb98366f1ac03b0a"
+      "bytes": 5332,
+      "sha256": "99b47fed043f9f2c176b6aec03aee0057f1b50d4157e4dfacbf626fa65bb75a9"
     },
     {
       "path": "src/rooms/mansion/leaf-light-model.ts",
@@ -1068,8 +1068,8 @@
     },
     {
       "path": "src/rooms/mansion/legacy-room/layout.ts",
-      "bytes": 1785,
-      "sha256": "61761af6b1a48f1cc744ec4fa00e9cd3908e27c2b06dc278bbee807bee68388f"
+      "bytes": 1791,
+      "sha256": "8fa3bbc1d9967c99272d673827aed0ffbcf6c5ce12f0874d250df5cfcaab77d2"
     },
     {
       "path": "src/rooms/mansion/library-layout.ts",
@@ -1433,8 +1433,8 @@
     },
     {
       "path": "src/rooms/runtime.ts",
-      "bytes": 87359,
-      "sha256": "20accfe5e55608fbdcc8dc92b0813ba9e9687924dff85e8df86e5508a53a5233"
+      "bytes": 87463,
+      "sha256": "32d968f44af95b01d7b7d6eb45d2f22bfbde314872de3363ebcfe9b9e3293fc7"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -1749,6 +1749,26 @@
       "path": "src/rooms/runtime.ts",
       "priorBakeInputSha256": "39531b5327e2266fe276fda779c99e7b96529bfa16d6401a37a4783612a0cfc6",
       "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/basement.ts",
+      "priorBakeInputSha256": "90b723c591ec3cc8b8b2e202f74eac463870695ffb52bca7b1600c383886f584",
+      "reason": "Equivalent explicit TypeScript import extensions for Node tests; no runtime behavior, geometry or baked asset changes."
+    },
+    {
+      "path": "src/rooms/mansion/layout.ts",
+      "priorBakeInputSha256": "4028908582083a0da2f9c36267474d4b91ff7eb7375e9449fb98366f1ac03b0a",
+      "reason": "Equivalent explicit TypeScript import extensions for Node tests; every room bound and layout unchanged."
+    },
+    {
+      "path": "src/rooms/mansion/legacy-room/layout.ts",
+      "priorBakeInputSha256": "61761af6b1a48f1cc744ec4fa00e9cd3908e27c2b06dc278bbee807bee68388f",
+      "reason": "Equivalent explicit TypeScript import extensions for Node tests; every original room bound and layout unchanged."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "priorBakeInputSha256": "20accfe5e55608fbdcc8dc92b0813ba9e9687924dff85e8df86e5508a53a5233",
+      "reason": "Added opt-in thunder preference to A/V UI only; published scene controls and runtime geometry unchanged. Actual WebAudio browser check passed."
     }
   ]
 }
