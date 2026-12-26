@@ -1,6 +1,6 @@
 # the gng house
 
-[Play](https://pidailey.github.io/birthday/) · [Lighting and reflection bake](#lighting-and-reflection-bake)
+[Play](https://pidailey.github.io/birthday/) · [Lighting and reflection bake](#lighting-and-reflection-bake) · [Task-specific verification index](docs/verification-index.md)
 
 First-person glass mansion with a garden, five bedrooms including the original L1, and an underground cinema. Up to six players.
 
