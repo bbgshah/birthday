@@ -2,7 +2,7 @@ import { partyChat } from "./party-chat";
 import { capturePhone } from "./phone-view";
 import { changes, applySharedBatch, receiveAction } from "./party-state";
 import { validPartyPacket, sendPartyPacket } from "./party-wire.ts";
-import { PRELOAD_SECONDS, guestPreload, playbackGuard, bufferPercent, groupProgress } from "./drive-buffer";
+import { PRELOAD_SECONDS, guestPreload, playbackGuard, bufferPercent, groupProgress, tryMediaSeek } from "./drive-buffer";
 import { cinemaLocal } from "./rooms/mansion/basement";
 import { TIER_Y } from "./rooms/auditorium/layout";
 import { isDriveMovie, type DriveMovie } from "./rooms/auditorium/drive/source";
@@ -177,16 +177,21 @@ function apply() {
     const realign=held ? Math.abs(delta)>.06 :
       !s.drive ? Math.abs(delta)>.45 :
       !v.seeking && v.readyState>=2 && guard.seek(delta,performance.now());
-    if (Number.isFinite(position) && realign) v.currentTime=position;
+    const aligned=!realign||tryMediaSeek(v,position);
+    if(!aligned&&!held)guard.reset(); // retry a temporarily rejected correction
+
     // A slightly faster guest can reach EOF before the final host pause arrives.
     if (!held && v.ended && position>=v.duration-2) return;
     if (s.paused || s.waiting) { if (!v.paused) v.pause(); }
-    else if (v.paused && !blocked) void v.play().catch(error => {
-      if (last?.drive?.id === s.drive?.id && last?.round===s.round && !last?.paused && error.name === "NotAllowedError") {
-        blocked=true;
-        notice("Open Phone → Home and tap Enable playback");
-      }
-    });
+    else if (v.paused && !blocked && aligned){
+      const rejected=(error:unknown)=>{
+        if(last?.drive?.id===s.drive?.id&&last?.round===s.round&&!last?.paused&&(error as {name?:string})?.name==="NotAllowedError"){
+          blocked=true;
+          notice("Open Phone → Home and tap Enable playback");
+        }
+      };
+      try{void Promise.resolve(v.play()).catch(rejected);}catch(error){rejected(error);}
+    }
   };
   if (v.readyState) go();
 }
@@ -493,7 +498,7 @@ function wire(c: DataConnection) {
       if(!m.id||player.drive()?.id!==m.id)return;
       const v=player.video;
       if(m.command==="seek"&&typeof m.value==="number"&&Number.isFinite(m.value)&&Number.isFinite(v.duration)){
-        v.currentTime=Math.min(v.duration,Math.max(0,m.value));
+        tryMediaSeek(v,Math.min(v.duration,Math.max(0,m.value)));
       }else if(m.command==="toggle"||m.command==="transmit"||m.command==="preview"){
         const control=m.command==="toggle"?"play":m.command==="preview"?"preview-mode":"transmit";
         player.controls.querySelector<HTMLButtonElement>("[data-"+control+"]")?.click();

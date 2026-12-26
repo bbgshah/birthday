@@ -158,3 +158,38 @@ test('a single low guest report cannot pause a healthy party',async()=>{
   g.reset();
   assert.equal(g.rebuffer(0,2000),false);
 });
+
+test("decoder range invalidation is unready rather than throwing during a shared preload",async()=>{
+ const {bufferPercent,tryMediaSeek}=await import("../src/drive-buffer.ts");
+ const media={duration:90,currentTime:5,readyState:3,seeking:false,error:null,buffered:{length:1,start(){throw new Error("range replaced");},end(){return 20;}}};
+ assert.equal(bufferPercent(media),0);
+ Object.defineProperty(media,"currentTime",{get:()=>5,set(){throw new Error("metadata replaced");}});
+ assert.equal(tryMediaSeek(media,6),false);
+ assert.equal(tryMediaSeek(media,NaN),false);
+ const good={currentTime:3,readyState:2,error:null};assert.equal(tryMediaSeek(good,7),true);assert.equal(good.currentTime,7);
+});
+test("guest warm-up always restores audio and marker when a decoder rejects the return seek",async()=>{
+ const {guestPreload}=await import("../src/drive-buffer.ts");
+ const old=globalThis.window;
+ globalThis.window=globalThis;
+ const preload=guestPreload();
+ let position=5,failSeek=false,failRate=false,end=7.2;
+ const video={duration:90,readyState:3,paused:true,muted:false,dataset:{},seeking:false,error:null,
+   buffered:{length:1,start:()=>5,end:()=>end},
+   get currentTime(){return position;},set currentTime(v){if(failSeek)throw Error("decoder reset");position=v;},
+   get playbackRate(){return this.rate??1;},set playbackRate(v){if(failRate)throw Error("unsupported");this.rate=v;},
+   pause(){this.paused=true;},async play(){this.paused=false;}};
+ try{
+   preload.align("media/1/5");preload.prime(video,5,0);
+   assert.equal(video.muted,true);assert.equal(video.dataset.preloading,"1");
+   position=5.3;end=18;failSeek=true;
+   assert.doesNotThrow(()=>preload.tick(video,5,500));
+   assert.equal(preload.running(),false);assert.equal(video.muted,false);assert.equal(video.playbackRate,1);
+   assert.equal(video.dataset.preloading,undefined);assert.equal(video.paused,true);
+   preload.align("media/2/5");failSeek=false;failRate=true;end=7;
+   assert.doesNotThrow(()=>preload.prime(video,5,1000));
+   assert.equal(preload.running(),false);assert.equal(video.muted,false);assert.equal(video.dataset.preloading,undefined);
+ }finally{
+   preload.reset();if(old===undefined)delete globalThis.window;else globalThis.window=old;
+ }
+});

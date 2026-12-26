@@ -5,12 +5,22 @@ export function bufferPercent(media: Pick<HTMLMediaElement,"duration"|"currentTi
   if (media.error || media.seeking || media.readyState<2 || !Number.isFinite(t) || !(duration>0)) return 0;
   const goal=Math.min(PRELOAD_SECONDS,duration-t);
   if (goal<=0) return 100;
-  for (let i=0;i<buffered.length;i++) {
-    if (buffered.start(i)>t+.05 || buffered.end(i)<t) continue;
-    const ahead=buffered.end(i)-t;
-    return ahead+.04>=goal ? 100 : Math.floor(100*ahead/goal);
-  }
+  try{
+    for (let i=0;i<buffered.length;i++) {
+      const start=buffered.start(i),end=buffered.end(i);
+      if(!Number.isFinite(start)||!Number.isFinite(end)||start>t+.05||end<t)continue;
+      const ahead=end-t;
+      return ahead+.04>=goal ? 100 : Math.max(0,Math.floor(100*ahead/goal));
+    }
+  }catch{ /* A source reset invalidated the browser's TimeRanges snapshot. Retry next tick. */ }
   return 0;
+}
+
+// Native media decoders can briefly reject a seek during a source or
+// metadata transition. Do not let this interrupt the shared clock.
+export function tryMediaSeek(media:Pick<HTMLMediaElement,"currentTime"|"readyState"|"error">,position:number){
+  if(!Number.isFinite(position)||position<0||!media.readyState||media.error)return false;
+  try{media.currentTime=position;return true;}catch{return false;}
 }
 
 export function groupProgress<T>(members:Iterable<T>, reports:Map<T,{percent:number;at:number}>, local:number, now:number) {
@@ -37,12 +47,12 @@ export function guestPreload() {
     active=undefined;
     clearTimeout(job.timer);
     const v=job.video;
-    v.pause();
-    if(restore && v.readyState && !v.error && Math.abs(v.currentTime-job.position)>.01)
-      v.currentTime=job.position;
-    v.playbackRate=job.rate;
-    v.muted=job.muted;
-    delete v.dataset.preloading;
+    // Decoders can reject pause, seek, or the temporary playback rate
+    // independently. Always restore audio and clear the warm-up marker.
+    try{v.pause();}catch{ /* continue cleanup */ }
+    if(restore && Math.abs(v.currentTime-job.position)>.01)tryMediaSeek(v,job.position);
+    try{v.playbackRate=job.rate;}catch{ /* unsupported rate during transition */ }
+    try{v.muted=job.muted;}catch{ /* source already gone */ }finally{delete v.dataset.preloading;}
   }
   function reset() {
     stop(false);
@@ -53,12 +63,12 @@ export function guestPreload() {
     attempts++;
     since=now;
     const job=active={video:v,position,muted:v.muted,rate:v.playbackRate,timer:0};
-    v.dataset.preloading="1";
-    v.muted=true;
-    job.timer=window.setTimeout(()=>{if(active===job)stop();},3000);
     try {
+      v.dataset.preloading="1";
+      v.muted=true;
+      job.timer=window.setTimeout(()=>{if(active===job)stop();},3000);
       v.playbackRate=.25;
-      void v.play().catch(()=>{if(active===job)stop();});
+      void Promise.resolve(v.play()).catch(()=>{if(active===job)stop();});
     } catch {stop();}
   }
   function stalled(v:HTMLVideoElement, now:number) {
