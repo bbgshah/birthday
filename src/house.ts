@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { SERVICE_ROOM, type RoomId } from "./rooms";
+import { SERVICE_ROOM, CONSERVATORY_ROOM, type RoomId } from "./rooms";
 import {
   AUDITORIUM, TIER_Y,
   buildAuditorium, floorAt, isBlocked,
@@ -16,6 +16,7 @@ import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
 import type { Interact, Seating } from "./rooms/mansion/kit";
+import { CONSERVATORY, CONSERVATORY_ENTRY } from "./rooms/mansion/conservatory-layout.ts";
 
 const MARGIN = .28;
 let activeFloor = 0;
@@ -191,7 +192,8 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     get rearVisible() { return lift.rearFraction > 0; },
     get legacyReady() { return archive.ready; },
     bedroomLighting: archive.bedroomLighting,
-    inspectRoom(id: RoomId | typeof SERVICE_ROOM) {
+    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM) {
+      if(id===CONSERVATORY_ROOM)return {id,...CONSERVATORY,floor:0,entrance:{x:CONSERVATORY_ENTRY.x,y:0,z:CONSERVATORY_ENTRY.z}};
       if(id===SERVICE_ROOM)return {id,entrance:cinemaWorld({x:access,y:0,z:AUDITORIUM.z1})};
       if (id === "L1") return { id, ...ORIGINAL_ROOM, floor: 0, balcony: ORIGINAL_BALCONY };
       const room = SUITES.find(s => s.id === id);

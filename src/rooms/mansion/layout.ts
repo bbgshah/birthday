@@ -1,4 +1,5 @@
 import { LIFT } from "./basement";
+import { CONSERVATORY, CONSERVATORY_ROOM } from "./conservatory-layout.ts";
 import { gardenSuite } from "./rooms/garden-suite";
 import { silkSuite } from "./rooms/silk-suite";
 import { westGuest } from "./rooms/west-guest";
@@ -33,7 +34,7 @@ export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 
 
 export const SUITES = [gardenSuite, silkSuite, westGuest, eastGuest] as const;
 type Suite = typeof SUITES[number];
-export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds";
+export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | typeof CONSERVATORY_ROOM;
 export type Point = { x: number; y: number; z: number };
 
 export function within(b: Bounds, x: number, z: number, margin = 0) {
@@ -65,6 +66,7 @@ export function estateFloor(x: number, z: number, previous: number) {
 }
 
 export function estateZone(x: number, z: number, floor: number): EstateZone | null {
+  if(floor<1 && within(CONSERVATORY,x,z))return CONSERVATORY_ROOM;
   if (floor >= UPPER - .28 && within(BALCONY, x, z)) return "gallery";
   if (within(CORE, x, z)) {
     if (floor > UPPER - .3) return SUITES.find(b => within(b, x, z))?.id ?? "gallery";

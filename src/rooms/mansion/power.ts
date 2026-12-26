@@ -2,6 +2,7 @@ import { Fn, If, positionWorld, uniform, vec3, float } from "three/tsl";
 import { CONTROL_ROOMS, AUDITORIUM, CONTROL_HEIGHT, TIER_Y } from "../auditorium/layout";
 import { BASEMENT_Y, cinemaWorld, LIFT } from "./basement";
 import { CORE, SUITES, UPPER, type Bounds } from "./layout";
+import { CONSERVATORY } from "./conservatory-layout.ts";
 import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
 
 const circuits = {
@@ -13,6 +14,7 @@ const circuits = {
   studio: "Right control room · Studio supply",
   studioCeiling: "Studio · Room lighting", studioStrip: "Studio · Console and rack wash", powerRoom: "Plant pumps and left room lighting",
   lift: "Lift, shaft and landing controls",
+  conservatory: "West conservatory lights",
 } as const;
 export type Circuit = keyof typeof circuits;
 export type Breaker = Circuit | "master";
@@ -107,6 +109,7 @@ const regions = [
     return region(circuit, edge(west ? CORE.x1 : 25.2, west ? 10.8 : CORE.x2, [-10, -3, 11.7][row], [-3, 11.7, 20][row]), -.23, UPPER + .015);
   }),
   region("foyer", CORE, -.23, UPPER + .015),
+  region("conservatory",edge(CONSERVATORY.x1-.3,CONSERVATORY.x2+.3,CONSERVATORY.z1-.45,CONSERVATORY.z2+.45),-.2,CONSERVATORY.ridge+.15),
 ];
 
 const calculateBakedSupply = Fn(() => {

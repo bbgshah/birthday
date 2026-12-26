@@ -7,6 +7,7 @@ export function instructions(container:HTMLElement) {
     <h2>Explore</h2><p>Drag to move and look around. On desktop use WASD and the mouse. Tap a seat to sit, then stand to leave.</p>
     <h2>Phone</h2><p>Swipe up with two fingers or press P. Swipe up from the bottom to unlock or return Home. Double-tap the lock screen to resize. Tap × to put it away.</p>
     <h2>Rooms</h2><p>Use Home for lights, curtains and appliances. Sit at the desk and tap the monitor. Double-tap it to resize. Use PIN 0201 on the phone and PCs.</p>
+    <h2>Conservatory</h2><p>Open the west garden door at G and follow the paved path to the glass reading lounge. Tap the entrance, seats or shades; the Home app controls lights and privacy shades.</p>
     <h2>Lift</h2><p>1 goes upstairs, G to the main floor and B to the cinema. For L1, use 0201 on the rear keypad at G. Tap the door to enter or leave.</p>
     <h2>Cinema</h2><p>At B, open Home for media anywhere, even backstage. Use Appliances for curtains. Server files load in Preview. Tap Transmit to play in the hall. Drive waits for everyone to buffer 10 seconds.</p>
     <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Follow the end wall to the metal landing and descend to 01 SCREEN for the cabinets or 00 LOOMS for the wiring. Open Movement on a studio PC for live positions, levels and test sounds.</p>
@@ -56,6 +57,10 @@ export function roomControls() {
     power("Room power",zone==="archive"?"L1":zone as Circuit);
     if (zone==="foyer") power("Cove lights","foyerCove");
     if (zone==="bath") shared("Basin tap","tap:bath");
+    if (zone==="conservatory"){
+      shared("North shades","curtain:conservatory:north");
+      shared("South shades","curtain:conservatory:south");
+    }
   }
   return {zone,items};
 }
@@ -103,7 +108,7 @@ export function homeApp(container:HTMLElement) {
       last=snapshot;
       card.scrollTop=0;
       location.textContent=atB?(zone==="speaker-gallery"?"B  ·  Speaker gallery":"B  ·  Auditorium floor"):
-        zone==="elevator"?"Use the lift panel to select a floor.":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
+        zone==="elevator"?"Use the lift panel to select a floor.":zone==="conservatory"?"G · West conservatory":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
       switches.replaceChildren();
       function group(title:string,groupItems:Switch[]){
         if(!groupItems.length)return;

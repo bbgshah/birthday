@@ -3,6 +3,7 @@ import { createHouse } from "../src/house";
 import { AUDITORIUM, DECK_Y, TIER_Y, CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
 import { cinemaWorld } from "../src/rooms/mansion/basement";
 import { REFLECTION_ROOMS } from "../src/rooms/mansion/reflection-probes.ts";
+import { CONSERVATORY } from "../src/rooms/mansion/conservatory-layout.ts";
 import { staticCubemapCameras } from "./bake-cube-camera.ts";
 
 const SIZE = 256, COMPACT = 128;
@@ -83,13 +84,14 @@ export function bakeReflections() {
   const hall = cinemaWorld({ x: AUDITORIUM.x + 2, y: DECK_Y + 1.6, z: AUDITORIUM.z });
   const room = CONTROL_ROOMS[0];
   const studio = cinemaWorld({ x: (room.x1 + room.x2)/2, y: TIER_Y + 1.55, z: (room.z1 + room.z2)/2 });
-  const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z], [18,1.65,35]];
+  const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z], [18,1.65,35], [CONSERVATORY.x,1.65,CONSERVATORY.z]];
   for (const [row, position] of views.entries()) {
-    const garden=row===4;
-    house.estate.visible = row < 2 || garden;
-    house.liftShaft.visible = row < 2 || garden;
-    house.cinema.visible = row >= 2 && !garden;
-    dome.visible=garden;
+    const exterior=row>=4;
+    house.estate.visible = row < 2 || exterior;
+    house.liftShaft.visible = row < 2 || exterior;
+    house.cinema.visible = row >= 2 && !exterior;
+    dome.visible=exterior;
+    if(exterior)dome.position.fromArray(position);
     if (row === 2) {
       scene.background.setHex(0x262531);
       ambient.color.setHex(0xffdfbd);
@@ -102,13 +104,13 @@ export function bakeReflections() {
       key.intensity = .2;
       for (const light of lights) light.visible = light.userData.bakeLayer === "studioCeiling" || light.userData.bakeLayer === "studioStrip";
     }
-    if(garden){
+    if(exterior){
       scene.background.setHex(0x9faecc);
       ambient.color.setHex(0xd5dce9);
       ambient.intensity=1.55;
       key.intensity=1.4;
       key.position.set(35,37,26);
-      for(const light of lights)light.visible=false;
+      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true;
     }
     const hd=document.createElement("canvas");
     hd.width=SIZE*6;hd.height=SIZE;

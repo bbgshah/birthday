@@ -148,6 +148,9 @@ test("estate reflection probe follows floors and holds through garden doors", ()
   assert.equal(pick("estate",5.8,18,10,"gallery"),"upper");
   assert.equal(pick("upper",4.1,18,10,"gallery"),"upper");
   assert.equal(pick("upper",3.8,18,10,"foyer"),"estate");
+  assert.equal(pick("garden",1.6,-3.5,5.5,"conservatory"),"conservatory");
+  assert.equal(pick("conservatory",1.6,1.7,5.5,"grounds"),"conservatory");
+  assert.equal(pick("conservatory",1.6,3,5.5,"grounds"),"garden");
 });
 
 test("old live reflection preferences and High quality use baked captures", t => {
