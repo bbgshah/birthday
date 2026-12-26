@@ -134,6 +134,26 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
   const b=new Detail(mobile?5200:10500),walk=indexed(tile.walk),road=indexed(tile.roads),parks=indexed(tile.parks),buildings=indexed(tile.b.map(x=>x[5])),o=tileOrigin(tile.id);
   const radius=mobile?72:100,inside=(x:number,z:number,margin=.2)=>x>=margin&&z>=margin&&x<=TILE-margin&&z<=TILE-margin&&!withinProperty(o.x+x,o.z+z,.35)&&!onApproach(o.x+x,o.z+z);
   const street=segments(tile).filter(s=>nearbySegment(s,focus,radius+15));
+  // Recessed soil, iron edging and radial ribs only where the census
+  // trunk and the entire rim fit the walk. Share the existing triangle cap.
+  let pits=0;
+  const trees=tile.trees.map(t=>({x:t[0]/10,z:t[1]/10})).filter(t=>distance(t,focus)<42)
+    .sort((a,c)=>distance(a,focus)-distance(c,focus));
+  for(const {x,z} of trees){
+    if(pits>=(mobile?3:8)||!b.room(180))break;
+    const rim=Array.from({length:12},(_,i)=>({x:x+.67*Math.cos(i*Math.PI/6),z:z+.67*Math.sin(i*Math.PI/6)}));
+    if(!rim.every(t=>inside(t.x,t.z)&&contained(walk,t.x,t.z)&&!contained(buildings,t.x,t.z)))continue;
+    const y=height(x,z)+.245;
+    if(!Number.isFinite(y))continue;
+    pits++;
+    const corner=(i:number,r:number,h:number)=>p(x+r*Math.cos(i*Math.PI/6),y+h,z+r*Math.sin(i*Math.PI/6));
+    for(let i=0;i<12;i++){
+      b.tri(p(x,y,z),corner(i+1,.67,0),corner(i,.67,0),0x3b3128);
+      b.top(corner(i,.59,.02),corner(i,.67,.02),corner(i+1,.67,.02),corner(i+1,.59,.02),0x494742);
+      b.quad(corner(i,.67,-.045),corner(i,.67,.02),corner(i+1,.67,.02),corner(i+1,.67,-.045),0x2e2925);
+      b.top(corner(i,.27,.012),corner(i,.6,.012),corner(i+.13,.6,.012),corner(i+.13,.27,.012),0x343334);
+    }
+  }
   const candidates:Candidate[]=[],curbSeen=new Set<string>();
   // Sidewalk adjacency—not centerline guessing alone—validates every curb.
   // Gaps at junctions and tile boundaries follow the mapped pavement.
@@ -148,6 +168,11 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
       if(d-a<.2||distance(x,focus)>radius+10||curbSeen.has(curbKey)||!kerb(a)||!kerb(mid)||!kerb(d))continue;curbSeen.add(curbKey);
       const q=(at:number,off:number,up:number):P=>{const v=center(at,off);return p(v.x,height(v.x,v.z)+up,v.z)};
       const c0=q(a,edge-.035,.151),c1=q(d,edge-.035,.151),c2=q(d,edge-.035,.281),c3=q(a,edge-.035,.281),d2=q(d,edge+.14,.281),d3=q(a,edge+.14,.281);
+      if(distance(x,focus)<42&&b.room(10)){
+        b.top(q(a,edge-.27,.156),q(d,edge-.27,.156),q(d,edge-.035,.156),q(a,edge-.035,.156),0x373634);
+        b.top(q(a,edge-.065,.157),q(d,edge-.065,.157),q(d,edge-.036,.157),q(a,edge-.036,.157),0x242320);
+        b.top(q(a,edge+.14,.228),q(a+.016,edge+.14,.228),q(a+.016,edge+1.48,.228),q(a,edge+1.48,.228),0x696661);
+      }
       b.quad(c0,c1,c2,c3,choose(s.seed+i,[0x8c8c83,0x999a91,0x878a83]));
       b.top(c3,c2,d2,d3,choose(s.seed+i,[0xb4b1a6,0xa9aaa0,0xbcb9ad]));
     }
