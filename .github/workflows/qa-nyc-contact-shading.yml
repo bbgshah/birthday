@@ -1,0 +1,236 @@
+name: NYC contact shading visual QA (isolated)
+on:
+  push:
+    branches: ["qa/nyc-contact-d449314"]
+permissions:
+  contents: read
+concurrency:
+  group: nyc-contact-d449314-qa
+  cancel-in-progress: false
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/qa/nyc-contact-d449314'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout exact reviewed candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d449314baecb10f15cae6e328fa79c98794c5f82
+          persist-credentials: false
+      - name: Verify existing runner tools and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d449314baecb10f15cae6e328fa79c98794c5f82
+          command -v google-chrome
+          google-chrome --version
+          if ! command -v chromedriver; then
+            test -x "${CHROMEWEBDRIVER:-/nonexistent}/chromedriver"
+            echo "$CHROMEWEBDRIVER" >> "$GITHUB_PATH"
+          fi
+          node --version
+          npm ci
+          npm run build
+      - name: Bounded local-only visual verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nyc-qa-artifacts"
+          chromedriver --version
+          timeout --kill-after=5s 250s python -u - <<'PY'
+          import base64, json, math, os, pathlib, re, shutil, subprocess, time, urllib.error, urllib.request
+          from contextlib import ExitStack
+          root=pathlib.Path.cwd()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"nyc-qa-artifacts"
+          result={"candidate":"d449314baecb10f15cae6e328fa79c98794c5f82","street":{},"contact":{},"note":"Public synthetic QA; draw submissions are not GPU-completed FPS."}
+          def save():
+              (out/"qa-result.json").write_text(json.dumps(result,indent=2)+"\n")
+          class QAHTTPError(RuntimeError):
+              def __init__(self,status,code,network):
+                  super().__init__("WebDriver HTTP failure")
+                  self.status=status;self.code=code;self.network=network
+          def record_error(target,e):
+              target["errorType"]=type(e).__name__
+              if isinstance(e,QAHTTPError):
+                  target["httpStatus"]=e.status;target["webdriverCode"]=e.code;target["networkCode"]=e.network
+          def request(method,path,body=None,deadline=20):
+              payload=None if body is None else json.dumps(body).encode()
+              req=urllib.request.Request("http://127.0.0.1:9515"+path,data=payload,method=method,headers={"Content-Type":"application/json"})
+              try:
+                  with urllib.request.urlopen(req,timeout=deadline) as r:
+                      value=json.load(r).get("value")
+              except urllib.error.HTTPError as exc:
+                  code=None;network=None
+                  try:
+                      details=json.loads(exc.read(8192)).get("value",{})
+                      raw_code=details.get("error","")
+                      if isinstance(raw_code,str) and re.fullmatch(r"[a-z ]{1,48}",raw_code):code=raw_code
+                      raw_message=details.get("message","")
+                      match=re.search(r"net::ERR_[A-Z0-9_]{1,60}",raw_message) if isinstance(raw_message,str) else None
+                      if match:network=match.group(0)
+                  except Exception:pass
+                  raise QAHTTPError(exc.code,code,network) from None
+              if isinstance(value,dict) and value.get("error"):
+                  raise RuntimeError("WebDriver error")
+              return value
+          def wait_http(url,seconds=12):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      with urllib.request.urlopen(url,timeout=2) as r:
+                          if r.status==200:return
+                  except Exception:pass
+                  time.sleep(.3)
+              raise TimeoutError("local service unavailable")
+          def wait_value(eval_,expr,seconds):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  if eval_(expr):return
+                  time.sleep(.35)
+              raise TimeoutError("render phase exceeded bounded wait")
+          def sanitized(s):
+              keys=("loaded","pending","total","facadeCells","detailTiles","closePBR","realism","quality","reduced","backend","drawSerial","drawCalls","triangles","mansionPreview","sky","skyPhoto","skyEnvironment","position")
+              return {k:s[k] for k in keys if k in s}
+          def write_png(value,name):
+              b=base64.b64decode(value,validate=True)
+              if len(b)>5_000_000 or not b.startswith(b"\x89PNG\r\n\x1a\n"):raise RuntimeError("invalid screenshot")
+              (out/name).write_bytes(b)
+          def start(stack,args):
+              p=subprocess.Popen(args,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              def stop():
+                  p.terminate()
+                  try:p.wait(timeout=4)
+                  except subprocess.TimeoutExpired:p.kill();p.wait()
+              stack.callback(stop)
+          contact_fixture=r'''<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style><canvas></canvas><script type="module">
+          import * as THREE from "three";
+          import {getManifest,getTile} from "/src/nyc/data.ts";
+          import {buildTileGeometry} from "/src/nyc/mesh.ts";
+          import {createCityMaterials} from "/src/nyc/materials.ts";
+          import {cityStart} from "/src/nyc/site.ts";
+          import {tileOrigin,tileHeight,insidePolygon} from "/src/nyc/model.ts";
+          import {openRoomRenderer} from "/src/rooms/renderer.ts";
+          try {
+            const tile=await getTile(await getManifest(),"7,4"),m=createCityMaterials(),root=buildTileGeometry(tile,m,false);
+            const contact=root.children.find(o=>o.name==="Procedural ground contact shading");
+            const pos=contact.geometry.attributes.position,alpha=contact.geometry.attributes.color;
+            const origin=tileOrigin(tile.id),sx=cityStart.x-origin.x,sz=cityStart.z-origin.z;
+            const candidates=[];
+            for(let i=0;i<pos.count;i+=3){
+              const inner=[],outer=[];
+              for(let j=i;j<i+3;j++)(alpha.getW(j)>.1?inner:outer).push({x:pos.getX(j),z:pos.getZ(j)});
+              if(inner.length!==2||outer.length!==1)continue;
+              const [a,b]=inner,mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2},dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+              if(len<2.5)continue;
+              let nx=-dz/len,nz=dx/len;if((outer[0].x-mid.x)*nx+(outer[0].z-mid.z)*nz<0){nx=-nx;nz=-nz}
+              const p={x:mid.x+nx*3+dx/len*1.8,z:mid.z+nz*3+dz/len*1.8};
+              if(p.x<2||p.z<2||p.x>510||p.z>510||tile.b.some(v=>insidePolygon(v[5],p.x,p.z)))continue;
+              if(tile.b.some(v=>insidePolygon(v[5],mid.x+nx*1.5,mid.z+nz*1.5)))continue;
+              candidates.push({mid,p,len,d:Math.hypot(mid.x-sx,mid.z-sz)});
+            }
+            candidates.sort((a,b)=>a.d-b.d||b.len-a.len);const c=candidates[0];if(!c)throw Error("No visible contact edge");
+            const scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d5e2);
+            scene.add(root,new THREE.HemisphereLight(0xe9f5ff,0x8b8a78,2));
+            const sun=new THREE.DirectionalLight(0xffebcb,2);sun.position.set(-250,340,200);scene.add(sun);
+            const camera=new THREE.PerspectiveCamera(55,640/420,.1,1200);
+            const opened=await openRoomRenderer(document.querySelector("canvas"),{});
+            if(opened.canvas!==document.querySelector("canvas"))document.querySelector("canvas").replaceWith(opened.canvas);
+            const renderer=opened.output.renderer;renderer.setPixelRatio(1);renderer.setSize(640,420,false);
+            camera.position.set(c.p.x,tileHeight(tile,c.p.x,c.p.z)+1.57,c.p.z);camera.lookAt(c.mid.x,tileHeight(tile,c.mid.x,c.mid.z)+.43,c.mid.z);
+            window.qaToggleContact=(visible)=>{contact.visible=visible;opened.output.drawMetrics.draw(()=>renderer.render(scene,camera),()=>"off");if(!opened.output.native)renderer.getContext().flush();return opened.output.drawMetrics.read().drawSerial};
+            window.qaToggleContact(true);
+            window.qa={ready:true,backend:opened.output.native?"webgpu":"webgl2",contact:contact.userData.contact,alphaItemSize:alpha.itemSize,drawBatch:root.children.filter(o=>o.name===contact.name).length,survey:root.userData.surveyRoof,edgeDistance:c.d,drawSerial:opened.output.drawMetrics.read().drawSerial};
+          }catch(e){window.qa={ready:false,error:true}}
+          </script>'''
+          save()
+          ok=True
+          try:
+              with ExitStack() as stack:
+                  start(stack,[shutil.which("chromedriver"),"--port=9515","--allowed-ips=127.0.0.1"])
+                  wait_http("http://127.0.0.1:9515/status")
+                  args=["--headless=new","--no-sandbox","--disable-dev-shm-usage","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking","--disable-sync","--no-first-run","--disable-default-apps","--window-size=640,420","--no-proxy-server","--host-resolver-rules=MAP * ^NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"]
+                  caps={"browserName":"chrome","pageLoadStrategy":"eager","goog:chromeOptions":{"binary":shutil.which("google-chrome"),"args":args}}
+                  session=request("POST","/session",{"capabilities":{"alwaysMatch":caps}})
+                  sid=session["sessionId"];base="/session/"+sid
+                  def call(method,path,body=None,deadline=20):return request(method,base+path,body,deadline)
+                  def close():
+                      try:call("DELETE","",deadline=4)
+                      except Exception:pass
+                  stack.callback(close)
+                  call("POST","/timeouts",{"pageLoad":25000,"script":12000,"implicit":0})
+                  def eval_(expr):return call("POST","/execute/sync",{"script":"return ("+expr+")","args":[]},deadline=15)
+                  def action(expr):return call("POST","/execute/sync",{"script":expr,"args":[]},deadline=15)
+                  # Synthetic navigation continuity on localhost only, not authentication.
+                  source="if(location.hostname==='127.0.0.1'){try{sessionStorage.setItem('birthday-nyc-gate-entry-v1','entered');sessionStorage.setItem('manhattan-weather-profile-v1',JSON.stringify({condition:'clear',time:'day'}));}catch{};window.qaErrors=0;window.addEventListener('error',()=>window.qaErrors++);window.addEventListener('unhandledrejection',()=>window.qaErrors++);}"
+                  call("POST","/goog/cdp/execute",{"cmd":"Page.addScriptToEvaluateOnNewDocument","params":{"source":source}})
+                  start(stack,["python","-m","http.server","8765","--bind","127.0.0.1","--directory","dist"])
+                  wait_http("http://127.0.0.1:8765/")
+                  try:
+                      t0=time.monotonic();result["street"]["phase"]="navigation";save()
+                      call("POST","/url",{"url":"http://127.0.0.1:8765/nyc.html?from=estate"},deadline=30)
+                      result["street"]["phase"]="first-render";save()
+                      wait_value(eval_,"window.NYC?.stats().drawSerial>0 && !document.querySelector('#start-walk').disabled",65)
+                      result["street"]["firstSeconds"]=round(time.monotonic()-t0,2)
+                      result["street"]["first"]=sanitized(eval_("NYC.stats()"));save()
+                      result["street"]["phase"]="start-and-first-image";save()
+                      action("document.querySelector('#start-walk').click();document.querySelector('#view-toggle').click()")
+                      if not eval_("document.querySelector('#city-start').hidden"):raise RuntimeError("start failed")
+                      write_png(call("GET","/screenshot",deadline=30),"street-first.png")
+                      result["street"]["phase"]="settled-detail";save()
+                      wait_value(eval_,"NYC.stats().realism||NYC.stats().reduced",20)
+                      if eval_("NYC.stats().reduced"):action("document.querySelector('#quality-toggle').click()")
+                      wait_value(eval_,"NYC.stats().realism && NYC.stats().facadeCells>0 && NYC.stats().closePBR===2 && NYC.stats().drawSerial>=4",35)
+                      before=eval_("NYC.stats()");result["street"]["settled"]=sanitized(before);save()
+                      result["street"]["phase"]="detail-image";save()
+                      write_png(call("GET","/screenshot",deadline=30),"street-detail.png")
+                      result["street"]["phase"]="movement";save();t=time.monotonic()
+                      call("POST","/actions",{"actions":[{"type":"key","id":"walk","actions":[{"type":"keyDown","value":"w"},{"type":"pause","duration":1500},{"type":"keyUp","value":"w"}]}]},deadline=12)
+                      after=eval_("NYC.stats()")
+                      distance=math.hypot(after["position"]["x"]-before["position"]["x"],after["position"]["z"]-before["position"]["z"])
+                      result["street"]["movement"]={"metres":round(distance,3),"seconds":round(time.monotonic()-t,3),"submittedDraws":after["drawSerial"]-before["drawSerial"]}
+                      result["street"]["pageErrors"]=eval_("window.qaErrors??0")
+                      if distance<.1 or result["street"]["pageErrors"]:raise RuntimeError("movement or page check failed")
+                      result["street"]["passed"]=True;result["street"]["phase"]="complete"
+                  except Exception as e:
+                      result["street"]["passed"]=False;record_error(result["street"],e);ok=False
+                  save()
+                  # Ephemeral runner fixture; never committed or served publicly.
+                  (root/"qa-contact-local.html").write_text(contact_fixture)
+                  start(stack,["npm","run","dev","--","--host","127.0.0.1","--port","8766","--strictPort"])
+                  wait_http("http://127.0.0.1:8766/qa-contact-local.html")
+                  try:
+                      result["contact"]["phase"]="navigation";save()
+                      call("POST","/url",{"url":"http://127.0.0.1:8766/qa-contact-local.html"},deadline=30)
+                      result["contact"]["phase"]="first-render";save()
+                      wait_value(eval_,"window.qa?.ready||window.qa?.error",45)
+                      q=eval_("window.qa");result["contact"]["geometry"]=q
+                      assert q.get("ready") and q.get("survey")=={"surveyYear":2017,"buildings":3,"measuredTriangles":376,"fallbackTriangles":141}
+                      assert q["contact"]["triangles"]==3992 and q["alphaItemSize"]==4 and q["drawBatch"]==1
+                      result["contact"]["phase"]="contact-on";save()
+                      time.sleep(1)
+                      action("window.qaToggleContact(true)")
+                      write_png(call("GET","/screenshot",deadline=30),"contact-on.png")
+                      result["contact"]["phase"]="contact-off";save()
+                      action("window.qaToggleContact(false)")
+                      write_png(call("GET","/screenshot",deadline=30),"contact-off.png")
+                      assert (out/"contact-on.png").read_bytes()!=(out/"contact-off.png").read_bytes()
+                      result["contact"]["pageErrors"]=eval_("window.qaErrors??0")
+                      if result["contact"]["pageErrors"]:raise RuntimeError("contact page check failed")
+                      result["contact"]["passed"]=True;result["contact"]["phase"]="complete"
+                  except Exception as e:
+                      result["contact"]["passed"]=False;record_error(result["contact"],e);ok=False
+                  save()
+          except Exception as e:
+              result["runnerErrorType"]=type(e).__name__;result["runnerDiagnostic"]={};record_error(result["runnerDiagnostic"],e);ok=False;save()
+          print(json.dumps(result))
+          if not ok:raise SystemExit(1)
+          PY
+      - name: Upload only local public QA images and metrics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nyc-contact-d449314-visual-qa
+          path: ${{ runner.temp }}/nyc-qa-artifacts/
+          retention-days: 1
+          if-no-files-found: warn
