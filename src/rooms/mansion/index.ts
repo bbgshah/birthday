@@ -33,7 +33,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const outside = new THREE.Group();
   outside.name = "Garden";
   root.add(outside);
-  buildGrounds(outdoorKit,outside);
+  const setTreeDetail=buildGrounds(outdoorKit,outside);
   const updateGarden = buildGardenDetails(outside, outdoorKit);
 
   const furniture = new Batch();
@@ -69,6 +69,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
 
   return {
     materials: m,
+    setTreeDetail,
     bakeOccluders: blocks,
     updateGarden,
     step(p: Point, dt: number) {

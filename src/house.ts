@@ -183,6 +183,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
 
   return {
     groups: [cinema, estate, liftShaft, archive.landing], estate, cinema, liftShaft, view,
+    setTreeDetail:mansion.setTreeDetail,
     setSunShadows(enabled:boolean,refresh=false) {
       sunShadows.setEnabled(enabled,refresh);
       interiorSunTransmission.value=enabled ? .74 : 0;

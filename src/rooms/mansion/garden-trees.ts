@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { cylG, type Batch } from "../auditorium/prop";
+import { cylG, Batch } from "../auditorium/prop";
 import { paint,rng } from "../auditorium/tex";
 import { CORE,GROUNDS } from "./layout";
 import { barkMaps,canopySample,leafSpray,treeDetailBudget } from "./tree-detail.ts";
 import type { Kit } from "./kit";
+import { markEstateSunCasterMoved } from "./sun-shadows";
 
 function canopyGeometry(detail:number) {
   const geometry=new THREE.IcosahedronGeometry(1,detail);
@@ -62,7 +63,7 @@ export function gardenTreeFinishes(mobile:boolean) {
   return {budget,foliage,blades,bark,mobile};
 }
 
-export function buildGardenTrees(batch:Batch,block:Kit["block"],random:()=>number,finishes:ReturnType<typeof gardenTreeFinishes>) {
+export function buildGardenTrees(batch:Batch,block:Kit["block"],random:()=>number,finishes:ReturnType<typeof gardenTreeFinishes>,root:THREE.Group) {
   const {budget,foliage,blades,bark,mobile}=finishes;
   const crown=canopyGeometry(budget.crown),nearCrown=budget.nearCrown===budget.crown?crown:canopyGeometry(budget.nearCrown);
   const tips=canopyGeometry(0);
@@ -74,8 +75,11 @@ export function buildGardenTrees(batch:Batch,block:Kit["block"],random:()=>numbe
     geometry.setIndex(leaves.indices);geometry.computeVertexNormals();return geometry;
   }
   const spray=sprays(budget.leaves,613)!,nearSpray=sprays(budget.nearLeaves,617)!,tipSpray=sprays(budget.tipLeaves,661);
+  const compactSpray=mobile?null:sprays(treeDetailBudget(true).nearLeaves,617);
+  const fineBatch=mobile?null:new Batch(),compactBatch=mobile?null:new Batch();
   const tree=(x:number,z:number,scale:number)=>{
-    const f=batch.frame(x,0,z,random()*6.28);
+    const yaw=random()*6.28,f=batch.frame(x,0,z,yaw);
+    const fine=fineBatch?.frame(x,0,z,yaw),compact=compactBatch?.frame(x,0,z,yaw);
     const near=x>CORE.x1-12&&x<CORE.x2+18&&z>CORE.z1-11&&z<CORE.z2+20;
     f.add(cylG(.105*scale,.24*scale,2.6*scale,near&&!mobile?14:9),bark,[0,1.3*scale,0]);
     for(let i=0;i<10;i++){
@@ -85,15 +89,26 @@ export function buildGardenTrees(batch:Batch,block:Kit["block"],random:()=>numbe
       f.rod([0,(1.42+.057*i)*scale,0],[cx,y,cz],.057*scale,bark,mobile?6:8);
       for(let j=0;j<3;j++){
         const b=a+j*2.1,tx=cx+Math.cos(b)*r*.69,tz=cz+Math.sin(b)*r*.69,ty=y+(.24+j*.16)*scale;
-        if(!mobile||near&&j<2)f.rod([cx*.62,y-.38*scale,cz*.62],[tx,ty-.05*scale,tz],.023*scale,bark,mobile?4:5);
+        if(!mobile||near&&j<2)(fine??f).rod([cx*.62,y-.38*scale,cz*.62],[tx,ty-.05*scale,tz],.023*scale,bark,mobile?4:5);
         const tipScale:[number,number,number]=[r*.49,.42*scale,r*.48];
         f.add(tips,foliage[(i+j+1)%4],[tx,ty,tz],[a,b,0],tipScale);
-        if(near&&tipSpray)f.add(tipSpray,blades[(i+j+1)%4],[tx,ty,tz],[a,b,0],tipScale);
+        if(near&&tipSpray)(fine??f).add(tipSpray,blades[(i+j+1)%4],[tx,ty,tz],[a,b,0],tipScale);
       }
       const shape:[number,number,number]=[r*.83,scale,r];
       const rotation:[number,number,number]=[a,a,0];
-      f.add(near?nearCrown:crown,foliage[i%4],[cx,y,cz],rotation,shape);
-      f.add(near?nearSpray:spray,blades[i%4],[cx,y,cz],rotation,shape);
+      if(fine&&compact&&compactSpray){
+        // Far crowns stay shared. Nearby crowns and leaf sprays swap with the
+        // graphics preset, without moving the existing trees or collisions.
+        if(near){
+          fine.add(nearCrown,foliage[i%4],[cx,y,cz],rotation,shape);
+          compact.add(crown,foliage[i%4],[cx,y,cz],rotation,shape);
+          compact.add(compactSpray,blades[i%4],[cx,y,cz],rotation,shape);
+        }else f.add(crown,foliage[i%4],[cx,y,cz],rotation,shape);
+        fine.add(near?nearSpray:spray,blades[i%4],[cx,y,cz],rotation,shape);
+      }else{
+        f.add(near?nearCrown:crown,foliage[i%4],[cx,y,cz],rotation,shape);
+        f.add(near?nearSpray:spray,blades[i%4],[cx,y,cz],rotation,shape);
+      }
     }
     block(x,z,.55*scale,.55*scale,0,5*scale);
   };
@@ -102,5 +117,15 @@ export function buildGardenTrees(batch:Batch,block:Kit["block"],random:()=>numbe
   for(let i=0;i<12;i++)tree(x2-2.7-random()*2.6,z1+5+i*5.3,.7+random()*.5);
   for(let i=0;i<16;i++)tree(x1+4+i*2.0,27+(i%3)*4,.7+random()*.6);
   for(const side of [-1,1])for(let i=0;i<4;i++)tree(38+i*3.7,5.5+side*(3.85+random()*1.6),.85+random()*.27);
-  for(const geometry of new Set([crown,nearCrown,tips,spray,nearSpray,tipSpray]))geometry?.dispose();
+  for(const geometry of new Set([crown,nearCrown,tips,spray,nearSpray,tipSpray,compactSpray]))geometry?.dispose();
+  if(!fineBatch||!compactBatch)return (_high:boolean)=>{};
+  const high=new THREE.Group(),low=new THREE.Group();
+  high.name="Fine tree canopy";low.name="Compact tree canopy";
+  fineBatch.flush(high,high.name,18);compactBatch.flush(low,low.name,18);
+  root.add(high,low);low.visible=false;
+  return (detail:boolean)=>{
+    if(high.visible===detail)return;
+    high.visible=detail;low.visible=!detail;
+    markEstateSunCasterMoved();
+  };
 }

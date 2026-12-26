@@ -67,7 +67,7 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit, root:T
   batch.add(rboxG(2.5, .046, 9.6, .02), m.stone, [14, -.024, -15.7]);
   batch.add(rboxG(4.0, .046, 2.5, .02), m.stone, [16, -.024, -20.55]);
   batch.add(rboxG(2.85, .047, 8.9, .02), m.stone, [18, -.024, -24.95]);
-  buildGardenTrees(batch,block,random,treeFinishes);
+  const setTreeDetail=buildGardenTrees(batch,block,random,treeFinishes,root);
   const shrub = new THREE.IcosahedronGeometry(1, 2);
   const bloom = new THREE.OctahedronGeometry(1);
   for (const z of [23, -12.7]) for (let x = 5; x < 32; x += 1.15) {
@@ -114,4 +114,5 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit, root:T
   batch.add(cylG(.64, .24, .21, 36), m.stone, [18, 1.16, poolZ]);
   block(18, poolZ, 4.9, 4.9, 0, 1.5);
   for (const x of [12.4, 23.6]) column(x, -15.1, 0, 2.2, .18);
+  return setTreeDetail;
 }
