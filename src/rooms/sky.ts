@@ -1,12 +1,14 @@
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Vector2, Vector3, type Scene } from "three";
 import { Fn, If, float, mix, positionLocal, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
 import { moonAlbedo, type celestialSample } from "./mansion/celestial.ts";
+import {registerGameStarTexture} from "../observatory-sky-model.ts";
 import { skyField,MIE_G } from "./mansion/sky-scattering.ts";
 
 // Periodic octave noise and pinpoints share a single mipmapped texture.
 // The sky stays fixed under camera translation, including in reflection captures.
 function skyMap() {
   const n=256,data=skyField(n);
+  registerGameStarTexture(data,n);
   const map = new DataTexture(data,n,n);
   map.wrapS=map.wrapT=RepeatWrapping;
   map.magFilter=LinearFilter;

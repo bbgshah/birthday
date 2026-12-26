@@ -3,8 +3,10 @@ import {createContactShadows} from "./contact-shadows";
 import { Batch,boxG,cylG,rboxG } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
 import { wettableSurface } from "./wet-surfaces";
-import { sharedSwitch } from "../../party-state";
+import { sharedPanel,sharedSwitch } from "../../party-state";
 import { celestialSample } from "./celestial.ts";
+import {skyTargetId,telescopeDirection,type ObservatoryTarget} from "../../observatory-sky-model.ts";
+import {createObservatoryExhibit} from "../../observatory-exhibit.ts";
 import { bakeFixture } from "./light-fixtures";
 import { circuitGlow,type Interact,type Kit,type Seating } from "./kit";
 import { EYE,within,type Point } from "./layout";
@@ -120,7 +122,8 @@ export function buildObservatory(root:THREE.Group,kit:Kit,interact:Interact,sit?
   }
 
   // Native telescope: a physically modelled tripod, objective and mount.
-  // The power-dependent shared tracking switch follows the civil-clock moon.
+  // Shared tracking follows the civil-clock Moon or a bounded game-star marker.
+  // The original tube, deck, seats and fixed capture pose are unchanged.
   for(let i=0;i<3;i++){
     const a=i*Math.PI*2/3;
     batch.rod([SCOPE.x+Math.cos(a)*.66,.08,SCOPE.z+Math.sin(a)*.66],[SCOPE.x,SCOPE.y-.12,SCOPE.z],.048,m.steel,12);
@@ -139,22 +142,24 @@ export function buildObservatory(root:THREE.Group,kit:Kit,interact:Interact,sit?
   parts.add(rboxG(.21,.22,.16,.028),m.hardware,[.15,.08,0]);
   parts.flush(tube,tube.name);
   root.add(tube);
-  let tracking=true,previous=-Infinity;
+  let tracking=true,previous=-Infinity,target:ObservatoryTarget="moon";
   const direction=new THREE.Vector3(.22,.69,-.69).normalize(),lastDirection=direction.clone(),axis=new THREE.Vector3(0,1,0);
-  sharedSwitch("tap:observatory-tracking",()=>tracking,on=>{tracking=on;previous=-Infinity;});
-  interact([1.25,1.28,1.25],{x:SCOPE.x,y:1.31,z:SCOPE.z},"Telescope moon tracking",2.7,inside,()=>{tracking=!tracking;previous=-Infinity;});
+  function setTracking(on:boolean){tracking=on;previous=-Infinity;panel.refresh();}
+  function setTarget(id:unknown){if(!skyTargetId(id)||target===id)return;target=id;previous=-Infinity;panel.refresh();}
+  const panel=createObservatoryExhibit({target:()=>target,select:setTarget,tracking:()=>tracking,setTracking,powered:()=>housePower.on("observatory")});
+  sharedSwitch("tap:observatory-tracking",()=>tracking,setTracking);
+  sharedPanel("tap:observatory-target",()=>({target}),value=>setTarget(value?.target));
+  interact([1.25,1.28,1.25],{x:SCOPE.x,y:1.31,z:SCOPE.z},"Open telescope star chart",2.7,inside,panel.open);
   const update=()=>{
     const now=performance.now();
     if(now-previous<1000)return;
     previous=now;
-    const c=celestialSample(new Date());
-    if(tracking&&housePower.on("observatory")&&c.moonVisible>.10)direction.fromArray(c.direction);
-    else direction.set(.22,.69,-.69).normalize();
+    direction.fromArray(telescopeDirection(target,new Date(),housePower.on("observatory"),tracking));
     if(lastDirection.angleTo(direction)>.004){lastDirection.copy(direction);markEstateSunCasterMoved();}
     tube.quaternion.setFromUnitVectors(axis,direction);
   };
-  housePower.listen(()=>{previous=-Infinity;});
+  housePower.listen(()=>{previous=-Infinity;panel.refresh();});
   tube.quaternion.setFromUnitVectors(axis,direction);
   if(sit)update(); // fixed, repeatable orientation in static bakes
-  return (_p:Point,_dt:number)=>update();
+  return (p:Point,_dt:number)=>{update();if(panel.visible()&&!inside(p))panel.close();};
 }

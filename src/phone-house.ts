@@ -14,7 +14,7 @@ export function instructions(container:HTMLElement) {
     <h2>Rooms</h2><p>Use Home for lights, curtains and appliances. Sit at the desk and tap the monitor. Double-tap it to resize. <span data-no-share>Use PIN 0201 on the phone and PCs.</span></p>
     <h2>Conservatory</h2><p>Open the west garden door at G and follow the paved path to the glass reading lounge. Tap the entrance, seats or shades; the Home app controls lights and privacy shades.</p>
     <h2>East wellness</h2><p>Leave through the east garden door, walk north beyond the trees to the paved wellness pavilion. Tap the hydrotherapy jets, lights or lounge seats; Home controls the jets and room power.</p>
-    <h2>North observatory</h2><p>Follow the rear veranda path west to the open-air observatory terrace. Tap a lounger or sky-view seat, or switch telescope moon tracking and terrace lights from Home. Toggle estate rain in Home from the grounds or observatory.</p>
+    <h2>North observatory</h2><p>Follow the rear veranda path west to the open-air observatory terrace. Tap a lounger or sky-view seat, or tap the telescope to open its native game-sky chart and choose a shared tracking target. Home controls tracking and terrace lights. Toggle estate rain in Home from the grounds or observatory.</p>
     <h2>South art atelier</h2><p>Follow the paved path east from the circular arrival drive. Tap the silver sculpture to turn it, the entry switch to control gallery power, or use Home. Four benches offer views of the original abstract art.</p>
     <h2>Fitness studio</h2><p>Take the south campus cross-promenade west to the glazed studio. Tap a bike or bench seat, or play the optional local rhythm game using START and TAP on a machine. Tap the wall switch or use Home for lighting.</p>
     <h2>Estate arcade</h2><p>Follow the south leisure campus promenade to the arcade. Approach a cabinet, press START and use the four physical buttons to play Pulse Line, Pattern Vault or Signal Rush. Each cabinet keeps a local session best.</p>
@@ -99,7 +99,7 @@ export function roomControls() {
     if (zone==="koi"){shared("Pond circulation","tap:koi-pump");shared("Koi feeding mode","tap:koi-feeder");}
     if (zone==="art"){shared("Orbital · change pose","art:pose:orbital");shared("Interval · change pose","art:pose:interval");}
     if (zone==="atelier") shared("Sculpture turntable","tap:atelier-turntable");
-    if (zone==="observatory") shared("Telescope moon tracking","tap:observatory-tracking");
+    if (zone==="observatory") shared("Telescope tracking","tap:observatory-tracking");
     if (zone==="conservatory"){
       shared("North shades","curtain:conservatory:north");
       shared("South shades","curtain:conservatory:south");
