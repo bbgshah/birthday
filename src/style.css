@@ -11,6 +11,7 @@ canvas{dynamic-range-limit:no-limit}
 #party-gate[hidden],#av-setup[hidden],#cur[hidden]{display:none}
 #party-gate{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding-bottom:16px;justify-items:center;align-items:start;padding-top:max(10dvh,env(safe-area-inset-top));font-family:var(--dfont)}
 .pin-panel{width:min(76vw,320px)}
+.pin-site-name{margin:0 0 12px;color:#b9bac0;font-size:clamp(14px,4.2vw,18px);font-weight:600;letter-spacing:-.015em;line-height:1.2}
 .setup-heading{margin:0;color:#fff;font-size:clamp(20px,6vw,28px);font-weight:600;letter-spacing:-.02em;line-height:1.08}
 .user-name{box-sizing:border-box;width:100%;margin-top:3dvh;padding:10px 12px;border:1px solid #3a3a3d;border-radius:8px;outline:none;background:#101012;color:#fff;font:600 16px var(--dfont);user-select:text;-webkit-user-select:text}
 .user-name:focus{border-color:#d2d5da}
