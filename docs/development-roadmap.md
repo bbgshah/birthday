@@ -1,6 +1,6 @@
 # Birthday Mansion — 500-improvement master roadmap
 
-**Repository:** bbgshah/birthday • Three.js / TypeScript / WebGPU and WebGL2
+**Repository:** pidailey/birthday • Three.js / TypeScript / WebGPU and WebGL2
 **Goal:** highest practical visual fidelity, stability, immersion, and meaningful extensions, while preserving the existing mansion, game logic, multiplayer, and mobile performance.
 
 Ranks 1–100 retain the original broad priority list. Ranks 101–500 add implementation-level ideas and new features, grouped from high to moderate value. Some later tasks implement earlier broad goals; they are deliberately specific rather than 500 separate massive features. This is a proposed backlog, not a statement that every item is missing or already implemented. Check existing systems before each task. Benchmark, test, and commit coherent verified changes directly to main. For mobile, prefer matching baked results over expensive new live effects.
