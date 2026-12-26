@@ -1,11 +1,12 @@
-import { AmbientLight, DirectionalLight, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
+import { AmbientLight, DirectionalLight, Vector3, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
 import { AmbientLightNode, DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder, type Node } from "three/webgpu";
-import { materialEmissive, materialOpacity, min, normalView, normalWorld, positionViewDirection, positionWorld, smoothstep, uniform, vec3 } from "three/tsl";
+import { materialColor, materialEmissive, materialOpacity, min, normalView, normalWorld, positionViewDirection, positionWorld, smoothstep, uniform, renderGroup, vec3 } from "three/tsl";
 import { CORE } from "./layout";
 import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
 import { bakedSupply, legacyView } from "./power";
 import { GRAZING_EXPONENT } from "./glazing-profile.ts";
+import { LEAF_BACKSCATTER,leafDaylightStrength } from "./leaf-light-model.ts";
 
 const low = vec3(CORE.x1, -.28, CORE.z1);
 const high = vec3(CORE.x2, 8.85, CORE.z2);
@@ -22,6 +23,19 @@ const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyV
 // Direct interior sunlight is only enabled while the shadow-casting Ultra
 // pipeline is active; mobile, recovery and indoor unshadowed devices retain
 // the diffuse sky approximation and cannot receive sun through opaque walls.
+// Render-scoped uniforms refresh the shared leaf materials together
+// across WebGPU and WebGL2 pipelines. Sunlight is independent of breakers.
+const leafSun=uniform(new Vector3(0,1,0)).setGroup(renderGroup);
+const leafDay=uniform(0).setGroup(renderGroup);
+export function setLeafDaylight(position:Vector3,target:Vector3,strength:number){
+  leafSun.value.copy(position).sub(target).normalize();
+  leafDay.value=leafDaylightStrength(strength);
+}
+const leafAngle=normalWorld.dot(leafSun).clamp(-1,1);
+const leafScatter=leafAngle.negate().max(0).pow(2).mul(LEAF_BACKSCATTER.back)
+  .add(leafAngle.abs().oneMinus().mul(LEAF_BACKSCATTER.grazing)).mul(leafDay);
+const leafTransmissionNode=materialColor.rgb.mul(vec3(...LEAF_BACKSCATTER.tint)).mul(leafScatter);
+
 export const interiorSunTransmission=uniform(0);
 const interiorSun=indoors.mul(legacyView.oneMinus()).mul(interiorSunTransmission);
 
@@ -97,6 +111,11 @@ export function installFixtureLighting(...roots: Group[]) {
     const target = (standard as MeshPhysicalMaterial).isMeshPhysicalMaterial ? new FixturePhysical() : new FixtureStandard();
     target.copy(source as typeof target);
     if (!target.emissiveNode && standard.emissive.getHex() !== 0) target.emissiveNode = materialEmissive.mul(bakedSupply);
+    if(source.userData.weatherSurface==="foliage"){
+      // Transmitted light is diffuse and very dim at sunset. Existing
+      // artificial emission still follows the room/grounds circuit.
+      target.emissiveNode=target.emissiveNode?vec3(target.emissiveNode as Node<"vec3">).add(leafTransmissionNode):leafTransmissionNode;
+    }
     if (source.userData.glazing) {
       const grazing = normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus();
       const limit=Number(source.userData.glazingGrazing ?? .98);

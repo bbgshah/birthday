@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { openRoomRenderer } from "../src/rooms/renderer";
-import { installFixtureLighting } from "../src/rooms/mansion/lighting";
+import { installFixtureLighting,setLeafDaylight } from "../src/rooms/mansion/lighting";
 import { installLightProbes } from "../src/rooms/mansion/light-probes";
 import { housePower } from "../src/rooms/mansion/power";
 import { screenTint,screenBands,watchScreen } from "../src/rooms/mansion/screen-light";
@@ -146,5 +146,28 @@ export async function checkProbePower() {
   await waitFor(()=>screenTint.value.r<.001&&screenTint.value.g<.001&&screenTint.value.b<.001);
   const cleared=spatialPixels();
   if(cleared.some(rgb=>Math.max(...rgb)>45))throw Error("Cleared screen retained stale lighting: "+JSON.stringify(cleared));
-  return {results,atelierResults,screenPixels,spatial,fallbackPixels,cleared,backend:canvas.dataset.renderer};
+  const foliageRoot=new THREE.Group();
+  scene.add(foliageRoot,new THREE.AmbientLight(0xffffff,.45));
+  for(const [i,foliage] of [true,false].entries()){
+    const material=new THREE.MeshStandardMaterial({color:0x597f46,roughness:.74,emissive:0x13210b,emissiveIntensity:.2,userData:foliage?{weatherSurface:"foliage"}:{}});
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.65,1.65),material);
+    mesh.position.set((i*2-1)*.96,15,0);foliageRoot.add(mesh);
+  }
+  installFixtureLighting(foliageRoot);
+  renderer.setSize(440,220,false);
+  const leafCamera=new THREE.OrthographicCamera(-2,2,1,-1,.1,10);
+  leafCamera.position.set(0,15,4);leafCamera.lookAt(0,15,0);
+  const foliagePixels:number[][][]=[];
+  for(const [z,strength] of [[1,1.12],[-1,1.12],[-1,.035]]){
+    setLeafDaylight(new THREE.Vector3(0,0,z),new THREE.Vector3(),strength);
+    renderer.render(scene,leafCamera);
+    foliagePixels.push([114,326].map(x=>{
+      const pixel=new Uint8Array(4);gl.readPixels(x,110,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      return [...pixel.slice(0,3)];
+    }));
+  }
+  const [front,back,night]=foliagePixels;
+  if(back[0][1]<front[0][1]+12||JSON.stringify(back[1])!==JSON.stringify(front[1])||JSON.stringify(night)!==JSON.stringify(front))
+    throw Error("Leaf backscatter failed to update or contaminated other materials: "+JSON.stringify(foliagePixels));
+  return {results,atelierResults,screenPixels,spatial,fallbackPixels,cleared,foliagePixels,backend:canvas.dataset.renderer};
 }

@@ -10,7 +10,7 @@ import { createArchive } from "./rooms/mansion/archive";
 import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./rooms/mansion/legacy-room/layout";
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
 import { legacyView, shareHousePower } from "./rooms/mansion/power";
-import { EstateSun, EstateSkyLight, interiorSunTransmission } from "./rooms/mansion/lighting";
+import { EstateSun, EstateSkyLight, setLeafDaylight, interiorSunTransmission } from "./rooms/mansion/lighting";
 import { createEstateSunShadows } from "./rooms/mansion/sun-shadows";
 import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
@@ -142,6 +142,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       skylight.color.copy(day.sky ?? day.sun).lerp(skyWhite,.38);
       daylight.color.copy(day.sun);
       daylight.position.set(18 + 35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 28);
+      setLeafDaylight(daylight.position,daylight.target.position,day.strength);
       sunShadows.update(estate.visible,day.angle);
     }
   }
