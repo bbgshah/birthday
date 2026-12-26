@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { loadGraphics, presetForDevice } from "../src/graphics-settings.ts";
+import { loadGraphics, presetForDevice, wantsRoomPostFX } from "../src/graphics-settings.ts";
 import { GALLERY_FORMAT, TRACK_SAMPLES, readGalleryBake, galleryBake } from "../src/rooms/auditorium/gallery-light.ts";
 import { createResolution, pixelRatio } from "../src/rooms/resolution.ts";
 
@@ -142,4 +142,14 @@ test("old live reflection preferences and High quality use baked captures", t =>
     assert.equal(loadGraphics(mobile).reflections,"baked");
     assert.equal(presetForDevice("high",mobile).reflections,"baked");
   }
+});
+
+
+test("desktop high includes contact shading while protected mobile paths stay lean", () => {
+  assert.equal(wantsRoomPostFX("med","baked",false,false),false);
+  assert.equal(wantsRoomPostFX("high","baked",false,false),true);
+  assert.equal(wantsRoomPostFX("ultra","off",false,false),true);
+  assert.equal(wantsRoomPostFX("high","baked",true,false),false);
+  assert.equal(wantsRoomPostFX("ultra","high",true,false),true);
+  assert.equal(wantsRoomPostFX("ultra","high",true,true),false);
 });

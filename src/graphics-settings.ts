@@ -14,6 +14,13 @@ export function presetForDevice(q: keyof typeof GRAPHICS_PRESETS, mobile: boolea
   return mobile && q === "ultra" ? { ...preset, res: "auto" } : preset;
 }
 
+// Advanced rendering follows the graphics preset, independently of the
+// reflection toggle. Mobile retains the prior Ultra-only post-processing
+// path; Apple touch devices continue using the protected renderer.
+export function wantsRoomPostFX(q: keyof typeof GRAPHICS_PRESETS, reflections: Reflections, mobile: boolean, apple: boolean) {
+  return !apple && (reflections === "high" || (!mobile && (q === "high" || q === "ultra")));
+}
+
 export function loadGraphics(mobile: boolean) {
   const defaults = { scaleVersion: 1, ...GRAPHICS_PRESETS.med, fps: "0", meter: 0, drs: 1 };
   try {

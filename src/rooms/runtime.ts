@@ -26,7 +26,7 @@ import { createTVOS } from "../tvos";
 import { appleRenderScale, createDrawWatchdog, protectOverlay, createFrameMeter, createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "../video-render";
 import { ClippingGroup } from "three/webgpu";
 import { applyTextureFiltering, openRoomRenderer, roomEffects } from "./renderer";
-import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics } from "../graphics-settings";
+import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics, wantsRoomPostFX } from "../graphics-settings";
 
 import { createResolution } from "./resolution";
 import { batchRoomGeometry } from "./scene-batching";
@@ -668,7 +668,7 @@ updateFixtures();
 setBedroomProbeStrength(bedroomStrength);
 roomReflections.update(camera.position.y);
 try{
-  effects.draw(output.apple?"baked":G.reflections);
+  effects.draw(wantsRoomPostFX(G.q,G.reflections,mobileVideoBudget,output.apple),G.q==="ultra");
   output.backlog.submitted(now);
   var frameGap=frameMeter.record(now);
   if(!videoBudget)resolution.observe(frameGap,now,limit);
