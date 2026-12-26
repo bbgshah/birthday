@@ -35,7 +35,7 @@ export function instructions(container:HTMLElement) {
     <h2>Music pavilion</h2><p>Find the detached pavilion along the western garden path. Play the rehearsal keys, record original notes in the studio and export your own WAV. Upload it to the auditorium manually if desired; the studio never opens your microphone.</p>
     <h2>Lift</h2><p>1 goes upstairs, G to the main floor and B to the cinema. <span data-no-share>For L1, use 0201 on the rear keypad at G.</span> Tap the door to enter or leave.</p>
     <h2>Cinema</h2><p>At B, open Home for media anywhere, even backstage. Use Appliances for curtains. Server files load in Preview. Tap Transmit to play in the hall. Drive waits for everyone to buffer 10 seconds.</p>
-    <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Follow the end wall to the metal landing and descend to 01 SCREEN for the cabinets or 00 LOOMS for the wiring. Open Movement on a studio PC for live positions, levels and test sounds.</p>
+    <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Follow the end wall to the metal landing and descend to 01 SCREEN for the cabinets or 00 LOOMS for the wiring. Open Movement on a studio PC for actual simulated rail positions, command setpoints, tracking error and test sounds. Phone Home shows read-only rail health at B.</p>
     <h2>Power</h2><p>If a room is dark, check the breakers inside the speaker gallery at B, to the right of the entrance.</p></div>`;
   comfort(container.firstElementChild as HTMLElement);
 }
@@ -134,6 +134,7 @@ export function homeApp(container:HTMLElement) {
         <span class="home-output"></span>
       </header>
     </section>
+    <p class="home-rail-health" data-no-share hidden aria-label="Local rail model diagnostics"></p>
     <section class="home-switches"></section>
     <p class="home-empty" hidden>No matching controls.</p>
     <details class="home-power-directory"><summary>House breaker directory</summary><p>Live supply status. Use the physical panel at B to operate other rooms.</p><div class="home-breaker-list"></div></details>`;
@@ -141,6 +142,7 @@ export function homeApp(container:HTMLElement) {
   const location=card.querySelector<HTMLElement>(".home-location")!;
   const cinema=card.querySelector<HTMLElement>(".home-cinema")!;
   const switches=card.querySelector<HTMLElement>(".home-switches")!;
+  const railStatus=card.querySelector<HTMLElement>(".home-rail-health")!;
   const supplyLabel=card.querySelector<HTMLElement>(".home-supply")!;
   const search=card.querySelector<HTMLInputElement>(".home-search")!;
   const directory=card.querySelector<HTMLDetailsElement>(".home-power-directory")!;
@@ -181,6 +183,14 @@ export function homeApp(container:HTMLElement) {
     currentItems=new Map(items.map(i=>[i.name,i]));
     const atB=zone==="auditorium"||zone==="speaker-gallery";
     const player=atB?(window as World).Cinema:undefined;
+    railStatus.hidden=!atB;
+    if(atB){
+      const rail=window.mansionRailHealth?.();
+      const supply=housePower.on("cinemaAV")?"AV supply on":"AV supply off";
+      const error=rail?.worst?Math.round(rail.worst.error*1000)+" mm max error":"No live error reading";
+      text(railStatus,rail?"Rail model · "+rail.link+" · "+supply+" · "+(rail.moving??"—")+"/"+rail.drives+" moving · "+error:
+        "Rail model · IDLE · "+supply);
+    }
     if(transport!==player){
       release();
       if(player){

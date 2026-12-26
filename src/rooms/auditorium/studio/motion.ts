@@ -1,7 +1,8 @@
 import { isMobileScreen } from "../../../video-render";
 import url from "./object-worklet.ts?worker&url";
-import { frameSize, telemetry,coords,meters,type SoundObject } from "./objects";
+import { frameSize, telemetry,coords,meters,objectEnd,rails,railTargets,railSpeeds,railState,railClock,railReduced,type SoundObject } from "./objects";
 import {fallbackProgress} from "./audio-reliability.ts";
+import {railHealth} from "./rail-health.ts";
 import { loadGraphics } from "../../../graphics-settings";
 
 export const mobile=typeof navigator!=="undefined" && isMobileScreen(navigator);
@@ -11,8 +12,15 @@ export const dim=()=>localStorage.getItem("rail-flash")==="1";
 let current:AudioWorkletNode|undefined;
 let read: (()=>void)|undefined;
 let rendererMode:"idle"|"loading"|"worklet"|"stereo fallback"="idle",upmixRequested=false;
-export function rendererDiagnostics(){return {mode:rendererMode,upmixRequested,virtualSlots:mobile?16:48};}
+let rendererContext:AudioContext|undefined;
+export function rendererDiagnostics(){
+ const context=current?.context??rendererContext;
+ return {mode:rendererMode,upmixRequested,virtualSlots:mobile?16:48,contextState:context?.state??"absent",
+  sampleAgeMs:rendererMode==="worklet"&&context&&telemetry[railState]>0?
+    Math.max(0,(context.currentTime-telemetry[railClock])*1000):null};
+}
 export function motionFrame(){read?.();return telemetry;}
+if(typeof window!=="undefined")window.mansionRailHealth=()=>railHealth(motionFrame(),rendererDiagnostics());
 function playObject(object:SoundObject) {
   if(!current || !object.stream.length || !Number.isFinite(object.x+object.y+object.z+object.size) ||
     object.path?.some(p=>!Number.isFinite(p.x+p.y+p.z+p.time))) return false;
@@ -20,6 +28,7 @@ function playObject(object:SoundObject) {
   return true;
 }
 export function renderer(c:AudioContext,stereo:readonly AudioNode[],outputs:AudioNode[],nativeSplit?:AudioNode){
+  rendererContext=c;
   const input=c.createChannelMerger(8),stereoInput=c.createChannelMerger(2),bypass=c.createGain();
   stereo.forEach((node,i)=>{node.connect(input,0,i);node.connect(stereoInput,0,i);});
   // Additional native HDMI lanes are analysis-only in this worklet. Their
@@ -46,9 +55,14 @@ export function renderer(c:AudioContext,stereo:readonly AudioNode[],outputs:Audi
       current=undefined;
       const start=performance.now(),previous=telemetry.slice(),home=coords();
       read=()=>{
-        const blend=fallbackProgress(performance.now()-start);
+        const elapsed=performance.now()-start,t=Math.max(0,Math.min(1,elapsed/750)),blend=fallbackProgress(elapsed);
         for(let i=0;i<meters;i++)telemetry[i]=previous[i]+(home[i]-previous[i])*blend;
-        for(let i=meters;i<frameSize;i++)telemetry[i]=previous[i]*(1-blend);
+        for(let i=meters;i<objectEnd;i++)telemetry[i]=previous[i]*(1-blend);
+        for(const [i,rail] of rails.entries()){
+          const k=i*3+(rail.axis==="z"?2:0);
+          telemetry[railTargets+i]=rail.base;telemetry[railSpeeds+i]=(home[k]-previous[k])*6*t*(1-t)/.75;
+        }
+        telemetry[railState]=0;telemetry[railReduced]=0;
         if(blend===1)read=undefined;
       };
     }
@@ -67,7 +81,7 @@ export function renderer(c:AudioContext,stereo:readonly AudioNode[],outputs:Audi
     node=new AudioWorkletNode(c,"rail-renderer",{numberOfOutputs:3,outputChannelCount:[14,14,14],
       channelCount:8,channelCountMode:"explicit",channelInterpretation:"discrete",processorOptions:{phone:mobile,buffer}});
     node.onprocessorerror=fallback;
-    current=node;rendererMode="worklet";
+    current=node;rendererMode="worklet";telemetry[railState]=0;
     if(buffer){
       const seq=new Int32Array(buffer,0,1),data=new Float32Array(buffer,4),copy=new Float32Array(frameSize);
       let last=0;

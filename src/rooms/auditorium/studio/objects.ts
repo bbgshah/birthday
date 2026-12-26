@@ -18,9 +18,16 @@ export const rails=HALL.map((speaker,i)=>{
   return {home,travel,axis,base:home[axis]};
 });
 export const coords=()=>Float32Array.from(rails.flatMap(({home:p})=>[p.x,p.y,p.z]));
-export const meters=126, dots=168, frameSize=dots+48*4;
+// Original positions, 42 peaks and 48 object slots remain byte-offset
+// compatible; the local diagnostic tail never crosses a party connection.
+export const meters=126, dots=168, objectEnd=dots+48*4;
+export const railTargets=objectEnd,railSpeeds=railTargets+42,railState=railSpeeds+42,railClock=railState+1,railReduced=railClock+1,frameSize=railReduced+1;
+export function initializeRailFrame(frame:Float32Array){
+  frame.set(coords());rails.forEach((rail,i)=>{frame[railTargets+i]=rail.base;frame[railSpeeds+i]=0;});
+  frame[railState]=0;frame[railClock]=0;frame[railReduced]=0;
+}
 export const telemetry=new Float32Array(frameSize);
-telemetry.set(coords());
+initializeRailFrame(telemetry);
 export function quietest(levels:Float32Array, start=0) {
   let best=start;
   for(let i=start+1;i<levels.length;i++) if(levels[i]<levels[best]) best=i;

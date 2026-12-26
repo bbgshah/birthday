@@ -608,23 +608,23 @@
     },
     {
       "path": "src/rooms/auditorium/studio/motion.ts",
-      "bytes": 5911,
-      "sha256": "a18f041c2887482d7e6bb15cd3170ef3bb9abe8b425cf6c8305d381bd2f2f4af"
+      "bytes": 6778,
+      "sha256": "aa8c307fd19d03613495812af279ceb7959655271492cb5d0ceea7398306115e"
     },
     {
       "path": "src/rooms/auditorium/studio/movement-display.ts",
-      "bytes": 3486,
-      "sha256": "c4a6a967391e1792adf165c359228800dd5d4487c8d68ae9f49b66ff9ec3f51a"
+      "bytes": 5255,
+      "sha256": "6e646f9d8be914a38a12b2e1bfbcf6c3e44b71ab66a8e2d3446aaf3e81a23672"
     },
     {
       "path": "src/rooms/auditorium/studio/object-worklet.ts",
-      "bytes": 9110,
-      "sha256": "34a9265dd7ab3a3bed07e2253dc586c788e546c78aad35d633c692463099b441"
+      "bytes": 10316,
+      "sha256": "da7148a18f19bcdae048891c49552f7bc533ca9614f4ef61d6333b67cbdcde70"
     },
     {
       "path": "src/rooms/auditorium/studio/objects.ts",
-      "bytes": 4115,
-      "sha256": "9b30dcb2195e57c9ef10bb22a9d7d6828608fa77d8146857768116af1cadf8c0"
+      "bytes": 4649,
+      "sha256": "dd2bf0f5780426dc58d8ca8571c7a3b30124adfed3a0d528e533a9127ca5674c"
     },
     {
       "path": "src/rooms/auditorium/studio/panel.ts",
@@ -650,6 +650,11 @@
       "path": "src/rooms/auditorium/studio/rack-refresh.ts",
       "bytes": 854,
       "sha256": "d6b57635c06ee7be53f86ab73aac4e281ef27696e203ec0bed96052b87755987"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/rail-health.ts",
+      "bytes": 2832,
+      "sha256": "66e5f678c0ee7850382ee21c8187de26be3a0920bb7dba6f1de1f8225c5e2df3"
     },
     {
       "path": "src/rooms/auditorium/studio/scene.ts",
@@ -698,8 +703,8 @@
     },
     {
       "path": "src/rooms/auditorium/switchgear.ts",
-      "bytes": 16930,
-      "sha256": "8bdb3454a2c6b2f951d601b09bcdfccbcfd8059689781959313383bd2be1e1a2"
+      "bytes": 17923,
+      "sha256": "93e7ff633604b6de377688138e0d64345506acf4b92941dfdcdf8b7077b18b70"
     },
     {
       "path": "src/rooms/auditorium/tex.ts",
@@ -2376,6 +2381,47 @@
       "path": "src/rooms/mansion/rooms/kitchen-model.ts",
       "sha256": "da66b4e5f5bc65c289d3f9ba8c029cb1c5e06069fa4de0a4465842309357cb8c",
       "reason": "Runtime-only native virtual kitchen controls and private symbolic challenge. Actual desktop/mobile native fixture verified untouched 16287-vertex static kitchen geometry/UVs, three colliders, no default/offline indicator geometry or lights; all59 baked outputs exact."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/motion.ts",
+      "previousSha256": "a18f041c2887482d7e6bb15cd3170ef3bb9abe8b425cf6c8305d381bd2f2f4af",
+      "sha256": "aa8c307fd19d03613495812af279ceb7959655271492cb5d0ceea7398306115e",
+      "matchingReceiptSha256": "29066f145ed03c6e799c382ae7addb3ba6eb016afa3b661163d220bedac29b05",
+      "reason": "Local rail diagnostic tail and runtime-only rack/gallery atlas text. Actual paired native Chromium desktop and Android-UA constructors verified identical 26 objects, 25 mesh/material signatures, 124 geometry/index/instance arrays (750215 values), 119 interaction registrations, all four initial gallery canvases, actual mobile rack resize and initial blank rack canvas, and 42 rail home coordinates. Static gallery geometry, rig roles, all 59 baked outputs and prior selective-reflection provenance unchanged; no new bake claimed."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/movement-display.ts",
+      "previousSha256": "c4a6a967391e1792adf165c359228800dd5d4487c8d68ae9f49b66ff9ec3f51a",
+      "sha256": "6e646f9d8be914a38a12b2e1bfbcf6c3e44b71ab66a8e2d3446aaf3e81a23672",
+      "matchingReceiptSha256": "29066f145ed03c6e799c382ae7addb3ba6eb016afa3b661163d220bedac29b05",
+      "reason": "Local rail diagnostic tail and runtime-only rack/gallery atlas text. Actual paired native Chromium desktop and Android-UA constructors verified identical 26 objects, 25 mesh/material signatures, 124 geometry/index/instance arrays (750215 values), 119 interaction registrations, all four initial gallery canvases, actual mobile rack resize and initial blank rack canvas, and 42 rail home coordinates. Static gallery geometry, rig roles, all 59 baked outputs and prior selective-reflection provenance unchanged; no new bake claimed."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/object-worklet.ts",
+      "previousSha256": "34a9265dd7ab3a3bed07e2253dc586c788e546c78aad35d633c692463099b441",
+      "sha256": "da7148a18f19bcdae048891c49552f7bc533ca9614f4ef61d6333b67cbdcde70",
+      "matchingReceiptSha256": "29066f145ed03c6e799c382ae7addb3ba6eb016afa3b661163d220bedac29b05",
+      "reason": "Local rail diagnostic tail and runtime-only rack/gallery atlas text. Actual paired native Chromium desktop and Android-UA constructors verified identical 26 objects, 25 mesh/material signatures, 124 geometry/index/instance arrays (750215 values), 119 interaction registrations, all four initial gallery canvases, actual mobile rack resize and initial blank rack canvas, and 42 rail home coordinates. Static gallery geometry, rig roles, all 59 baked outputs and prior selective-reflection provenance unchanged; no new bake claimed."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/objects.ts",
+      "previousSha256": "9b30dcb2195e57c9ef10bb22a9d7d6828608fa77d8146857768116af1cadf8c0",
+      "sha256": "dd2bf0f5780426dc58d8ca8571c7a3b30124adfed3a0d528e533a9127ca5674c",
+      "matchingReceiptSha256": "29066f145ed03c6e799c382ae7addb3ba6eb016afa3b661163d220bedac29b05",
+      "reason": "Local rail diagnostic tail and runtime-only rack/gallery atlas text. Actual paired native Chromium desktop and Android-UA constructors verified identical 26 objects, 25 mesh/material signatures, 124 geometry/index/instance arrays (750215 values), 119 interaction registrations, all four initial gallery canvases, actual mobile rack resize and initial blank rack canvas, and 42 rail home coordinates. Static gallery geometry, rig roles, all 59 baked outputs and prior selective-reflection provenance unchanged; no new bake claimed."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/rail-health.ts",
+      "sha256": "66e5f678c0ee7850382ee21c8187de26be3a0920bb7dba6f1de1f8225c5e2df3",
+      "matchingReceiptSha256": "29066f145ed03c6e799c382ae7addb3ba6eb016afa3b661163d220bedac29b05",
+      "reason": "Local rail diagnostic tail and runtime-only rack/gallery atlas text. Actual paired native Chromium desktop and Android-UA constructors verified identical 26 objects, 25 mesh/material signatures, 124 geometry/index/instance arrays (750215 values), 119 interaction registrations, all four initial gallery canvases, actual mobile rack resize and initial blank rack canvas, and 42 rail home coordinates. Static gallery geometry, rig roles, all 59 baked outputs and prior selective-reflection provenance unchanged; no new bake claimed."
+    },
+    {
+      "path": "src/rooms/auditorium/switchgear.ts",
+      "previousSha256": "8bdb3454a2c6b2f951d601b09bcdfccbcfd8059689781959313383bd2be1e1a2",
+      "sha256": "93e7ff633604b6de377688138e0d64345506acf4b92941dfdcdf8b7077b18b70",
+      "matchingReceiptSha256": "29066f145ed03c6e799c382ae7addb3ba6eb016afa3b661163d220bedac29b05",
+      "reason": "Local rail diagnostic tail and runtime-only rack/gallery atlas text. Actual paired native Chromium desktop and Android-UA constructors verified identical 26 objects, 25 mesh/material signatures, 124 geometry/index/instance arrays (750215 values), 119 interaction registrations, all four initial gallery canvases, actual mobile rack resize and initial blank rack canvas, and 42 rail home coordinates. Static gallery geometry, rig roles, all 59 baked outputs and prior selective-reflection provenance unchanged; no new bake claimed."
     }
   ]
 }

@@ -9,6 +9,8 @@ import { merge } from "./gallery-kit";
 import { faceAtlas,facePlane,InstrumentHardware } from "./instrument-hardware";
 import { meterReadout,pilotTint,meterModes,pumpHead,pressureNeedleAngle } from "./instrument-model.ts";
 import { meters, dots } from "./studio/objects";
+import {railHealth,signedMillimetres,type RailHealth} from "./studio/rail-health.ts";
+import {rendererDiagnostics} from "./studio/motion";
 
 const units: [string, Breaker][] = [
   ["Isolation transformer", "cinemaAV"],
@@ -90,7 +92,7 @@ export function buildSwitchgear(parent: Group, interact: Interact, compact:boole
     testing[i]=false;
     sync();
   }
-  function paintMeters(time:number,peak:number){
+  function paintMeters(time:number,peak:number,rail?:RailHealth){
     const live=units.filter(([,key])=>housePower.on(key)).length;
     for(let i=0;i<24;i++){
       const incoming=i===22,main=i===23;
@@ -128,6 +130,17 @@ export function buildSwitchgear(parent: Group, interact: Interact, compact:boole
       for(let j=0;j<24;j++){
         c.fillStyle=j<level*24||test?(j>20?"#f95140":j>16?"#fac945":"#5fe8ad"):"#253039";
         c.fillRect(10+j*10,111,7,10);
+      }
+      // Existing Servo stabilizer display gains a read-only model footer
+      // only during runtime sampling. It is not an electric sensor claim.
+      if(i===2&&rail){
+        c.fillStyle="#081217";c.fillRect(0,82,256,46);
+        c.fillStyle="#9fcac2";c.font="bold 11px monospace";
+        c.fillText("RAIL MODEL "+rail.link+" · "+(rail.moving??"—")+"/"+rail.drives+" MOVE",9,95,238);
+        c.fillStyle="#f0d49e";c.font="bold 11px monospace";
+        const r=rail.worst;
+        c.fillText(r?r.name+" CMD "+signedMillimetres(r.commandOffset)+" ACT "+signedMillimetres(r.observedOffset)+" MM":"SETPOINT / ACTUAL NOT LIVE",9,110,238);
+        c.fillStyle="#97b5bf";c.fillText(r?"MAX Δ "+Math.round(r.error*1000)+" MM  |  CMD LIMIT "+rail.limited:"NO MEASURED SENSOR DATA",9,123,238);
       }
       c.restore();
     }
@@ -239,7 +252,7 @@ export function buildSwitchgear(parent: Group, interact: Interact, compact:boole
     if(dirty||now-lastMeter>=(reduce?1200:350)){
       let peak=0;
       if(housePower.on("cinemaAV"))for(let i=meters;i<dots;i++)peak=Math.max(peak,f[i]);
-      paintMeters(reduce?0:now*.001,peak);
+      paintMeters(reduce?0:now*.001,peak,railHealth(f,rendererDiagnostics()));
       lastMeter=now;dirty=false;
     }
     updateWater(now,reduce);

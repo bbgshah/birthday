@@ -1,10 +1,11 @@
-import {coords,dots,frameSize,meters,Panner,objectVoiceSlot,objectEnvelope,BED_VOICES,rails,type SoundObject} from "./objects.ts";
+import {initializeRailFrame,dots,frameSize,meters,railTargets,railSpeeds,railState,railClock,railReduced,Panner,objectVoiceSlot,objectEnvelope,BED_VOICES,rails,type SoundObject} from "./objects.ts";
 import {HDMI_CHANNELS as bed} from "./channels.ts";
 import {StereoBed} from "./stereo-bed.ts";
 import {LISTENER} from "../layout.ts";
 import {safeSample} from "./discrete.ts";
 import {audiblePlanes,nativeSignalHold,safeSignal} from "./audio-reliability.ts";
 declare const sampleRate:number;
+declare const currentTime:number;
 declare abstract class AudioWorkletProcessor {readonly port:MessagePort}
 const sr=sampleRate, tau=2*Math.PI;
 const coefficient=(f:number)=>1-Math.exp(-tau*f/sr);
@@ -39,7 +40,7 @@ class Renderer extends AudioWorkletProcessor {
     const {phone,buffer}=options.processorOptions;
     this.hz=phone?60:100;
     this.levels=new Float32Array(phone?16:48);
-    this.frame.set(coords());this.panner.update(this.frame);
+    initializeRailFrame(this.frame);this.panner.update(this.frame);
     if(buffer){this.seq=new Int32Array(buffer,0,1);this.shared=new Float32Array(buffer,4);}
     this.port.onmessage=({data})=>{
       if(data.stream instanceof Float32Array){
@@ -64,6 +65,15 @@ class Renderer extends AudioWorkletProcessor {
         this.enabled=data.enabled;
       }
     };
+  }
+  private publish(state:number){
+    const f=this.frame;
+    f[railState]=state;
+    f[railClock]=typeof currentTime==="number"?currentTime:this.samples/sr;
+    f[railReduced]=Number(this.motion);
+    if(this.shared && this.seq){
+      Atomics.add(this.seq,0,1);this.shared.set(f);Atomics.add(this.seq,0,1);
+    }else this.port.postMessage(f);
   }
   tick(){
     const f=this.frame,n=this.levels.length;
@@ -107,11 +117,14 @@ class Renderer extends AudioWorkletProcessor {
         const gain=this.levels[j]/(1+.05*(dx*dx+dy*dy+dz*dz));
         weight+=gain;sum+=gain*(rail.axis==="z"?dz:dx);
       }
-      const t=rail.travel,delta=rail.base+Math.max(-t,Math.min(t,sum/weight))-f[k];
+      const t=rail.travel,setpoint=rail.base+Math.max(-t,Math.min(t,sum/weight)),before=f[k],delta=setpoint-before;
+      f[railTargets+i]=setpoint;
       const limit=this.motion?.22:1.15,acc=(this.motion?.6:2.6)/this.hz;
       const goal=Math.max(-limit,Math.min(limit,delta*3));
       this.velocity[i]+=Math.max(-acc,Math.min(acc,goal-this.velocity[i]));
       f[k]=Math.max(rail.base-t,Math.min(rail.base+t,f[k]+this.velocity[i]/this.hz));
+      // Observed displacement, not the internal motor velocity at a hard stop.
+      f[railSpeeds+i]=(f[k]-before)*this.hz;
     }
     this.panner.update(f);
     for(let i=0;i<n;i++){
@@ -119,24 +132,35 @@ class Renderer extends AudioWorkletProcessor {
       if(this.levels[i]>0)this.panner.gains(f,v.x,v.y,v.z,v.size,v.target);
       else v.target.fill(0);
     }
-    if(this.shared && this.seq){
-      Atomics.add(this.seq,0,1);this.shared.set(f);Atomics.add(this.seq,0,1);
-    }else this.port.postMessage(f);
+    this.publish(1);
     for(let i=0;i<42;i++)f[meters+i]*=.8;
   }
   mix=new Float32Array(42);
   silent=0;
+  samples=0;
   sleeping=false;
+  private sleepReportAt=-Infinity;
   nativeHold=0;nativeBlend=1;
   process(inputs:Float32Array[][],outputs:Float32Array[][]){
     const input=inputs[0]??[],mix=this.mix,frames=outputs[0]?.[0]?.length??0;
     if(!frames)return true;
+    this.samples+=frames;
     const audible=audiblePlanes(input);
     // AudioWorklet receives connected zero-filled planes even when paused.
     // Sleep only after enough time for the slowest reduced-motion rail.
     this.silent=audible?0:this.silent+frames;
     if(this.silent>sr*10&&!this.voices.some(hasStream)){
-      if(!this.sleeping){this.sleeping=true;this.bed=new StereoBed(sr);this.left.fill(0);this.right.fill(0);}
+      if(!this.sleeping){
+        this.sleeping=true;this.bed=new StereoBed(sr);this.left.fill(0);this.right.fill(0);
+        // No simulated rail travel occurs during this sleep. Publish the
+        // last commanded/observed positions with zero observed speed and
+        // peaks, and explicitly mark the held state instead of faking live.
+        this.frame.fill(0,railSpeeds,railSpeeds+42);
+        this.frame.fill(0,meters,dots);this.publish(2);this.sleepReportAt=this.samples;
+      }
+      // One tiny idle heartbeat per second distinguishes a sleeping graph
+      // from a stalled/disconnected telemetry publisher.
+      if(this.samples-this.sleepReportAt>=sr){this.publish(2);this.sleepReportAt=this.samples;}
       for(const bank of outputs)for(const plane of bank)plane.fill(0);
       return true;
     }
