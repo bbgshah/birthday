@@ -77,7 +77,7 @@ export function finishes() {
   palette.stone.bumpScale = .003;
   palette.walnut.roughnessMap = wood.linear;
   palette.linen.roughnessMap = fabric.linear;
-  palette.steel.roughnessMap = grain(24, (_x, y) => 177 + 57 * ((y % 5) / 5));
+  const satinGrain = grain(24, (_x, y) => 177 + 57 * ((y % 5) / 5));
   // Fine relief catches low-angle light without displacing the collision mesh.
   const lime = grain(78, (x,y) => 136 + Math.sin(.55*x + Math.sin(y*.36))*4);
   lime.wrapS = lime.wrapT = THREE.RepeatWrapping;
@@ -93,9 +93,9 @@ export function finishes() {
   palette.linen.sheen = .46;
   palette.linen.sheenColor.setHex(0xd2bda1);
   palette.linen.sheenRoughness = .86;
-  palette.polishedSteel.roughnessMap = palette.steel.roughnessMap;
+  palette.polishedSteel.roughnessMap = satinGrain;
   palette.polishedSteel.roughness = .31;
-  palette.hardware.roughnessMap = palette.steel.roughnessMap;
+  palette.hardware.roughnessMap = satinGrain;
   palette.marble.clearcoat = .35;
   palette.marble.clearcoatRoughness = .2;
   const reflection = bakedReflection("estate");

@@ -5,6 +5,7 @@ import { CONTROL_ROOMS, TIER_Y } from "../auditorium/layout";
 import { cinemaLocal } from "./basement";
 import * as THREE from "three";
 import { CORE, UPPER, within } from "./layout";
+import { brushedMetalAnisotropy } from "../auditorium/metal-detail.ts";
 import { isMobileScreen } from "../../video-render";
 import type { Reflections } from "../../graphics-settings";
 
@@ -78,6 +79,11 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
         // Reflection quality must not make matte plaster, fabrics or timber
         // artificially glossy. Use the material's actual microfacet roughness.
         material.roughness = roughness;
+        if(material.userData.brushedMetal && (material as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial){
+          const physical=material as THREE.MeshPhysicalMaterial;
+          const anisotropy=brushedMetalAnisotropy(mode,mobile);
+          if(physical.anisotropy!==anisotropy){physical.anisotropy=anisotropy;physical.needsUpdate=true;}
+        }
         material.envMapIntensity = mode === "off" ? intensity :
           gain * Math.min(1, intensity / .6);
       }
