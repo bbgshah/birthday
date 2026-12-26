@@ -818,13 +818,13 @@
     },
     {
       "path": "src/rooms/mansion/box-reflection-model.ts",
-      "bytes": 1882,
-      "sha256": "ab432b9cae35160f32249004d532267d59940ff17c0f31f7d5b81a67bba283e2"
+      "bytes": 3278,
+      "sha256": "bc626f6b6bb312036e4ff3139ddcdea75c36a786443bb7733b68858fff5b8f3c"
     },
     {
       "path": "src/rooms/mansion/box-reflection.ts",
-      "bytes": 2579,
-      "sha256": "b3b917df61a4222ca2ecd517abee3c3a7af0a9b3e90853503ffc42d43ca4773a"
+      "bytes": 3327,
+      "sha256": "a9ad4d121cf195ab6143daca302159ce752a6a226af5fa2bde8c4780f6de548b"
     },
     {
       "path": "src/rooms/mansion/celestial.ts",
@@ -1228,8 +1228,8 @@
     },
     {
       "path": "src/rooms/mansion/reflections.ts",
-      "bytes": 14013,
-      "sha256": "f159a46bdcedd61390aabc9f7bd2fd888ba3912dc3632637217411b3375c9072"
+      "bytes": 14558,
+      "sha256": "6b5789f09da452b9f7b4e5ebbd239d4edf934b342d7c4da4a07e793ffa916fc2"
     },
     {
       "path": "src/rooms/mansion/rooms/ball-motion.ts",
@@ -1893,6 +1893,21 @@
       "priorBakeInputSha256": "fdaab9211b9a71aee65c4a89886b5190543d97675d2466c3e7bb952fe5f9cb63",
       "reason": "Runtime display exposure and bloom high-pass calibration only; bake scripts use their own plain renderer, and no geometry, authored material, fixture/source intensity, probe or capture generation changed. All 37 generated asset sizes and SHA-256 hashes remain identical. Actual isolated Chromium WebGL2 SDR synthetic card test passed desktop and mobile-scale; shadows 3/16/62, mobile extreme halo 52.79 vs original stock 249.50 mean ring codes, EV restore exact. No physical mobile or native HDR verification claimed.",
       "sha256": "f5a30ac5a555376c585fb84f6ffd37d71a2f5f7f7f0d60a8d50dcdf0f012d616"
+    },
+    {
+      "path": "src/rooms/mansion/box-reflection-model.ts",
+      "priorBakeInputSha256": "ab432b9cae35160f32249004d532267d59940ff17c0f31f7d5b81a67bba283e2",
+      "reason": "Runtime-only finite reflection slab intersection with parallel-axis and missed-ray handling; compact baked parallax scoped to glossy studio surfaces, same PMREM texture and bounded HD residency. No capture coordinates, static geometry, material generation, fixtures, probe or bake source changed; all 37 generated outputs byte/hash identical. Actual desktop and Android-UA WebGL2 box reflection chart passed: projection difference 43.49267948717949; original, outside, restore and matte differences all zero; compact studio ownership and restore verified."
+    },
+    {
+      "path": "src/rooms/mansion/box-reflection.ts",
+      "priorBakeInputSha256": "b3b917df61a4222ca2ecd517abee3c3a7af0a9b3e90853503ffc42d43ca4773a",
+      "reason": "Runtime-only finite reflection slab intersection with parallel-axis and missed-ray handling; compact baked parallax scoped to glossy studio surfaces, same PMREM texture and bounded HD residency. No capture coordinates, static geometry, material generation, fixtures, probe or bake source changed; all 37 generated outputs byte/hash identical. Actual desktop and Android-UA WebGL2 box reflection chart passed: projection difference 43.49267948717949; original, outside, restore and matte differences all zero; compact studio ownership and restore verified."
+    },
+    {
+      "path": "src/rooms/mansion/reflections.ts",
+      "priorBakeInputSha256": "f159a46bdcedd61390aabc9f7bd2fd888ba3912dc3632637217411b3375c9072",
+      "reason": "Runtime-only finite reflection slab intersection with parallel-axis and missed-ray handling; compact baked parallax scoped to glossy studio surfaces, same PMREM texture and bounded HD residency. No capture coordinates, static geometry, material generation, fixtures, probe or bake source changed; all 37 generated outputs byte/hash identical. Actual desktop and Android-UA WebGL2 box reflection chart passed: projection difference 43.49267948717949; original, outside, restore and matte differences all zero; compact studio ownership and restore verified."
     }
   ]
 }

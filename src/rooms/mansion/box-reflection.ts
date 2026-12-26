@@ -1,6 +1,6 @@
 import {Vector3,type Texture} from "three";
 import {PMREMNode,type NodeBuilder,type Node} from "three/webgpu";
-import {Fn,If,mix,positionWorld,renderGroup,smoothstep,uniform} from "three/tsl";
+import {Fn,If,mix,positionWorld,renderGroup,smoothstep,uniform,vec3} from "three/tsl";
 import type {ReflectionProxy} from "./reflection-capture-layout";
 import {BOX_REFLECTION as B} from "./box-reflection-model.ts";
 type Context={getUV?:(node:Node,builder:NodeBuilder)=>Node<"vec3">;getTextureLevel?:(node:Node)=>Node<"float">};
@@ -32,14 +32,24 @@ export class BoxReflectionNode extends PMREMNode{
    // The active probe is uniform across the frame. Open grounds and
    // broad fallback captures skip the box math altogether.
    If(this.influence.greaterThan(.001),()=>{
-    const positive=n.greaterThanEqual(0);
-    const safe=positive.select(n.max(B.epsilon),n.min(-B.epsilon));
-    const exit=positive.select(this.proxyMax,this.proxyMin).sub(positionWorld).div(safe).toConst();
-    const distance=exit.x.min(exit.y.min(exit.z)).max(0);
+    const positive=n.greaterThanEqual(0),parallel=n.abs().lessThan(B.parallelEpsilon);
+    const safe=positive.select(n.max(B.parallelEpsilon),n.min(-B.parallelEpsilon));
+    const inv=safe.reciprocal().toConst();
+    const a=this.proxyMin.sub(positionWorld).mul(inv),b=this.proxyMax.sub(positionWorld).mul(inv);
+    // Parallel axes contribute an unbounded slab interval. An origin
+    // outside a parallel slab cannot hit the proxy at all.
+    const near=parallel.select(vec3(-B.parallelDistance),a.min(b)).toConst();
+    const far=parallel.select(vec3(B.parallelDistance),a.max(b)).toConst();
+    const entry=near.x.max(near.y.max(near.z));
+    const exit=far.x.min(far.y.min(far.z));
+    const parallelOrigin=parallel.select(positionWorld,this.proxyMin.add(this.proxyMax).mul(.5));
+    const hit=exit.greaterThanEqual(entry.max(0)).and(parallelOrigin.greaterThanEqual(this.proxyMin).all())
+      .and(parallelOrigin.lessThanEqual(this.proxyMax).all());
+    const distance=exit.max(0);
     const corrected=positionWorld.add(n.mul(distance)).sub(this.capture);
     const edge=positionWorld.sub(this.proxyMin).min(this.proxyMax.sub(positionWorld));
     const inside=smoothstep(B.edgeOut,B.edgeIn,edge.x.min(edge.y.min(edge.z)));
-    const weight=inside.mul(smoothstep(B.glossy,B.matte,level).oneMinus()).mul(this.influence);
+    const weight=inside.mul(smoothstep(B.glossy,B.matte,level).oneMinus()).mul(this.influence).mul(hit.select(1,0));
     result.assign(mix(n,corrected.add(n.mul(B.epsilon)).normalize(),weight).normalize());
    });
    return result;

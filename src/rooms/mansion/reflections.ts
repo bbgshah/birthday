@@ -13,6 +13,7 @@ import type { Reflections } from "../../graphics-settings";
 import type {MeshStandardNodeMaterial} from "three/webgpu";
 import {BoxReflectionNode} from "./box-reflection";
 import {reflectionProxy} from "./reflection-capture-layout";
+import {compactStudioProjection,projectionEnabled} from "./box-reflection-model.ts";
 
 const finishes = {
   // Reflection strength for Baked and High. Preserve authored PBR roughness.
@@ -95,7 +96,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
     const material=entry.material as unknown as MeshStandardNodeMaterial;
     return entry.capture!=="lift"&&(entry.capture!=="estate"||entry.map===ground)&&material.isNodeMaterial&&!material.envNode&&
       (entry.kind==="floor"||entry.kind==="glass"||entry.kind==="finish"&&(entry.roughness<=.35||material.metalness>.5));
-  }).map(entry=>({material:entry.material as unknown as MeshStandardNodeMaterial,owner:entry.capture as ProjectedOwner}));
+  }).map(entry=>({material:entry.material as unknown as MeshStandardNodeMaterial,owner:entry.capture as ProjectedOwner,compact:compactStudioProjection(entry.kind,entry.roughness,entry.material.metalness)}));
   const boxReflections=new Map<ProjectedOwner,BoxReflectionNode>();
   let mode: Reflections | undefined;
   let exposure=1,appliedExposure=1,lastExposure=NaN;
@@ -128,14 +129,19 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
     boxReflections.clear();
   }
   function syncBoxProjection(){
-    const enabled=mode==="high"&&!mobile;
     const targets=new Map<ProjectedOwner,BoxReflectionNode>();
-    for(const {material,owner} of projectedMaterials){
+    for(const {material,owner,compact} of projectedMaterials){
+      const enabled=projectionEnabled(owner,mode,mobile,compact);
       if(enabled&&!targets.has(owner))targets.set(owner,projection(owner));
-      const target=targets.get(owner)??null;
+      const target=enabled?targets.get(owner)??null:null;
       if(material.envNode!==target){material.envNode=target;material.needsUpdate=true;}
     }
-    if(!enabled)releaseProjectionNodes();
+    // High→Compact retains the one studio node when appropriate. Release
+    // inactive owner nodes after detaching their shader references.
+    for(const [owner,node] of boxReflections)if(!targets.has(owner)){
+      try{node.dispose();}catch(error){console.warn("Disposing reflection projection after renderer loss",error);}
+      boxReflections.delete(owner);
+    }
   }
   function selectEstateMap(next:ReflectionRoom){
     activeMap=next;

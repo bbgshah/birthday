@@ -6,6 +6,7 @@ import {BoxReflectionNode} from "../src/rooms/mansion/box-reflection";
 import {REFLECTION_CAPTURE_POINTS,reflectionProxy,type ReflectionProxy} from "../src/rooms/mansion/reflection-capture-layout";
 import {bakedReflection,whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import {createRoomReflections} from "../src/rooms/mansion/reflections";
+import {isMobileScreen} from "../src/video-render";
 
 export async function checkBoxReflection(){
  const W=400,H=260,canvas=document.createElement("canvas");document.body.append(canvas);
@@ -43,28 +44,48 @@ export async function checkBoxReflection(){
  // Exercise the real quality and probe controller with the actual baked
  // atlas. An unloaded detail row must keep its parent's original direction.
  bakedReflection("atelier");bakedReflection("garden");await whenBakedReflectionsReady();
- const estate=new THREE.Group(),mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({metalness:.6,roughness:.22,envMap:bakedReflection("estate"),userData:{estateReflection:"floor"}}));estate.add(mesh);
- installFixtureLighting(estate);
- const m=mesh.material as unknown as MeshStandardNodeMaterial,controller=createRoomReflections(estate,new THREE.Group(),new THREE.Group());
+ const mobile=isMobileScreen(navigator);
+ const estate=new THREE.Group(),cinema=new THREE.Group(),studio=new THREE.Group();
+ studio.userData.studioCapture=true;cinema.add(studio);
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({metalness:.6,roughness:.22,envMap:bakedReflection("estate"),userData:{estateReflection:"floor"}}));estate.add(mesh);
+ const shiny=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshStandardMaterial({metalness:1,roughness:.20,envMap:bakedReflection("estate"),userData:{cinemaReflection:"finish"}}));
+ const matteMetal=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,.25),new THREE.MeshStandardMaterial({metalness:.7,roughness:.72,envMap:bakedReflection("estate"),userData:{cinemaReflection:"finish"}}));
+ studio.add(shiny,matteMetal);
+ installFixtureLighting(estate,cinema);
+ const m=mesh.material as unknown as MeshStandardNodeMaterial,controller=createRoomReflections(estate,cinema,new THREE.Group());
+ const studioMaterial=shiny.material as unknown as MeshStandardNodeMaterial,studioMatte=matteMetal.material as unknown as MeshStandardNodeMaterial;
+ const env=()=>m.envNode as BoxReflectionNode|null;
+ const studioEnv=()=>studioMaterial.envNode as BoxReflectionNode|null;
+ controller.setMode("baked");
+ bakedReflection("studio");await whenBakedReflectionsReady();
+ const compact=studioEnv();
+ if(!(compact instanceof BoxReflectionNode)||compact.value.userData.probe!=="studio"||compact.value.userData.reflectionResolution!==128||studioMatte.envNode!==null||env()!==null)throw Error("Compact studio projection scope: "+JSON.stringify({node:compact instanceof BoxReflectionNode,probe:compact?.value.userData.probe,resolution:compact?.value.userData.reflectionResolution,matte:!!studioMatte.envNode,estate:!!env()}));
+ if(compact.influence.value!==.94||!compact.capture.value.equals(new THREE.Vector3(...REFLECTION_CAPTURE_POINTS.studio)))throw Error("Compact studio proxy diverged");
  controller.setMode("high");
  controller.update(1.65,42.5,28.5,"atelier",1.1);
- const env=()=>m.envNode as BoxReflectionNode|null;
- const n=env()!;
- const influence=()=>Number(n.influence.value);
- if(!(n instanceof BoxReflectionNode)||n.value.userData.probe!=="atelier"||influence()!==1||!n.capture.value.equals(new THREE.Vector3(...REFLECTION_CAPTURE_POINTS.atelier)))throw Error("Local capture and room proxy diverged");
- controller.update(1.65,52,31,"grounds",1.1);
- if(influence()!==0||n.value.userData.probe!=="garden")throw Error("Open garden is incorrectly box projected");
+ if(mobile){
+  if(env()!==null||studioEnv()!==compact||studioMatte.envNode!==null)throw Error("Mobile High allocated broader projection");
+ }else{
+  const n=env()!;
+  if(!(n instanceof BoxReflectionNode)||n.value.userData.probe!=="atelier"||n.influence.value!==1||!n.capture.value.equals(new THREE.Vector3(...REFLECTION_CAPTURE_POINTS.atelier)))throw Error("Local capture and room proxy diverged");
+  controller.update(1.65,52,31,"grounds",1.1);
+  if(Number(n.influence.value)!==0||n.value.userData.probe!=="garden")throw Error("Open garden is incorrectly box projected");
+ }
  controller.setMode("baked");
- if(env()!==null)throw Error("Baked quality retains the extra shader");
+ if(env()!==null||studioEnv()!==compact||studioMatte.envNode!==null)throw Error("Baked mode did not retain only the compact studio node");
+ controller.setMode("off");
+ if(env()!==null||studioEnv()!==null)throw Error("Off retained projection");
  controller.setMode("high");controller.update(1.65,42.5,28.5,"atelier",1.1);
- const restored=env();
- if(!(restored instanceof BoxReflectionNode)||restored.influence.value!==1||restored.value.userData.probe!=="atelier")throw Error("Re-enabled high reflection did not restore its proxy");
+ if(!mobile){
+  const restored=env();
+  if(!(restored instanceof BoxReflectionNode)||restored.influence.value!==1||restored.value.userData.probe!=="atelier")throw Error("Re-enabled high reflection did not restore its proxy");
+ }else if(!(studioEnv() instanceof BoxReflectionNode)||env()!==null)throw Error("Mobile compact studio projection did not restore");
  controller.dispose();
- if(env()!==null)throw Error("Renderer disposal retains a projected environment");
+ if(env()!==null||studioEnv()!==null)throw Error("Renderer disposal retains a projected environment");
  for(const key of ["conservatory","wellness","atelier","library","suite-l2","suite-l3","suite-l4","suite-l5","cinema","studio"] as const){
   const p=reflectionProxy(key)!;
   if(p.capture!==REFLECTION_CAPTURE_POINTS[key]||p.capture.some((v,i)=>v<=p.min[i]||v>=p.max[i]))throw Error("Invalid proxy or capture "+key);
  }
  box.dispose();
- return {...results,backend:canvas.dataset.renderer,localProbeRestored:true,openProbeUnchanged:true};
+ return {...results,backend:canvas.dataset.renderer,localProbeRestored:true,openProbeUnchanged:true,compactStudio:true,mobile};
 }

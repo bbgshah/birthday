@@ -8,6 +8,7 @@ const profile=await mkdtemp(join(tmpdir(),"birthday-box-reflection-check-"));
 let finish,fail,browser,timeout;
 const completed=new Promise((resolve,reject)=>{finish=resolve;fail=reject;});
 const server=await createServer({
+ cacheDir:process.env.BIRTHDAY_VITE_CACHE||undefined,
  server:{host:"127.0.0.1",port:0,hmr:false},
  plugins:[{name:"birthday-box-reflection-check",configureServer(vite){
   vite.middlewares.use("/__box_check/result",(request,response)=>{
@@ -34,11 +35,12 @@ try{
  await server.listen();
  const {port}=server.httpServer.address();
  const args=["--headless","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader",`--user-data-dir=${profile}`,`http://127.0.0.1:${port}/__box_check`];
+ if(process.argv.includes("--mobile"))args.unshift("--user-agent=Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36");
  if(process.env.BIRTHDAY_CHROME_NO_SANDBOX==="1")args.unshift("--no-sandbox");
  browser=spawn(process.env.BIRTHDAY_CHROME||"chromium",args,{stdio:["ignore","ignore","pipe"]});
  let tail="";browser.stderr.setEncoding("utf8");browser.stderr.on("data",line=>{tail=(tail+line).slice(-4000);});
  browser.once("error",fail);browser.once("exit",code=>fail(new Error("Chromium exited "+code+": "+tail)));
- timeout=setTimeout(()=>fail(new Error("Box reflection check timed out")),120000);
+ timeout=setTimeout(()=>fail(new Error("Box reflection check timed out")),Math.max(120000,Number(process.env.BIRTHDAY_BROWSER_TIMEOUT_MS)||0));
  console.log("Actual box-projected reflection check:",JSON.stringify(await completed));
 }finally{
  clearTimeout(timeout);

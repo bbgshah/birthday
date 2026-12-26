@@ -42,7 +42,7 @@ export async function checkRoutingReflection(){
  const differences=[difference(pixels[0],pixels[1]),difference(pixels[1],pixels[2])];if(differences.some(v=>v<.1))throw Error("Rendered regional reflections match: "+differences);
  controller.setMode("high");
  const nodes=[b,c].map(p=>(p.material as unknown as MeshStandardNodeMaterial).envNode);
- if(isMobileScreen(navigator))equal(nodes,[null,null]);
+ if(isMobileScreen(navigator)){if(nodes[0]!==null||!(nodes[1] instanceof BoxReflectionNode)||nodes[1].value.userData.probe!=="studio")throw Error("Compact studio projection scope changed");}
  else if(!(nodes[0] instanceof BoxReflectionNode&&nodes[1] instanceof BoxReflectionNode&&nodes[0]!==nodes[1]&&nodes[0].value.userData.probe==="cinema"&&nodes[1].value.userData.probe==="studio"))throw Error("Hall and studio have no independent high projection");
  controller.setMode("off");equal(values(),[null,null,null,null]);
  controller.dispose();controller=createRoomReflections(estate,cinema,lift);controller.setMode("baked");equal(values(),["estate","cinema","studio","estate"]);

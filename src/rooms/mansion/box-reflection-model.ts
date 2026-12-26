@@ -1,16 +1,44 @@
-export const BOX_REFLECTION={edgeIn:.06,edgeOut:-.15,glossy:.42,matte:.88,epsilon:.0001} as const;
+export const BOX_REFLECTION={edgeIn:.06,edgeOut:-.15,glossy:.42,matte:.88,epsilon:.0001,parallelEpsilon:1e-7,parallelDistance:1e6} as const;
 type V3=readonly [number,number,number];
 type Box={min:V3;max:V3;capture:V3;strength:number};
 const norm=(v:V3):V3=>{const d=Math.hypot(...v)||1;return [v[0]/d,v[1]/d,v[2]/d];};
 const smooth=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+// Finite slab intersection, including parallel rays on walls. Treat a
+// direction component smaller than epsilon as parallel; never divide an
+// exactly coplanar ray into an artificial zero-distance wall intersection.
+export function boxRayExit(point:V3,ray:V3,box:Box):number|null{
+ if(![...point,...ray].every(Number.isFinite)||Math.hypot(...ray)<1e-12)return null;
+ const n=norm(ray);
+ let entry:number=-BOX_REFLECTION.parallelDistance,exit:number=BOX_REFLECTION.parallelDistance;
+ for(let i=0;i<3;i++){
+  if(Math.abs(n[i])<BOX_REFLECTION.parallelEpsilon){
+   if(point[i]<box.min[i]||point[i]>box.max[i])return null;
+   continue;
+  }
+  const a=(box.min[i]-point[i])/n[i],b=(box.max[i]-point[i])/n[i];
+  entry=Math.max(entry,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+ }
+ return exit>=Math.max(0,entry)?Math.max(0,exit):null;
+}
 // Numerical reference for the shader: reflect toward the proxy wall,
 // then look up that wall from the cubemap's actual capture point.
 export function boxProjectedDirection(point:V3,ray:V3,box:Box):V3{
- const n=norm(ray),safe=n.map(x=>x>=0?Math.max(x,BOX_REFLECTION.epsilon):Math.min(x,-BOX_REFLECTION.epsilon));
- const t=Math.max(0,Math.min(...n.map((x,i)=>((x>=0?box.max[i]:box.min[i])-point[i])/safe[i])));
+ const n=norm(ray),t=boxRayExit(point,ray,box);
+ if(t===null)return n;
  return norm([point[0]+n[0]*t-box.capture[0]+n[0]*BOX_REFLECTION.epsilon,
   point[1]+n[1]*t-box.capture[1]+n[1]*BOX_REFLECTION.epsilon,
   point[2]+n[2]*t-box.capture[2]+n[2]*BOX_REFLECTION.epsilon]);
+}
+// Compact studio uses the same existing cached PMREM lookup as High.
+// Limit it to the nearby sealed control-room's genuinely glossy surfaces;
+// no extra HD decode, camera capture, or full-screen render on phones.
+export function compactStudioProjection(kind:string,roughness:number,metalness:number){
+ return kind==="glass"?roughness<=.36:
+   kind==="floor"?roughness<=.34:
+   kind==="finish"&&metalness>=.5&&roughness<=.42;
+}
+export function projectionEnabled(owner:string,quality:"off"|"baked"|"high"|undefined,mobile:boolean,compact:boolean){
+ return quality==="high"&&!mobile||quality!==undefined&&quality!=="off"&&owner==="studio"&&compact;
 }
 export function boxReflectionWeight(point:V3,roughness:number,box:Box){
  const edge=Math.min(...point.map((x,i)=>Math.min(x-box.min[i],box.max[i]-x)));
