@@ -34,11 +34,12 @@ export function buildBilliards(root: THREE.Group, { box, block, materials: m }: 
     balls.forEach(ball=>{ball.vx=0;ball.vz=0});
   }
   reset();
+  const advance = clock(dt => roll(balls,x,z,dt));
   const strike=partyAction("billiards",()=>{
+    advance.reset();
     reset(); balls[0].vz=-2.3; balls[0].vx=.013;
   });
   interact([1.58,.22,2.7],{x,y:.88,z},"Strike cue ball",2.6,p=>p.y<2.1,()=>strike());
-  const advance = clock(dt => roll(balls,x,z,dt));
   return (dt:number) => {
     if (balls.some(b => b.vx || b.vz)) advance(dt);
   };

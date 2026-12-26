@@ -47,3 +47,22 @@ test("billiards transfers momentum without tunnelling on slow frames", () => {
   }
   assert.deepEqual(run(20),run(120));
 });
+
+test("fixed-step launches are independent of fractional idle time",()=>{
+  let steps=0;
+  const tick=clock(()=>steps++);
+  tick(1/480);assert.equal(steps,0);
+  tick.reset();tick(1/480);assert.equal(steps,0);
+  tick(1/480);assert.equal(steps,1);
+  const a={},b={};
+  const first=serve(a,28.55,5.75),second=serve(b,28.55,5.75);
+  for(let i=0;i<91;i++)second.advance(1/137);
+  first.launch();second.launch();
+  for(let i=0;i<19;i++){first.advance(1/93);second.advance(1/93);}
+  assert.deepEqual(a,b);
+  for(let i=0;i<400;i++){first.advance(1/60);second.advance(1/60);}
+  second.advance(1/480);
+  first.launch();second.launch();
+  first.advance(1/60);second.advance(1/60);
+  assert.deepEqual(a,b);
+});

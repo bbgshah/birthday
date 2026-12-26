@@ -171,7 +171,9 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
       Math.abs(p.z - z) < (alongX ? .65 : width / 2) &&
       Math.abs(p.y - floor - EYE) < .5;
     const target = open || (crossing && angle > 1.42) ? 1 : 0;
-    angle = 1.65 * swing(target, dt);
+    const next = 1.65 * swing(target, dt);
+    if(next===angle)return;
+    angle=next;
     pivot.rotation.y = base + angle * sign;
   };
 }

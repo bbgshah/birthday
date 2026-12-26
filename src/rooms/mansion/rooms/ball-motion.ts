@@ -2,7 +2,7 @@
 // than a quarter of its diameter per step, even during a slow render frame.
 export function clock(step: (dt: number) => void) {
   let accumulated = 0;
-  return (dt: number) => {
+  const advance=(dt: number) => {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     accumulated += Math.min(dt,.1)*240;
     while (accumulated >= 1) {
@@ -10,6 +10,7 @@ export function clock(step: (dt: number) => void) {
       accumulated--;
     }
   };
+  return Object.assign(advance,{reset(){accumulated=0;}});
 }
 
 type Ball = { mesh: {position: {x:number;z:number}}; vx:number; vz:number };
@@ -50,10 +51,11 @@ export function serve(p: {x:number;y:number;z:number}, x:number, z:number) {
   const rest = .82;
   let vy = 0, vz = 0;
   function launch() {
+    step.reset();
     p.x=x; p.y=rest; p.z=z+1.1;
     vy=2.55; vz=-1.58;
   }
-  const advance = clock(dt => {
+  const step = clock(dt => {
     if (!vz) return;
     vy -= (9.81+.09*vy*Math.abs(vy))*dt;
     p.y+=vy*dt;
@@ -68,5 +70,5 @@ export function serve(p: {x:number;y:number;z:number}, x:number, z:number) {
     if (!vy) vz=Math.min(0,vz+dt*1.5);
     if (p.z<=z-1.31) { p.z=z-1.31; vz=vy=0; p.y=rest; }
   });
-  return { launch, advance };
+  return {launch,advance(dt:number){if(vz)step(dt);}};
 }

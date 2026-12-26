@@ -218,10 +218,13 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     rearTarget = next;
     indicators();
   }
+  const lastFraction=new WeakMap<THREE.Object3D,number>();
   function updateDoors() {
     const served = visibleLanding();
     for (const { mesh, floor, side } of movers) {
       const fraction = floor === "archive" ? rear : (floor === "cabin" || served === floor) ? gate : 0;
+      if(lastFraction.get(mesh)===fraction)continue;
+      lastFraction.set(mesh,fraction);
       const edge = seam + (half - seam) * fraction;
       mesh.position.x = center + side * (half + overlap + edge) / 2;
       mesh.scale.x = (half + overlap - edge) / (half + overlap - seam);
