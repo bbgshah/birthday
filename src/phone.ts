@@ -4,6 +4,7 @@ import {isMobileScreen} from "./video-render";
 import {phoneInput,phoneGestureLabel,phoneShortcutLabel} from "./phone-input.ts";
 import {roomLocationLabel} from "./phone-home-model.ts";
 import {phoneProjection} from "./phone-projection.ts";
+import {requestPhoneHaptic} from "./phone-haptics.ts";
 import {focusSafely,keepPhoneTab} from "./phone-focus.ts";
 import "./phone.css";
 export {};
@@ -293,7 +294,7 @@ export {};
       // double-tap a free spot on the screen to maximize it, and again to minimize it
       var free = c && !(c.closest && c.closest("button,a,input,textarea,select,[contenteditable],[role=button],#phwg,#phisl,#pho-hb,.hb,.nofit"));
       var nw = performance.now();
-      if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); setBig(!big); } else dtT = free ? nw : 0;
+      if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); requestPhoneHaptic("gesture",e.isTrusted);setBig(!big); } else dtT = free ? nw : 0;
     } else { e.stopPropagation(); e.preventDefault(); }
   }, true);
   $("#phx").addEventListener("click", putDown);

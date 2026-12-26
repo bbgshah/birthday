@@ -1,10 +1,11 @@
+import {PHONE_HAPTIC_MODES,type PhoneHapticMode} from "./phone-haptic-model.ts";
 import {PHONE_EDGE_MODES,type PhoneEdgeMode} from "./phone-edge-gesture.ts";
 // Local input preferences; never part of party state or a saved game position.
 export const PHONE_INPUT_KEY="birthday-phone-input-v1";
 export const PHONE_SHORTCUTS=["KeyP","KeyO","KeyI","KeyU","KeyY"] as const;
 export type PhoneShortcut=typeof PHONE_SHORTCUTS[number];
-export type PhoneInput={shortcut:PhoneShortcut;fontScale:number;tapFeedback:boolean;largeTargets:boolean;locationIndicator:boolean;edgeSwipe:PhoneEdgeMode;hideScreen:boolean};
-export const DEFAULT_PHONE_INPUT:PhoneInput={shortcut:"KeyP",fontScale:1,tapFeedback:false,largeTargets:false,locationIndicator:false,edgeSwipe:"either",hideScreen:false};
+export type PhoneInput={shortcut:PhoneShortcut;fontScale:number;tapFeedback:boolean;largeTargets:boolean;locationIndicator:boolean;edgeSwipe:PhoneEdgeMode;hideScreen:boolean;haptics:PhoneHapticMode};
+export const DEFAULT_PHONE_INPUT:PhoneInput={shortcut:"KeyP",fontScale:1,tapFeedback:false,largeTargets:false,locationIndicator:false,edgeSwipe:"either",hideScreen:false,haptics:"subtle"};
 export function normalizePhoneInput(value:unknown):PhoneInput{
   const v=value&&typeof value==="object"?value as Partial<PhoneInput>:{};
   return {
@@ -15,6 +16,7 @@ export function normalizePhoneInput(value:unknown):PhoneInput{
     locationIndicator:v.locationIndicator===true,
     edgeSwipe:PHONE_EDGE_MODES.includes(v.edgeSwipe as PhoneEdgeMode)?v.edgeSwipe!:DEFAULT_PHONE_INPUT.edgeSwipe,
     hideScreen:v.hideScreen===true,
+    haptics:PHONE_HAPTIC_MODES.includes(v.haptics as PhoneHapticMode)?v.haptics!:DEFAULT_PHONE_INPUT.haptics,
   };
 }
 export function phoneInput():PhoneInput{

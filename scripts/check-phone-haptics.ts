@@ -1,0 +1,31 @@
+import {phoneHapticControls} from "../src/phone-haptics-ui.ts";
+import {requestPhoneHaptic,phoneVibrationSupported,cancelPhoneHaptic} from "../src/phone-haptics.ts";
+import {phoneHapticPattern} from "../src/phone-haptic-model.ts";
+import {phoneInput} from "../src/phone-input.ts";
+export async function checkPhoneHaptics(){
+ const calls:(number|number[])[]=[];
+ Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,value:5});
+ Object.defineProperty(navigator,"vibrate",{configurable:true,value:(p:number|number[])=>{calls.push(p);return true;}});
+ Object.defineProperty(navigator,"userActivation",{configurable:true,value:{hasBeenActive:true}});
+ document.body.innerHTML='<div id="ph" class="on"><div id="phdev"><div id="controls"></div></div></div>';
+ const q=<T extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<T>(s)!;
+ const assert=(v:unknown,msg:string)=>{if(!v)throw Error(msg);};
+ const ui=phoneHapticControls(q("#controls")),select=q<HTMLSelectElement>('select[aria-label="Phone vibration"]'),preview=q<HTMLButtonElement>(".phone-haptics-preview");
+ assert(phoneVibrationSupported()&&select.value==="subtle"&&!preview.disabled,"Supported initial device preference unavailable");
+ const choose=(v:string)=>{select.value=v;select.dispatchEvent(new Event("change",{bubbles:true}));};
+ choose("off");assert(preview.disabled&&phoneInput().haptics==="off","Opt-out did not disable preview");
+ choose("standard");assert(!preview.disabled&&phoneInput().haptics==="standard","Live preference did not apply");
+ preview.click();assert(calls.length===0&&q(".phone-haptics-status").textContent?.includes("No vibration"),"Synthetic clicks vibrated");
+ assert(requestPhoneHaptic("preview",true)&&JSON.stringify(calls[0])===JSON.stringify(phoneHapticPattern("standard","preview",false)),"Mock supported actual controller cue did not request expected pulse");
+ cancelPhoneHaptic();
+ await new Promise(r=>setTimeout(r,120));
+ document.documentElement.classList.add("gentle-motion");ui.refresh();
+ assert(q(".phone-haptics-description").textContent?.includes("Reduced motion"),"Reduced motion status missing");
+ assert(requestPhoneHaptic("gesture",true)&&JSON.stringify(calls.at(-1))===JSON.stringify([8]),"Gentle mode did not use short pulse");
+ await new Promise(r=>setTimeout(r,120));
+ q("#ph").classList.add("off");assert(!requestPhoneHaptic("switch",true),"Lowered phone received feedback");
+ q("#ph").classList.remove("off");Object.defineProperty(navigator,"vibrate",{configurable:true,value:undefined});ui.refresh();
+ assert(!phoneVibrationSupported()&&preview.disabled&&q(".phone-haptics-description").textContent?.includes("does not expose"),"Unsupported browser not explained");
+ assert(q(".phone-haptics-options").hasAttribute("data-no-share"),"Local settings visible to peers");
+ return {supportedUi:true,persistedChoice:true,optOut:true,syntheticBlocked:true,expectedPattern:true,reducedMotion:true,loweredBlocked:true,unsupportedExplained:true,localPrivacy:true};
+}

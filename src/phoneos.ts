@@ -10,6 +10,8 @@ import {phoneControls} from "./comfort";
 import {appearance} from "./appearance.ts";
 import {PHONE_THEMES} from "./appearance-model.ts";
 import {appearanceControls,applyHudAppearance} from "./appearance-controls.ts";
+import {requestPhoneHaptic,cancelPhoneHaptic} from "./phone-haptics.ts";
+import {phoneHapticControls} from "./phone-haptics-ui.ts";
 import {phoneGestureLabel,phoneInput} from "./phone-input.ts";
 import {focusSafely,visiblePhoneTargets} from "./phone-focus.ts";
 import {privatePhoneApp} from "./phone-privacy.ts";
@@ -95,20 +97,21 @@ if (sc) (function () {
   pc.inert=true; hg.inert=true; sw.inert=true;
   const pcd = $(".pcd", pc), pcc = $(".pcc", pc);
   function pcDots() { pcd.querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i < digits.length)); pcc.textContent = digits ? "Delete" : "Cancel"; }
-  function pcKey(d) {
+  function pcKey(d,trusted=false) {
     if (!sc.classList.contains("pc")||digits.length >= 4||pinTimer) return; digits += d; pcDots();
+    if(digits.length<4)requestPhoneHaptic("tap",trusted);
     if (digits.length === 4){
       const generation=pinGeneration, attempt=digits;
       pinTimer=setTimeout(() => {
         if(generation!==pinGeneration||!sc.classList.contains("pc"))return;
         pinTimer=0;
-        if (attempt === PIN) unlock();
-        else { pcd.classList.remove("sh"); void pcd.offsetWidth; pcd.classList.add("sh"); pinTimer=setTimeout(() => { if(generation!==pinGeneration)return;pinTimer=0;digits = "";pcDots(); }, reducedMotion()?1:380); }
+        if (attempt === PIN) {unlock();requestPhoneHaptic("unlock",trusted);}
+        else { requestPhoneHaptic("denied",trusted);pcd.classList.remove("sh"); void pcd.offsetWidth; pcd.classList.add("sh"); pinTimer=setTimeout(() => { if(generation!==pinGeneration)return;pinTimer=0;digits = "";pcDots(); }, reducedMotion()?1:380); }
       },130);
     }
   }
   pc.addEventListener("click", (e) => {
-    const k = e.target.closest(".pk"); if (k) return pcKey(k.dataset.d);
+    const k = e.target.closest(".pk"); if (k) return pcKey(k.dataset.d,e.isTrusted);
     if (e.target.closest(".pcc")) { if (digits) { cancelPin();digits = digits.slice(0, -1); pcDots(); } else closePc(); }
   });
   addEventListener("keydown", (e) => {
@@ -127,7 +130,7 @@ if (sc) (function () {
       }
       return;
     }
-    if (/^\d$/.test(e.key)) { e.stopImmediatePropagation(); e.preventDefault(); pcKey(e.key); }
+    if (/^\d$/.test(e.key)) { e.stopImmediatePropagation(); e.preventDefault(); pcKey(e.key,e.isTrusted); }
     else if (e.key === "Backspace") { e.preventDefault();e.stopImmediatePropagation(); if (digits) { cancelPin();digits = digits.slice(0, -1); pcDots(); } }
     else if (e.key === "Escape") { e.preventDefault();e.stopImmediatePropagation(); closePc(); }
   }, true);
@@ -156,7 +159,7 @@ if (sc) (function () {
   const leaveRoom = () => { try { window.PhoneIntro.close(); } catch (e) {} };
   function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove("on"), 3800); }
   function lockPhone(event) {
-    cancelPin();cancelGestures();resumeApp?.cancel();transitionEpoch++;
+    cancelPhoneHaptic();cancelPin();cancelGestures();resumeApp?.cancel();transitionEpoch++;
     for(const w of wins.values()){
       hideApp(w);w.el.getAnimations().forEach(a=>a.cancel());w.c.getAnimations().forEach(a=>a.cancel());
       w.el.classList.add("hid");w.el.inert=true;
@@ -169,7 +172,7 @@ if (sc) (function () {
   new MutationObserver(() => { if (!ph.classList.contains("on") && (!locked || sc.classList.contains("pc"))) lockPhone(); }).observe(ph, { attributes: true, attributeFilter: ["class"] });
   addEventListener("phone:lowering",lockPhone);
   document.addEventListener("visibilitychange",()=>{
-    cancelGestures();
+    if(document.hidden)cancelPhoneHaptic();cancelGestures();
     if(cur&&!locked){if(document.hidden)hideApp(cur);else if(ph.classList.contains("on")&&!ph.classList.contains("off"))showApp(cur);}
   });
 
@@ -271,7 +274,7 @@ if (sc) (function () {
       battery: (b) => { b.innerHTML = '<div class="big" id="bp">70%</div>' + grp([row("", 0, "Low Power Mode", "", 0, swt(0)), row("", 0, "Battery Health", "100%")]); try { navigator.getBattery && navigator.getBattery().then((x) => { $("#bp", b).textContent = Math.round(x.level * 100) + "%"; }); } catch (e) {} },
       display: (b) => { b.innerHTML = '<div class="sh">Brightness</div><div class="sg" style="padding:6u 16u"><input class="rg" type="range" min="0.2" max="1" step="0.01"></div>' + grp([row("", 0, "True Tone", "", 0, swt(1)), row("", 0, "Night Shift", "Off", 0), row("", 0, "Auto-Lock", "30 Seconds")]); const r = $(".rg", b); r.value = bright; const up = () => r.style.setProperty("--v", ((r.value - 0.2) / 0.8) * 100 + "%"); up(); r.oninput = () => { up(); setBr(Number(r.value)); }; },
       wall: (b) => { appearanceControls(b); },
-      snd: (b) => { b.innerHTML = '<div class="sh">Ringtone and Alert Volume</div><div class="sg" style="padding:6u 16u"><input class="rg" type="range" min="0" max="1" step="0.01" value="0.7" style="--v:70%"></div>' + grp([row("", 0, "Ringtone", "Reflection"), row("", 0, "Text Tone", "Note"), row("", 0, "Keyboard Clicks", "", 0, swt(1))]); const r = $(".rg", b); r.oninput = () => r.style.setProperty("--v", r.value * 100 + "%"); },
+      snd: (b) => { b.innerHTML = '<div class="sh">Ringtone and Alert Volume</div><div class="sg" style="padding:6u 16u"><input class="rg" type="range" min="0" max="1" step="0.01" value="0.7" style="--v:70%"></div>' + grp([row("", 0, "Ringtone", "Reflection"), row("", 0, "Text Tone", "Note"), row("", 0, "Keyboard Clicks", "", 0, swt(1))]); const r = $(".rg", b); r.oninput = () => r.style.setProperty("--v", r.value * 100 + "%"); phoneHapticControls(b); },
       about: (b) => { b.innerHTML = grp([row("", 0, "Name", "Zaina’s iPhone"), row("", 0, "iOS Version", "18.2"), row("", 0, "Model Name", "iPhone 15 Pro"), row("", 0, "Model Number", "MTQA3LL/A"), row("", 0, "Serial Number", "BDAY0201ZNA")]) + grp([row("", 0, "Songs", "2,007"), row("", 0, "Photos", "1,402"), row("", 0, "Capacity", "256 GB"), row("", 0, "Available", "182 GB")]); },
       general: (b) => { b.innerHTML = grp([row("", 0, "About", "", "about"), row("", 0, "Software Update", "", 0), row("", 0, "AirDrop", "Contacts Only"), row("", 0, "Date & Time", "")]); },
       pass: (b) => { b.innerHTML = grp([row("", 0, "Turn Passcode Off", ""), row("", 0, "Change Passcode", "")]) + grp([row("", 0, "Require Passcode", "Immediately")]) + '<div class="msg" style="padding:6u 16u;text-align:left">The passcode for this phone is the day it all began.</div>'; },
@@ -856,7 +859,7 @@ if (sc) (function () {
       focusTarget(pgs.children[page]?.querySelector(".ic"));
     }
   });
-  hg.addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); return; } const b = e.target.closest(".ic"); if (b) b.dataset.id === "room" ? leaveRoom() : launch(b.dataset.id); }, true);
+  hg.addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); return; } const b = e.target.closest(".ic"); if (b) b.dataset.id === "room" ? leaveRoom() : launch(b.dataset.id,undefined,e.isTrusted); }, true);
 
   // ---------- windows ----------
   const wins = new Map(); let cur = null, order = [], busy = false,transitionEpoch=0;
@@ -912,12 +915,12 @@ if (sc) (function () {
     return { from: { transform: `translate(${r.x}px,${r.y - s * ins}px) scale(${s})`, clipPath: `inset(${ins}px 0px ${ins}px 0px round ${(r.rad || 13.6) * p / s}px)` }, to: { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` } };
   }
   function homeFx(away, dur) { hg.getAnimations().forEach((a) => a.cancel()); const k = [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.14)", opacity: 0 }]; hg.inert=away;return animateUI(hg,away ? k : k.slice().reverse(), { duration: dur || 520, easing: away ? EO : EC, fill: "both" }); }
-  function launch(id, fromRect) {
+  function launch(id, fromRect, trusted=false) {
     if (busy || cur) return; const d = defs[id]; if (!d) return;
 
     busy = true; let w = wins.get(id); const fresh = !w;
     try{if (!w) w = mkWin(d);}catch(error){busy=false;hg.inert=false;focusTarget(iconEls[id]);say("Couldn’t open this app. Try again.");console.warn("Phone app initialization failed",error);return;}
-    order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid");w.el.inert=false; fit();
+    requestPhoneHaptic("switch",trusted);order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid");w.el.inert=false; fit();
     const r = fromRect || rel($(".ib", iconEls[id])); const kf = zoomKf(r);
     let a;try{a=animateUI(w.el,[kf.from, kf.to], { duration: 620, easing: EO }); animateUI(w.c,[{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 40, easing: "ease-out", fill: "backwards" });homeFx(true,620);}catch{hg.inert=true;}
     if(!fresh)showApp(w);finished(a,()=>{busy=false;if(!w.el.contains(document.activeElement))focusTarget(hb);});
@@ -957,7 +960,7 @@ if (sc) (function () {
   });
   addEventListener("pointerup", (e) => {
     if (!swDrag||e.pointerId!==swDrag.id)return;const d=swDrag,p=localPoint(d.matrix,e);swDrag=null;const id=d.el.dataset.id,tap=p&&Math.abs(p[1]-d.y0)<8&&Math.abs(p[0]-d.x0)<8;
-    if (tap) { if(busy)return; closeSw(); const p = os.offsetWidth / 393, W = os.offsetWidth; launchFromCard(id, { x: W * (1 - 245 / 393) / 2, y: 128 * p, w: 245 * p, h: 530 * p, rad: 30 }); return; }
+    if (tap) { if(busy)return; closeSw(); const p = os.offsetWidth / 393, W = os.offsetWidth; launchFromCard(id, { x: W * (1 - 245 / 393) / 2, y: 128 * p, w: 245 * p, h: 530 * p, rad: 30 },e.isTrusted); return; }
     if (d.dy < -90 || (d.v < -0.5 && d.dy < -20)) dismissCard(d.el, d.v);
     else { const cur = d.el.style.transform || "none", co = d.el.style.opacity || "1"; d.el.style.transform = ""; d.el.style.opacity = ""; animateUI(d.el,[{ transform: cur, opacity: co }, { transform: "none", opacity: 1 }], { duration: 560, easing: EO }); }
   });
@@ -974,12 +977,12 @@ if (sc) (function () {
   }
   swr.addEventListener("keydown",e=>{
     const card=e.target.closest(".swc");if(!card||busy||locked)return;
-    if(e.key==="Enter"||e.key===" "){e.preventDefault();closeSw();const p=os.offsetWidth/393,W=os.offsetWidth;launchFromCard(card.dataset.id,{x:W*(1-245/393)/2,y:128*p,w:245*p,h:530*p,rad:30});}
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();closeSw();const p=os.offsetWidth/393,W=os.offsetWidth;launchFromCard(card.dataset.id,{x:W*(1-245/393)/2,y:128*p,w:245*p,h:530*p,rad:30},e.isTrusted);}
     else if(e.key==="Delete"){e.preventDefault();dismissCard(card,0);}
     else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();const cards=[...swr.children].filter(el=>!el.inert),i=cards.indexOf(card),next=cards[Math.max(0,Math.min(cards.length-1,i+(e.key==="ArrowRight"?1:-1)))];focusTarget(next);next?.scrollIntoView({block:"nearest",inline:"center"});}
   });
-  function launchFromCard(id, r) {
-    if(busy||locked)return;const w = wins.get(id); if (!w) return closeSw(); busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid");w.el.inert=false;fit();showApp(w);
+  function launchFromCard(id, r, trusted=false) {
+    if(busy||locked)return;const w = wins.get(id); if (!w) return closeSw(); requestPhoneHaptic("switch",trusted);busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid");w.el.inert=false;fit();showApp(w);
     const W = os.offsetWidth, s = r.w / W, p = W / 393;
     const from = { transform: `translate(${r.x}px,${r.y}px) scale(${s})`, clipPath: `inset(0px 0px 0px 0px round ${30 * p / s}px)` }, to = { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` };
     homeFx(true, 1); const a=animateUI(w.el,[from,to],{duration:620,easing:EO});finished(a,()=>{busy=false;if(!w.el.contains(document.activeElement))focusTarget(hb);});
@@ -1000,18 +1003,19 @@ if (sc) (function () {
     if (!g || (e && e.pointerId !== g.id)) return; const d = g; g = null; const tap=Math.abs(d.dy)<5&&Math.abs(d.dx||0)<8&&performance.now()-d.t0<400;
     if (locked) {
       lk.classList.remove("drag"); lk.classList.add("snap");
-      if ((d.dy>70||d.v>.5)&&d.dy>Math.abs(d.dx||0)*1.2||tap) { lk.style.transform = ""; lk.style.opacity = ""; openPc(); } else { lk.style.transform = ""; lk.style.opacity = ""; }
+      if ((d.dy>70||d.v>.5)&&d.dy>Math.abs(d.dx||0)*1.2||tap) { lk.style.transform = ""; lk.style.opacity = ""; requestPhoneHaptic("gesture",e?.isTrusted===true);openPc(); } else { lk.style.transform = ""; lk.style.opacity = ""; }
       setTimeout(() => lk.classList.remove("snap"), 450); return;
     }
-    if (sw.classList.contains("on")) { if (tap || d.dy > 40) { closeSw(); homeFx(false, 420); } return; }
+    if (sw.classList.contains("on")) { if (tap || d.dy > 40) { requestPhoneHaptic("gesture",e?.isTrusted===true);closeSw(); homeFx(false, 420); } return; }
     if (!cur) return;
     if (busy) return;
     const w = cur, W = os.offsetWidth, H = os.offsetHeight, p = W / 393;
-    if (tap) { closeToHome(); return; }
+    if (tap) { requestPhoneHaptic("gesture",e?.isTrusted===true);closeToHome(); return; }
     if (d.dy < 10) { w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; homeFx(true, 1); return; }
     const from = { transform: w.el.style.transform, clipPath: w.el.style.clipPath };
-    if (d.v > 0.45 || d.dy > 260) { w.el.style.transform = ""; w.el.style.clipPath = ""; const hf = { transform: hg.style.transform || "scale(1.14)", opacity: hg.style.opacity || "0" }; hg.style.transform = ""; hg.style.opacity = ""; cur = w; closeToHome(from, true, Math.max(0, d.v) * 1000 / (H / p) * 1.4, hf); }
+    if (d.v > 0.45 || d.dy > 260) { requestPhoneHaptic("gesture",e?.isTrusted===true);w.el.style.transform = ""; w.el.style.clipPath = ""; const hf = { transform: hg.style.transform || "scale(1.14)", opacity: hg.style.opacity || "0" }; hg.style.transform = ""; hg.style.opacity = ""; cur = w; closeToHome(from, true, Math.max(0, d.v) * 1000 / (H / p) * 1.4, hf); }
     else if (d.dy > 90) {
+      requestPhoneHaptic("switch",e?.isTrusted===true);
       // hold -> app switcher: shrink the app into the centre card position
       w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; busy = true; cur = null;hideApp(w);w.el.inert=true;
       const sc2 = 245 / 393, to = { transform: `translate(${W * (1 - sc2) / 2}px,${128 * p}px) scale(${sc2})`, clipPath: `inset(0px round ${30 * p / sc2}px)` };
@@ -1032,16 +1036,20 @@ if (sc) (function () {
   addEventListener("resize",cancelGestures);
   window.visualViewport?.addEventListener("resize",cancelGestures);
   addEventListener("blur",cancelGestures);
-  function keyboardSwitcher(){
+  function keyboardSwitcher(trusted=false){
     if(locked||!order.some(id=>wins.has(id)))return;
-    if(sw.classList.contains("on")){closeSw();homeFx(false,240);return;}
-    transitionEpoch++;busy=false;
+    if(sw.classList.contains("on")){requestPhoneHaptic("gesture",trusted);closeSw();homeFx(false,240);return;}
+    requestPhoneHaptic("switch",trusted);transitionEpoch++;busy=false;
     if(cur){const w=cur;cur=null;hideApp(w);w.el.getAnimations().forEach(a=>a.cancel());w.c.getAnimations().forEach(a=>a.cancel());w.el.classList.add("hid");w.el.inert=true;w.el.style.transform="";w.el.style.clipPath="";}
     openSw();
   }
   hb.addEventListener("keydown",e=>{
     if(e.key!=="Enter"&&e.key!==" ")return;e.preventDefault();e.stopPropagation();
-    if(e.shiftKey&&!locked){keyboardSwitcher();return;}if(locked)openPc();else if(sw.classList.contains("on")){closeSw();homeFx(false,240);}else if(cur)closeToHome();
+    if(e.shiftKey&&!locked){keyboardSwitcher(e.isTrusted);return;}if(locked){requestPhoneHaptic("gesture",e.isTrusted);openPc();}else if(sw.classList.contains("on")){requestPhoneHaptic("gesture",e.isTrusted);closeSw();homeFx(false,240);}else if(cur){requestPhoneHaptic("gesture",e.isTrusted);closeToHome();}
+  });
+  sc.addEventListener("click",e=>{
+    if(!e.isTrusted||e.defaultPrevented||!cur||busy||locked)return;
+    const b=e.target?.closest?.("button,[role=button],[role=switch],select");if(!b||b.closest("[inert],[hidden],#phpc,#pho-hb,.phone-haptics-options,.ic")||b.disabled||b.getAttribute("aria-disabled")==="true")return;requestPhoneHaptic("tap",true);
   });
   // swiping up on the home screen (no app open) does nothing, like iOS; tapping the indicator in the switcher goes home
   fit();tick();syncHouseGuidance();

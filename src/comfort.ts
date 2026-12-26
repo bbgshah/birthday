@@ -1,5 +1,6 @@
 import {DEFAULT_MOVEMENT,movementOptions,saveMovementOptions} from "./movement-preferences.ts";
 import {DEFAULT_PHONE_INPUT,PHONE_SHORTCUTS,phoneInput,savePhoneInput,type PhoneShortcut} from "./phone-input.ts";
+import {phoneHapticControls} from "./phone-haptics-ui.ts";
 import type {PhoneEdgeMode} from "./phone-edge-gesture.ts";
 import { GRAPHICS_KEY } from "./graphics-settings";
 
@@ -45,8 +46,8 @@ export function phoneControls(container:HTMLElement){
   const reset=document.createElement("button");reset.type="button";reset.textContent="Restore phone control defaults";
   function refresh(){shortcut.value=options.shortcut;font.value=String(options.fontScale);edge.value=options.edgeSwipe;toggles.forEach(update=>update());}
   controls.addEventListener("focusin",()=>{options=phoneInput();refresh();});
-  reset.onclick=()=>change(DEFAULT_PHONE_INPUT);refresh();
-  controls.append(reset);container.append(controls);movementControls(container);
+  reset.onclick=()=>{change(DEFAULT_PHONE_INPUT);feedback.refresh();};refresh();
+  controls.append(reset);container.append(controls);const feedback=phoneHapticControls(container);movementControls(container);
 }
 export function comfort(container:HTMLElement){
   const heading=document.createElement("h2");

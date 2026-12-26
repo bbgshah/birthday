@@ -4,7 +4,7 @@ import {normalizePhoneInput,DEFAULT_PHONE_INPUT,phoneInput} from "../src/phone-i
 test("phone preferences are bounded and safe when storage is unavailable",()=>{
   assert.deepEqual(phoneInput(),DEFAULT_PHONE_INPUT);
   assert.deepEqual(normalizePhoneInput({shortcut:"KeyP",fontScale:"1.5",tapFeedback:1}),DEFAULT_PHONE_INPUT);
-  assert.deepEqual(normalizePhoneInput({shortcut:"KeyO",fontScale:9,tapFeedback:true,largeTargets:true}),{shortcut:"KeyO",fontScale:1.35,tapFeedback:true,largeTargets:true,locationIndicator:false,edgeSwipe:"either",hideScreen:false});
+  assert.deepEqual(normalizePhoneInput({shortcut:"KeyO",fontScale:9,tapFeedback:true,largeTargets:true}),{shortcut:"KeyO",fontScale:1.35,tapFeedback:true,largeTargets:true,locationIndicator:false,edgeSwipe:"either",hideScreen:false,haptics:"subtle"});
   assert.deepEqual(normalizePhoneInput({shortcut:"KeyW",fontScale:0}),DEFAULT_PHONE_INPUT);
 });
 
