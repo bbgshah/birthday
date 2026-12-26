@@ -3,7 +3,7 @@ import { openRoomRenderer } from "../src/rooms/renderer";
 import { installFixtureLighting } from "../src/rooms/mansion/lighting";
 import { installLightProbes } from "../src/rooms/mansion/light-probes";
 import { housePower } from "../src/rooms/mansion/power";
-import { screenTint } from "../src/rooms/mansion/screen-light";
+import { screenTint,screenBands,watchScreen } from "../src/rooms/mansion/screen-light";
 import { cinemaWorld } from "../src/rooms/mansion/basement";
 import { SCREEN } from "../src/rooms/auditorium/layout";
 
@@ -68,5 +68,58 @@ export async function checkProbePower() {
   for(let c=0;c<3;c++)if(screenPixels[c][c]<Math.max(...screenPixels[c].filter((_,i)=>i!==c))+20)
     throw new Error("Live screen color failed to update: "+JSON.stringify(screenPixels));
   if(Math.max(...screenPixels[3])>45)throw new Error("Dark screen retained stale color: "+JSON.stringify(screenPixels));
-  return {results,screenPixels,backend:canvas.dataset.renderer};
+  // Actual sampled canvases: source-left is world-X positive because the
+  // auditorium feed is horizontally flipped inside the cylinder. Confirm
+  // the three zones visibly tint different hall surfaces.
+  screenRoot.remove(screenPlane);
+  const samples=[point.x+6,point.x,point.x-6];
+  for(const x of samples){
+    const tile=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),
+      new THREE.MeshStandardMaterial({color:0xe9e9e9,roughness:.75}));
+    tile.position.set(x,point.y,point.z);screenRoot.add(tile);
+  }
+  installFixtureLighting(screenRoot);
+  renderer.setSize(720,240,false);
+  const wide=new THREE.OrthographicCamera(-8,8,8/3,-8/3,.01,100);
+  wide.position.set(point.x,point.y,point.z+5);wide.lookAt(point.x,point.y,point.z);
+  function frame(colors:string[]){
+    const image=document.createElement("canvas");image.width=120;image.height=40;
+    const ctx=image.getContext("2d")!;
+    colors.forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(i*40,0,40,40);});
+    return image;
+  }
+  async function waitFor(predicate:()=>boolean){
+    const deadline=performance.now()+6000;
+    while(!predicate()&&performance.now()<deadline)await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+    if(!predicate())throw Error("Screen sample did not settle");
+  }
+  function spatialPixels(){
+    renderer.render(scene,wide);
+    return samples.map(x=>{
+      const pixel=new Uint8Array(4),px=Math.floor((x-point.x+8)/16*720);
+      gl.readPixels(px,120,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      return [...pixel.slice(0,3)];
+    });
+  }
+  const dominates=(rgb:number[],index:number)=>rgb[index]>Math.max(...rgb.filter((_,i)=>i!==index))+16;
+  watchScreen(frame(["#ff0000","#00ff00","#0000ff"]));
+  await waitFor(()=>screenBands[0].value.r>.95&&screenBands[1].value.g>.95&&screenBands[2].value.b>.95);
+  const spatial=spatialPixels();
+  if(!spatial.every((rgb,i)=>dominates(rgb,i)))throw Error("Screen zones are not spatially aligned: "+JSON.stringify(spatial));
+  const originalBitmap=globalThis.createImageBitmap;
+  let fallbackPixels:number[][]=[];
+  try{
+    globalThis.createImageBitmap=async()=>{throw new DOMException("Simulated bitmap export restriction","SecurityError");};
+    watchScreen(frame(["#0000ff","#00ff00","#ff0000"]));
+    await waitFor(()=>screenBands[0].value.b>.95&&screenBands[1].value.g>.95&&screenBands[2].value.r>.95);
+    fallbackPixels=spatialPixels();
+    if(!fallbackPixels.every((rgb,i)=>dominates(rgb,2-i)))throw Error("Direct-canvas screen sample did not reverse colors: "+JSON.stringify(fallbackPixels));
+  }finally{globalThis.createImageBitmap=originalBitmap;}
+  // Once a still image has settled, clearing it must still start a fade.
+  await waitFor(()=>screenBands[0].value.b>.999&&screenBands[2].value.r>.999);
+  watchScreen(null);
+  await waitFor(()=>screenTint.value.r<.001&&screenTint.value.g<.001&&screenTint.value.b<.001);
+  const cleared=spatialPixels();
+  if(cleared.some(rgb=>Math.max(...rgb)>45))throw Error("Cleared screen retained stale lighting: "+JSON.stringify(cleared));
+  return {results,screenPixels,spatial,fallbackPixels,cleared,backend:canvas.dataset.renderer};
 }

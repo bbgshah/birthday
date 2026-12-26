@@ -6,7 +6,7 @@ import lightingUrl from "../../assets/mansion-lighting.bin?url";
 import { ORIGINAL_ORIGIN } from "./legacy-room/layout";
 import { legacyView, legacyCeiling, bakedSupply, housePower } from "./power";
 import { LIGHT_LAYERS, type LightLayer } from "./light-fixtures";
-import { BAKED_SCREEN_GAIN, createScreenGlow, screenTint, setAnalyticScreenLight } from "./screen-light";
+import { BAKED_SCREEN_GAIN, createScreenGlow, spatialScreenTint, setAnalyticScreenLight } from "./screen-light";
 
 // Each volume has its own extent so small studio and bedroom layers fit tightly.
 type Triple = [number, number, number];
@@ -60,7 +60,7 @@ class ProbeLightNode extends AmbientLightNode {
       const facing = normalWorld.dot(direction).mul(.43).add(.62).clamp(.19, 1.05);
       const irradiance = facing.mul(probe.a.mul(probe.a).mul(RANGE));
       const light = colorNode.mul(irradiance.mul(supply));
-      context.irradiance.addAssign(layer === "screen" ? light.mul(screenTint).mul(BAKED_SCREEN_GAIN) : light);
+      context.irradiance.addAssign(layer === "screen" ? light.mul(spatialScreenTint).mul(BAKED_SCREEN_GAIN) : light);
     };
     if (layer !== "fixed") {
       // Only the fixed volume spans the estate. Skip unrelated room samples.

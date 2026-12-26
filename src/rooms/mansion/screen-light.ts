@@ -1,12 +1,13 @@
 import { AmbientLight, Color, PointLight, type Object3D } from "three";
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
-import { float, length, max, min, normalWorld, positionWorld, reflectVector, smoothstep, uniform, renderGroup, vec3 } from "three/tsl";
+import { float, length, max, min, mix, normalWorld, positionWorld, reflectVector, smoothstep, uniform, renderGroup, vec3 } from "three/tsl";
 import { AUDITORIUM, SCREEN } from "../auditorium/layout";
 import { cinemaWorld } from "./basement";
 import { bakeFixture } from "./light-fixtures";
 import { housePower } from "./power";
+import { emptyScreenSample,screenColorSample,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT } from "./screen-color-sample.ts";
 
-// The picture on the curved screen lights the hall. Two paths share one live colour:
+// The picture on the curved screen lights the hall. Two paths share the same spatial sample:
 //  - baked: a "screen" probe volume (scripts/bake-lighting.mjs) tinted by the live colour;
 //  - analytic: fallback when the loaded bake has no screen volume.
 // The same colour also lifts reflections on glossy surfaces, and a very dim floor stops the hall
@@ -18,6 +19,8 @@ const DARK_FLOOR = [.105, .11, .13] as const;
 // The probe and analytic glow share the live screen sample across render
 // pipelines. Render-scoped uniforms refresh the ambient light itself.
 export const screenTint = uniform(new Color(0, 0, 0)).setGroup(renderGroup);
+export const screenBands = Array.from({length:3},()=>uniform(new Color(0,0,0)).setGroup(renderGroup));
+const spatialActive=uniform(0).setGroup(renderGroup);
 const analytic = uniform(1).setGroup(renderGroup);
 const hallLights = uniform(1).setGroup(renderGroup);
 export const setAnalyticScreenLight = (on: boolean) => { analytic.value = on ? 1 : 0; };
@@ -32,6 +35,15 @@ const corners = [
 const lo = vec3(...(["x", "y", "z"] as const).map(k => Math.min(corners[0][k], corners[1][k])) as [number, number, number]);
 const hi = vec3(...(["x", "y", "z"] as const).map(k => Math.max(corners[0][k], corners[1][k])) as [number, number, number]);
 const centre = cinemaWorld({ x: SCREEN.apex + .5, y: SCREEN.bottom + SCREEN.panelHeight / 2, z: SCREEN.z });
+const halfChord=SCREEN.radius*Math.sin(SCREEN.panelWidth/(2*SCREEN.radius));
+// The canvas texture is mirrored when projected inside the curved panel.
+// Map the positive world-X wall to the left screen band. Distant diffuse
+// bounce gradually mixes toward the global color instead of hard stripes.
+const sourceU=float(.5).sub(positionWorld.x.sub(centre.x).div(2*halfChord)).clamp(0,1);
+const leftCentre=mix(screenBands[0],screenBands[1],smoothstep(1/6,.5,sourceU));
+const nearColor=mix(leftCentre,screenBands[2],smoothstep(.5,5/6,sourceU));
+const diffuseBlend=smoothstep(18,30,positionWorld.z.sub(centre.z).abs());
+export const spatialScreenTint=mix(screenTint,mix(nearColor,screenTint,diffuseBlend),spatialActive);
 
 class ScreenGlow extends AmbientLight {}
 class ScreenGlowNode extends AmbientLightNode {
@@ -44,12 +56,12 @@ class ScreenGlowNode extends AmbientLightNode {
     const direction = toScreen.div(distance.max(.001));
     const reach = float(1).div(distance.div(9).pow(2).add(1));
     const wrap = normalWorld.dot(direction).mul(.55).add(.45).clamp(0, 1);
-    const glow = screenTint.mul(wrap.mul(reach).mul(ANALYTIC_GAIN).mul(analytic));
+    const glow = spatialScreenTint.mul(wrap.mul(reach).mul(ANALYTIC_GAIN).mul(analytic));
     // Dim, slightly cool ambient with a touch of sky bias: albedo keeps its colour, just darker.
     const dark = vec3(...DARK_FLOOR).mul(normalWorld.y.mul(.25).add(.85)).mul(float(1).sub(hallLights));
     context.irradiance.addAssign(glow.add(dark).mul(hall));
     // Glossy ceiling, silver and leather pick up the picture in their reflections.
-    context.radiance?.addAssign(screenTint.mul(max(reflectVector.dot(direction), 0).pow(5).mul(reach).mul(.9).mul(hall)));
+    context.radiance?.addAssign(spatialScreenTint.mul(max(reflectVector.dot(direction), 0).pow(5).mul(reach).mul(.9).mul(hall)));
     return null;
   }
 }
@@ -68,53 +80,82 @@ export function screenFixtures(parent: Object3D) {
   }
 }
 
-// Average colour of the live picture. Sampled at up to 10 Hz, then eased every frame so the
-// room follows the picture smoothly without strobing on cuts.
+// Tiny downscaled sample: three bands, plus an average for deep diffuse
+// bounce. No video pixels are transmitted; the source stays on this device.
 const probe = document.createElement("canvas");
-probe.width = 8; probe.height = 4;
+probe.width = SCREEN_SAMPLE_WIDTH; probe.height = SCREEN_SAMPLE_HEIGHT;
 const pixels = probe.getContext("2d", { willReadFrequently: true })!;
-const target = new Color();
+const targets = Array.from({length:4},()=>new Color());
+const uniforms=[screenTint,...screenBands];
 let source: CanvasImageSource | null = null;
+let revision=0,directFallback=false;
 let running = false, dirty = false, last = 0, lastSample = -Infinity;
-const linear = (v: number) => (v / 255) ** 2.2;
-// Downscale off the render path: drawing a GPU-backed picture straight into a CPU canvas blocks each sample.
 let sampling = false;
+function setTargets(sample:ReturnType<typeof screenColorSample>){
+  [sample.average,...sample.bands].forEach((rgb,i)=>targets[i].setRGB(...rgb));
+}
+function wake(){
+  if(!running){running=true;last=performance.now();requestAnimationFrame(tick);}
+}
+function remaining(){
+  return uniforms.reduce((delta,current,i)=>{
+    const a=current.value,b=targets[i];
+    return Math.max(delta,Math.abs(a.r-b.r),Math.abs(a.g-b.g),Math.abs(a.b-b.b));
+  },0);
+}
 async function sample() {
-  const from = source;
-  if (!from) return;
-  sampling = true;
-  try {
-    const small = await createImageBitmap(from, { resizeWidth: 8, resizeHeight: 4, resizeQuality: "low" });
-    if (from !== source) { small.close(); return; }
-    pixels.drawImage(small, 0, 0);
-    small.close();
-    const d = pixels.getImageData(0, 0, 8, 4).data;
-    let r = 0, g = 0, b = 0;
-    for (let i = 0; i < d.length; i += 4) { r += linear(d[i]); g += linear(d[i + 1]); b += linear(d[i + 2]); }
-    target.setRGB(r / 32, g / 32, b / 32);
-  } catch { target.setRGB(0, 0, 0); /* tainted or unready source: treat as dark */ }
-  finally {
-    sampling = false;
-    // Wake the easing loop if it settled while this sample was in flight.
-    if (!running && source) { running = true; last = performance.now(); requestAnimationFrame(tick); }
+  const from = source,token=revision;
+  if(!from)return;
+  sampling=true;
+  const current=()=>from===source&&token===revision;
+  try{
+    if(!directFallback){
+      try{
+        const small=await createImageBitmap(from,{resizeWidth:SCREEN_SAMPLE_WIDTH,resizeHeight:SCREEN_SAMPLE_HEIGHT,resizeQuality:"low"});
+        try{if(!current())return;pixels.drawImage(small,0,0,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT);}
+        finally{small.close();}
+      }catch{
+        if(!current())return;
+        // Some WebKit builds cannot export an image bitmap from a live
+        // video/canvas. Read a tiny canvas at a lower frequency instead.
+        directFallback=true;
+        pixels.drawImage(from,0,0,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT);
+      }
+    }else pixels.drawImage(from,0,0,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT);
+    if(!current())return;
+    setTargets(screenColorSample(pixels.getImageData(0,0,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT).data));
+    spatialActive.value=1;
+  }catch{
+    if(current()){
+      setTargets(emptyScreenSample());
+      // A tainted source must not poison the next, permitted source.
+      probe.width=SCREEN_SAMPLE_WIDTH;
+    }
+  }finally{
+    sampling=false;
+    if(dirty||remaining()>.001)wake();
   }
 }
-function tick(now: number) {
-  const dt = Math.min(.1, (now - last) / 1000 || .016);
-  last = now;
-  if (dirty && !sampling && now - lastSample >= 100) { dirty=false; lastSample = now; void sample(); }
-  const tint = screenTint.value as Color;
-  tint.lerp(target, 1 - Math.exp(-dt * 18));
-  if (!dirty && Math.max(Math.abs(tint.r-target.r),Math.abs(tint.g-target.g),Math.abs(tint.b-target.b)) < .001) {
-    tint.copy(target);
+function tick(now:number){
+  const dt=Math.min(.1,(now-last)/1000||.016);
+  last=now;
+  const interval=directFallback?250:100;
+  if(dirty&&!sampling&&now-lastSample>=interval){dirty=false;lastSample=now;void sample();}
+  const blend=1-Math.exp(-dt*18);
+  uniforms.forEach((uniform,i)=>uniform.value.lerp(targets[i],blend));
+  if(!dirty&&!sampling&&remaining()<.001){
+    uniforms.forEach((uniform,i)=>uniform.value.copy(targets[i]));
+    if(!source)spatialActive.value=0;
     running=false;
     return;
   }
   requestAnimationFrame(tick);
 }
-export function watchScreen(next: CanvasImageSource | null) {
-  source = next;
+export function watchScreen(next:CanvasImageSource|null){
+  if(next!==source){source=next;revision++;directFallback=false;lastSample=-Infinity;}
   dirty=!!next;
-  if(!next)target.setRGB(0,0,0);
-  if (!running && next) { running = true; last = performance.now(); requestAnimationFrame(tick); }
+  if(!next){setTargets(emptyScreenSample());if(remaining()<=.001)spatialActive.value=0;}
+  // Clearing a still picture must also fade it out, even if the sampling
+  // loop had already settled. Never keep a stale color after stopping.
+  if(next||remaining()>.001)wake();
 }
