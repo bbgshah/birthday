@@ -1,0 +1,185 @@
+name: NYC roof and facade visual QA (isolated)
+on:
+  push:
+    branches: ["qa/nyc-roof-facade-03c85b"]
+permissions:
+  contents: read
+concurrency:
+  group: nyc-roof-facade-03c85b-qa
+  cancel-in-progress: false
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/qa/nyc-roof-facade-03c85b'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout exact reviewed candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 03c85b78698c51cc2102f6860d88dba813ccbbf7
+          persist-credentials: false
+      - name: Verify existing runner tools and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 03c85b78698c51cc2102f6860d88dba813ccbbf7
+          command -v google-chrome
+          google-chrome --version
+          if ! command -v chromedriver; then
+            test -x "${CHROMEWEBDRIVER:-/nonexistent}/chromedriver"
+            echo "$CHROMEWEBDRIVER" >> "$GITHUB_PATH"
+          fi
+          node --version
+          npm ci
+          npm run build
+      - name: Bounded local-only visual verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nyc-qa-artifacts"
+          chromedriver --version
+          timeout --kill-after=5s 250s python -u - <<'PY'
+          import base64, json, math, os, pathlib, shutil, subprocess, time, urllib.request
+          from contextlib import ExitStack
+          root=pathlib.Path.cwd()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"nyc-qa-artifacts"
+          result={"candidate":"03c85b78698c51cc2102f6860d88dba813ccbbf7","street":{},"roof":{},"note":"Public synthetic QA; draw submissions are not GPU-completed FPS."}
+          def save():
+              (out/"qa-result.json").write_text(json.dumps(result,indent=2)+"\n")
+          def request(method,path,body=None,deadline=20):
+              payload=None if body is None else json.dumps(body).encode()
+              req=urllib.request.Request("http://127.0.0.1:9515"+path,data=payload,method=method,headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=deadline) as r:
+                  value=json.load(r).get("value")
+              if isinstance(value,dict) and value.get("error"):
+                  raise RuntimeError("WebDriver error")
+              return value
+          def wait_http(url,seconds=12):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      with urllib.request.urlopen(url,timeout=2) as r:
+                          if r.status==200:return
+                  except Exception:pass
+                  time.sleep(.3)
+              raise TimeoutError("local service unavailable")
+          def wait_value(eval_,expr,seconds):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  if eval_(expr):return
+                  time.sleep(.35)
+              raise TimeoutError("render phase exceeded bounded wait")
+          def sanitized(s):
+              keys=("loaded","pending","total","facadeCells","detailTiles","closePBR","realism","quality","reduced","backend","drawSerial","drawCalls","triangles","mansionPreview","sky","skyPhoto","skyEnvironment","position")
+              return {k:s[k] for k in keys if k in s}
+          def write_png(value,name):
+              b=base64.b64decode(value,validate=True)
+              if len(b)>5_000_000 or not b.startswith(b"\x89PNG\r\n\x1a\n"):raise RuntimeError("invalid screenshot")
+              (out/name).write_bytes(b)
+          def start(stack,args):
+              p=subprocess.Popen(args,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              def stop():
+                  p.terminate()
+                  try:p.wait(timeout=4)
+                  except subprocess.TimeoutExpired:p.kill();p.wait()
+              stack.callback(stop)
+          roof_fixture=r'''<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style><canvas></canvas><script type="module">
+          import * as THREE from "three";
+          import {getManifest,getTile} from "/src/nyc/data.ts";
+          import {buildTileGeometry} from "/src/nyc/mesh.ts";
+          import {createCityMaterials} from "/src/nyc/materials.ts";
+          import {roofPatchFor} from "/src/nyc/roof-patches.ts";
+          import {openRoomRenderer} from "/src/rooms/renderer.ts";
+          try {
+            const tile=await getTile(await getManifest(),"7,4"),m=createCityMaterials(),root=buildTileGeometry(tile,m,false);
+            const scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d5e2);
+            scene.add(root,new THREE.HemisphereLight(0xe9f5ff,0x8b8a78,2));
+            const sun=new THREE.DirectionalLight(0xffebcb,2);sun.position.set(-250,340,200);scene.add(sun);
+            const camera=new THREE.PerspectiveCamera(55,640/420,.1,1200);
+            const opened=await openRoomRenderer(document.querySelector("canvas"),{});
+            if(opened.canvas!==document.querySelector("canvas"))document.querySelector("canvas").replaceWith(opened.canvas);
+            const renderer=opened.output.renderer;renderer.setPixelRatio(1);renderer.setSize(640,420,false);
+            camera.position.set(196,115,68);camera.lookAt(231,24,116);
+            opened.output.drawMetrics.draw(()=>renderer.render(scene,camera),()=>"off");
+            if(!opened.output.native)renderer.getContext().flush();
+            window.qa={ready:true,backend:opened.output.native?"webgpu":"webgl2",survey:root.userData.surveyRoof,matched:tile.b.filter(b=>roofPatchFor(tile,b)).map(b=>b[3]),drawSerial:opened.output.drawMetrics.read().drawSerial};
+          }catch(e){window.qa={ready:false,error:true}}
+          </script>'''
+          save()
+          ok=True
+          try:
+              with ExitStack() as stack:
+                  start(stack,[shutil.which("chromedriver"),"--port=9515","--allowed-ips=127.0.0.1"])
+                  wait_http("http://127.0.0.1:9515/status")
+                  args=["--headless=new","--no-sandbox","--disable-dev-shm-usage","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking","--disable-sync","--no-first-run","--disable-default-apps","--window-size=640,420","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]
+                  caps={"browserName":"chrome","pageLoadStrategy":"eager","goog:chromeOptions":{"binary":shutil.which("google-chrome"),"args":args}}
+                  session=request("POST","/session",{"capabilities":{"alwaysMatch":caps}})
+                  sid=session["sessionId"];base="/session/"+sid
+                  def call(method,path,body=None,deadline=20):return request(method,base+path,body,deadline)
+                  def close():
+                      try:call("DELETE","",deadline=4)
+                      except Exception:pass
+                  stack.callback(close)
+                  call("POST","/timeouts",{"pageLoad":25000,"script":12000,"implicit":0})
+                  def eval_(expr):return call("POST","/execute/sync",{"script":"return ("+expr+")","args":[]},deadline=15)
+                  def action(expr):return call("POST","/execute/sync",{"script":expr,"args":[]},deadline=15)
+                  # Synthetic navigation continuity on localhost only, not authentication.
+                  source="if(location.hostname==='127.0.0.1'){try{sessionStorage.setItem('birthday-nyc-gate-entry-v1','entered');sessionStorage.setItem('manhattan-weather-profile-v1',JSON.stringify({condition:'clear',time:'day'}));}catch{};window.qaErrors=0;window.addEventListener('error',()=>window.qaErrors++);window.addEventListener('unhandledrejection',()=>window.qaErrors++);}"
+                  call("POST","/goog/cdp/execute",{"cmd":"Page.addScriptToEvaluateOnNewDocument","params":{"source":source}})
+                  start(stack,["python","-m","http.server","8765","--bind","127.0.0.1","--directory","dist"])
+                  wait_http("http://127.0.0.1:8765/")
+                  try:
+                      t0=time.monotonic()
+                      call("POST","/url",{"url":"http://127.0.0.1:8765/nyc.html?from=estate"},deadline=30)
+                      wait_value(eval_,"window.NYC?.stats().drawSerial>0 && !document.querySelector('#start-walk').disabled",65)
+                      result["street"]["firstSeconds"]=round(time.monotonic()-t0,2)
+                      result["street"]["first"]=sanitized(eval_("NYC.stats()"));save()
+                      action("document.querySelector('#start-walk').click();document.querySelector('#view-toggle').click()")
+                      if not eval_("document.querySelector('#city-start').hidden"):raise RuntimeError("start failed")
+                      write_png(call("GET","/screenshot",deadline=30),"street-first.png")
+                      wait_value(eval_,"NYC.stats().realism||NYC.stats().reduced",20)
+                      if eval_("NYC.stats().reduced"):action("document.querySelector('#quality-toggle').click()")
+                      wait_value(eval_,"NYC.stats().realism && NYC.stats().facadeCells>0 && NYC.stats().closePBR===2 && NYC.stats().drawSerial>=4",35)
+                      before=eval_("NYC.stats()");result["street"]["settled"]=sanitized(before);save()
+                      write_png(call("GET","/screenshot",deadline=30),"street-detail.png")
+                      t=time.monotonic()
+                      call("POST","/actions",{"actions":[{"type":"key","id":"walk","actions":[{"type":"keyDown","value":"w"},{"type":"pause","duration":1500},{"type":"keyUp","value":"w"}]}]},deadline=12)
+                      after=eval_("NYC.stats()")
+                      distance=math.hypot(after["position"]["x"]-before["position"]["x"],after["position"]["z"]-before["position"]["z"])
+                      result["street"]["movement"]={"metres":round(distance,3),"seconds":round(time.monotonic()-t,3),"submittedDraws":after["drawSerial"]-before["drawSerial"]}
+                      result["street"]["pageErrors"]=eval_("window.qaErrors??0")
+                      if distance<.1 or result["street"]["pageErrors"]:raise RuntimeError("movement or page check failed")
+                      result["street"]["passed"]=True
+                  except Exception as e:
+                      result["street"]["passed"]=False;result["street"]["errorType"]=type(e).__name__;ok=False
+                  save()
+                  # Ephemeral runner fixture; never committed or served publicly.
+                  (root/"qa-roof-local.html").write_text(roof_fixture)
+                  start(stack,["npm","run","dev","--","--host","127.0.0.1","--port","8766","--strictPort"])
+                  wait_http("http://127.0.0.1:8766/qa-roof-local.html")
+                  try:
+                      call("POST","/url",{"url":"http://127.0.0.1:8766/qa-roof-local.html"},deadline=30)
+                      wait_value(eval_,"window.qa?.ready||window.qa?.error",45)
+                      q=eval_("window.qa");result["roof"]["geometry"]=q
+                      assert q.get("ready") and q.get("survey")=={"surveyYear":2017,"buildings":3,"measuredTriangles":376,"fallbackTriangles":141}
+                      assert sorted(q["matched"])==[1011753,1011855,1011862]
+                      write_png(call("GET","/screenshot",deadline=30),"roof-overhead.png")
+                      result["roof"]["pageErrors"]=eval_("window.qaErrors??0")
+                      if result["roof"]["pageErrors"]:raise RuntimeError("roof page check failed")
+                      result["roof"]["passed"]=True
+                  except Exception as e:
+                      result["roof"]["passed"]=False;result["roof"]["errorType"]=type(e).__name__;ok=False
+                  save()
+          except Exception as e:
+              result["runnerErrorType"]=type(e).__name__;ok=False;save()
+          print(json.dumps(result))
+          if not ok:raise SystemExit(1)
+          PY
+      - name: Upload only local public QA images and metrics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nyc-roof-facade-03c85b-visual-qa
+          path: ${{ runner.temp }}/nyc-qa-artifacts/
+          retention-days: 1
+          if-no-files-found: warn
