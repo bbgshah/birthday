@@ -1,3 +1,6 @@
+import {ART,artWalls} from "../src/rooms/mansion/art-layout.ts";
+import {WORKSHOP} from "../src/rooms/mansion/workshop-layout.ts";
+import {terraceBakeOccluders} from "../src/rooms/mansion/terrace-layout.ts";
 import {musicBakeOccluders} from "../src/rooms/mansion/music-layout.ts";
 import { bakeGallery } from "./bake-gallery";
 import { Color, ColorManagement, MathUtils, Scene, Vector3, Box3, Ray, type Group } from "three";
@@ -8,16 +11,17 @@ import { AUDITORIUM, CONTROL_HEIGHT, CONTROL_ROOMS, MEZZANINE, MEZZANINE_THICKNE
 import { BASEMENT_Y, cinemaLocal, cinemaWorld } from "../src/rooms/mansion/basement";
 import { CORE, ROTUNDA, STAIR, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
 import { ANNEX_LIGHTS,annexAtPoint,annexLightFade,annexSupplyBounds,ESTATE_PROBE_SPACING,type AnnexLightRoom } from "../src/rooms/mansion/annex-lighting.ts";
+import {CAMPUS_GROUNDS,campusWithin} from "../src/rooms/mansion/campus-layout.ts";
 import { WELLNESS } from "../src/rooms/mansion/wellness-layout.ts";
 import { ATELIER } from "../src/rooms/mansion/atelier-layout.ts";
 import type { Block } from "../src/rooms/mansion/kit";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansion/light-fixtures";
 
 const STEP = ESTATE_PROBE_SPACING, RANGE = 24;
-// Extend the lattice three cells west for the koi garden; keep
-// the original .8 m sample alignment and east boundary.
+// Keep the original .8 m lattice origin and include the appended south
+// campus and its final interpolation guard cells.
 const ORIGIN = new Vector3(-22.0, -15.2, -61.6);
-const NX = 93, NY = 38, NZ = 124;
+const NX = 102, NY = 38, NZ = 180;
 const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd, screen: 0xffffff, hallPendant: 0xffbe83 };
 const smooth = MathUtils.smoothstep;
 
@@ -28,6 +32,8 @@ const mezzanineSlab = new Box3().setFromPoints([
 
 function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
   const samples = new Float32Array(NX * NY * NZ * 4);
+  const independent=(Object.keys(ANNEX_LIGHTS) as AnnexLightRoom[]).map(annexSupplyBounds);
+  const enclosed=(p:Vector3)=>independent.some(b=>p.x>=b.x1&&p.x<=b.x2&&p.z>=b.z1&&p.z<=b.z2&&p.y>=b.y1&&p.y<=b.y2);
   const pos = new Vector3(),center=new Vector3(),emitterAxis=new Vector3(),target = new Vector3(), axis = new Vector3();
   const sample = new Vector3(), delta = new Vector3(), hit = new Vector3(), ray = new Ray();
   for (const {fixture,offset,weight} of fixtures.flatMap(fixture=>linearEmitterSamples(fixture.userData.bakeLineEmitter?.length??0).map(s=>({fixture,...s})))) {
@@ -70,6 +76,10 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           // shared breaker region includes the final trilinear voxel.
           const spill=annex?annexLightFade(annex,sample.x,sample.y,sample.z):1;
           if(spill<=0)continue;
+          // Campus path lights belong to their own broad circuit. Never
+          // inject their energy into a separately powered pavilion's
+          // padded interpolation region (even if its door is open).
+          if(fixture.userData.campus&&enclosed(sample))continue;
           delta.subVectors(pos, sample);
           const distance = delta.length();
           if (distance >= radius || distance < .01) continue;
@@ -119,7 +129,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
     // ownership check a neighboring room can inherit a second bounce
     // from a circuit that is switched off on a different breaker.
     const owners=new Int16Array(NX*NY*NZ);
-    const zones=(Object.keys(ANNEX_LIGHTS) as AnnexLightRoom[]).map(annexSupplyBounds);
+    const zones=independent;
     for(let z=0;z<NZ;z++)for(let y=0;y<NY;y++){
       const py=ORIGIN.y+(y+.5)*STEP,pz=ORIGIN.z+(z+.5)*STEP;
       if(py<-.4||py>8.9)continue;
@@ -128,6 +138,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
         if(within(CORE,px,pz)){owners[x+NX*(y+NY*z)]=1;continue;}
         const k=zones.findIndex(b=>px>=b.x1&&px<=b.x2&&pz>=b.z1&&pz<=b.z2&&py>=b.y1&&py<=b.y2);
         if(k>=0)owners[x+NX*(y+NY*z)]=k+2;
+        else if(within(CAMPUS_GROUNDS,px,pz))owners[x+NX*(y+NY*z)]=zones.length+2;
       }
     }
     for (let z=2; z<NZ-2; z++) for (let y=2; y<NY-2; y++) {
@@ -135,7 +146,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
       if (py < -.4 || py > 8.9) continue;
       for (let x=2; x<NX-2; x++) {
         const px=ORIGIN.x+(x+.5)*STEP, pz=ORIGIN.z+(z+.5)*STEP;
-        if (!within(CORE,px,pz)&&!annexAtPoint(px,py,pz)) continue;
+        if(!within(CORE,px,pz)&&!annexAtPoint(px,py,pz)&&!campusWithin(px,pz))continue;
         const i=x+NX*(y+NY*z);
         let sum=0;
         for (const stride of [1,NX*NY]) {
@@ -202,6 +213,11 @@ function compileVolumes(roots: Group[], blocks: Block[], selected: readonly Ligh
     occluders.push(new Box3(new Vector3(x-2.13,a.height-.05,a.z1-.1),new Vector3(x+2.13,a.height+.12,a.z2+.1)));
   }
   for(const b of musicBakeOccluders())occluders.push(new Box3(new Vector3(...b.min),new Vector3(...b.max)));
+  for(const b of terraceBakeOccluders())occluders.push(new Box3(new Vector3(...b.min),new Vector3(...b.max)));
+  for(const b of artWalls())occluders.push(new Box3(new Vector3(b.x-b.w/2,b.bottom,b.z-b.d/2),new Vector3(b.x+b.w/2,b.top,b.z+b.d/2)));
+  occluders.push(new Box3(new Vector3(ART.x1,ART.height-.16,ART.z1),new Vector3(ART.x2,ART.height+.06,ART.z2)));
+  occluders.push(new Box3(new Vector3(WORKSHOP.x1,WORKSHOP.height-.19,WORKSHOP.z1),new Vector3(WORKSHOP.x2,WORKSHOP.height+.06,WORKSHOP.z2)));
+  occluders.push(new Box3(new Vector3(WORKSHOP.x1,0,WORKSHOP.z2-.25),new Vector3(WORKSHOP.x2,WORKSHOP.height,WORKSHOP.z2)));
   const layers = new Map<LightLayer, Fixture[]>();
   for (const root of roots) root.traverse(object => {
     const fixture = object as Fixture;

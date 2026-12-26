@@ -66,7 +66,7 @@ export function mapQuery(query:string,room:MapRoom){
  return query.trim().toLocaleLowerCase().split(/\s+/).every(word=>hay.includes(word));
 }
 export type MapPortals={
-  lift:XY;front:XY;veranda:XY;west:XY;east:XY;legacyDoor:XY;legacyLift?:XY;service?:XY;
+  lift:XY;front:XY;veranda:XY;west:XY;east:XY;legacyDoor:XY;legacyLift?:XY;service?:XY;campusGate?:XY;
 };
 export function nextRoute(from:Location,target:MapRoom,rooms:readonly MapRoom[],p:MapPortals):Route{
  const current=localRoom(rooms,from),floor=floorKey(from.zone,from.floor);
@@ -91,6 +91,7 @@ export function nextRoute(from:Location,target:MapRoom,rooms:readonly MapRoom[],
    }
  }
  // Finish the current room's actual exit before pointing across floors.
+ if(floor==="G"&&from.zone==="campus"&&target.floor!=="G"&&p.campusGate)return portal("campus-gate","Campus gateway",p.campusGate,"G","Leave the leisure campus through the southern gateway before entering the mansion.");
  if(floor!==target.floor&&from.zone!=="elevator"){
    if(current&&current.kind!=="hub"&&current.entrance){
      return portal("room-exit",current.name+" exit",current.entrance,floor,"Leave through this room’s normal doorway first.");
@@ -119,6 +120,9 @@ export function nextRoute(from:Location,target:MapRoom,rooms:readonly MapRoom[],
    if(current?.kind==="outdoor"&&current.id!=="grounds"&&current.entrance){
      return portal("exit-annex",current.name+" exit",current.entrance,"G","Leave through the pavilion’s normal entrance, then follow the garden paths.");
    }
+   const targetPoint=target.entrance??(target.bounds?midpoint(target.bounds):undefined);
+   if(p.campusGate&&from.zone==="campus"&&targetPoint&&targetPoint.z<p.campusGate.z-.2)return portal("campus-gate","Campus gateway",p.campusGate,"G","Exit the campus through the southern gateway, then follow the estate paths.");
+   if(p.campusGate&&from.zone==="grounds"&&targetPoint&&(target.id==="campus"||targetPoint.z>p.campusGate.z+.2))return portal("campus-gate","Campus gateway",p.campusGate,"G","Enter the campus through the southern gateway and follow the paved promenade.");
    if(inside&&!targetInside){
      if(current?.entrance&&current.id!=="foyer")return portal("inner-door",current.name+" doorway",current.entrance,"G","Leave this room via its doorway before following the estate paths.");
      const to=target.entrance??(target.bounds?midpoint(target.bounds):undefined);

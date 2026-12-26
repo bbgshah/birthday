@@ -157,11 +157,11 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
     block(tableX,z,.68,.68,0,.65);
   }
 
-  return (p:Point,dt:number)=>{
+  return (p:Point,dt:number,visual=true)=>{
     door(p,dt);
     const active=housePower.on("wellness")&&enabled;
     if(activeBefore!==active){jets.setActive(active);indicator.color.setHex(active?0x8ce6b5:0x353b38);activeBefore=active;}
-    if(Math.hypot(p.x-B.x,p.z-B.z)>26||p.y<-.5)return;
+    if(!visual||Math.hypot(p.x-B.x,p.z-B.z)>26||p.y<-.5)return;
     water.step(dt,active);
     jets.step(dt,p);
   };

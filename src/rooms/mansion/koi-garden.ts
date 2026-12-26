@@ -148,11 +148,11 @@ export function buildKoiGarden(root:THREE.Group,kit:Kit,interact:Interact,sit?:(
   interact([.14,.15,.13],{x:ctl.x+.30,y:.95,z:ctl.z-.15},"Koi circulation pump",2.4,inside,()=>{pump=!pump;});
   interact([.14,.15,.13],{x:ctl.x+.30,y:.95,z:ctl.z},"Koi feeding mode",2.4,inside,()=>{feeding=!feeding;});
   interact([.14,.15,.13],{x:ctl.x+.30,y:.95,z:ctl.z+.15},"Koi garden lights",2.4,inside,()=>housePower.toggle("koi"));
-  return (p:Point,dt:number)=>{
+  return (p:Point,dt:number,visual=true)=>{
     const near=Math.hypot(p.x-B.x,p.z-B.z)<24&&p.y>-.5&&p.y<8,active=housePower.on("koi"),running=active&&pump,feed=active&&feeding;
-    jets.setActive(near&&running);fish.step(dt,feed,near);pellets.visible=near&&feed;
-    moveLotus(dt,near);
-    if(near){for(const surface of surfaces)surface.step(dt,running);caustics.step(dt,running);jets.step(dt,p);}
+    jets.setActive(near&&running);if(visual)fish.step(dt,feed,near);pellets.visible=near&&feed;
+    if(visual)moveLotus(dt,near);
+    if(visual&&near){for(const surface of surfaces)surface.step(dt,running);caustics.step(dt,running);jets.step(dt,p);}
     status[0].color.setHex(running?0x94ddab:0x594f38);status[1].color.setHex(feed?0x94ddab:0x594f38);
   };
 }

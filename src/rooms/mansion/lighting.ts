@@ -1,3 +1,8 @@
+import {ART} from "./art-layout.ts";
+import {WORKSHOP} from "./workshop-layout.ts";
+import {RECEPTION} from "./reception-layout.ts";
+import {FITNESS} from "./fitness-layout.ts";
+import {ARCADE} from "./arcade-layout.ts";
 import {SCREENING} from "./screening-layout.ts";
 import {MUSIC} from "./music-layout.ts";
 import { AmbientLight, DirectionalLight, Vector3, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
@@ -38,7 +43,22 @@ const musicIndoors=smoothstep(-.16,.18,min(musicEdge.x,min(musicEdge.y,musicEdge
 const screeningLow=vec3(SCREENING.x1,-.10,SCREENING.z1),screeningHigh=vec3(SCREENING.x2,SCREENING.height+.14,SCREENING.z2);
 const screeningEdge=min(positionWorld.sub(screeningLow),screeningHigh.sub(positionWorld));
 const screeningIndoors=smoothstep(-.12,.12,min(screeningEdge.x,min(screeningEdge.y,screeningEdge.z)));
-const indoors=mansionIndoors.max(wellnessIndoors).max(atelierIndoors).max(libraryIndoors).max(chessIndoors).max(musicIndoors).max(screeningIndoors);
+const fitnessLow=vec3(FITNESS.x1,-.1,FITNESS.z1),fitnessHigh=vec3(FITNESS.x2,FITNESS.height+.14,FITNESS.z2);
+const fitnessEdge=min(positionWorld.sub(fitnessLow),fitnessHigh.sub(positionWorld));
+const fitnessIndoors=smoothstep(-.16,.18,min(fitnessEdge.x,min(fitnessEdge.y,fitnessEdge.z)));
+const arcadeLow=vec3(ARCADE.x1,-.1,ARCADE.z1),arcadeHigh=vec3(ARCADE.x2,ARCADE.height+.14,ARCADE.z2);
+const arcadeEdge=min(positionWorld.sub(arcadeLow),arcadeHigh.sub(positionWorld));
+const arcadeIndoors=smoothstep(-.16,.18,min(arcadeEdge.x,min(arcadeEdge.y,arcadeEdge.z)));
+const receptionLow=vec3(RECEPTION.x1,-.10,RECEPTION.z1),receptionHigh=vec3(RECEPTION.x2,RECEPTION.height+.14,RECEPTION.z2);
+const receptionEdge=min(positionWorld.sub(receptionLow),receptionHigh.sub(positionWorld));
+const receptionIndoors=smoothstep(-.12,.12,min(receptionEdge.x,min(receptionEdge.y,receptionEdge.z)));
+const artLow=vec3(ART.x1,-.1,ART.z1),artHigh=vec3(ART.x2,ART.height+.14,ART.z2);
+const artEdge=min(positionWorld.sub(artLow),artHigh.sub(positionWorld));
+const artIndoors=smoothstep(-.12,.12,min(artEdge.x,min(artEdge.y,artEdge.z)));
+const workshopLow=vec3(WORKSHOP.x1,-.1,WORKSHOP.z1),workshopHigh=vec3(WORKSHOP.x2,WORKSHOP.height+.14,WORKSHOP.z2);
+const workshopEdge=min(positionWorld.sub(workshopLow),workshopHigh.sub(positionWorld));
+const workshopIndoors=smoothstep(-.16,.18,min(workshopEdge.x,min(workshopEdge.y,workshopEdge.z)));
+const indoors=mansionIndoors.max(fitnessIndoors).max(arcadeIndoors).max(wellnessIndoors).max(atelierIndoors).max(libraryIndoors).max(chessIndoors).max(musicIndoors).max(screeningIndoors).max(receptionIndoors).max(artIndoors).max(workshopIndoors);
 const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyView).oneMinus());
 // Direct interior sunlight is only enabled while the shadow-casting Ultra
 // pipeline is active; mobile, recovery and indoor unshadowed devices retain
@@ -57,7 +77,7 @@ const leafScatter=leafAngle.negate().max(0).pow(2).mul(LEAF_BACKSCATTER.back)
 const leafTransmissionNode=materialColor.rgb.mul(vec3(...LEAF_BACKSCATTER.tint)).mul(leafScatter);
 
 export const interiorSunTransmission=uniform(0).setGroup(renderGroup);
-const interiorSun=indoors.mul(screeningIndoors.oneMinus()).mul(musicIndoors.oneMinus()).mul(legacyView.oneMinus()).mul(interiorSunTransmission);
+const interiorSun=indoors.mul(artIndoors.oneMinus()).mul(screeningIndoors.oneMinus()).mul(musicIndoors.oneMinus()).mul(legacyView.oneMinus()).mul(interiorSunTransmission);
 
 export class EstateSun extends DirectionalLight {}
 class EstateSunNode extends DirectionalLightNode {
@@ -91,7 +111,7 @@ class EstateSkyLightNode extends AmbientLightNode {
     const interior = wallLight.mul(.66).clamp(.06,.82).mul(mansionIndoors).mul(upper);
     // The detached pavilion has privacy sides and a narrow central skylight.
     // Keep diffuse sky fill on mobile; only the shadowed Ultra path admits sun.
-    const wellnessFill=normalWorld.y.max(0).mul(.34).add(.28).mul(wellnessIndoors.max(atelierIndoors.mul(1.08)).max(libraryIndoors.mul(.96)).max(chessIndoors.mul(.98)));
+    const wellnessFill=normalWorld.y.max(0).mul(.34).add(.28).mul(wellnessIndoors.max(atelierIndoors.mul(1.08)).max(libraryIndoors.mul(.96)).max(chessIndoors.mul(.98)).max(arcadeIndoors.mul(.98)).max(fitnessIndoors.mul(.96)).max(receptionIndoors.mul(.94)).max(workshopIndoors.mul(.96)));
     const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors).mul(.58);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };

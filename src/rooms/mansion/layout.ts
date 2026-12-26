@@ -1,3 +1,11 @@
+import {ART,ART_ROOM} from "./art-layout.ts";
+import {WORKSHOP,WORKSHOP_ROOM} from "./workshop-layout.ts";
+import {RECEPTION,RECEPTION_ROOM} from "./reception-layout.ts";
+import {SPA,SPA_ROOM} from "./spa-layout.ts";
+import {CAMPUS_ROOM,campusWithin} from "./campus-layout.ts";
+import {FITNESS,FITNESS_ROOM} from "./fitness-layout.ts";
+import {TERRACE,TERRACE_ROOM} from "./terrace-layout.ts";
+import {ARCADE,ARCADE_ROOM} from "./arcade-layout.ts";
 import {SCREENING,SCREENING_ROOM} from "./screening-layout.ts";
 import {MUSIC,MUSIC_ROOM} from "./music-layout.ts";
 import {GREENHOUSE,GREENHOUSE_ROOM} from "./greenhouse-layout.ts";
@@ -45,7 +53,7 @@ export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 
 
 export const SUITES = [gardenSuite, silkSuite, westGuest, eastGuest] as const;
 type Suite = typeof SUITES[number];
-export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM;
+export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | typeof CAMPUS_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof SPA_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM | typeof ARCADE_ROOM | typeof FITNESS_ROOM | typeof RECEPTION_ROOM | typeof ART_ROOM | typeof WORKSHOP_ROOM | typeof TERRACE_ROOM;
 export type Point = { x: number; y: number; z: number };
 
 export function within(b: Bounds, x: number, z: number, margin = 0) {
@@ -77,6 +85,12 @@ export function estateFloor(x: number, z: number, previous: number) {
 }
 
 export function estateZone(x: number, z: number, floor: number): EstateZone | null {
+  if(floor<1&&within(ART,x,z))return ART_ROOM;
+  if(floor<1&&within(WORKSHOP,x,z))return WORKSHOP_ROOM;
+  if(floor<1 && within(RECEPTION,x,z))return RECEPTION_ROOM;
+  if(floor<1 && within(FITNESS,x,z))return FITNESS_ROOM;
+  if(floor<1&&within(TERRACE,x,z))return TERRACE_ROOM;
+  if(floor<1 && within(ARCADE,x,z))return ARCADE_ROOM;
   if(floor<1 && within(SCREENING,x,z))return SCREENING_ROOM;
   if(floor<1 && within(MUSIC,x,z))return MUSIC_ROOM;
   if(floor<1 && within(CHESS,x,z))return CHESS_ROOM;
@@ -93,5 +107,7 @@ export function estateZone(x: number, z: number, floor: number): EstateZone | nu
     if (floor > UPPER - .3) return SUITES.find(b => within(b, x, z))?.id ?? "gallery";
     return "foyer";
   }
+  if(floor<1&&within(SPA,x,z))return SPA_ROOM;
+  if(floor<1&&campusWithin(x,z))return CAMPUS_ROOM;
   return within(GROUNDS, x, z) ? "grounds" : null;
 }

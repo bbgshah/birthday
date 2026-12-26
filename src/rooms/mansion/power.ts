@@ -1,3 +1,4 @@
+import {CAMPUS_GROUNDS} from "./campus-layout.ts";
 import {LightingSceneModel,isLightingScene,lightingSceneGuestPatch,validLightingPhase,validLightingRequest,sameLightingWire,type LightingSceneId,type LightingDimmer} from "./lighting-scene-model.ts";
 import { Fn, If, positionWorld, uniform, renderGroup, vec3, float } from "three/tsl";
 import { CONTROL_ROOMS, AUDITORIUM, CONTROL_HEIGHT, TIER_Y } from "../auditorium/layout";
@@ -7,6 +8,9 @@ import { annexSupplyBounds } from "./annex-lighting.ts";
 import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
 
 const circuits = {
+  art:"South campus art gallery lighting and installations",
+  workshop:"South maker workshop lighting and exhibits",
+  reception:"Guest reception & party planning",
   screening:"West private screening lights",
   foyer: "Foyer, stairs and rear salon", foyerCove: "Foyer ceiling cove", westGames: "Billiards", kitchen: "Kitchen and dining",
   westLounge: "West lounge", bath: "Bathroom", eastGames: "Table tennis", eastLounge: "East lounge",
@@ -16,7 +20,10 @@ const circuits = {
   studio: "Right control room · Studio supply",
   studioCeiling: "Studio · Room lighting", studioStrip: "Studio · Console and rack wash", powerRoom: "Plant pumps and left room lighting",
   lift: "Lift, shaft and landing controls",
-  conservatory: "West conservatory lights", wellness: "East wellness pavilion and hydro jets", observatory:"North observatory lights and telescope", atelier:"South art atelier lights and turntable", court:"West half-court floodlights", library:"North library and draughts room", koi:"West koi garden lights and circulation",greenhouse:"North botanical greenhouse", chess:"Southeast chess lounge lights",
+  conservatory: "West conservatory lights", wellness: "East wellness pavilion and hydro jets", observatory:"North observatory lights and telescope", atelier:"South art atelier lights and turntable", court:"West half-court floodlights", library:"North library and draughts room", koi:"West koi garden lights and circulation",spa:"South thermal spa lights and heating",campus:"South campus paths and covered promenade",greenhouse:"North botanical greenhouse", chess:"Southeast chess lounge lights",
+  fitness:"South fitness studio supply",
+  terrace:"Open-air cinema terrace supply",
+  arcade:"South arcade cabinet and lighting supply",
   music:"Music pavilion studio supply",
 } as const;
 export type Circuit = keyof typeof circuits;
@@ -174,10 +181,11 @@ const regions = [
     return region(circuit, edge(west ? CORE.x1 : 25.2, west ? 10.8 : CORE.x2, [-10, -3, 11.7][row], [-3, 11.7, 20][row]), -.23, UPPER + .015);
   }),
   region("foyer", CORE, -.23, UPPER + .015),
-  ...(["conservatory","wellness","observatory","atelier","court","library","koi","greenhouse","chess","music","screening"] as const).map(circuit=>{
+  ...(["conservatory","wellness","observatory","atelier","court","library","koi","spa","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace"] as const).map(circuit=>{
     const bounds=annexSupplyBounds(circuit);
     return region(circuit,bounds,bounds.y1,bounds.y2);
   }),
+  region("campus",CAMPUS_GROUNDS,-.5,7.0),
 ];
 
 const hallSupplyRegion=regions.find(r=>r.circuit==="auditorium")!;

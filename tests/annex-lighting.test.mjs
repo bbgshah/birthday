@@ -13,7 +13,7 @@ test("annex light spill fades inside its own electrical region, including interp
   assert.ok(region.x1<=b.x1-spill-ESTATE_PROBE_SPACING+1e-8);
   assert.ok(region.y2>=roof+spill+ESTATE_PROBE_SPACING-1e-8);
   assert.ok(region.z2>=b.z2+spill+ESTATE_PROBE_SPACING-1e-8);
-  assert.ok(region.z2< -10||region.x1>32||region.x2<4,`Annex supply overlaps the mansion: ${key}`);
+  assert.ok(region.z1>42||region.z2< -10||region.x1>32||region.x2<4,`Annex supply overlaps the mansion: ${key}`);
  }
  const names=Object.keys(ANNEX_LIGHTS);
  for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){

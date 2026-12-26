@@ -1,3 +1,10 @@
+import {ART} from "./art-layout.ts";
+import {WORKSHOP} from "./workshop-layout.ts";
+import {RECEPTION} from "./reception-layout.ts";
+import {SPA} from "./spa-layout.ts";
+import {CAMPUS_CANOPY_SHELTERS} from "./campus-layout.ts";
+import {FITNESS} from "./fitness-layout.ts";
+import {ARCADE} from "./arcade-layout.ts";
 import {SCREENING} from "./screening-layout.ts";
 import {MUSIC} from "./music-layout.ts";
 import {GREENHOUSE} from "./greenhouse-layout.ts";
@@ -22,6 +29,10 @@ import type { createDaylight } from "./daylight";
 type Day=ReturnType<ReturnType<typeof createDaylight>>;
 type Drop={x:number;y:number;z:number;speed:number};
 const SHELTERS:RainShelter[]=[
+  {...ART,roof:ART.height+.14},{...WORKSHOP,roof:WORKSHOP.height+.16},
+  {...RECEPTION,roof:RECEPTION.height+.16},
+  {...SPA,roof:SPA.height+.12},
+  ...CAMPUS_CANOPY_SHELTERS,
   {...CORE,roof:UPPER+4.85},
   {...CONSERVATORY,roof:CONSERVATORY.ridge},
   {...WELLNESS,roof:WELLNESS.height},
@@ -31,6 +42,8 @@ const SHELTERS:RainShelter[]=[
   {...CHESS,roof:CHESS.height+.12},
   {...MUSIC,roof:MUSIC.height+.12},
   {...SCREENING,roof:SCREENING.height+.12},
+  {...FITNESS,roof:FITNESS.height+.14},
+  {...ARCADE,roof:ARCADE.height+.14},
 ];
 
 // Default dry: no instance buffers, materials or per-drop work exist until

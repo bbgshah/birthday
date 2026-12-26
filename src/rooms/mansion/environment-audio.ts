@@ -1,3 +1,4 @@
+import {SPA_STEAM} from "./spa-layout.ts";
 import {KOI} from "./koi-layout.ts";
 import { WELLNESS_POOL } from "./wellness-layout.ts";
 
@@ -26,10 +27,10 @@ function state(channels:Channels,key:string){
 
 export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:Channels){
   const underground=zone==="auditorium"||zone==="speaker-gallery"||listener.y< -1;
-  const open=zone==="grounds"||zone==="observatory"||zone==="court"||zone==="koi";
+  const open=zone==="grounds"||zone==="campus"||zone==="terrace"||zone==="observatory"||zone==="court"||zone==="koi";
   // An open terrace is outdoors, glazing attenuates garden wind, and
   // the isolated basement must not inherit exterior noise.
-  const outdoor=underground?0:open?1:zone==="conservatory"||zone==="greenhouse" ? .32 : zone==="wellness" ? .12 : zone==="atelier" ? .19 : zone==="library" ? .15 : zone==="chess" ? .14 : zone==="music" ? .06 : zone==="screening" ? .04 : 0;
+  const outdoor=underground?0:open?1:zone==="conservatory"||zone==="greenhouse" ? .32 : zone==="wellness" ? .12 : zone==="atelier" ? .19 : zone==="library" ? .15 : zone==="fitness" ? .12 : zone==="arcade" ? .12 : zone==="chess" ? .14 : zone==="music" ? .06 : zone==="reception" ? .14 : zone==="art" ? .06 : zone==="workshop" ? .13 : zone==="screening" ? .04 : 0;
   const power=state(channels,"housePower");
   const powered=(branch:string)=>power.master!==false&&power[branch]!==false;
   const enabled=[
@@ -48,6 +49,12 @@ export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:C
     const gain=enabled[i]&&!underground?transmission*distanceFade*.78:0;
     return {...source,gain,cutoff:nearRoom?4200:i===0||i===3?820:i===1?1150:700};
   });
+  if(zone==="spa"&&powered("spa")&&state(channels,"tap:spa-steam").open===true){
+    const position={x:SPA_STEAM.x2-.40,y:.55,z:SPA_STEAM.z};
+    const distance=Math.hypot(listener.x-position.x,listener.y-position.y,listener.z-position.z);
+    water.push({id:"spa-steam",position,range:8,roll:1.25,lowHz:520,highHz:1800,lowGain:.024,highGain:.018,
+      gain:.48*(1-smooth(4.5,8,distance)),cutoff:2600});
+  }
   if(!underground&&state(channels,"tap:weather-rain").open===true){
     water.push({id:"estate-rain",position:null,range:Infinity,roll:0,lowHz:610,highHz:2700,lowGain:.026,highGain:.027,
       gain:.11+.48*outdoor,cutoff:650+3500*outdoor});
@@ -61,6 +68,7 @@ export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:C
   if(zone==="speaker-gallery")diffuse("gallery-ventilation","powerRoom",115,740,.037,.011,1900);
   else if(zone==="elevator")diffuse("lift-ventilation","lift",150,940,.024,.008,1800);
   else if(zone==="auditorium")diffuse("hall-ventilation","cinemaAV",125,680,.020,.008,1600);
+  else if(zone==="spa"&&state(channels,"tap:spa-sauna").open!==false)diffuse("spa-thermal-air","spa",170,680,.015,.006,1800);
   else if(zone==="wellness")diffuse("wellness-air","wellness",190,790,.016,.008,2200);
   return {outdoor,underground,water,tone};
 }

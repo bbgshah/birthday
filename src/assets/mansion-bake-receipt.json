@@ -23,8 +23,8 @@
     },
     {
       "path": "scripts/bake-lighting.mjs",
-      "bytes": 5200,
-      "sha256": "d51afd1f8d5e70165fa6cfb1afe8411b536f9cbf69c7e47b2a4c2773794531e1"
+      "bytes": 5290,
+      "sha256": "93f8c8750ea5e798d0186c1dc1c6ec574373b9abdc5a02f52a241a9a6269c2f3"
     },
     {
       "path": "scripts/bake-plant.ts",
@@ -42,14 +42,19 @@
       "sha256": "c5fb4c13003fe0f99842e0e778a671fe5d60cbe1a66ec74f91973cb0ffd5d94d"
     },
     {
+      "path": "scripts/bake-reflection-rows.mjs",
+      "bytes": 4515,
+      "sha256": "abcce839a807c74e765369addd46dd92a85d755bfb74b2a7863fd8b0a1d56777"
+    },
+    {
       "path": "scripts/bake-reflections.ts",
-      "bytes": 7790,
-      "sha256": "1478049a6bdcd26a66fa2e4ad83ed8bb41f4ddfefb7528acaae519f68d965998"
+      "bytes": 8109,
+      "sha256": "86f21d119c9a99219c7550f20dd359c32b8d89c0fcfe8145536b70daa7904b79"
     },
     {
       "path": "scripts/compile-light-probes.ts",
-      "bytes": 13848,
-      "sha256": "050a7db58c1344849c585c6f8ba2828515862be7510db6517c955914e32f564d"
+      "bytes": 15300,
+      "sha256": "7b420d5d47e5192668d8d8150a35f8b9c049d7a91bbb85d90225b188a4bb0add"
     },
     {
       "path": "scripts/png-optimize.mjs",
@@ -73,8 +78,8 @@
     },
     {
       "path": "src/house.ts",
-      "bytes": 15463,
-      "sha256": "5ce5f7ab4e4a7b7f56c7a974f7cafaf654ef8a7e07015a6b98f4ec1cdea5c689"
+      "bytes": 17473,
+      "sha256": "9b25dba3900c2a56d7f2389ef51901f4481e401e9ccb1ef745a721511f993692"
     },
     {
       "path": "src/rooms/auditorium/architectural-glass.ts",
@@ -738,8 +743,8 @@
     },
     {
       "path": "src/rooms/index.ts",
-      "bytes": 1262,
-      "sha256": "ce59b0ba0cb8447b8d522547f32a2dc6ca524e23bb536df276338d8dec056806"
+      "bytes": 1906,
+      "sha256": "291a96baf3ed1776289402e568827544471495fdceefddfbab1189bf4af9e9e3"
     },
     {
       "path": "src/rooms/interaction-grid.ts",
@@ -753,8 +758,28 @@
     },
     {
       "path": "src/rooms/mansion/annex-lighting.ts",
-      "bytes": 2419,
-      "sha256": "a5909131abff255bcb37aa69dec9d6c1b318a4f6c8410b9a08eb35a7eb02f079"
+      "bytes": 3179,
+      "sha256": "058343fc2a3b203c4453bb920b4b2e2d5b4c9243eacd0adf031998251702c9cd"
+    },
+    {
+      "path": "src/rooms/mansion/annex-visibility.ts",
+      "bytes": 2874,
+      "sha256": "7b13aa733cffdbc425b1d3fe820df3ebe4723f973ebf2d71a9c71c876936f811"
+    },
+    {
+      "path": "src/rooms/mansion/arcade-games.ts",
+      "bytes": 3438,
+      "sha256": "9d9a954ebae532d21a286ad32991150faec3cdda4a13a6c813ead570d05bf1b9"
+    },
+    {
+      "path": "src/rooms/mansion/arcade-layout.ts",
+      "bytes": 1080,
+      "sha256": "35082039d97f56fbe8ca93fbe498b88299d071423cc755bcf2694ba555b230e6"
+    },
+    {
+      "path": "src/rooms/mansion/arcade.ts",
+      "bytes": 10634,
+      "sha256": "761b5043e412189bbf0e090a2bc999ade859ad753c47177c0619c67bdcb960ec"
     },
     {
       "path": "src/rooms/mansion/architectural-detail.ts",
@@ -770,6 +795,16 @@
       "path": "src/rooms/mansion/archive.ts",
       "bytes": 13793,
       "sha256": "4f09879ff8a76617b97ecf62e2c1dd880a741c4c3083e3a0646f344880db425d"
+    },
+    {
+      "path": "src/rooms/mansion/art-gallery.ts",
+      "bytes": 11360,
+      "sha256": "e8d61962397d631c08b55082c69c8d7eb32bf12df6c7bf088acf8ace2dc7e341"
+    },
+    {
+      "path": "src/rooms/mansion/art-layout.ts",
+      "bytes": 2809,
+      "sha256": "0dab37d1a1e5b6caa8d9f0ec2947fdcf43fc43efa385c41fe7fb640a085368db"
     },
     {
       "path": "src/rooms/mansion/atelier-layout.ts",
@@ -788,8 +823,8 @@
     },
     {
       "path": "src/rooms/mansion/atmosphere-model.ts",
-      "bytes": 813,
-      "sha256": "f0ecee63f454af767c59ac418f3fb1620234a7730c3f5807b2416bec5c33a671"
+      "bytes": 848,
+      "sha256": "75499cce5f3770b19b1eed1919489e77aec07e9bd49f701f575b79a7560ae5c1"
     },
     {
       "path": "src/rooms/mansion/atmosphere.ts",
@@ -827,6 +862,16 @@
       "sha256": "a9ad4d121cf195ab6143daca302159ce752a6a226af5fa2bde8c4780f6de548b"
     },
     {
+      "path": "src/rooms/mansion/campus-layout.ts",
+      "bytes": 4487,
+      "sha256": "52a3a047581d0de0344ee554cee4e3bea578b89ebb921e8b3a14a25d702e07f9"
+    },
+    {
+      "path": "src/rooms/mansion/campus.ts",
+      "bytes": 12861,
+      "sha256": "7ff9a4fc89fcadf539bac0d5a91e2a5e9a781ba468231c8cfcfcba001319d2ff"
+    },
+    {
       "path": "src/rooms/mansion/celestial.ts",
       "bytes": 3528,
       "sha256": "5e9fa9e884870767a365068cb0b67fc9877ef896d63901a1033290656b81d0ee"
@@ -855,6 +900,11 @@
       "path": "src/rooms/mansion/chess-rules.ts",
       "bytes": 11552,
       "sha256": "700cbe4d10a199c75824bded8ac706efdebfb948dbf58f6704bd7eabdc54ed1e"
+    },
+    {
+      "path": "src/rooms/mansion/cinema-terrace.ts",
+      "bytes": 7641,
+      "sha256": "31f283fe80810b5fd485e66585be22d4a5e6dc8d1aa76aba7d4b146e13300800"
     },
     {
       "path": "src/rooms/mansion/conservatory-layout.ts",
@@ -933,8 +983,23 @@
     },
     {
       "path": "src/rooms/mansion/environment-audio.ts",
-      "bytes": 4209,
-      "sha256": "b5bfb5ef9b0d07727aa0adb2e48d51354c05660a880ecf32e59e50403536004e"
+      "bytes": 4945,
+      "sha256": "22939d16ae6a3a009acd0cc9811c162b8f99cd31a0ab55299047143fef22f8fa"
+    },
+    {
+      "path": "src/rooms/mansion/fitness-layout.ts",
+      "bytes": 953,
+      "sha256": "a288a6cf7d2c0d18bafc40139314994335e292c31ce546d910223303615584f9"
+    },
+    {
+      "path": "src/rooms/mansion/fitness-rhythm.ts",
+      "bytes": 1196,
+      "sha256": "a2b5ab8165201c20091b8bd124d28ca085fe7fc2c9c94d2762ae76424900d910"
+    },
+    {
+      "path": "src/rooms/mansion/fitness.ts",
+      "bytes": 13848,
+      "sha256": "640aedd51a0f3fdbcba5d34bf45b39144e74a6b74847b53f69165faea263867c"
     },
     {
       "path": "src/rooms/mansion/fixture-energy.ts",
@@ -968,8 +1033,8 @@
     },
     {
       "path": "src/rooms/mansion/garden-trees.ts",
-      "bytes": 8715,
-      "sha256": "f775be9bfcf81f35102751817bc529bd242b2636a1dcd68a5d5492310ecf578b"
+      "bytes": 8773,
+      "sha256": "8c270fbab5bf75faa019fa547c966caef0a79fd5206240edff36af167d505e30"
     },
     {
       "path": "src/rooms/mansion/glass-optics-node.ts",
@@ -1018,18 +1083,18 @@
     },
     {
       "path": "src/rooms/mansion/ground-surface.ts",
-      "bytes": 6631,
-      "sha256": "d6c8264f8061a7a22eb28f770ad3d23f06ffe3c2c5d4b5d3aa3ccfec058405f7"
+      "bytes": 6769,
+      "sha256": "0704b55de21fd255ca583b3a2aad6339b8ff28b42c475a4a9e58fb8ba73ee1e6"
     },
     {
       "path": "src/rooms/mansion/grounds.ts",
-      "bytes": 7210,
-      "sha256": "c91aff3ec1daa8ac4a8115ea3a783ea7bc470e69b5c31b75c8c54d0491b84b27"
+      "bytes": 7762,
+      "sha256": "5ad3a398f446810a938495a158cb9de5409c18c792679508f4952293ca0098d7"
     },
     {
       "path": "src/rooms/mansion/index.ts",
-      "bytes": 5504,
-      "sha256": "18708f20dbd63b2e1b9bc28b7116c7ffbc5bb2144e1e8992a3bf1292f43fb8fe"
+      "bytes": 7523,
+      "sha256": "839dd19f52b53624316ec5bf60f7b8bce09f99a6d8b9ae5bb846541179e73a50"
     },
     {
       "path": "src/rooms/mansion/kit.ts",
@@ -1043,8 +1108,8 @@
     },
     {
       "path": "src/rooms/mansion/koi-garden.ts",
-      "bytes": 10387,
-      "sha256": "1737b7b090f9fe664f7f8f914e5363159b5858c9f89b3109e24550d83366f60c"
+      "bytes": 10427,
+      "sha256": "2ce6aac863f46c10abecde63f8ec43976834493ce896933c0481958ca4f4fde7"
     },
     {
       "path": "src/rooms/mansion/koi-layout.ts",
@@ -1058,8 +1123,8 @@
     },
     {
       "path": "src/rooms/mansion/layout.ts",
-      "bytes": 5332,
-      "sha256": "99b47fed043f9f2c176b6aec03aee0057f1b50d4157e4dfacbf626fa65bb75a9"
+      "bytes": 6381,
+      "sha256": "e4c0fb4066109e4faf7827119e62537f2695e2e5c7c9efdcbbf51e2206060a14"
     },
     {
       "path": "src/rooms/mansion/leaf-light-model.ts",
@@ -1113,8 +1178,8 @@
     },
     {
       "path": "src/rooms/mansion/lighting.ts",
-      "bytes": 11525,
-      "sha256": "bdfd23e2491f5c3e600b692707d3b5514dd7f18e5870a1ee9c1d778ac97d7a31"
+      "bytes": 13407,
+      "sha256": "089c2a2acc33a30afc27bd87835bf39a316e1e79635935da5d88f883abd7f789"
     },
     {
       "path": "src/rooms/mansion/lotus-pads.ts",
@@ -1178,8 +1243,8 @@
     },
     {
       "path": "src/rooms/mansion/power.ts",
-      "bytes": 12842,
-      "sha256": "b6118fbf0c9fe7c90fcdc0440ccfece8d8407fa5d77e8f991f22a4a80cd06389"
+      "bytes": 13397,
+      "sha256": "8c97725820e6a632ff65e2aa813eb767e3a0afece3e56eaabbe1ffe18e923fa5"
     },
     {
       "path": "src/rooms/mansion/probe-format.ts",
@@ -1202,19 +1267,29 @@
       "sha256": "3997e9389ad77ad1f97611a7ddb5da156be209e7f20ccd56e254df1baaded190"
     },
     {
+      "path": "src/rooms/mansion/reception-layout.ts",
+      "bytes": 1390,
+      "sha256": "ec9fe7783453d94e76efdb427827d99e81a7289166424c4ab397e6c818a82578"
+    },
+    {
+      "path": "src/rooms/mansion/reception.ts",
+      "bytes": 7544,
+      "sha256": "9949dfe92fb8cb37a414f70afe279fdbe7d16b01e434b60f9698ac5a04fbf54e"
+    },
+    {
       "path": "src/rooms/mansion/reflection-capture-layout.ts",
-      "bytes": 3922,
-      "sha256": "dd2d14f9ae2676b7a4945aee4fb34340e2062f83db986acad5c1a0fe9fb66ead"
+      "bytes": 4934,
+      "sha256": "a15ad9a66daa34337fabe3dbbe2c0962ad232a9e7b4d47bea54433527d9d078d"
     },
     {
       "path": "src/rooms/mansion/reflection-exposure.ts",
-      "bytes": 2978,
-      "sha256": "a941cc2a663dd3b1d600117858932f1538e14c3c9d2c99839689a575f017a5ab"
+      "bytes": 3492,
+      "sha256": "9849491cf238f6ea446c7601193be79cfd1ceedb300b4b1e756f0ae3cab6650d"
     },
     {
       "path": "src/rooms/mansion/reflection-probes.ts",
-      "bytes": 5880,
-      "sha256": "ffde242fd4cce09de9872be5c6b6c1141370e9c52ccef6c76e5e04627148d70d"
+      "bytes": 7882,
+      "sha256": "0ac1abc47d180b238564f344cabe259179d770827054d39236804750d18665ef"
     },
     {
       "path": "src/rooms/mansion/reflection-residency.ts",
@@ -1303,8 +1378,8 @@
     },
     {
       "path": "src/rooms/mansion/screening-player.ts",
-      "bytes": 6933,
-      "sha256": "9c8e4d4af2569e918e8d2b6881eb658695f8e2b5e6bb84a7c840143a29787e58"
+      "bytes": 7373,
+      "sha256": "e789816d385b8bd300f4bc5bb33efc662e6165f68f267c10be8020ad14e4d9a4"
     },
     {
       "path": "src/rooms/mansion/screening.ts",
@@ -1313,8 +1388,8 @@
     },
     {
       "path": "src/rooms/mansion/shadow-focus.ts",
-      "bytes": 3179,
-      "sha256": "cdb0afea4a895d08b45b389452ea02d076f1124519b8efe6c4018b45bf49be2a"
+      "bytes": 3576,
+      "sha256": "89fb95abd0dfbd74f05bd6902ad3d2f43cb76c19334a2ea7f836749c7ccf1a62"
     },
     {
       "path": "src/rooms/mansion/shadow-refresh.ts",
@@ -1337,6 +1412,16 @@
       "sha256": "cd5d9544b8fe662eab9224b67f4e6ad2922b16b112c59c304be46aba1c5b4ff8"
     },
     {
+      "path": "src/rooms/mansion/spa-layout.ts",
+      "bytes": 2352,
+      "sha256": "fca787b87de617d37989abadea5437871f199b28681ef0024ad5e3023eda8685"
+    },
+    {
+      "path": "src/rooms/mansion/spa.ts",
+      "bytes": 14285,
+      "sha256": "7ae47f71b4bc6858d2c46ced80803debb1a85fe1ab18d809042faa422c363245"
+    },
+    {
       "path": "src/rooms/mansion/stairs.ts",
       "bytes": 5690,
       "sha256": "45bedc9d0f3edd0d37a106a8361cb62c3536ecd7816f9d0ce1ed2a9453637227"
@@ -1345,6 +1430,11 @@
       "path": "src/rooms/mansion/sun-shadows.ts",
       "bytes": 3941,
       "sha256": "cfd79677eda9cd647291b74e096ead7d19d6eae48ace92b7e6f1dfeb3f141029"
+    },
+    {
+      "path": "src/rooms/mansion/terrace-layout.ts",
+      "bytes": 1695,
+      "sha256": "67b509de0e6c75bffce10d6093866e059cddf8edd8a096be5d1a9aeb2d22d2e8"
     },
     {
       "path": "src/rooms/mansion/tray-ceiling.ts",
@@ -1373,8 +1463,8 @@
     },
     {
       "path": "src/rooms/mansion/weather.ts",
-      "bytes": 6508,
-      "sha256": "05be03195baf57ae623f36d41878cb293dd5b7157cf083e293cc3fd33edd58f8"
+      "bytes": 7079,
+      "sha256": "d1678864b99665b55d0a50bf513f47e69fbb3813fa1a44ec2d2f08fa1eca52df"
     },
     {
       "path": "src/rooms/mansion/wellness-layout.ts",
@@ -1383,8 +1473,8 @@
     },
     {
       "path": "src/rooms/mansion/wellness.ts",
-      "bytes": 9364,
-      "sha256": "a88f72e3c1493892d9f6d6243a6c68346626412279dcaca87aab3618ee7d6f12"
+      "bytes": 9385,
+      "sha256": "06446c7030a18d9787fadb39fbffdf9a50d15616cce102116fc54750c28aa2cb"
     },
     {
       "path": "src/rooms/mansion/wet-model.ts",
@@ -1395,6 +1485,21 @@
       "path": "src/rooms/mansion/wet-surfaces.ts",
       "bytes": 2264,
       "sha256": "2da62c308da432270501628dfecb0eafbc6f8df390e627118921728decfe97b3"
+    },
+    {
+      "path": "src/rooms/mansion/workshop-layout.ts",
+      "bytes": 995,
+      "sha256": "c23ef7d6fd47c9dd92ebae5c6b5de1bf2c00ad2bbc0a6263f3e3873a513068e4"
+    },
+    {
+      "path": "src/rooms/mansion/workshop-model.ts",
+      "bytes": 1678,
+      "sha256": "1cc0a706bbf9a600402f09bbf0153d4d31c261c932c11bfc746d36626723fb33"
+    },
+    {
+      "path": "src/rooms/mansion/workshop.ts",
+      "bytes": 14804,
+      "sha256": "ee0a5f3ed1ee3378a4e253557d426a3bcefe6f86ae6fef74a283de36ea211341"
     },
     {
       "path": "src/rooms/mansion/workstation.ts",
@@ -1468,8 +1573,8 @@
     },
     {
       "path": "src/rooms/runtime.ts",
-      "bytes": 90312,
-      "sha256": "ce0def75314cb1e39becf05761cef3123772fdfb0629cfd4d35b84f2263d04e5"
+      "bytes": 90565,
+      "sha256": "a85b58b4f3674f1161cef47b4ee11e51ec051ed24082367aeb2a0e2909e477cf"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -1530,28 +1635,58 @@
     },
     {
       "path": "src/assets/mansion-lighting.bin",
-      "bytes": 1135278,
-      "sha256": "a259ff5ba67896048d1a65bc0086343ff96e10ad7f6827302e9f840e7137c92e"
+      "bytes": 1183700,
+      "sha256": "9659539d1455ca0cac303673c415fa87829840d279adc06200985ad6fcd34151"
+    },
+    {
+      "path": "src/assets/mansion-reflections-arcade-compact.png",
+      "bytes": 124019,
+      "sha256": "bb4fb81e98fa8846d5b2945357f5952458e761337e4f41d0ad15467bee096fc7"
+    },
+    {
+      "path": "src/assets/mansion-reflections-arcade-hd.png",
+      "bytes": 353732,
+      "sha256": "9803e104d1b776d0fc0d5a88d7d944626bf415e27cf05b865ada49dac76bd595"
+    },
+    {
+      "path": "src/assets/mansion-reflections-art-compact.png",
+      "bytes": 89968,
+      "sha256": "8904db607d7fbd09015ac08a751719297701161352309fda80372f1b60d1fc68"
+    },
+    {
+      "path": "src/assets/mansion-reflections-art-hd.png",
+      "bytes": 273932,
+      "sha256": "53bc2ecde51db50ed9d575a782479694489d9e3facfdea413be4ea24f6a1c458"
     },
     {
       "path": "src/assets/mansion-reflections-atelier-compact.png",
-      "bytes": 133261,
-      "sha256": "41315ac6662875bc43f9127fa283c3c25953767211d31cd1476274b4bea85d66"
+      "bytes": 132832,
+      "sha256": "dfa89b3a6464373160a782e05bb94ee57bb03e315da7a271875ae1e2d4b7da16"
     },
     {
       "path": "src/assets/mansion-reflections-atelier-hd.png",
-      "bytes": 380703,
-      "sha256": "a7dc35785e76ea3924214a28475f3bacb7440d6b444fc75f9a050e8b462eb0f2"
+      "bytes": 380826,
+      "sha256": "da55b07fcf39943e5e63bdba128ca3fd796f1a5c67c7837c0863446d2313d03a"
+    },
+    {
+      "path": "src/assets/mansion-reflections-campus-compact.png",
+      "bytes": 150763,
+      "sha256": "8f2d7b2d252080f0fa90c88c1f87e58106d2d739a38b03bb853ab60a191937a4"
+    },
+    {
+      "path": "src/assets/mansion-reflections-campus-hd.png",
+      "bytes": 473246,
+      "sha256": "e16d621680a7c4857a2faa00d5da5017b8eb84b6e860142b642dd5d887ea0406"
     },
     {
       "path": "src/assets/mansion-reflections-chess-compact.png",
-      "bytes": 131842,
-      "sha256": "c39df090f156561ed3cc0260f00dab7e2d5590a9a4e37a49b8ca7fbec7f82f7a"
+      "bytes": 131900,
+      "sha256": "648170118ff85e9a697cd4f32cabc9b3ac85dab7c589e765e43060a7b3c5bb63"
     },
     {
       "path": "src/assets/mansion-reflections-chess-hd.png",
-      "bytes": 383603,
-      "sha256": "01b3a2ea5b50bee20c2d37985f6de40c63cb31d50240d565bbaad0fbc77e8ba3"
+      "bytes": 384018,
+      "sha256": "0a3615c328a487ffe3a336e852d0a64fb1f6a4ad1042dda0ef9b2101af2479ce"
     },
     {
       "path": "src/assets/mansion-reflections-cinema-compact.png",
@@ -1565,88 +1700,118 @@
     },
     {
       "path": "src/assets/mansion-reflections-conservatory-compact.png",
-      "bytes": 134434,
-      "sha256": "9f07066586381c3293cb301e4471590d163471b25ed274c08985928ea8499b24"
+      "bytes": 134152,
+      "sha256": "930dacfe26fe3dfbb96dd94d2d968813d416e769708b975a775efd7c12dc764e"
     },
     {
       "path": "src/assets/mansion-reflections-conservatory-hd.png",
-      "bytes": 379758,
-      "sha256": "714b2aca59157ca423b5b0a4f0f80cc3f0f533b0618387fb4665e9ca213e8941"
+      "bytes": 379087,
+      "sha256": "d32828d8c562261080a0cc9e9b17887f1dc910c50db1bb8cf6d18b7b50919fea"
     },
     {
       "path": "src/assets/mansion-reflections-east-ground-hd.png",
-      "bytes": 251161,
-      "sha256": "ce65146083104bf9a1f4f71654a3082684c36e7bad4102119c5caf05d731515a"
+      "bytes": 250949,
+      "sha256": "d308c9ffed7c0344b9cab623d684dd61b4b200cedf85bab291c0816628535372"
     },
     {
       "path": "src/assets/mansion-reflections-estate-compact.png",
-      "bytes": 82412,
-      "sha256": "ed24578e269e35fe8bcf253f9d724b2608729feb5ced3e2167c1fcb2bedd3f47"
+      "bytes": 82336,
+      "sha256": "cdd64edd8193118da7290a515fffb6ea38a6ef2d1e333e92b019cdf1435c805f"
     },
     {
       "path": "src/assets/mansion-reflections-estate-hd.png",
-      "bytes": 236204,
-      "sha256": "4cad4d470e5bd759081cf174ae83c647f53957c5be8ba1654e4f5a898e9f2d62"
+      "bytes": 236056,
+      "sha256": "ad11fbdb00bf35d15b23fdf2f4d36558bec27e50ab2e32e63bff060faf51f0ae"
+    },
+    {
+      "path": "src/assets/mansion-reflections-fitness-compact.png",
+      "bytes": 121347,
+      "sha256": "0bd2764d781cf31f5ae1b78238454d5fcbb6d814494b5b2bc4b7e011bf072a0b"
+    },
+    {
+      "path": "src/assets/mansion-reflections-fitness-hd.png",
+      "bytes": 346718,
+      "sha256": "2e1c31af76f83dd5a664b29a26b5bcc7611bf67c28189925a37ed5ddb5ecabe4"
     },
     {
       "path": "src/assets/mansion-reflections-garden-compact.png",
-      "bytes": 140222,
-      "sha256": "b564af11aaa313a8f97a7f2e3fb115beda5e775f181b632509e306e807529bd5"
+      "bytes": 140179,
+      "sha256": "53635de3e1c3f4160fe48c2a797ba06934fcef4bf4a8f2937bf07864c432b6c5"
     },
     {
       "path": "src/assets/mansion-reflections-garden-hd.png",
-      "bytes": 431973,
-      "sha256": "959c702ad6bd218f1e4af062e3bd5d0199b770cde12c78ea84953f84ad13c31e"
+      "bytes": 435552,
+      "sha256": "e5a44e79c9ae078890c74d1f98c1d18d42d47c35aa12c3496a8375f3a0ab1fac"
     },
     {
       "path": "src/assets/mansion-reflections-greenhouse-compact.png",
-      "bytes": 151642,
-      "sha256": "b602f8b222d0ae7ba1cf9ca1aa828a1831d5fb59cfa80eec628a239543e2ab0c"
+      "bytes": 151618,
+      "sha256": "3c3c480b506c822e2c32257b7e8e8348532f736500dbae757b5ccfc2254ed718"
     },
     {
       "path": "src/assets/mansion-reflections-greenhouse-hd.png",
-      "bytes": 454331,
-      "sha256": "164daa46b9c0b80b63d7c2226d6588a6eb215806b468ca20104d36fa47a462f4"
+      "bytes": 454270,
+      "sha256": "368563149c8a73b9cdb295d33dfba8f87a25439e424165730cbcf1b132c71ddf"
     },
     {
       "path": "src/assets/mansion-reflections-koi-hd.png",
-      "bytes": 395168,
-      "sha256": "ecde8b632d308ab9320681ae00e1811bc9f2a4f349e0f718e7f28b538171733c"
+      "bytes": 395115,
+      "sha256": "60fc75966727cf10467c68e176f7b1056293b36929f07ea55329c65cc99c0c3a"
     },
     {
       "path": "src/assets/mansion-reflections-library-compact.png",
-      "bytes": 136465,
-      "sha256": "109be251b510557a2c68565558604f33c1f5718b94dc0a56de102a84b2c8ec07"
+      "bytes": 136350,
+      "sha256": "62bdcb516563a88219286d071faa386a328a98c2f67889c3070871169beab4d1"
     },
     {
       "path": "src/assets/mansion-reflections-library-hd.png",
-      "bytes": 396646,
-      "sha256": "c5d2b1f7cc4b70e3a0069ededbd53c319359280279f966a7ce0d47718b7a5cf2"
+      "bytes": 396543,
+      "sha256": "352efeca5e5d3053abd11f1f4dbf5d18da8db6f9eefc636802f2b710aa60029a"
     },
     {
       "path": "src/assets/mansion-reflections-music-compact.png",
-      "bytes": 73153,
-      "sha256": "b3ff99a2587d2715a2bc8cf4c8272caff1a2d933809392294fcf04a3955a2171"
+      "bytes": 73154,
+      "sha256": "cbd9b4900292dd24cdf2051eea0dfcfb8bf93852560ad411af4bcd2ac716363b"
     },
     {
       "path": "src/assets/mansion-reflections-music-hd.png",
-      "bytes": 212389,
-      "sha256": "764038bbd4484ab0b0acde705e8f0a56e6936975d8bcb0d5dce902fc2954b1ca"
+      "bytes": 212399,
+      "sha256": "5b94eb9fdf24c9d5209e45c65ddd5f0637eeb7ff9e744c8157d112ee09fdeb7d"
     },
     {
       "path": "src/assets/mansion-reflections-observatory-hd.png",
-      "bytes": 395821,
-      "sha256": "f44d3ee567b002f87ffa0f34040e31bdb55404aa6bb85261300e2e6493d74200"
+      "bytes": 395779,
+      "sha256": "af5951437720e1bc540de474bfa73b557a45837bcbb7c2206a81a3781aca6dde"
+    },
+    {
+      "path": "src/assets/mansion-reflections-reception-compact.png",
+      "bytes": 117504,
+      "sha256": "017f42c31a0a8088ed1a2bc33f556b1c6cdfb84a1734440a6126ad405d472659"
+    },
+    {
+      "path": "src/assets/mansion-reflections-reception-hd.png",
+      "bytes": 352798,
+      "sha256": "f1af8b2e654a68dc42cca258cadf318d16ece80adb12b775826085d8e5c390d5"
     },
     {
       "path": "src/assets/mansion-reflections-screening-compact.png",
-      "bytes": 44800,
-      "sha256": "fc380a6b1ff3e33d00a66582e3eef39832a769da5cc6bee5ebb6a9b7bd345ce5"
+      "bytes": 44813,
+      "sha256": "c76753e8097490b844f07eacd6e2162511fdc85f1bb49c999c324319e95b6653"
     },
     {
       "path": "src/assets/mansion-reflections-screening-hd.png",
-      "bytes": 137722,
-      "sha256": "d1146434762ba0e143b34f78d225d2ba8ed1ac92791da3d940429b2b9b7c78e6"
+      "bytes": 137729,
+      "sha256": "28de1274e8b264c6e418d928d15ad8875e93ba95f20516f938bb30cb3603ff42"
+    },
+    {
+      "path": "src/assets/mansion-reflections-spa-compact.png",
+      "bytes": 79317,
+      "sha256": "9710ed1df52e71babc6cf29848cfc8496a580565fd2adfc95477849157e5eaea"
+    },
+    {
+      "path": "src/assets/mansion-reflections-spa-hd.png",
+      "bytes": 237297,
+      "sha256": "4ff543eaf8a9451720f863aff985cab1d8ef9dc18073af701671ea36c5776f6f"
     },
     {
       "path": "src/assets/mansion-reflections-studio-compact.png",
@@ -1660,53 +1825,73 @@
     },
     {
       "path": "src/assets/mansion-reflections-suite-l2-hd.png",
-      "bytes": 263676,
-      "sha256": "b75fe1e03325321cfddd8bff113d50e310ed844845cfaea3b8fe4eff57f6557e"
+      "bytes": 263683,
+      "sha256": "183d23c76a715c372365200c0cd4964f28f3142dc3217cbe103c0f6829ae78a2"
     },
     {
       "path": "src/assets/mansion-reflections-suite-l3-hd.png",
-      "bytes": 267453,
-      "sha256": "1d5a28e1604af5cf653751861b4b55e9b014f99b076d0397a0b7df77ca1c4911"
+      "bytes": 267522,
+      "sha256": "160d1ea4c7de368fcc813d88b7e0bacbda01568f1ac200018a0869ce26fd7bc7"
     },
     {
       "path": "src/assets/mansion-reflections-suite-l4-hd.png",
-      "bytes": 256283,
-      "sha256": "eb2dacd20cf7214fb7f9a4d9a36e6aaff2ad26fd3104519eec20287f917b4a90"
+      "bytes": 256263,
+      "sha256": "8e241f92ebee659932e76cf0384a4b07bcefdbfe90e75de244a741ce916386c3"
     },
     {
       "path": "src/assets/mansion-reflections-suite-l5-hd.png",
-      "bytes": 257402,
-      "sha256": "6acca7c2f479f3ac1555e09850ddddf20075938e6e915e1220314d48dbf36e02"
+      "bytes": 257625,
+      "sha256": "c4dcb1ca4bcb75d9d1f95f833739628761d754917b8ac5aa248d4735ba40a9a6"
+    },
+    {
+      "path": "src/assets/mansion-reflections-terrace-compact.png",
+      "bytes": 110982,
+      "sha256": "6e550542bc6e3fea1a0345bd5bf7a57592de00abac434e1dd83c54c0ff1c57c1"
+    },
+    {
+      "path": "src/assets/mansion-reflections-terrace-hd.png",
+      "bytes": 310415,
+      "sha256": "2c43129c6b1ff34bfc69400c4109673b43c021a0d5e42765c0f38bbb5ba18c6b"
     },
     {
       "path": "src/assets/mansion-reflections-upper-compact.png",
-      "bytes": 79777,
-      "sha256": "2ce51e0e353d143002bd4b2d476712a077977a90ea7c758047e2583ad96619c1"
+      "bytes": 79702,
+      "sha256": "76600b9686dcd9c8c597f08be1599f3ca4fdb0b697f147a15457af7bb4e7c64c"
     },
     {
       "path": "src/assets/mansion-reflections-upper-hd.png",
-      "bytes": 231327,
-      "sha256": "7a39c5993e0859d9167f6ec6425ef6121eaab885f9481bbb30cd30f04cfb9153"
+      "bytes": 231383,
+      "sha256": "fba2e700ebb64db3b493efd2e359128a08171d707663a4f160946cdfbea00d4a"
     },
     {
       "path": "src/assets/mansion-reflections-wellness-compact.png",
-      "bytes": 121322,
-      "sha256": "cac6ba16e09cc8c634c66cef94c64ba0feee72168ef2bd53a6b7ae7b0f8caed7"
+      "bytes": 121283,
+      "sha256": "2d31eb52d4cddf1a80b4ad31ae03b80dc6d5e1dcdd909d495880fb188e57249f"
     },
     {
       "path": "src/assets/mansion-reflections-wellness-hd.png",
-      "bytes": 358033,
-      "sha256": "2c4ebf7f71878caf2c88fe02260977ddfb9834349ed4f5e6b26a7af30ecaf07d"
+      "bytes": 357947,
+      "sha256": "ec50f23e4c6a232aebc004abbc1565451341ed52a6e8663f4ef5ee740b3a9134"
     },
     {
       "path": "src/assets/mansion-reflections-west-ground-hd.png",
-      "bytes": 244697,
-      "sha256": "a0d3993be3bc5713cd5aa580af5023a43dd703e6dad82b1a4376a58c32a11427"
+      "bytes": 244578,
+      "sha256": "9f678fb652322dd25631acc3df8264b19f7493ed550467b0f07e50a744b661b2"
+    },
+    {
+      "path": "src/assets/mansion-reflections-workshop-compact.png",
+      "bytes": 126865,
+      "sha256": "dd459191ed613993bfc1c38d72d66566901606509cb221cc014892d716c31bfc"
+    },
+    {
+      "path": "src/assets/mansion-reflections-workshop-hd.png",
+      "bytes": 360744,
+      "sha256": "14e3d780d1fa781ae2c1065c546c0fac25fccdae0e2509c5104973efccaa7e71"
     },
     {
       "path": "src/assets/mansion-reflections.png",
-      "bytes": 1369297,
-      "sha256": "78600dca18e25b93147a378306c2ddfaf6788f2b9b1aeac62c631795207efbba"
+      "bytes": 2286385,
+      "sha256": "dc9cceac237b0605e688c664b0c96804669dbb594d0f1b24d6ca5a6ccfc959e7"
     }
   ],
   "runtimeOnlyRevalidation": [
@@ -1895,19 +2080,147 @@
       "sha256": "f5a30ac5a555376c585fb84f6ffd37d71a2f5f7f7f0d60a8d50dcdf0f012d616"
     },
     {
-      "path": "src/rooms/mansion/box-reflection-model.ts",
-      "priorBakeInputSha256": "ab432b9cae35160f32249004d532267d59940ff17c0f31f7d5b81a67bba283e2",
-      "reason": "Runtime-only finite reflection slab intersection with parallel-axis and missed-ray handling; compact baked parallax scoped to glossy studio surfaces, same PMREM texture and bounded HD residency. No capture coordinates, static geometry, material generation, fixtures, probe or bake source changed; all 37 generated outputs byte/hash identical. Actual desktop and Android-UA WebGL2 box reflection chart passed: projection difference 43.49267948717949; original, outside, restore and matte differences all zero; compact studio ownership and restore verified."
+      "path": "src/house.ts",
+      "previousSha256": "cfdfb944b2614252ae5168560122e0faa17d9ff872c88dd79754db9355313b10",
+      "sha256": "9b25dba3900c2a56d7f2389ef51901f4481e401e9ccb1ef745a721511f993692",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
     },
     {
-      "path": "src/rooms/mansion/box-reflection.ts",
-      "priorBakeInputSha256": "b3b917df61a4222ca2ecd517abee3c3a7af0a9b3e90853503ffc42d43ca4773a",
-      "reason": "Runtime-only finite reflection slab intersection with parallel-axis and missed-ray handling; compact baked parallax scoped to glossy studio surfaces, same PMREM texture and bounded HD residency. No capture coordinates, static geometry, material generation, fixtures, probe or bake source changed; all 37 generated outputs byte/hash identical. Actual desktop and Android-UA WebGL2 box reflection chart passed: projection difference 43.49267948717949; original, outside, restore and matte differences all zero; compact studio ownership and restore verified."
+      "path": "src/rooms/auditorium/plant-finish-model.ts",
+      "sha256": "4e01a128d1c2ff2d5f63be159ea4f1d30a094678dc7f93c0592563ac37ca21e0",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/auditorium/plant-finishes.ts",
+      "sha256": "5633fed3d6f5d0cdb35f5828358d5b7e3aa055328405380af1c82a474b3f3d16",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/auditorium/plant-reflection.ts",
+      "previousSha256": "18f2f4b63a1704ff4a735d42313b229f92dc52355f482afb68ae017f7eeb6f74",
+      "sha256": "4388aa21fea75a7b0b7c68728410c31e801f8daa6eefa6b3a698af02ecc614cc",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/auditorium/speaker-gallery.ts",
+      "previousSha256": "cc58f35559868123e5b8d2f06c154ab8332fb2d3bd0e872824abe7102b8ff528",
+      "sha256": "acf8c5edfccb6b4bbd8387604d0c80fdc9a59959385fec1dd5c75fe8621cc9a8",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/desktop.ts",
+      "previousSha256": "886284a684796f158070c192e6902784ebd30fec33ffec73cdd2b17687d1e2f2",
+      "sha256": "c664805eb5c078843143620bc5a9b5ad27c06057fede9ece30e7b61939c5335d",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/snapshot.ts",
+      "previousSha256": "d1528b87134ea82d5d3f562724313a667bd212a131f9e3af7be2a61e09bdeb34",
+      "sha256": "a61ba56c0ce1e202e4743992bf8acf9ed615e072477b146fa086d326b7c53d18",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/auditorium/switchgear.ts",
+      "previousSha256": "5a3d2c0c3d7bee9c813bce94263155ebaef77e80b03b9504f42b15991337f0df",
+      "sha256": "8bdb3454a2c6b2f951d601b09bcdfccbcfd8059689781959313383bd2be1e1a2",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/canvas-mount.ts",
+      "previousSha256": "ab6a7f31b047cbd9990ebc65f62c6dd90b6a8d6dba3be8396351ae2cf7ec5cfa",
+      "sha256": "1eaaf3396a6ecf2ed314056029c429701f549fa54dde7a1a15600851dec0c73e",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/display-photometry.ts",
+      "sha256": "adacfaadf49c343956d78bfdb4d9197a1ccc924f0c5c22795f0128d201cd9d80",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/mansion/basement.ts",
+      "previousSha256": "90b723c591ec3cc8b8b2e202f74eac463870695ffb52bca7b1600c383886f584",
+      "sha256": "8b9bf8ea8b720f4da2d2d90bd4aa676a913ccd47b3459d3412a51f712c35dd45",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/mansion/greenhouse-plants.ts",
+      "previousSha256": "2b096153328ededfa0aef28c58199f71c7989c922ae465a9f341f60c013f1078",
+      "sha256": "7e1c51ca7f829b2970a9bc48af5220d794fd660a1bcb723e1d90a8ac7a2e2edc",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/mansion/greenhouse.ts",
+      "previousSha256": "83d1b943b4ad34952642b43e8c661fd9d8d81521383ff5ae113ffcd69d1086ee",
+      "sha256": "2f46f7c69175c75cdecd516d02e9d960fdaafbdab0309c2591717ac4c7f50209",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/mansion/layout.ts",
+      "previousSha256": "c93dc97a29de49ee2d67153516d4bb567acca273ceb9de0bb02397a001b85af3",
+      "sha256": "e4c0fb4066109e4faf7827119e62537f2695e2e5c7c9efdcbbf51e2206060a14",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/mansion/legacy-room/layout.ts",
+      "previousSha256": "61761af6b1a48f1cc744ec4fa00e9cd3908e27c2b06dc278bbee807bee68388f",
+      "sha256": "8fa3bbc1d9967c99272d673827aed0ffbcf6c5ce12f0874d250df5cfcaab77d2",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
     },
     {
       "path": "src/rooms/mansion/reflections.ts",
-      "priorBakeInputSha256": "f159a46bdcedd61390aabc9f7bd2fd888ba3912dc3632637217411b3375c9072",
-      "reason": "Runtime-only finite reflection slab intersection with parallel-axis and missed-ray handling; compact baked parallax scoped to glossy studio surfaces, same PMREM texture and bounded HD residency. No capture coordinates, static geometry, material generation, fixtures, probe or bake source changed; all 37 generated outputs byte/hash identical. Actual desktop and Android-UA WebGL2 box reflection chart passed: projection difference 43.49267948717949; original, outside, restore and matte differences all zero; compact studio ownership and restore verified."
+      "previousSha256": "779bee34dc502b6e96a9ab855c64741b9cc320ca6995a12fe3d942d564a76981",
+      "sha256": "f159a46bdcedd61390aabc9f7bd2fd888ba3912dc3632637217411b3375c9072",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/photo-capture.ts",
+      "sha256": "15993dd0a774adf28ba21d4ecb780a0c30be7482552805674220d9769790f752",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/photo-mode.ts",
+      "sha256": "694ef954747e3ab79927a8083b81a776696fca0d568918093d896e9db8639ddf",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/photo-pose.ts",
+      "sha256": "10fff188f0c1b48c40fd2920e1b5bfa8caef00f527299a1e134ddb55259dc475",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/photo-view.ts",
+      "sha256": "655f5b60f8c7fbbf7c7d6510df6ff8fea023c8306b80e3b77a5e6e163d85e4bb",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/renderer.ts",
+      "previousSha256": "fdaab9211b9a71aee65c4a89886b5190543d97675d2466c3e7bb952fe5f9cb63",
+      "sha256": "f5a30ac5a555376c585fb84f6ffd37d71a2f5f7f7f0d60a8d50dcdf0f012d616",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "previousSha256": "c15c8727d9d324da7b5138710b1de04cd65b2f21073105b797379898ed87bd55",
+      "sha256": "a85b58b4f3674f1161cef47b4ee11e51ec051ed24082367aeb2a0e2909e477cf",
+      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
+    },
+    {
+      "path": "src/rooms/mansion/box-reflection-model.ts",
+      "previousSha256": "ab432b9cae35160f32249004d532267d59940ff17c0f31f7d5b81a67bba283e2",
+      "sha256": "bc626f6b6bb312036e4ff3139ddcdea75c36a786443bb7733b68858fff5b8f3c",
+      "reason": "Verified runtime ray slab intersection and compact glossy studio parallax; no capture source/geometry or asset changes."
+    },
+    {
+      "path": "src/rooms/mansion/box-reflection.ts",
+      "previousSha256": "b3b917df61a4222ca2ecd517abee3c3a7af0a9b3e90853503ffc42d43ca4773a",
+      "sha256": "a9ad4d121cf195ab6143daca302159ce752a6a226af5fa2bde8c4780f6de548b",
+      "reason": "Verified runtime ray slab intersection and compact glossy studio parallax; no capture source/geometry or asset changes."
+    },
+    {
+      "path": "src/rooms/mansion/reflections.ts",
+      "previousSha256": "f159a46bdcedd61390aabc9f7bd2fd888ba3912dc3632637217411b3375c9072",
+      "sha256": "6b5789f09da452b9f7b4e5ebbd239d4edf934b342d7c4da4a07e793ffa916fc2",
+      "reason": "Verified runtime ray slab intersection and compact glossy studio parallax; no capture source/geometry or asset changes."
     }
   ]
 }

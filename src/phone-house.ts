@@ -16,10 +16,17 @@ export function instructions(container:HTMLElement) {
     <h2>East wellness</h2><p>Leave through the east garden door, walk north beyond the trees to the paved wellness pavilion. Tap the hydrotherapy jets, lights or lounge seats; Home controls the jets and room power.</p>
     <h2>North observatory</h2><p>Follow the rear veranda path west to the open-air observatory terrace. Tap a lounger or sky-view seat, or switch telescope moon tracking and terrace lights from Home. Toggle estate rain in Home from the grounds or observatory.</p>
     <h2>South art atelier</h2><p>Follow the paved path east from the circular arrival drive. Tap the silver sculpture to turn it, the entry switch to control gallery power, or use Home. Four benches offer views of the original abstract art.</p>
+    <h2>Fitness studio</h2><p>Take the south campus cross-promenade west to the glazed studio. Tap a bike or bench seat, or play the optional local rhythm game using START and TAP on a machine. Tap the wall switch or use Home for lighting.</p>
+    <h2>Estate arcade</h2><p>Follow the south leisure campus promenade to the arcade. Approach a cabinet, press START and use the four physical buttons to play Pulse Line, Pattern Vault or Signal Rush. Each cabinet keeps a local session best.</p>
     <h2>Private screening</h2><p>From the west half-court path, tap the opaque pavilion entrance. Tap a seat, then the screen or rear console to open a local video/image or play/pause. The separate lighting switch allows a dark room; local files are not shared or transmitted to the B auditorium.</p>
     <h2>West half-court</h2><p>Follow the path beside the west entrance to the outdoor basketball court. Watch the release meter and tap the ball in the green zone. Tap the scoreboard to reset, or use Home for floodlights and rain.</p>
     <h2>Chess lounge</h2><p>Follow the paved extension from the south art atelier approach north. Select a chess piece, then a green ring. Choose a promotion piece when offered. A brass button resets the shared board.</p>
     <h2>North library</h2><p>Follow the rear garden path east to the reading pavilion. Tap a chair or sit at the draughts table; choose a piece and a green square. Captures are mandatory and repeated jumps stay with the same piece. Use Home for lights.</p>
+    <h2>South thermal spa</h2><p>Enter the westmost pavilion beside the centre campus crosswalk. Native sauna, steam room, and lounge seating; use the thermal controller or Home for lighting, sauna heating and the steam generator.</p>
+    <h2>Form / Field art gallery</h2><p>In the south campus gallery, tap Orbital or Interval to change the kinetic sculptures. Try the seating and read the exhibition labels.</p>
+    <h2>Maker workshop</h2><p>Follow the south campus promenade to the maker room. Explore the visual motion model and Boolean logic exhibit. These are virtual demonstrations only.</p>
+    <h2>Open-air cinema terrace</h2><p>At the east campus plot, use the rear kiosk to open a local image or video, play or pause, clear media, or toggle the dedicated supply. Your file stays on your device; the main auditorium is unchanged.</p>
+    <h2>South leisure campus</h2><p>Pass through the new southern gateway at the circular arrival drive. Covered and open stone promenades connect the leisure plots. Home controls the independent campus walkway lights and estate weather.</p>
     <h2>North botanical greenhouse</h2><p>Follow the observatory path to the short north-facing spur. Use the room controller for lights, irrigation and roof ventilation. Each planted bed has a readable botanical specimen card; the rear observation bench has two native seats.</p>
     <h2>West koi garden</h2><p>Follow the path north of the conservatory. Sit beside the two ponds or tap the circulation, feeding mode and lights controls at the far end of the central aisle. Home controls the same shared switches.</p>
     <h2>Music pavilion</h2><p>Find the detached pavilion along the western garden path. Play the rehearsal keys, record original notes in the studio and export your own WAV. Upload it to the auditorium manually if desired; the studio never opens your microphone.</p>
@@ -84,11 +91,13 @@ export function roomControls() {
     power(zone==="screening"?"Screening lights":"Room power",zone==="archive"?"L1":zone as Circuit);
     if (zone==="foyer") power("Cove lights","foyerCove");
     if (zone==="grounds") shared("Garden fountain pump","tap:garden-fountain");
-    if(zone==="grounds"||zone==="observatory"||zone==="court"||zone==="koi")shared("Estate rain","tap:weather-rain");
+    if(zone==="grounds"||zone==="campus"||zone==="terrace"||zone==="observatory"||zone==="court"||zone==="koi")shared("Estate rain","tap:weather-rain");
     if (zone==="bath") shared("Basin tap","tap:bath");
     if (zone==="wellness") shared("Hydrotherapy jets","tap:wellness-jets");
     if (zone==="greenhouse"){shared("Irrigation","tap:greenhouse-irrigation");shared("Roof ventilation","tap:greenhouse-ventilation");}
+    if (zone==="spa"){shared("Sauna heat","tap:spa-sauna");shared("Steam generator","tap:spa-steam");}
     if (zone==="koi"){shared("Pond circulation","tap:koi-pump");shared("Koi feeding mode","tap:koi-feeder");}
+    if (zone==="art"){shared("Orbital · change pose","art:pose:orbital");shared("Interval · change pose","art:pose:interval");}
     if (zone==="atelier") shared("Sculpture turntable","tap:atelier-turntable");
     if (zone==="observatory") shared("Telescope moon tracking","tap:observatory-tracking");
     if (zone==="conservatory"){

@@ -1,3 +1,11 @@
+import {ART,ART_ENTRY,ART_ROOM} from "./rooms/mansion/art-layout.ts";
+import {WORKSHOP,WORKSHOP_ENTRY,WORKSHOP_ROOM} from "./rooms/mansion/workshop-layout.ts";
+import {RECEPTION,RECEPTION_ENTRY,RECEPTION_ROOM} from "./rooms/mansion/reception-layout.ts";
+import {SPA,SPA_ROOM,SPA_ENTRY} from "./rooms/mansion/spa-layout.ts";
+import {CAMPUS_GROUNDS,CAMPUS_GATE,CAMPUS_ROOM} from "./rooms/mansion/campus-layout.ts";
+import {FITNESS,FITNESS_ENTRY,FITNESS_ROOM} from "./rooms/mansion/fitness-layout.ts";
+import {TERRACE,TERRACE_ENTRY,TERRACE_ROOM} from "./rooms/mansion/terrace-layout.ts";
+import {ARCADE,ARCADE_ENTRY,ARCADE_ROOM} from "./rooms/mansion/arcade-layout.ts";
 import {SCREENING,SCREENING_ENTRY,SCREENING_ROOM} from "./rooms/mansion/screening-layout.ts";
 import {MUSIC,MUSIC_ENTRY,MUSIC_ROOM} from "./rooms/mansion/music-layout.ts";
 import {GREENHOUSE,GREENHOUSE_ROOM,GREENHOUSE_ENTRY} from "./rooms/mansion/greenhouse-layout.ts";
@@ -77,9 +85,9 @@ class FloorGroup extends THREE.Group {
   }
 }
 
-type Controls = { root: THREE.Scene; interact: Interact; interactInside?: Interact; sit?: (spot: Seating) => void };
+type Controls = { root: THREE.Scene; interact: Interact; interactInside?: Interact; sit?: (spot: Seating) => void; cullAnnexes?:boolean };
 
-export function createHouse({ root, interact, interactInside = interact, sit }: Controls) {
+export function createHouse({ root, interact, interactInside = interact, sit,cullAnnexes=false }: Controls) {
   shareHousePower();
   const estate = new FloorGroup(), cinema = new FloorGroup();
   estate.name = "Glass mansion";
@@ -88,7 +96,8 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   const liftShaft = new THREE.Group();
   liftShaft.name = "Rear salon lift";
   root.add(estate, cinema, liftShaft);
-  const mansion = buildMansion(estate, interact, sit);
+  const mansion = buildMansion(estate, interact, sit,cullAnnexes);
+  let liveSunShadows=false;
   const lift = buildElevator(liftShaft, mansion.materials, interact);
   const archive = createArchive(root, interact, lift, mansion.materials, interactInside, sit);
   liftFloor = lift.height;
@@ -128,7 +137,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     estate.visible = !inCinema && !legacyView.value && (zone !== "elevator" ||
       lift.visibleFloor === 0 || lift.visibleFloor === UPPER);
     archive.view(camera, inArchive, inOriginal, zone === "elevator");
-    if (estate.visible && !inArchive) mansion.updateGarden(camera, day?.strength ?? 1);
+    if (estate.visible && !inArchive) mansion.updateGarden(camera, day?.strength ?? 1,liveSunShadows);
     if (inCinema) {
       const local = cinemaLocal(camera.position);
       localCamera.projectionMatrix.copy(camera.projectionMatrix);
@@ -199,7 +208,11 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   return {
     groups: [cinema, estate, liftShaft, archive.landing], estate, cinema, liftShaft, view,
     setTreeDetail:mansion.setTreeDetail,
+    annexVisibility:mansion.annexVisibility,
+    updateAnnexVisibility:(camera:THREE.Camera)=>mansion.updateAnnexVisibility(camera,liveSunShadows),
     setSunShadows(enabled:boolean,refresh=false) {
+      liveSunShadows=enabled;
+      if(enabled)mansion.restoreAnnexes();
       sunShadows.setEnabled(enabled,refresh);
       interiorSunTransmission.value=enabled ? .74 : 0;
     },
@@ -213,11 +226,19 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     get liftDestination() { return lift.destinationFloor; },
     get legacyReady() { return archive.ready; },
     bedroomLighting: archive.bedroomLighting,
-    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM) {
+    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof SPA_ROOM | typeof CAMPUS_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM | typeof ARCADE_ROOM | typeof FITNESS_ROOM | typeof RECEPTION_ROOM | typeof ART_ROOM | typeof WORKSHOP_ROOM | typeof TERRACE_ROOM) {
+      if(id===ART_ROOM)return {id,...ART,floor:0,entrance:{x:ART_ENTRY.x,y:0,z:ART_ENTRY.z}};
+      if(id===WORKSHOP_ROOM)return {id,...WORKSHOP,floor:0,entrance:{x:WORKSHOP_ENTRY.x,y:0,z:WORKSHOP_ENTRY.z}};
+      if(id===RECEPTION_ROOM)return {id,...RECEPTION,floor:0,entrance:{x:RECEPTION_ENTRY.x,y:0,z:RECEPTION_ENTRY.z}};
+      if(id===FITNESS_ROOM)return {id,...FITNESS,floor:0,entrance:{x:FITNESS_ENTRY.x,y:0,z:FITNESS_ENTRY.z}};
+      if(id===TERRACE_ROOM)return {id,...TERRACE,floor:0,entrance:{x:TERRACE_ENTRY.x,y:0,z:TERRACE_ENTRY.z}};
+      if(id===ARCADE_ROOM)return {id,...ARCADE,floor:0,entrance:{x:ARCADE_ENTRY.x,y:0,z:ARCADE_ENTRY.z}};
       if(id===SCREENING_ROOM)return {id,...SCREENING,floor:0,entrance:{x:SCREENING_ENTRY.x,y:0,z:SCREENING_ENTRY.z}};
       if(id===MUSIC_ROOM)return {id,...MUSIC,floor:0,entrance:{x:MUSIC_ENTRY.x,y:0,z:MUSIC_ENTRY.z}};
       if(id===CHESS_ROOM)return {id,...CHESS,floor:0,entrance:{x:CHESS_ENTRY.x,y:0,z:CHESS_ENTRY.z}};
       if(id===GREENHOUSE_ROOM)return {id,...GREENHOUSE,floor:0,entrance:{x:GREENHOUSE_ENTRY.x,y:0,z:GREENHOUSE_ENTRY.z}};
+      if(id===CAMPUS_ROOM)return {id,...CAMPUS_GROUNDS,floor:0,entrance:{x:CAMPUS_GATE.x,y:0,z:CAMPUS_GATE.z}};
+      if(id===SPA_ROOM)return {id,...SPA,floor:0,entrance:{x:SPA_ENTRY.x,y:0,z:SPA_ENTRY.z}};
       if(id===KOI_ROOM)return {id,...KOI,floor:0,entrance:{x:KOI_ENTRY.x,y:0,z:KOI_ENTRY.z}};
       if(id===LIBRARY_ROOM)return {id,...LIBRARY,floor:0,entrance:{x:LIBRARY_ENTRY.x,y:0,z:LIBRARY_ENTRY.z}};
       if(id===COURT_ROOM)return {id,...COURT,floor:0,entrance:{x:COURT_ENTRY.x,y:0,z:COURT_ENTRY.z}};

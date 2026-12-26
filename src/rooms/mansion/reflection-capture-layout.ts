@@ -1,3 +1,11 @@
+import {ART,ART_CAPTURE} from "./art-layout.ts";
+import {WORKSHOP,WORKSHOP_CAPTURE} from "./workshop-layout.ts";
+import {RECEPTION,RECEPTION_CAPTURE} from "./reception-layout.ts";
+import {SPA,SPA_CAPTURE} from "./spa-layout.ts";
+import {CAMPUS_CAPTURE} from "./campus-layout.ts";
+import {FITNESS,FITNESS_CAPTURE} from "./fitness-layout.ts";
+import {TERRACE_CAPTURE} from "./terrace-layout.ts";
+import {ARCADE,ARCADE_CAPTURE} from "./arcade-layout.ts";
 import {SCREENING} from "./screening-layout.ts";
 import {MUSIC} from "./music-layout.ts";
 import {GREENHOUSE,GREENHOUSE_CAPTURE} from "./greenhouse-layout.ts";
@@ -20,9 +28,15 @@ const hall=cinemaWorld({x:AUDITORIUM.x+2,y:DECK_Y+1.6,z:AUDITORIUM.z});
 const studioRoom=CONTROL_ROOMS[0],studio=cinemaWorld({x:(studioRoom.x1+studioRoom.x2)/2,y:TIER_Y+1.55,z:(studioRoom.z1+studioRoom.z2)/2});
 const suite=(i:number):V3=>[(SUITES[i].x1+SUITES[i].x2)/2,UPPER+1.65,(SUITES[i].z1+SUITES[i].z2)/2];
 export const REFLECTION_CAPTURE_POINTS:Record<ReflectionRoom,V3>={
+ art:[...ART_CAPTURE],
+ workshop:[...WORKSHOP_CAPTURE],
+ reception:[...RECEPTION_CAPTURE],
+ fitness:[...FITNESS_CAPTURE],
+ terrace:[...TERRACE_CAPTURE],
+ arcade:[...ARCADE_CAPTURE],
  screening:[-.92,1.62,SCREENING.z],
  estate:[18,1.65,2.1],upper:[18,5.85,2.1],cinema:[hall.x,hall.y,hall.z],studio:[studio.x,studio.y,studio.z],
- garden:[18,1.65,35],conservatory:[CONSERVATORY.x,1.65,CONSERVATORY.z],wellness:[WELLNESS.x,1.65,WELLNESS.z],atelier:[ATELIER.x,1.65,ATELIER.z],library:[LIBRARY.x-2,1.65,LIBRARY.z],greenhouse:[...GREENHOUSE_CAPTURE],chess:[CHESS.x-2.6,1.65,CHESS.z],music:[-15.8,1.65,-22.4],
+ garden:[18,1.65,35],conservatory:[CONSERVATORY.x,1.65,CONSERVATORY.z],wellness:[WELLNESS.x,1.65,WELLNESS.z],atelier:[ATELIER.x,1.65,ATELIER.z],library:[LIBRARY.x-2,1.65,LIBRARY.z],spa:[...SPA_CAPTURE],campus:[...CAMPUS_CAPTURE],greenhouse:[...GREENHOUSE_CAPTURE],chess:[CHESS.x-2.6,1.65,CHESS.z],music:[-15.8,1.65,-22.4],
  "suite-l2":suite(0),"suite-l3":suite(1),"suite-l4":suite(2),"suite-l5":suite(3),
  "west-ground":[8.2,1.65,9],"east-ground":[27.8,1.65,9],observatory:[OBSERVATORY.x,1.65,OBSERVATORY.z],koi:[KOI.x,1.65,KOI.z],
 };
@@ -38,11 +52,17 @@ function cinemaProxy(room:"cinema"|"studio",b:{x1:number;x2:number;z1:number;z2:
 }
 const suiteKeys=["suite-l2","suite-l3","suite-l4","suite-l5"] as const;
 const proxies:Partial<Record<ReflectionRoom,ReflectionProxy>>={
+ art:enclosed("art",ART,0,ART.height,.94),
+ workshop:enclosed("workshop",WORKSHOP,0,WORKSHOP.height,.94),
+ reception:enclosed("reception",RECEPTION,0,RECEPTION.height,.84),
+ fitness:enclosed("fitness",FITNESS,0,FITNESS.height,.94),
+ arcade:enclosed("arcade",ARCADE,0,ARCADE.height,.94),
  screening:enclosed("screening",SCREENING,0,SCREENING.height,.92),
  conservatory:enclosed("conservatory",CONSERVATORY,0,CONSERVATORY.ridge,.72),
  wellness:enclosed("wellness",WELLNESS,0,WELLNESS.height),
  atelier:enclosed("atelier",ATELIER,0,ATELIER.height),
  library:enclosed("library",LIBRARY,0,LIBRARY.height),
+ spa:enclosed("spa",SPA,0,SPA.height,.90),
  greenhouse:enclosed("greenhouse",GREENHOUSE,0,GREENHOUSE.ridge,.74),
  chess:enclosed("chess",CHESS,0,CHESS.height),
  music:enclosed("music",MUSIC,0,MUSIC.height,.92),

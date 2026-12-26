@@ -1,3 +1,12 @@
+import {buildArtGallery} from "./art-gallery.ts";
+import {buildWorkshop} from "./workshop.ts";
+import {buildReception} from "./reception.ts";
+import {buildSpa} from "./spa";
+import {AnnexGroup,createAnnexVisibility} from "./annex-visibility.ts";
+import {withinEstateCampus} from "./campus-layout.ts";
+import {buildFitness} from "./fitness";
+import {buildArcade} from "./arcade";
+import {buildCinemaTerrace} from "./cinema-terrace.ts";
 import {buildScreening} from "./screening.ts";
 import {buildMusicPavilion} from "./music-pavilion";
 import {buildGreenhouse} from "./greenhouse";
@@ -31,7 +40,7 @@ import { suiteCurtains } from "./curtains";
 import { buildEstateDetails } from "./detailing";
 import { buildRotunda } from "./rotunda";
 
-export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot: Seating) => void) {
+export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot: Seating) => void,cullAnnexes=false) {
   const batch = new Batch();
   const blocks: Block[] = guestDeviceBounds().map(b => ({ ...b, bottom: UPPER, top: UPPER + 2.25 }));
   const kit = buildKit(batch, finishes(), blocks);
@@ -43,8 +52,25 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const outside = new THREE.Group();
   outside.name = "Garden";
   root.add(outside);
-  const {setTreeDetail,updateFountain}=buildGrounds(outdoorKit,outside,interact);
+  const {setTreeDetail,updateFountain,campus}=buildGrounds(outdoorKit,outside,interact);
   const updateGarden = buildGardenDetails(outside, outdoorKit);
+  const annexVisibility=createAnnexVisibility(cullAnnexes);
+  annexVisibility.register(campus);
+  // One independent render subtree and static batch per detached room.
+  // Shared materials, world-space interaction hitboxes, collision blocks
+  // and authoritative gameplay continue regardless of GPU visibility.
+  function annex<T>(name:string,builder:(root:THREE.Group,kit:ReturnType<typeof buildKit>,interact:Interact,sit?: (spot:Seating)=>void)=>T){
+    const group=new AnnexGroup();group.name="Garden · "+name;outside.add(group);
+    const meshBatch=new Batch(),value=builder(group,buildKit(meshBatch,m,blocks),interact,sit);
+    meshBatch.flush(group,group.name,12);
+    annexVisibility.register(group);
+    return {group,value};
+  }
+  type AnnexStep=(p:Point,dt:number,visible?:boolean)=>void;
+  function annexStep(name:string,builder:(root:THREE.Group,kit:ReturnType<typeof buildKit>,interact:Interact,sit?: (spot:Seating)=>void)=>AnnexStep){
+    const {group,value}=annex(name,builder);
+    return (p:Point,dt:number)=>value(p,dt,group.visible);
+  }
 
   const furniture = new Batch();
   const interiors = buildKit(furniture, m, blocks);
@@ -70,9 +96,12 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
       x===10.8 && i===0 ? [] : [hingedDoor(root,kit,interact,"z",x,z,[2.2,2,2.1][i],0,
         (x<18?"West ":"East ")+(i===2?"lounge doors":"games doors"),x<18?1:-1)])),
   ];
-  doors.push(buildConservatory(outside,outdoorKit,interact,sit),buildWellness(outside,outdoorKit,interact,sit),buildObservatory(outside,outdoorKit,interact,sit),buildAtelier(outside,outdoorKit,interact,sit),buildCourt(outside,outdoorKit,interact,sit),buildLibrary(outside,outdoorKit,interact,sit),buildKoiGarden(outside,outdoorKit,interact,sit),buildGreenhouse(outside,outdoorKit,interact,sit),buildChessLounge(outside,outdoorKit,interact,sit));
-  doors.push(buildMusicPavilion(outside,outdoorKit,interact,sit));
-  const screening=buildScreening(outside,outdoorKit,interact,sit);  buildRotunda(kit);
+  doors.push(annexStep("Conservatory",buildConservatory),annexStep("Wellness",buildWellness),annexStep("Observatory",buildObservatory),annexStep("Art atelier",buildAtelier),annexStep("Half court",buildCourt),annexStep("Library",buildLibrary),annexStep("Koi garden",buildKoiGarden),annexStep("Spa",buildSpa),annexStep("Botanical greenhouse",buildGreenhouse),annexStep("Chess lounge",buildChessLounge));
+  doors.push(annexStep("Music pavilion",buildMusicPavilion),annexStep("Arcade",buildArcade),annexStep("Fitness",buildFitness));
+  doors.push(annexStep("Reception lounge",buildReception));
+  doors.push(annexStep("Art gallery",buildArtGallery),annexStep("Maker workshop",buildWorkshop));
+  const terrace=annex("Outdoor cinema terrace",buildCinemaTerrace).value;
+  const screening=annex("Private screening",buildScreening).value;  buildRotunda(kit);
   const curtains = SUITES.map(suite => suiteCurtains(root, m, interact, suite));
   buildEstateDetails(kit, outdoorKit, root);
   exterior.flush(outside, "Garden", 18);
@@ -83,17 +112,20 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
     materials: m,
     setTreeDetail,
     bakeOccluders: blocks,
-    updateGarden(camera:THREE.Camera,day:number){updateGarden(camera,day);updateFountain(camera);screening.update(camera);},
+    annexVisibility:annexVisibility.stats,
+    restoreAnnexes:annexVisibility.restore,
+    updateAnnexVisibility:annexVisibility.update,
+    updateGarden(camera:THREE.Camera,day:number,retainCasters=false){annexVisibility.update(camera,retainCasters);updateGarden(camera,day);updateFountain(camera);screening.update(camera);terrace.update(camera);},
     step(p: Point, dt: number) {
       for (const update of doors) update(p, dt);
-      screening.step(p,dt);
+      screening.step(p,dt);terrace.step(p);
       for (const update of curtains) update(dt);
       animate(dt);
       billiards(dt);
       tableTennis(dt);
     },
     walkable(x: number, z: number, from: Point, margin: number) {
-      if (!within(GROUNDS, x, z, margin)) return false;
+      if (!withinEstateCampus(GROUNDS,x,z,margin)) return false;
       const floor = from.y - EYE;
       const next = estateFloor(x, z, floor);
       if (Math.abs(next - floor) > .52) return false;

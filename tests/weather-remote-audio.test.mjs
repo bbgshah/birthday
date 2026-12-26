@@ -30,6 +30,8 @@ test("remote surfaces follow world position rather than local player's room",()=
  assert.equal(remoteSurface(cinemaWorld({x:AUDITORIUM.x,y:0,z:AUDITORIUM.z})),"rug");
  assert.equal(remoteSurface({x:18,y:0,z:21}),"tile");
  assert.equal(remoteSurface({x:50,y:0,z:34}),"grass");
+ assert.equal(remoteSurface({x:18,y:0,z:60.5}),"gravel");
+ for(const [x,z] of [[-11,52],[-11,68],[29,52],[6.9,52],[6.9,68],[29,68],[47,53]])assert.equal(remoteSurface({x,y:0,z}),"tile");
 });
 test("rain and wind are bounded, interior damped, underground silent",()=>{
  const wet=weatherAudio(1234,1,1,false),inside=weatherAudio(1234,1,0,false),dry=weatherAudio(1234,0,1,false);

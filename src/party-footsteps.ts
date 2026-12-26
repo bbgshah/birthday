@@ -13,9 +13,9 @@ export function remoteSurface(p:Point):FootstepMaterial{
   }
   if(Math.abs(p.y)<.45&&archiveSurface(p.x,p.z))return inLegacyRoom(p.x,p.z)?"wood":"tile";
   const zone=estateZone(p.x,p.z,p.y);
-  if(zone==="grounds")return groundFootstep(p.x,p.z);
+  if(zone==="grounds"||zone==="campus")return groundFootstep(p.x,p.z);
   if(zone==="screening")return "rug";
-  return ["gallery","foyer","conservatory","wellness","observatory","atelier","court","library","koi","chess","greenhouse"].includes(zone??"")?"tile":"wood";
+  return ["gallery","foyer","conservatory","wellness","observatory","atelier","court","library","koi","chess","greenhouse","spa","fitness","arcade","reception","art","workshop","terrace"].includes(zone??"")?"tile":"wood";
 }
 export class RemoteFootsteps {
   private last:Point|null=null;

@@ -1,3 +1,4 @@
+import {CAMPUS_GROUNDS,campusPathAt} from "./rooms/mansion/campus-layout.ts";
 import {SCREENING_PATH} from "./rooms/mansion/screening-layout.ts";
 import {CHESS_PATHS} from "./rooms/mansion/chess-layout.ts";
 import {GREENHOUSE_PATH,greenhousePathX} from "./rooms/mansion/greenhouse-layout.ts";
@@ -56,6 +57,7 @@ export function footstepProfile(material:string,random:number){
 // Geometry dimensions match the existing circular arrival drive and paved
 // garden walks. Everywhere else in the grounds uses the turf footfall.
 export function groundFootstep(x:number,z:number):FootstepMaterial {
+  if(z>=CAMPUS_GROUNDS.z1)return campusPathAt(x,z)?"gravel":"grass";
   const inRect=(cx:number,cz:number,w:number,d:number)=>Math.abs(x-cx)<=w/2&&Math.abs(z-cz)<=d/2;
   if(inRect(18,21,6.5,3.6)||inRect(14,-10.99,3.2,2.1)||inRect(14,-15.7,2.5,9.6)||inRect(16,-20.55,4,2.5)||inRect(18,-24.95,2.85,8.9))return "tile";
   if([...MUSIC_PATHS,...CHESS_PATHS,SCREENING_PATH].some(p=>inRect(p.x,p.z,p.width,p.depth)))return "tile";

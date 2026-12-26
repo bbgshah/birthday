@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { createHouse } from "../src/house";
-import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS } from "../src/rooms/mansion/reflection-probes.ts";
+import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS,reflectionFixtureForRow,type ReflectionRoom } from "../src/rooms/mansion/reflection-probes.ts";
 import {REFLECTION_CAPTURE_POINTS} from "../src/rooms/mansion/reflection-capture-layout";
 import { staticCubemapCameras } from "./bake-cube-camera.ts";
 import {bakeSkyPixels} from "../src/rooms/mansion/baked-sky.ts";
 
 const SIZE = 256, COMPACT = 128;
 
-export function bakeReflections() {
+export function bakeReflections(selected?:readonly ReflectionRoom[]) {
   // The probe compiler uses raw vertex-light values. Reflection images
   // instead need the same linear-to-sRGB pipeline as runtime materials.
   const previousColorManagement=THREE.ColorManagement.enabled;
@@ -77,8 +77,16 @@ export function bakeReflections() {
   // These PNGs are static CubeTexture images, not cube render targets.
   const camera = staticCubemapCameras(.15,88);
   const names=[...REFLECTION_ROOMS,...DETAILED_REFLECTION_ROOMS];
+  if(selected&&(!selected.length||new Set(selected).size!==selected.length||selected.some(name=>!names.includes(name))))throw Error("Invalid reflection selection");
   const views=names.map(name=>REFLECTION_CAPTURE_POINTS[name]);
   for (const [row, position] of views.entries()) {
+    if(selected&&!selected.includes(names[row]))continue;
+    // Each capture begins with its own deterministic profile, independent
+    // of which earlier rows were skipped in a selective bake.
+    scene.background.setHex(0x9faecc);
+    ambient.color.setHex(0xd5dce9);ambient.intensity=1.78;
+    key.intensity=1.04;key.position.set(6,11,7);
+    for(const light of lights)light.visible=false;
     const detail=row>=REFLECTION_ROOMS.length;
     const outdoorDetail=names[row]==="observatory"||names[row]==="koi";
     const exterior=row>=4&&!detail||outdoorDetail;
@@ -94,6 +102,7 @@ export function bakeReflections() {
       key.intensity = .55;
     }
     if (row === 3) {
+      scene.background.setHex(0x262531);
       ambient.color.setHex(0xffe1c3);
       ambient.intensity = 1.08;
       key.intensity = .2;
@@ -105,7 +114,7 @@ export function bakeReflections() {
       ambient.intensity=1.55;
       key.intensity=1.4;
       key.position.set(35,37,26);
-      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||row===7&&light.userData.atelier===true||names[row]==="library"&&light.userData.library===true||names[row]==="chess"&&light.userData.chess===true||names[row]==="observatory"&&light.userData.observatory===true||names[row]==="koi"&&light.userData.koi===true||names[row]==="greenhouse"&&light.userData.greenhouse===true||names[row]==="music"&&light.userData.music===true||names[row]==="screening"&&light.userData.screening===true;
+      for(const light of lights)light.visible=reflectionFixtureForRow(names[row],light.userData);
     }
     if(names[row]==="music"||names[row]==="screening"){
       ambient.color.setHex(0xffe0bf);ambient.intensity=1.05;key.intensity=.20;
@@ -146,10 +155,11 @@ export function bakeReflections() {
   // loading; draw the exact atlas pixels without resampling a face.
   const compactRows:Record<string,string>={};
   for(const [i,name] of REFLECTION_ROOMS.entries()){
+    if(selected&&!selected.includes(name))continue;
     const row=document.createElement("canvas");
     row.width=COMPACT*6;row.height=COMPACT;
     row.getContext("2d")!.drawImage(atlas,0,i*COMPACT,row.width,row.height,0,0,row.width,row.height);
     compactRows[name]=row.toDataURL("image/png").split(",")[1];
   }
-  return {compact:atlas.toDataURL("image/png").split(",")[1],compactRows,high};
+  return {compact:selected?null:atlas.toDataURL("image/png").split(",")[1],compactRows,high,compactNames:[...REFLECTION_ROOMS]};
 }

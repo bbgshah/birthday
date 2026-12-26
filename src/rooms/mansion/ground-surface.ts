@@ -1,3 +1,4 @@
+import {CAMPUS_GROUNDS,campusLawnDetailAllowed} from "./campus-layout.ts";
 import {SCREENING,SCREENING_PATH} from "./screening-layout.ts";
 import {MUSIC,MUSIC_PATHS} from "./music-layout.ts";
 import {GREENHOUSE,GREENHOUSE_PATH} from "./greenhouse-layout.ts";
@@ -77,6 +78,7 @@ const within=(b:Bounds,x:number,z:number,m=.15)=>x>b.x1-m&&x<b.x2+m&&z>b.z1-m&&z
 // Match existing slabs, structures and walkways. Microgeometry must never
 // stick through interiors, conservatory glazing, stone paths or the fountain.
 export function lawnDetailAllowed(x:number,z:number,bounds:Bounds,core:Bounds) {
+  if(z>=CAMPUS_GROUNDS.z1)return campusLawnDetailAllowed(x,z);
   if(within(SCREENING,x,z,-.03)||rect(x,z,SCREENING_PATH.x,SCREENING_PATH.z,SCREENING_PATH.width,SCREENING_PATH.depth))return false;
   if(within(MUSIC,x,z,.30)||MUSIC_PATHS.some(p=>rect(x,z,p.x,p.z,p.width,p.depth)))return false;
   if(!within(bounds,x,z,-.25)||within(core,x,z)||within(CONSERVATORY,x,z,.35)||within(WELLNESS,x,z,.35)||within(OBSERVATORY,x,z,.35)||within(ATELIER,x,z,.35)||within(COURT,x,z,.35)||within(LIBRARY,x,z,.35)||within(KOI,x,z,.35)||within(GREENHOUSE,x,z,.35)||within(CHESS,x,z,.35))return false;

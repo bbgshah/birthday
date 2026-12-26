@@ -9,7 +9,7 @@ import { optimizeReflectionPng } from "./png-optimize.mjs";
 
 const chrome = process.env.BIRTHDAY_CHROME || "chromium";
 const configuredTimeout=Number(process.env.BIRTHDAY_BAKE_TIMEOUT_MS);
-const bakeTimeout=Number.isFinite(configuredTimeout)&&configuredTimeout>0?Math.max(240000,Math.min(900000,configuredTimeout)):360000;
+const bakeTimeout=Number.isFinite(configuredTimeout)&&configuredTimeout>0?Math.max(240000,Math.min(1800000,configuredTimeout)):360000;
 const profile = await mkdtemp(join(tmpdir(), "mansion-bake-"));
 let finish;
 let fail;
@@ -81,6 +81,7 @@ try {
   timeout = setTimeout(() => fail(new Error("Lighting and reflection bake timed out")), bakeTimeout);
   const baked = await completed;
   const probes = gzipSync(Buffer.from(baked.probes, "base64"), { level: 9 });
+  if(!baked.reflections.compact)throw Error("Full bake did not return a compact atlas");
   const reflections = optimizeReflectionPng(Buffer.from(baked.reflections.compact, "base64"));
   await writeFile("src/assets/mansion-lighting.bin", probes);
   await writeFile("src/assets/mansion-reflections.png", reflections);

@@ -6,13 +6,15 @@ import {screeningCanvasSize,screeningFileKind,screeningFit,screeningInside,scree
 /** Independent local-only player. No window.Cinema, party media channels,
  * network services, or studio audio graph. Texture upload is capped in size
  * and cadence, allocated only while the pavilion is actually occupied. */
-export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:string)=>void){
+type ScreeningOptions={inside?:(p:{x:number;y:number;z:number})=>boolean;powered?:()=>boolean;inputLabel?:string;volume?:()=>number};
+export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:string)=>void,options:ScreeningOptions={}){
  const compact=isMobileScreen(navigator),budget=screeningCanvasSize(compact);
  let input:HTMLInputElement|undefined,video:HTMLVideoElement|undefined,image:HTMLImageElement|undefined,url:string|undefined;
  let canvas:HTMLCanvasElement|undefined,ctx:CanvasRenderingContext2D|undefined,texture:CanvasTexture|undefined;
  let selected=0,lastFrame=-1,lastDraw=-Infinity,dirty=false,activated=false,inside=false,label="",imageReady=false,videoReady=false;
  const black=()=>{material.color.setHex(0x000000);material.map=null;material.needsUpdate=true;};
- const full=()=>housePower.on("master");
+ const full=options.powered??(()=>housePower.on("master"));
+ const volume=()=>{const value=options.volume?.()??.76;return Number.isFinite(value)?Math.max(0,Math.min(1,value)):.76;};
  function releaseTexture(){
   if(!texture)return;
   black();texture.dispose();texture=undefined;
@@ -32,7 +34,7 @@ export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:st
  function ensureInput(){
   if(input)return input;
   input=document.createElement("input");input.type="file";input.accept="video/*,image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp,image/heic,image/heif";input.hidden=true;
-  input.setAttribute("aria-label","Open private screening media");document.body.append(input);
+  input.setAttribute("aria-label",options.inputLabel??"Open private screening media");document.body.append(input);
   input.onchange=()=>{
    const file=input!.files?.[0];input!.value="";
    if(file)void openFile(file);
@@ -67,7 +69,7 @@ export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:st
    finally{clearTimeout(timer);}
    return;
   }
-  const element=document.createElement("video");video=element;element.playsInline=true;element.preload="metadata";element.volume=.76;
+  const element=document.createElement("video");video=element;element.playsInline=true;element.preload="metadata";element.volume=volume();
   const current=()=>token===selected&&video===element;
   element.addEventListener("loadedmetadata",()=>{
    if(!current())return;
@@ -90,7 +92,8 @@ export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:st
   else open();
  }
  function step(point:{x:number;y:number;z:number}){
-  inside=screeningInside(point);
+  inside=(options.inside??screeningInside)(point);
+  if(video&&options.volume){const value=volume();if(video.volume!==value)video.volume=value;}
   if(!inside||!full()||document.hidden){pause();releaseTexture();}
  }
  function update(point:{x:number;y:number;z:number}){

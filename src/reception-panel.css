@@ -1,0 +1,17 @@
+dialog.reception-panel{margin:auto;padding:22px;width:min(650px,calc(100% - 28px));max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;color:#f4f6fa;background:#15222b;border:1px solid #a1aaad;border-radius:18px;font:15px/1.45 system-ui;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+dialog.reception-panel::backdrop{background:#071019bf}
+.reception-panel h2,.reception-panel h3{margin:14px 0 6px;color:#f1e1c0}
+.reception-panel p{color:#c9d3db;margin:5px 0 12px}
+.reception-panel button,.reception-panel input[type=search]{font:inherit;min-height:44px;border-radius:9px;border:1px solid #8a999e;padding:8px 12px;background:#2d414b;color:white}
+.reception-panel button:focus-visible,.reception-panel input:focus-visible{outline:3px solid #ffdb9d;outline-offset:2px}
+.reception-panel .reception-close{float:right}
+.reception-panel .reception-search{display:grid;gap:5px;clear:both}
+.reception-panel .reception-rooms{max-height:250px;overflow:auto;margin:8px 0;display:grid;gap:5px}
+.reception-panel [role=listitem]{display:flex;gap:10px;min-height:42px;align-items:center;justify-content:space-between;padding:5px 8px;background:#ffffff09;border-radius:7px}
+.reception-panel .reception-timer-actions{display:flex;flex-wrap:wrap;gap:8px}
+.reception-panel .reception-checklist{display:grid;gap:6px;margin:8px 0}
+.reception-panel .reception-checklist label{display:flex;gap:8px;align-items:center;min-height:38px}
+.reception-panel input[type=checkbox]{width:20px;height:20px;accent-color:#e4bf7e}
+.reception-panel .reception-timer{font:600 24px/1.35 ui-monospace,monospace;color:#fff}
+
+.reception-panel .reception-schedule-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(85px,.5fr);gap:6px;margin:8px 0}.reception-panel .reception-schedule-row select{min-width:0;min-height:44px;color:white;background:#2d414b;border:1px solid #8a999e;border-radius:8px;font:inherit;padding:5px}.reception-panel .reception-schedule-row span{grid-column:1/-1;color:#d6c5a0;font-weight:600}

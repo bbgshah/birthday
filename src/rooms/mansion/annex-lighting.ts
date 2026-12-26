@@ -1,3 +1,10 @@
+import {ART} from "./art-layout.ts";
+import {WORKSHOP} from "./workshop-layout.ts";
+import {RECEPTION} from "./reception-layout.ts";
+import {SPA} from "./spa-layout.ts";
+import {FITNESS} from "./fitness-layout.ts";
+import {TERRACE} from "./terrace-layout.ts";
+import {ARCADE} from "./arcade-layout.ts";
 import {SCREENING} from "./screening-layout.ts";
 import {MUSIC} from "./music-layout.ts";
 import {GREENHOUSE} from "./greenhouse-layout.ts";
@@ -13,6 +20,12 @@ import { ATELIER } from "./atelier-layout.ts";
 import { COURT } from "./court-layout.ts";
 import { LIBRARY } from "./library-layout.ts";
 export const ANNEX_LIGHTS={
+  art:{bounds:ART,roof:ART.height,spill:.15,falloff:2},
+  workshop:{bounds:WORKSHOP,roof:WORKSHOP.height,spill:.40,falloff:2},
+  reception:{bounds:RECEPTION,roof:RECEPTION.height,spill:.32,falloff:2},
+  fitness:{bounds:FITNESS,roof:FITNESS.height,spill:.40,falloff:2},
+  terrace:{bounds:TERRACE,roof:TERRACE.height,spill:.30,falloff:2},
+  arcade:{bounds:ARCADE,roof:ARCADE.height,spill:.4,falloff:2},
   screening:{bounds:SCREENING,roof:SCREENING.height,spill:.12,falloff:2},
   music:{bounds:MUSIC,roof:MUSIC.height,spill:.48,falloff:2},
   conservatory:{bounds:CONSERVATORY,roof:CONSERVATORY.ridge,spill:.6,falloff:1},
@@ -23,6 +36,7 @@ export const ANNEX_LIGHTS={
   library:{bounds:LIBRARY,roof:LIBRARY.height,spill:.5,falloff:2},
   chess:{bounds:CHESS,roof:CHESS.height,spill:.45,falloff:2},
   koi:{bounds:KOI,roof:KOI.height,spill:.45,falloff:1},
+  spa:{bounds:SPA,roof:SPA.height,spill:.45,falloff:2},
   greenhouse:{bounds:GREENHOUSE,roof:GREENHOUSE.ridge,spill:.50,falloff:1.4},
 } as const;
 export type AnnexLightRoom=keyof typeof ANNEX_LIGHTS;

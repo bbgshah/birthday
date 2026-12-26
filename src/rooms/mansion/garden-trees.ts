@@ -1,3 +1,4 @@
+import {CAMPUS_GROUNDS} from "./campus-layout.ts";
 import * as THREE from "three";
 import { cylG, Batch } from "../auditorium/prop";
 import { paint,rng } from "../auditorium/tex";
@@ -128,7 +129,7 @@ export function buildGardenTrees(batch:Batch,block:Kit["block"],random:()=>numbe
   const pose=new THREE.Object3D(),count=silhouette.count;
   for(let i=0;i<count;i++){
     const rear=i<count/2,j=rear?i:i-Math.floor(count/2),n=rear?(count+1)>>1:count>>1;
-    const x=GROUNDS.x1+2+(GROUNDS.x2-GROUNDS.x1-4)*(j+.5)/n,z=rear?GROUNDS.z1-1.1:GROUNDS.z2+1.1;
+    const x=GROUNDS.x1+2+(GROUNDS.x2-GROUNDS.x1-4)*(j+.5)/n,z=rear?GROUNDS.z1-1.1:CAMPUS_GROUNDS.z2+1.1;
     const species=plantVariant(x,z),h=2.1+1.4*(.5+.5*Math.sin(i*3.7));
     pose.position.set(x,h*.86-.04,z);pose.scale.set(1.2*species.x,h,1.0*species.z);pose.rotation.y=i*2.399963;
     pose.updateMatrix();silhouette.setMatrixAt(i,pose.matrix);

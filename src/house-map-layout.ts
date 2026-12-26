@@ -1,3 +1,4 @@
+import {CAMPUS_GATE,CAMPUS_GROUNDS} from "./rooms/mansion/campus-layout.ts";
 // Import the same layout constants used for player collision and geometry.
 import {CORE,GROUNDS,UPPER,FRONT,BALCONY,SUITES} from "./rooms/mansion/layout";
 import {LIFT,BASEMENT_Y,cinemaWorld} from "./rooms/mansion/basement";
@@ -15,10 +16,11 @@ export function mapPortals(service?:RoomInspection):MapPortals{
  front:{x:FRONT.x,z:FRONT.z},veranda:{x:14,z:CORE.z1},
  west:{x:CORE.x1,z:5.5},east:{x:CORE.x2,z:5.5},
  legacyDoor:{x:ORIGINAL_DOOR.x,z:ORIGINAL_DOOR.z},legacyLift:{x:LIFT.center,z:LIFT.z1},
- service:service?.entrance};
+ campusGate:CAMPUS_GATE,service:service?.entrance};
 }
 export const mapBaseRooms:MapRoom[]=[
  {id:"grounds",name:"Estate grounds",floor:"G",bounds:GROUNDS,kind:"hub"},
+ {id:"campus",name:"South leisure campus",floor:"G",bounds:CAMPUS_GROUNDS,kind:"hub",entrance:CAMPUS_GATE},
  {id:"foyer",name:"Main foyer",floor:"G",bounds:CORE,kind:"hub",entrance:{x:FRONT.x,z:FRONT.z}},
  // Same partitioning and doorway positions as the native mansion builder.
  door("kitchen","Kitchen & dining",{x1:CORE.x1,x2:10.8,z1:CORE.z1,z2:-3},7.4,-3),

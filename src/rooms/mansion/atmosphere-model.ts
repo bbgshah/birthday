@@ -6,7 +6,7 @@ export function estateFogRange(rain:number,exposure:number,morning=0){
   return {near:36-26*mist,far:135-70*mist};
 }
 export function outdoorFogZone(zone:string|null){
-  return zone==="grounds"||zone==="observatory"||zone==="court"||zone==="koi";
+  return zone==="grounds"||zone==="campus"||zone==="terrace"||zone==="observatory"||zone==="court"||zone==="koi";
 }
 export function easeFogExposure(current:number,outside:boolean,dt:number){
   const target=Number(outside);

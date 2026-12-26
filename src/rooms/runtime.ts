@@ -173,6 +173,7 @@ function roomTarget(size,pos,label,range,available,action,parent,targets){
 installPartyCountdown();installHousePuzzle();
 var home = createHouse({
   root:scene,
+  cullAnnexes:true,
   sit:function(s){sit(s)},
   interact:roomTarget,
   interactInside:function(size,pos,label,range,available,action){
@@ -633,10 +634,13 @@ document.addEventListener("pointerlockchange",function(){mdx=mdy=0;gesture.cance
 document.addEventListener("mousemove",function(e){if(document.pointerLockElement===stage){mdx+=e.movementX;mdy+=e.movementY}},{signal:runtimeSignal});
 var last=performance.now();function surface(){
   var p=camera.position,zone=houseZone(p.x,p.z);
-  if(zone==="grounds")return groundFootstep(p.x,p.z);
+  if(zone==="grounds"||zone==="campus")return groundFootstep(p.x,p.z);
   if(zone==="speaker-gallery"||zone==="elevator")return "steel";
+  if(zone==="fitness"||zone==="arcade"||zone==="terrace")return "tile";
+  if(zone==="reception")return "tile";
+  if(zone==="art"||zone==="workshop")return "tile";
   if(zone==="screening")return "rug";
-  if(zone==="archive"||zone==="gallery"||zone==="conservatory"||zone==="wellness"||zone==="observatory"||zone==="atelier"||zone==="court"||zone==="library"||zone==="koi"||zone==="chess"||zone==="greenhouse")return "tile";
+  if(zone==="spa"||zone==="archive"||zone==="gallery"||zone==="conservatory"||zone==="wellness"||zone==="observatory"||zone==="atelier"||zone==="court"||zone==="library"||zone==="koi"||zone==="chess"||zone==="greenhouse")return "tile";
   return zone==="auditorium"?"rug":zone==="foyer"?"tile":"wood";
 }
 var studioFocus = null;
@@ -865,7 +869,7 @@ if(!canDraw)syncTV(now);
   ...(sitting?.partyKey?{seat:sitting.partyKey}:{}),
   activity:cupBusy?"drink":studioFocus?"console":echoOpen?"hub":performance.now()<reachUntil?"reach":""
 }),releasePartySeat:()=>{if(sitting&&!tw){toast("This seat was claimed by another player");stand()}},scene:scene,camera:camera,rooms:{ids:WORLD_ROOMS,current:function(){return houseZone(camera.position.x,camera.position.z)},floor:()=>home.physicalFloor,inspect:home.inspectRoom},frameStats:()=>({...frameMeter.stats,gpuPending:output.backlog.pending}),
-graphicsDiagnostics:()=>({...rendererMemoryEstimate(renderer.info.memory,attachmentBytes),...frameMeter.stats,
+graphicsDiagnostics:()=>({...rendererMemoryEstimate(renderer.info.memory,attachmentBytes),...frameMeter.stats,annexVisibility:home.annexVisibility(),
   drawSerial:renderer.info.render.calls,drawCalls:renderer.info.render.drawCalls,triangles:renderer.info.render.triangles,
   backend:output.native?"webgpu":"webgl2",gpuFrameMs:output.gpuTiming.gpuFrameMs,gpuPending:output.backlog.pending,
   transparency:transparentCoverage.stats,...recovery.stats}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};

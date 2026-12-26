@@ -1,3 +1,5 @@
+import {CAMPUS_GATE,campusGateWallBlocks} from "./campus-layout.ts";
+import {buildCampus} from "./campus";
 import * as THREE from "three";
 import { cylG, rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
@@ -110,25 +112,33 @@ export function buildGrounds(kit:Kit, root:THREE.Group,interact:Interact) {
   }
   // Boundary walls with spear-top ironwork. Collision uses the same rectangle as the fence.
   const finial = new THREE.ConeGeometry(.048, .12, 6);
-  const fence = (x: number, z: number, length: number, yaw: number) => {
+  const fence = (x: number, z: number, length: number, yaw: number,gate=false) => {
     const f = batch.frame(x, 0, z, yaw);
-    f.add(rboxG(length, .44, .35, .07), m.limestone, [0, .22, 0]);
-    for (const y of [.6, 1.44]) f.rod([-length / 2, y, 0], [length / 2, y, 0], .04, m.steel);
+    const half=gate?CAMPUS_GATE.width/2:0;
+    const segments=gate?[[-length/2,-half],[half,length/2]]:[[-length/2,length/2]];
+    for(const [a,b] of segments){
+      f.add(rboxG(b-a,.44,.35,.07),m.limestone,[(a+b)/2,.22,0]);
+      for(const y of [.6,1.44])f.rod([a,y,0],[b,y,0],.04,m.steel);
+    }
     const rows = Math.floor(length / .36);
     for (let i = 0; i <= rows; i++) {
       const x = (i / rows - .5) * length;
+      if(gate&&Math.abs(x)<half+.025)continue;
       f.add(cylG(.016, .02, 1.18, 6), m.steel, [x, 1.02, 0]);
       f.add(finial, m.steel, [x, 1.67, 0]);
     }
     for (let i = -length / 2; i <= length / 2; i += 5.45) {
+      if(gate&&Math.abs(i)<half+.25)continue;
       f.add(rboxG(.39, 1.71, .39, .038), m.limestone, [i, .855, 0]);
       f.add(rboxG(.49, .12, .49, .028), m.trim, [i, 1.72, 0]);
     }
   };
-  for (const z of [z1, z2]) fence((x1 + x2) / 2, z, x2 - x1, 0);
+  for (const z of [z1, z2]) fence((x1 + x2) / 2, z, x2 - x1, 0,z===z2);
   for (const x of [x1, x2]) fence(x, (z1 + z2) / 2, z2 - z1, Math.PI / 2);
 
+  for(const b of campusGateWallBlocks())block((b.x1+b.x2)/2,(b.z1+b.z2)/2,b.x2-b.x1,b.z2-b.z1,0,1.8);
+  const campus=buildCampus(kit,root,interact,{grass,paving:granite,gravel:gravelBed});
   const updateFountain=buildGardenFountain(root,kit,interact);
   for (const x of [12.4, 23.6]) column(x, -15.1, 0, 2.2, .18);
-  return {setTreeDetail,updateFountain};
+  return {setTreeDetail,updateFountain,campus};
 }

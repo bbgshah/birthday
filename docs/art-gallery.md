@@ -1,0 +1,11 @@
+# Form / Field — campus kinetic art gallery
+
+A new original room on the reserved art plot (x=0…13.8, z=62.5…74.5), separately entered from the northern cross-promenade. The original estate and atelier remain unchanged.
+
+- Opaque limestone envelope, inset plaster lining, honed stone slabs with visible narrow joints, suspended track/baffled aimed lights, two viewing benches, matte enamel caption plates and restrained brass.
+- Orbital: two original thick elliptical polished bronze/steel loops on a rotating carrier. Interval: alternating physical blue/amber enamel fins on a rotating plinth. Touch their low controls, or use Home, to change each artwork's pose; state and normalized motion use the existing shared-motion protocol. No copyrighted music or artwork. No video/canvas updates during animation.
+- Two rear folded, three-dimensional wall bas-reliefs. Mobile uses 40×8 tube segments versus 80×12 desktop, 13 versus 21 optical fins and 36 versus 72 relief fins per panel. Static assets use native material batching.
+- The native sliding entrance is synchronized, has a conservative collision aperture and closure hold, and leads into an unobstructed central aisle. Sculptures have blocking physical plinths; benches are native seating interactions.
+- The separate `art` breaker controls gallery lights and kinetic movement. Seven baked directional spot fixtures; no extra runtime point/spot lights. A local art capture/proxy replaces the campus reflection cube within the room, with threshold hysteresis, independent exposure, neutral pending-capture fallback and existing compact/HD budget.
+- Full directional fixture rebake and compact/HD reflection assets for `art` required before publication. The general campus fixture contributions must not enter a nested annex supply region; its source energy otherwise incorrectly follows the local branch. Adjacent plots remain physically disjoint.
+- Focused tests cover reserved plot, north connector, door clearance, positive walkable aisle, camera capture selection, independent light supply, closed thick tube geometry and reduced mobile geometry budget. Real rendering and multiplayer browser checks belong to the coordinated integration/bake wave.

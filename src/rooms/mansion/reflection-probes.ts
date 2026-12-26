@@ -1,3 +1,10 @@
+import {ART} from "./art-layout.ts";
+import {WORKSHOP} from "./workshop-layout.ts";
+import {RECEPTION} from "./reception-layout.ts";
+import {SPA} from "./spa-layout.ts";
+import {FITNESS} from "./fitness-layout.ts";
+import {TERRACE} from "./terrace-layout.ts";
+import {ARCADE} from "./arcade-layout.ts";
 import {SCREENING} from "./screening-layout.ts";
 import {MUSIC} from "./music-layout.ts";
 import {GREENHOUSE} from "./greenhouse-layout.ts";
@@ -7,11 +14,13 @@ import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
 import {LIBRARY} from "./library-layout.ts";
 
-export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library","greenhouse","chess","music","screening"] as const;
+export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library","spa","campus","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace"] as const;
 export type CompactReflectionRoom = typeof REFLECTION_ROOMS[number];
 export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground","observatory","koi"] as const;
 export type DetailedReflectionRoom = typeof DETAILED_REFLECTION_ROOMS[number];
 export type ReflectionRoom = CompactReflectionRoom | DetailedReflectionRoom;
+// Match actual per-room bake fixture tags, never another pavilion's sources.
+export function reflectionFixtureForRow(room:ReflectionRoom,userData:Record<string,unknown>){return Object.hasOwn(userData,room)&&userData[room]===true;}
 const SUITE_PROBES = {L2:"suite-l2",L3:"suite-l3",L4:"suite-l4",L5:"suite-l5"} as const;
 export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" | "garden" {
   return probe==="observatory"||probe==="koi"?"garden":probe.startsWith("suite-") ? "upper" : "estate";
@@ -19,12 +28,22 @@ export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" 
 export function isDetailedProbe(probe: ReflectionRoom): probe is DetailedReflectionRoom {
   return (DETAILED_REFLECTION_ROOMS as readonly ReflectionRoom[]).includes(probe);
 }
-export type EstateProbe = "estate" | "upper" | "garden" | "conservatory" | "wellness" | "atelier" | "library" | "greenhouse" | "chess" | "music" | "screening";
+export type EstateProbe = "estate" | "upper" | "garden" | "conservatory" | "wellness" | "atelier" | "library" | "spa" | "campus" | "greenhouse" | "chess" | "music" | "screening" | "arcade" | "fitness" | "reception" | "art" | "workshop" | "terrace";
 
 export function chooseEstateProbe(
   previous: EstateProbe, eyeY: number, x: number, z: number, zone: string | null,
   core: {x1:number;x2:number;z1:number;z2:number}, upper: number,
 ): EstateProbe {
+  if(zone==="fitness")return "fitness";
+  if(previous==="fitness"&&(zone==="campus"||zone==="grounds")&&x>=FITNESS.x1-.45&&x<=FITNESS.x2+.45&&z>=FITNESS.z1-.45&&z<=FITNESS.z2+.45)return "fitness";
+  if(zone==="arcade")return "arcade";
+  if(previous==="arcade"&&(zone==="grounds"||zone==="campus")&&x>=ARCADE.x1-.45&&x<=ARCADE.x2+.45&&z>=ARCADE.z1-.45&&z<=ARCADE.z2+.45)return "arcade";
+  if(zone==="reception")return "reception";
+  if(previous==="reception"&&zone==="campus"&&x>=RECEPTION.x1-.4&&x<=RECEPTION.x2+.4&&z>=RECEPTION.z1-.4&&z<=RECEPTION.z2+.4)return "reception";
+  if(zone==="art")return "art";
+  if(previous==="art"&&zone==="campus"&&x>=ART.x1-.35&&x<=ART.x2+.35&&z>=ART.z1-.35&&z<=ART.z2+.35)return "art";
+  if(zone==="workshop")return "workshop";
+  if(previous==="workshop"&&(zone==="grounds"||zone==="campus")&&x>=WORKSHOP.x1-.45&&x<=WORKSHOP.x2+.45&&z>=WORKSHOP.z1-.45&&z<=WORKSHOP.z2+.45)return "workshop";
   if(zone==="screening")return "screening";
   if(previous==="screening"&&zone==="grounds"&&x>=SCREENING.x1-.35&&x<=SCREENING.x2+.35&&z>=SCREENING.z1-.35&&z<=SCREENING.z2+.35)return "screening";
   if(zone==="observatory"||zone==="court"||zone==="koi")return "garden";
@@ -34,6 +53,11 @@ export function chooseEstateProbe(
   if(previous==="chess"&&zone==="grounds"&&x>=CHESS.x1-.55&&x<=CHESS.x2+.55&&z>=CHESS.z1-.55&&z<=CHESS.z2+.55)return "chess";
   if(zone==="greenhouse")return "greenhouse";
   if(previous==="greenhouse"&&zone==="grounds"&&x>=GREENHOUSE.x1-.55&&x<=GREENHOUSE.x2+.55&&z>=GREENHOUSE.z1-.55&&z<=GREENHOUSE.z2+.55)return "greenhouse";
+  if(zone==="spa")return "spa";
+  if(previous==="spa"&&zone==="campus"&&x>=SPA.x1-.55&&x<=SPA.x2+.55&&z>=SPA.z1-.55&&z<=SPA.z2+.55)return "spa";
+  if(zone==="terrace")return "terrace";
+  if(previous==="terrace"&&(zone==="campus"||zone==="grounds")&&x>=TERRACE.x1-.45&&x<=TERRACE.x2+.45&&z>=TERRACE.z1-.45&&z<=TERRACE.z2+.45)return "terrace";
+  if(zone==="campus")return "campus";
   if(zone==="library")return "library";
   if(previous==="library"&&zone==="grounds"&&x>=LIBRARY.x1-.55&&x<=LIBRARY.x2+.55&&z>=LIBRARY.z1-.55&&z<=LIBRARY.z2+.55)return "library";
   if(zone==="atelier")return "atelier";

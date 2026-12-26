@@ -414,6 +414,164 @@
         "key": "w",
         "door": "door:screening"
       }
+    },
+    {
+      "id": "campus",
+      "cold": {
+        "x": 18,
+        "z": 44.8,
+        "floor": 0,
+        "yaw": 3.141592653589793
+      },
+      "warm": {
+        "save": {
+          "x": 18,
+          "z": 41,
+          "floor": 0,
+          "yaw": 3.141592653589793
+        },
+        "from": "grounds",
+        "key": "w"
+      }
+    },
+    {
+      "id": "arcade",
+      "cold": {
+        "x": 29,
+        "z": 57,
+        "floor": 0,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 29,
+          "z": 60,
+          "floor": 0,
+          "yaw": 0
+        },
+        "from": "campus",
+        "key": "w",
+        "door": "hinge:29:0:58.5"
+      }
+    },
+    {
+      "id": "spa",
+      "cold": {
+        "x": -11,
+        "z": 57,
+        "floor": 0,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": -11,
+          "z": 60,
+          "floor": 0,
+          "yaw": 0
+        },
+        "from": "campus",
+        "key": "w",
+        "door": "hinge:-11:0:58.5"
+      }
+    },
+    {
+      "id": "fitness",
+      "cold": {
+        "x": -11,
+        "z": 64,
+        "floor": 0,
+        "yaw": 3.141592653589793
+      },
+      "warm": {
+        "save": {
+          "x": -11,
+          "z": 61,
+          "floor": 0,
+          "yaw": 3.141592653589793
+        },
+        "from": "campus",
+        "key": "w",
+        "door": "hinge:-11:0:62.5"
+      }
+    },
+    {
+      "id": "reception",
+      "cold": {
+        "x": 6.9,
+        "z": 57,
+        "floor": 0,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 6.9,
+          "z": 60,
+          "floor": 0,
+          "yaw": 0
+        },
+        "from": "campus",
+        "key": "w",
+        "door": "door:Guest reception entrance:6.9:58.5"
+      }
+    },
+    {
+      "id": "art",
+      "cold": {
+        "x": 6.9,
+        "z": 64,
+        "floor": 0,
+        "yaw": 3.141592653589793
+      },
+      "warm": {
+        "save": {
+          "x": 6.9,
+          "z": 61,
+          "floor": 0,
+          "yaw": 3.141592653589793
+        },
+        "from": "campus",
+        "key": "w",
+        "door": "door:art"
+      }
+    },
+    {
+      "id": "workshop",
+      "cold": {
+        "x": 29,
+        "z": 64,
+        "floor": 0,
+        "yaw": 3.141592653589793
+      },
+      "warm": {
+        "save": {
+          "x": 29,
+          "z": 61,
+          "floor": 0,
+          "yaw": 3.141592653589793
+        },
+        "from": "campus",
+        "key": "w",
+        "door": "hinge:29:0:62.5"
+      }
+    },
+    {
+      "id": "terrace",
+      "cold": {
+        "x": 47,
+        "z": 56,
+        "floor": 0,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 47,
+          "z": 60,
+          "floor": 0,
+          "yaw": 0
+        },
+        "from": "campus",
+        "key": "w"
+      }
     }
   ]
 }
