@@ -10,7 +10,7 @@ import { createArchive } from "./rooms/mansion/archive";
 import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./rooms/mansion/legacy-room/layout";
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
 import { legacyView, shareHousePower } from "./rooms/mansion/power";
-import { EstateSun, EstateSkyLight } from "./rooms/mansion/lighting";
+import { EstateSun, EstateSkyLight, interiorSunTransmission } from "./rooms/mansion/lighting";
 import { createEstateSunShadows } from "./rooms/mansion/sun-shadows";
 import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
@@ -182,7 +182,10 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
 
   return {
     groups: [cinema, estate, liftShaft, archive.landing], estate, cinema, liftShaft, view,
-    setSunShadows: sunShadows.setEnabled,
+    setSunShadows(enabled:boolean,refresh=false) {
+      sunShadows.setEnabled(enabled,refresh);
+      interiorSunTransmission.value=enabled ? .74 : 0;
+    },
     bakeOccluders: mansion.bakeOccluders,
     get inWing() { return wingAccess; },
     restoreWing(x: number, z: number, floor: number, saved: boolean) {

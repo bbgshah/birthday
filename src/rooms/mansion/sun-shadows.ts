@@ -1,4 +1,8 @@
 import { Box3, type DirectionalLight, type Group, type Mesh, type MeshStandardMaterial } from "three";
+import { shadowRefreshGate } from "./shadow-refresh.ts";
+
+let casterRevision=0;
+export function markEstateSunCasterMoved(){casterRevision++;}
 
 // Keep the shadow map tied to the estate rather than the camera. The sun
 // moves with the civil clock, so static architectural shadows can be cached.
@@ -17,24 +21,24 @@ export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
   light.shadow.autoUpdate = false;
 
   let enabled = false;
-  let lastAngle = NaN;
-  let lastVisible = false;
-  let meshes: Mesh[] | undefined;
+  const refreshGate=shadowRefreshGate();
+  let meshes: {mesh:Mesh;casts:boolean}[] | undefined;
   function collect() {
-    const result: Mesh[] = [];
+    const result: {mesh:Mesh;casts:boolean}[] = [];
     estate.traverse(object => {
       const mesh = object as Mesh;
       if (!mesh.isMesh) return;
-      // The landscape plus architectural envelope cast outdoor shadows.
-      // Opaque furniture inside the house does not need to join the pass.
+      // Every opaque finish should receive the sun shadow, while only
+      // architecture, fixed furniture, garden and moving shades cast it.
       let garden = false;
       for (let node = object.parent; node && node !== estate; node = node.parent) {
         if (node.name === "Garden") { garden = true; break; }
       }
-      if (!garden && object.name !== "Garden" && object.name !== "Mansion architecture") return;
+      const casts=garden||object.name==="Garden"||object.name==="Mansion architecture"||
+        object.name==="Mansion furniture"||object.userData.estateSunCaster===true;
       const list = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as MeshStandardMaterial[];
       if (!list.every(m => m.isMeshStandardMaterial && !m.transparent && m.alphaTest === 0)) return;
-      result.push(mesh);
+      result.push({mesh,casts});
     });
     return result;
   }
@@ -46,25 +50,21 @@ export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
         meshes ??= collect();
         estate.updateMatrixWorld(true);
         const worldBounds = new Box3();
-        for (const mesh of meshes) {
+        for (const {mesh,casts} of meshes) {
           mesh.geometry.computeBoundingBox();
           const bounds = mesh.geometry.boundingBox;
           if (bounds) worldBounds.copy(bounds).applyMatrix4(mesh.matrixWorld);
           // A flat lawn receives shadows but never needs to cast one.
-          mesh.castShadow = next && (!bounds || worldBounds.max.y - worldBounds.min.y > .08);
+          mesh.castShadow = next && casts && (!bounds || worldBounds.max.y - worldBounds.min.y > .08);
           mesh.receiveShadow = next;
           for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.needsUpdate = true;
         }
-        lastAngle = NaN;
+        refreshGate.reset();
       }
-      if (enabled && refresh) lastAngle = NaN;
+      if (enabled && refresh) refreshGate.reset();
     },
     update(visible: boolean, angle: number) {
-      if (enabled && visible && (!lastVisible || !Number.isFinite(lastAngle) || Math.abs(angle-lastAngle) > .004)) {
-        light.shadow.needsUpdate = true;
-        lastAngle = angle;
-      }
-      lastVisible = visible;
+      if(enabled&&refreshGate.shouldRefresh(visible,angle,casterRevision,performance.now()))light.shadow.needsUpdate=true;
     },
   };
 }

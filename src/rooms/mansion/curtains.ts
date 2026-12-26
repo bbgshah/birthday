@@ -1,4 +1,5 @@
 import { createMotion } from "../motion";
+import { markEstateSunCasterMoved } from "./sun-shadows";
 import * as THREE from "three";
 import { Batch, boxG, type V3 } from "../auditorium/prop";
 import type { Finish, Interact } from "./kit";
@@ -72,7 +73,9 @@ export function buildCurtain(root: THREE.Group, materials: Finish, interact: Int
     cloth.setAttribute("color",colors);
     cloth.computeVertexNormals();
     fabric.vertexColors=true;
-    panel.add(new THREE.Mesh(cloth,fabric));
+    const mesh=new THREE.Mesh(cloth,fabric);
+    mesh.userData.estateSunCaster=true;
+    panel.add(mesh);
     return panel;
   });
   const size: V3 = alongX ? [width, height - .22, .20] : [.20, height - .22, width];
@@ -88,6 +91,7 @@ export function buildCurtain(root: THREE.Group, materials: Finish, interact: Int
     const next = THREE.MathUtils.lerp(1, gathered, draw(control.open ? 1 : 0, dt));
     if (scale === next) return;
     scale = next;
+    markEstateSunCasterMoved();
     for (const panel of panels) panel.scale.x = scale;
   };
 }

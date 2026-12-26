@@ -1,6 +1,6 @@
 import { AmbientLight, DirectionalLight, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
 import { AmbientLightNode, DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder, type Node } from "three/webgpu";
-import { materialEmissive, materialOpacity, min, normalView, normalWorld, positionViewDirection, positionWorld, smoothstep, vec3 } from "three/tsl";
+import { materialEmissive, materialOpacity, min, normalView, normalWorld, positionViewDirection, positionWorld, smoothstep, uniform, vec3 } from "three/tsl";
 import { CORE } from "./layout";
 import { bakedSupply, legacyView } from "./power";
 import { GRAZING_EXPONENT } from "./glazing-profile.ts";
@@ -10,12 +10,18 @@ const high = vec3(CORE.x2, 8.85, CORE.z2);
 const edge = min(positionWorld.sub(low), high.sub(positionWorld));
 const indoors = smoothstep(-.16, .18, min(edge.x, min(edge.y, edge.z)));
 const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyView).oneMinus());
+// Direct interior sunlight is only enabled while the shadow-casting Ultra
+// pipeline is active; mobile, recovery and indoor unshadowed devices retain
+// the diffuse sky approximation and cannot receive sun through opaque walls.
+export const interiorSunTransmission=uniform(0);
+const interiorSun=indoors.mul(legacyView.oneMinus()).mul(interiorSunTransmission);
 
 export class EstateSun extends DirectionalLight {}
 class EstateSunNode extends DirectionalLightNode {
   setupDirect(builder: NodeBuilder) {
     const light = super.setupDirect(builder);
-    return light && { ...light, lightColor: vec3(light.lightColor as ReturnType<typeof vec3>).mul(outdoors) };
+    const exposure=builder.renderer.shadowMap.enabled&&builder.object.receiveShadow ? outdoors.add(interiorSun) : outdoors;
+    return light && { ...light, lightColor: vec3(light.lightColor as ReturnType<typeof vec3>).mul(exposure) };
   }
 }
 EstateSun.registerNode(EstateSunNode);
