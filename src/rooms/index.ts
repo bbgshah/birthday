@@ -4,5 +4,6 @@ export type RoomId = typeof ROOM_IDS[number];
 export const SERVICE_ROOM = "speaker-gallery" as const;
 import { CONSERVATORY_ROOM } from "./mansion/conservatory-layout.ts";
 import { WELLNESS_ROOM } from "./mansion/wellness-layout.ts";
-export { CONSERVATORY_ROOM,WELLNESS_ROOM };
-export const WORLD_ROOMS = [...ROOM_IDS,SERVICE_ROOM,CONSERVATORY_ROOM,WELLNESS_ROOM] as const;
+import { OBSERVATORY_ROOM } from "./mansion/observatory-layout.ts";
+export { CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM };
+export const WORLD_ROOMS = [...ROOM_IDS,SERVICE_ROOM,CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM] as const;

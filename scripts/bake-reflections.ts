@@ -4,6 +4,7 @@ import { AUDITORIUM, DECK_Y, TIER_Y, CONTROL_ROOMS } from "../src/rooms/auditori
 import { cinemaWorld } from "../src/rooms/mansion/basement";
 import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS } from "../src/rooms/mansion/reflection-probes.ts";
 import { CONSERVATORY } from "../src/rooms/mansion/conservatory-layout.ts";
+import { OBSERVATORY } from "../src/rooms/mansion/observatory-layout.ts";
 import { WELLNESS } from "../src/rooms/mansion/wellness-layout.ts";
 import { SUITES, UPPER } from "../src/rooms/mansion/layout";
 import { staticCubemapCameras } from "./bake-cube-camera.ts";
@@ -89,11 +90,12 @@ export function bakeReflections() {
   const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z], [18,1.65,35], [CONSERVATORY.x,1.65,CONSERVATORY.z],[WELLNESS.x,1.65,WELLNESS.z]];
   // Additional desktop captures use open circulation areas near the
   // centre of each suite and the two ground-floor living wings.
-  views.push(...SUITES.map(suite => [(suite.x1 + suite.x2)/2, UPPER+1.65, (suite.z1+suite.z2)/2]),[8.2,1.65,9],[27.8,1.65,9]);
+  views.push(...SUITES.map(suite => [(suite.x1 + suite.x2)/2, UPPER+1.65, (suite.z1+suite.z2)/2]),[8.2,1.65,9],[27.8,1.65,9],[OBSERVATORY.x,1.65,OBSERVATORY.z]);
   const names=[...REFLECTION_ROOMS,...DETAILED_REFLECTION_ROOMS];
   for (const [row, position] of views.entries()) {
     const detail=row>=REFLECTION_ROOMS.length;
-    const exterior=row>=4&&!detail;
+    const outdoorDetail=names[row]==="observatory";
+    const exterior=row>=4&&!detail||outdoorDetail;
     house.estate.visible = row < 2 || exterior || detail;
     house.liftShaft.visible = row < 2 || exterior || detail;
     house.cinema.visible = row >= 2 && !exterior && !detail;
@@ -117,9 +119,9 @@ export function bakeReflections() {
       ambient.intensity=1.55;
       key.intensity=1.4;
       key.position.set(35,37,26);
-      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true;
+      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||outdoorDetail&&light.userData.observatory===true;
     }
-    if(detail){
+    if(detail&&!outdoorDetail){
       scene.background.setHex(0x9faecc);
       ambient.color.setHex(0xd5dce9);
       ambient.intensity=1.78;

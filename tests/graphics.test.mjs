@@ -158,6 +158,8 @@ test("desktop detailed reflection probes follow guest suites and hold through wi
   assert.equal(pick("east-ground","estate",23,9,"foyer"),"east-ground");
   assert.equal(pick("east-ground","garden",30,22,"grounds"),"garden");
   assert.equal(pick("east-ground","estate",27.8,9,"foyer",false),"estate");
+  assert.equal(pick("garden","garden",-3.5,-21.75,"observatory"),"observatory");
+  assert.equal(pick("observatory","garden",-3.5,-21.75,"observatory",false),"garden");
 });
 
 test("estate reflection probe follows floors and holds through garden doors", () => {

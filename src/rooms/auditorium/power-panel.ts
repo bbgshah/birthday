@@ -20,14 +20,14 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const feeders = [
     ["auditorium", "HALL LIGHTS"], ["cinemaAV", "SCREEN + AUDIO"], ["powerRoom", "PANEL ROOM"],
     ["studio", "STUDIO SUPPLY"], ["studioCeiling", "STUDIO ROOM"], ["studioStrip", "RACK WASH"],
-    ["foyerCove", "FOYER COVE"], ["conservatory", "CONSERVATORY"], ["wellness","WELLNESS"],
+    ["foyerCove", "FOYER COVE"], ["conservatory", "CONSERVATORY"], ["wellness","WELLNESS"], ["observatory","OBSERVATORY"],
   ] as const;
   const bankX = x - 1.6;
   const bank = new Batch();
   const cable = new Map<Breaker, MeshBasicMaterial>();
   const terminal = new MeshBasicMaterial({ color: 0x857351 });
-  bank.add(rboxG(1.61,1.27,.125,.025),kit.silver,[bankX,y - .175,z + .028]);
-  bank.add(rboxG(1.50,1.18,.04,.02),face,[bankX,y - .175,z-.048]);
+  bank.add(rboxG(1.61,1.66,.125,.025),kit.silver,[bankX,y - .37,z + .028]);
+  bank.add(rboxG(1.50,1.57,.04,.02),face,[bankX,y - .37,z-.048]);
   const wireZ = z - .088;
   const master = { x: bankX, y: y + .63, z: wireZ };
   const points = new Map<Breaker, { x:number; y:number; z:number }>([["master",master]]);

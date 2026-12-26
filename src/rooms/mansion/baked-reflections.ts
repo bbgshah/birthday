@@ -20,6 +20,7 @@ const highUrls = {
   "suite-l5": () => import("../../assets/mansion-reflections-suite-l5-hd.png?url"),
   "west-ground": () => import("../../assets/mansion-reflections-west-ground-hd.png?url"),
   "east-ground": () => import("../../assets/mansion-reflections-east-ground-hd.png?url"),
+  observatory: () => import("../../assets/mansion-reflections-observatory-hd.png?url"),
 };
 
 function setRow(map: CubeTexture,image: HTMLImageElement,size: number,row: number) {

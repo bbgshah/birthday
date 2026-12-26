@@ -2,10 +2,12 @@
 // mansion. Keep their fixture spill and breaker regions in agreement,
 // including the very last trilinear probe sample outside the walls.
 import { CONSERVATORY } from "./conservatory-layout.ts";
+import { OBSERVATORY } from "./observatory-layout.ts";
 import { WELLNESS } from "./wellness-layout.ts";
 export const ANNEX_LIGHTS={
   conservatory:{bounds:CONSERVATORY,roof:CONSERVATORY.ridge,spill:.6,falloff:1},
   wellness:{bounds:WELLNESS,roof:WELLNESS.height,spill:1.4,falloff:2},
+  observatory:{bounds:OBSERVATORY,roof:OBSERVATORY.height,spill:.55,falloff:1},
 } as const;
 export type AnnexLightRoom=keyof typeof ANNEX_LIGHTS;
 export const ESTATE_PROBE_SPACING=.8;

@@ -1,4 +1,5 @@
 import { CONSERVATORY, CONSERVATORY_ENTRY } from "./conservatory-layout.ts";
+import { OBSERVATORY,OBSERVATORY_PATH } from "./observatory-layout.ts";
 import { WELLNESS,WELLNESS_PATH } from "./wellness-layout.ts";
 type Bounds={x1:number;x2:number;z1:number;z2:number};
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
@@ -68,7 +69,8 @@ const within=(b:Bounds,x:number,z:number,m=.15)=>x>b.x1-m&&x<b.x2+m&&z>b.z1-m&&z
 // Match existing slabs, structures and walkways. Microgeometry must never
 // stick through interiors, conservatory glazing, stone paths or the fountain.
 export function lawnDetailAllowed(x:number,z:number,bounds:Bounds,core:Bounds) {
-  if(!within(bounds,x,z,-.25)||within(core,x,z)||within(CONSERVATORY,x,z,.35)||within(WELLNESS,x,z,.35))return false;
+  if(!within(bounds,x,z,-.25)||within(core,x,z)||within(CONSERVATORY,x,z,.35)||within(WELLNESS,x,z,.35)||within(OBSERVATORY,x,z,.35))return false;
+  if(rect(x,z,OBSERVATORY_PATH.x,OBSERVATORY_PATH.z,OBSERVATORY_PATH.width,OBSERVATORY_PATH.depth))return false;
   if(rect(x,z,WELLNESS_PATH.x,WELLNESS_PATH.z,WELLNESS_PATH.width,WELLNESS_PATH.depth))return false;
   if(rect(x,z,2.76,CONSERVATORY_ENTRY.z,2.62,3.25))return false;
   const radius=Math.hypot(x-18,z-30);

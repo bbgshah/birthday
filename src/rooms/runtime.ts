@@ -526,7 +526,7 @@ stage.addEventListener("pointerdown",function(e){if(e.button!==0||td&&td.id!==e.
   }})});var last=performance.now();function surface(){
   var p=camera.position,zone=houseZone(p.x,p.z);
   if(zone==="grounds")return "gravel";
-  if(zone==="archive"||zone==="gallery"||zone==="conservatory"||zone==="wellness")return "tile";
+  if(zone==="archive"||zone==="gallery"||zone==="conservatory"||zone==="wellness"||zone==="observatory")return "tile";
   return zone==="auditorium"?"rug":zone==="foyer"?"tile":"wood";
 }
 var studioFocus = null;

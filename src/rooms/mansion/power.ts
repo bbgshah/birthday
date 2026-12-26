@@ -14,7 +14,7 @@ const circuits = {
   studio: "Right control room · Studio supply",
   studioCeiling: "Studio · Room lighting", studioStrip: "Studio · Console and rack wash", powerRoom: "Plant pumps and left room lighting",
   lift: "Lift, shaft and landing controls",
-  conservatory: "West conservatory lights", wellness: "East wellness pavilion and hydro jets",
+  conservatory: "West conservatory lights", wellness: "East wellness pavilion and hydro jets", observatory:"North observatory lights and telescope",
 } as const;
 export type Circuit = keyof typeof circuits;
 export type Breaker = Circuit | "master";
@@ -109,7 +109,7 @@ const regions = [
     return region(circuit, edge(west ? CORE.x1 : 25.2, west ? 10.8 : CORE.x2, [-10, -3, 11.7][row], [-3, 11.7, 20][row]), -.23, UPPER + .015);
   }),
   region("foyer", CORE, -.23, UPPER + .015),
-  ...(["conservatory","wellness"] as const).map(circuit=>{
+  ...(["conservatory","wellness","observatory"] as const).map(circuit=>{
     const bounds=annexSupplyBounds(circuit);
     return region(circuit,bounds,bounds.y1,bounds.y2);
   }),

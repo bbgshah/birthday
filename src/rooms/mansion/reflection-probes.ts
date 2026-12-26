@@ -3,12 +3,12 @@ import { WELLNESS } from "./wellness-layout.ts";
 
 export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness"] as const;
 export type CompactReflectionRoom = typeof REFLECTION_ROOMS[number];
-export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground"] as const;
+export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground","observatory"] as const;
 export type DetailedReflectionRoom = typeof DETAILED_REFLECTION_ROOMS[number];
 export type ReflectionRoom = CompactReflectionRoom | DetailedReflectionRoom;
 const SUITE_PROBES = {L2:"suite-l2",L3:"suite-l3",L4:"suite-l4",L5:"suite-l5"} as const;
-export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" {
-  return probe.startsWith("suite-") ? "upper" : "estate";
+export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" | "garden" {
+  return probe==="observatory"?"garden":probe.startsWith("suite-") ? "upper" : "estate";
 }
 export function isDetailedProbe(probe: ReflectionRoom): probe is DetailedReflectionRoom {
   return (DETAILED_REFLECTION_ROOMS as readonly ReflectionRoom[]).includes(probe);
@@ -19,6 +19,7 @@ export function chooseEstateProbe(
   previous: EstateProbe, eyeY: number, x: number, z: number, zone: string | null,
   core: {x1:number;x2:number;z1:number;z2:number}, upper: number,
 ): EstateProbe {
+  if(zone==="observatory")return "garden";
   if(zone==="wellness")return "wellness";
   if(previous==="wellness"&&zone==="grounds"&&x>=WELLNESS.x1-.55&&x<=WELLNESS.x2+.55&&z>=WELLNESS.z1-.55&&z<=WELLNESS.z2+.55)return "wellness";
   if(zone==="conservatory")return "conservatory";
@@ -42,6 +43,7 @@ export function chooseDetailedEstateProbe(
   core: {x1:number;x2:number;z1:number;z2:number}, enabled: boolean,
 ): ReflectionRoom {
   if (!enabled) return base;
+  if(base==="garden"&&zone==="observatory")return "observatory";
   if (base === "upper" && zone && Object.hasOwn(SUITE_PROBES, zone)) {
     return SUITE_PROBES[zone as keyof typeof SUITE_PROBES];
   }
