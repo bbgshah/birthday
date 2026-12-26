@@ -1,6 +1,6 @@
 import { BANKS, CHANNELS } from "./channels";
 import type { DevDef, PortDef, VDesc } from "./types";
-import { cableMode, plugFits } from "./patching";
+import { cableMode, plugFits, planPatchSnapshot } from "./patching";
 import { DEFS } from "./devices";
 import { DEFAULT_HALL_VOLUME, Spatial } from "./spatial";
 import { S } from "./devices/shared";
@@ -141,24 +141,18 @@ export class Engine {
   }
   syncPatch(values: unknown[]) {
     const key = (c: Cable) => c.a.key + ">" + c.b.key;
-    const find = (value: string) => {
-      const [device, port] = value.split(".");
-      return this.by.get(device)?.by.get(port);
-    };
-    const next = new Map<string, [Port, Port]>();
-    for (const value of values) {
-      if (typeof value !== "string") return;
-      const [output, input, extra] = value.split(">");
-      if (extra !== undefined || !input) return;
-      const a = find(output), b = find(input);
-      if (!a || !b) return;
-      next.set(value, [a, b]);
-    }
+    const ports=new Map(this.devs.flatMap(d=>d.ports.map(p=>[p.key,p] as const)));
+    const next=planPatchSnapshot(values,ports);
+    // The previous implementation unplugged omitted routes before checking
+    // connector direction, width and conflicting input ownership. An
+    // invalid late/guest snapshot could erase an otherwise healthy rack.
+    if(!next)return false;
     const have = new Set(this.cables.map(key));
     for (const cable of this.cables) if (!next.has(key(cable))) this.unplug(cable, false);
     for (const [id, [a, b]] of next) if (!have.has(id)) this.plug(a, b, false);
     this.refresh();
     this.save();
+    return true;
   }
 
   dest(p: Port): Port | null { const c = p.cables[0]; return c ? (c.a === p ? c.b : c.a) : null; }

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {Engine} from "../src/rooms/auditorium/studio/engine";
 import {partyAction,sharedPanel} from "../src/party-state";
 import {partySeatKey} from "../src/party-revisions";
 import {housePower,shareHousePower,type Breaker} from "../src/rooms/mansion/power";
@@ -123,7 +124,15 @@ function makeFrame(color:string){
  const frame=canvas.toDataURL("image/jpeg",.8);
  if(!validPhoneFrame(frame))throw Error("Fixture JPEG failed native packet validation");return frame;
 }
+let studio:Engine|undefined;
+function studioSnapshot(){return studio&&{patch:studio.cables.map(c=>c.a.key+">"+c.b.key).sort(),context:studio.ctx?.state??null,volume:studio.dev("avp").st.vol};}
 const api={
+ studioSetup(){if(!studio)studio=new Engine();},
+ studioCross(channel:number){if(!studio)throw Error("No studio");const input=studio.port(studio.dev("spk"),"s3"),output=studio.port(studio.dev("pa"),"o"+channel);
+  for(const cable of [...input.cables])studio.unplug(cable);
+  if(!studio.plug(output,input).ok)throw Error("Native studio cross patch failed");},
+ studioVolume(value:number){if(!studio)throw Error("No studio");studio.set(studio.dev("avp"),"vol",value);},
+
  bind(other:string){
   if(endpoints.get(other)?.open)throw Error("Duplicate fixture endpoint");
   const c=new Endpoint(other);endpoints.set(other,c);testParty.bind(c);c.start();testParty.freeze();
@@ -172,7 +181,7 @@ const api={
  pauseMedia(){controls.querySelector<HTMLButtonElement>("[data-play]")?.click();},
  publish(){testParty.publish();},
  inspect(){
-  return {...testParty.inspect(),power:{foyer:housePower.state.foyer,grounds:housePower.state.grounds,chess:housePower.state.chess},
+  return {...testParty.inspect(),studio:studioSnapshot(),power:{foyer:housePower.state.foyer,grounds:housePower.state.grounds,chess:housePower.state.chess},
    slider:slider.open(),curtain:curtain.draw.phase().position,curtainOpen:curtain.open,lazyReady,
    lift:{stop:lift.destinationFloor,height:lift.height,landing:lift.visibleFloor??null,front:lift.frontFraction,
     clearAtBasement:lift.clearPortal(BASEMENT_Y,LIFT.center,.28),clearAtUpper:lift.clearPortal(UPPER,LIFT.center,.28)},

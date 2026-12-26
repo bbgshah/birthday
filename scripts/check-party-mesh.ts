@@ -71,6 +71,33 @@ export async function checkPartyMesh(){
   for(const guest of ["a","b"]){client("host").bind(guest);client(guest).bind("host");drain();tick("host",guest);}
   tick();check(all(s=>s.members.length===2&&s.connections===(s.id==="host"?2:1)),"Three-member native roster did not converge");
 
+  // Real native Engine state and existing network channel, with neither
+  // media nor AudioContext initialized. B deliberately builds late.
+  client("host").studioSetup();client("a").studioSetup();tick();
+  const initialPatch=inspect("host").studio!.patch;
+  check(initialPatch.length===125&&same(inspect("a").studio?.patch,initialPatch)&&!inspect("b").studio,"Cold studio snapshot unavailable");
+  client("a").studioCross(1);client("a").tick();
+  const invalidPatch=take(receipt("a","state","studio"),"native studio patch edit");
+  // Simulate a corrupt list whose ports all exist: it requests two
+  // outputs to one input, then omits every other cable.
+  const malformed={...invalidPatch,message:{...invalidPatch.message,v:{...invalidPatch.message.v,c:["pa.o1>spk.s3","pa.o2>spk.s3"]}}};
+  deliver(malformed);drain();tick();
+  check(same(inspect("host").studio?.patch,initialPatch)&&same(inspect("a").studio?.patch,initialPatch),"Malformed studio patch destroyed or diverged the live cable graph");
+  // New legitimate patch must still be accepted after the rejected
+  // revision. B receives the latest complete state before constructing.
+  client("a").studioCross(1);client("a").tick();
+  const validPatch=take(receipt("a","state","studio"),"later valid studio patch");
+  deliver(validPatch);drain();tick();
+  const crossPatch=inspect("host").studio!.patch;
+  check(crossPatch.length===125&&crossPatch.includes("pa.o1>spk.s3")&&!crossPatch.includes("pa.o3>spk.s3"),"Legitimate fanout cross-patch rejected");
+  deliver(malformed);duplicates++;reordered++;drain();tick();
+  client("b").studioSetup();client("b").studioCross(2);
+  check(!same(inspect("b").studio?.patch,crossPatch),"Late guest must have a different local patch before authority");tick();
+  check(all(s=>same(s.studio?.patch,crossPatch)&&s.studio?.context===null),"Late native studio failed authoritative convergence or created audio");
+  client("a").studioVolume(-34);client("a").tick();const volume=take(receipt("a","state","studio"),"studio gain edit");
+  deliver(volume);drain();tick();tick();check(all(s=>s.studio?.volume===-34),"Shared studio control revision didn't converge: "+[...clients.keys()].map(id=>inspect(id).studio?.volume).join(","));
+  client("a").studioCross(3);tick();tick();tick();check(all(s=>same(s.studio?.patch,initialPatch)),"Restore native studio patch failed");
+
   // Guest deltas change separate breaker fields. Deliver later field first,
   // duplicate the older packet, then deliver full host snapshots out of order.
   client("a").power("foyer",false);client("a").tick();
@@ -191,8 +218,9 @@ export async function checkPartyMesh(){
   client("b").tick();const oldRosterPose=take(receipt("b","pose"),"pose from soon-disconnected player");
   client("host").drop("b");client("b").drop("host");drain();deliver(oldRosterPose);reordered++;drain();
   check(inspect("host").members.length===1&&!inspect("host").remote.b,"Disconnected avatar/roster not removed");
-  const b=client("b");clients.delete("b");clients.set("b2",b);b.reconnect("b2");client("host").bind("b2");b.bind("host");drain();tick();
-  check(all(s=>s.members.length===2)&&same(inspect("b2").power,inspect("host").power)&&same(inspect("b2").chess,inspect("host").chess),"Late reconnect did not restore breaker/game authority");
+  const b=client("b");b.studioCross(2);
+  check(!same(inspect("b").studio?.patch,inspect("host").studio?.patch),"Offline guest patch was not distinct before reconnect");clients.delete("b");clients.set("b2",b);b.reconnect("b2");client("host").bind("b2");b.bind("host");drain();tick();
+  check(all(s=>s.members.length===2)&&same(inspect("b2").power,inspect("host").power)&&same(inspect("b2").chess,inspect("host").chess)&&same(inspect("b2").studio,inspect("host").studio),"Late reconnect did not restore breaker/game authority");
 
   // Controlled media decoder (no external file). Native host must remain
   // paused while one participant reports unsupported media, publish aggregate
@@ -218,7 +246,7 @@ export async function checkPartyMesh(){
   client("host").drop("a");client("a").drop("host");drain();check(inspect("a").media.paused&&inspect("a").status?.includes("Reconnecting"),"Host loss did not pause media or show reconnect state");
   const localCamera=inspect("a").camera;client("a").position(localCamera.x+.5,localCamera.y,localCamera.z);
   check(inspect("a").camera.x!==localCamera.x&&!inspect("a").dialogOpen,"Reconnect blocked local camera or opened a modal");
-  return {contexts:3,delivered,duplicates,reordered,dropped,breakerSnapshots:"converged",lazySlider:"sealed then converged",curtain:"converged",
+  return {contexts:3,delivered,duplicates,reordered,dropped,studio:"invalid atomic patch rejected, valid fanout and gain converged, deferred load/reconnect, no local audio",breakerSnapshots:"converged",lazySlider:"sealed then converged",curtain:"converged",
    liftFloor:target,seats:"one winner, no stale resurrection",phone:"actual JPEG relay, epoch invalidation, privacy redaction",game:"court and chess authority, reset, late join",media:"controlled decoder readiness, stale report/heartbeat, explicit pause and host-loss pause"};
  }finally{
   delete root.__partyMeshCollect;delete root.__partyClientReady;

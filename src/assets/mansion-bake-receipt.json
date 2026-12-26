@@ -558,8 +558,8 @@
     },
     {
       "path": "src/rooms/auditorium/studio/engine.ts",
-      "bytes": 14365,
-      "sha256": "dd3d567d25773c6630a20ec1b548c03a74a18af93e22f3d77ea8d14755e9b85a"
+      "bytes": 14294,
+      "sha256": "57efb57058a5505ca72ff9796b0666d80b3e377b4805cef4ad0767b368136339"
     },
     {
       "path": "src/rooms/auditorium/studio/field.ts",
@@ -638,8 +638,8 @@
     },
     {
       "path": "src/rooms/auditorium/studio/patching.ts",
-      "bytes": 686,
-      "sha256": "e86e622f58c7445b644b79cc601efa8dd56640e972b9d7cf3c0703ec6a56b046"
+      "bytes": 1825,
+      "sha256": "688b74974a6d608cbb335c46a602d6a22592a15891dfefa017e5554173550dbf"
     },
     {
       "path": "src/rooms/auditorium/studio/pcm-worker.ts",
@@ -2094,6 +2094,20 @@
       "priorBakeInputSha256": "134a0772607b987b333023e9e0346552bab4aa584de1bebe8005a475d42486d0",
       "sha256": "f75e21b5a7dc537f4ed2ac51b4ec97aa9374e8824f4f11b120fbdd6c12259b8d",
       "reason": "Runtime directional shadow quality enable/disable work optimized. Real Three fixture exact flags including mutated geometry re-enable; offline bake plans, geometry, materials, capture and light unchanged. All freshly generated outputs unchanged."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/engine.ts",
+      "previousSha256": "dd3d567d25773c6630a20ec1b548c03a74a18af93e22f3d77ea8d14755e9b85a",
+      "sha256": "57efb57058a5505ca72ff9796b0666d80b3e377b4805cef4ad0767b368136339",
+      "matchingReceiptSha256": "9b603aeeefd05811c17b5f373e61bd3592459f1c5812a988380f7fe7e95960f5",
+      "reason": "Runtime-only shared party cable snapshot validation. Engine exact source outside added pure import and syncPatch method byte-identical; patching.ts original bytes preserved with pure validator appended. Sole syncPatch caller network packet receiver; no bake-path calls. Existing initial 125-cable native engine defaults and no AudioContext witnessed in controlled three-context regression before and after. No geometry, material, fixture changes; all 61 baked output bytes and selective reflection provenance unchanged; no new bake claimed."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/patching.ts",
+      "previousSha256": "e86e622f58c7445b644b79cc601efa8dd56640e972b9d7cf3c0703ec6a56b046",
+      "sha256": "688b74974a6d608cbb335c46a602d6a22592a15891dfefa017e5554173550dbf",
+      "matchingReceiptSha256": "9b603aeeefd05811c17b5f373e61bd3592459f1c5812a988380f7fe7e95960f5",
+      "reason": "Runtime-only shared party cable snapshot validation. Engine exact source outside added pure import and syncPatch method byte-identical; patching.ts original bytes preserved with pure validator appended. Sole syncPatch caller network packet receiver; no bake-path calls. Existing initial 125-cable native engine defaults and no AudioContext witnessed in controlled three-context regression before and after. No geometry, material, fixture changes; all 61 baked output bytes and selective reflection provenance unchanged; no new bake claimed."
     }
   ]
 }
