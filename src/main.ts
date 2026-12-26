@@ -8,6 +8,7 @@ import type { DisplayFormat } from './av-onboarding';
 ColorManagement.enabled = false;
 
 export async function startGame(name: string, save: { st: { a: { k: string }; d: { k: DisplayFormat } }; resume: unknown; signal?:AbortSignal; progress?:(stage:StartupStage)=>void }) {
+  window.dispatchEvent(new Event("mansion:entry-start"));
   // Preferences must exist before the room module loads.
   await import('./prefs');
   const [{ startWakeUp }, { startParty }] = await Promise.all([
@@ -26,4 +27,5 @@ export async function startGame(name: string, save: { st: { a: { k: string }; d:
   document.querySelector<HTMLElement>('#wake')!.style.display = 'block';
   await startWakeUp({ ...save, mode: Number(save.st.d.k !== 'sdr') });
   save.signal?.throwIfAborted();save.progress?.("ready");
+  window.dispatchEvent(new Event("mansion:entry-complete"));
 }

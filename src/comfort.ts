@@ -1,3 +1,4 @@
+import {roomLocationControls} from "./room-location-controls.ts";
 import {DEFAULT_MOVEMENT,movementOptions,saveMovementOptions} from "./movement-preferences.ts";
 import {DEFAULT_PHONE_INPUT,PHONE_SHORTCUTS,phoneInput,savePhoneInput,type PhoneShortcut} from "./phone-input.ts";
 import {phoneHapticControls} from "./phone-haptics-ui.ts";
@@ -43,8 +44,9 @@ export function phoneControls(container:HTMLElement){
     const update=()=>{b.textContent=["Visual tap feedback","Larger touch controls","Room location indicator","Hide my screen from party"][i];b.dataset.value=options[key]?"On":"Off";b.setAttribute("aria-pressed",String(options[key]));};
     b.onclick=()=>change({[key]:!phoneInput()[key]});update();controls.append(b);return update;
   });
+  const refreshLocation=roomLocationControls(controls);
   const reset=document.createElement("button");reset.type="button";reset.textContent="Restore phone control defaults";
-  function refresh(){shortcut.value=options.shortcut;font.value=String(options.fontScale);edge.value=options.edgeSwipe;toggles.forEach(update=>update());}
+  function refresh(){shortcut.value=options.shortcut;font.value=String(options.fontScale);edge.value=options.edgeSwipe;toggles.forEach(update=>update());refreshLocation();}
   controls.addEventListener("focusin",()=>{options=phoneInput();refresh();});
   reset.onclick=()=>{change(DEFAULT_PHONE_INPUT);feedback.refresh();};refresh();
   controls.append(reset);container.append(controls);const feedback=phoneHapticControls(container);movementControls(container);

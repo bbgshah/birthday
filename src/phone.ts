@@ -2,6 +2,7 @@
 import { roomControls } from "./phone-house";
 import {isMobileScreen} from "./video-render";
 import {phoneInput,phoneGestureLabel,phoneShortcutLabel} from "./phone-input.ts";
+import {createRoomArrival} from "./room-arrival.ts";
 import {roomLocationLabel} from "./phone-home-model.ts";
 import {phoneProjection} from "./phone-projection.ts";
 import {requestPhoneHaptic} from "./phone-haptics.ts";
@@ -87,21 +88,55 @@ export {};
   if(protectedPhone){ph.classList.add("safe-phone");pill.classList.add("safe-phone");}
   // An opt-in, noninteractive location label. No extra UI or timer for
   // players who prefer the original clean screen.
-  var locationBadge=document.createElement("div"),locationTimer=0;
+  const locationBadge=document.createElement("div"),arrival=createRoomArrival();
+  let locationTimer=0,locationExpiry=0,locationMode="",entryReady=false,lastArrival=0;
   locationBadge.id="room-location-indicator";locationBadge.hidden=true;
-  locationBadge.setAttribute("role","status");document.body.append(locationBadge);
-  function updateLocationBadge(){
-    const {zone,supply}=roomControls();
-    const visible=zone!=="Home"&&!ph.classList.contains("on")&&!window.WINFULL&&!document.querySelector("dialog[open]");
-    locationBadge.hidden=!visible;
-    if(visible){const label=roomLocationLabel(zone,supply);if(locationBadge.textContent!==label)locationBadge.textContent=label;}
+  locationBadge.setAttribute("role","status");
+  // The wake layer owns the canvas and is opaque above body-level HUD z24.
+  (document.querySelector("#wake")||document.body).append(locationBadge);
+  function blockedLocation(){
+    return !entryReady||document.hidden||ph.classList.contains("on")||window.WINFULL||
+      document.documentElement.classList.contains("mansion-photo-active")||
+      !!document.querySelector("dialog[open],#echo.on,#winmsg.on");
   }
+  function suppressLocationBadge(){
+    if(!locationMode)return;
+    arrival.reset();lastArrival=0;clearTimeout(locationExpiry);locationBadge.hidden=true;
+  }
+  function updateLocationBadge(){
+    if(blockedLocation()){suppressLocationBadge();return;}
+    const {zone,supply}=roomControls();
+    if(zone==="Home"){suppressLocationBadge();return;}
+    const label=roomLocationLabel(zone,supply);
+    if(locationMode==="persistent"){
+      if(locationBadge.textContent!==label)locationBadge.textContent=label;
+      locationBadge.hidden=false;return;
+    }
+    const now=performance.now(),title=arrival.sample(label,now);
+    if(!title){locationBadge.hidden=true;return;}
+    if(lastArrival!==title.until){
+      lastArrival=title.until;clearTimeout(locationExpiry);
+      const chip=document.createElement("span");chip.textContent=title.label;locationBadge.replaceChildren(chip);
+      locationBadge.hidden=false;
+      locationExpiry=setTimeout(()=>{if(lastArrival===title.until)locationBadge.hidden=true;},Math.max(0,title.until-now));
+    }
+  }
+  // Start observer only while this optional HUD is enabled. It suppresses
+  // even short phone/photo/Hub sessions between the normal room samples.
+  const locationObserver=new MutationObserver(()=>{if(blockedLocation())suppressLocationBadge();});
   function syncLocationBadge(){
-    clearInterval(locationTimer);locationTimer=0;
-    if(!phoneInput().locationIndicator||document.hidden){locationBadge.hidden=true;return;}
+    const pref=phoneInput(),next=pref.locationIndicator?(pref.locationArrivalOnly?"arrival":"persistent"):"";
+    if(next===locationMode&&locationTimer&&!document.hidden)return;
+    clearInterval(locationTimer);locationTimer=0;locationObserver.disconnect();suppressLocationBadge();
+    locationMode=next;locationBadge.dataset.mode=next;
+    if(!next||document.hidden){locationBadge.hidden=true;return;}
+    for(const el of [ph,document.documentElement,document.querySelector("#echo")])if(el)locationObserver.observe(el,{attributes:true,attributeFilter:["class"]});
     updateLocationBadge();locationTimer=setInterval(updateLocationBadge,600);
   }
   addEventListener("phone:preferences",syncLocationBadge);
+  for(const event of ["room:modal-open","room:computer","phone:lowering","mansion:entry-start"])addEventListener(event,suppressLocationBadge);
+  addEventListener("mansion:entry-start",()=>{entryReady=false;});
+  addEventListener("mansion:entry-complete",()=>{entryReady=true;suppressLocationBadge();if(locationMode&&!document.hidden)updateLocationBadge();});
   document.addEventListener("visibilitychange",syncLocationBadge);
   syncLocationBadge();
 

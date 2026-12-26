@@ -4,8 +4,8 @@ import {PHONE_EDGE_MODES,type PhoneEdgeMode} from "./phone-edge-gesture.ts";
 export const PHONE_INPUT_KEY="birthday-phone-input-v1";
 export const PHONE_SHORTCUTS=["KeyP","KeyO","KeyI","KeyU","KeyY"] as const;
 export type PhoneShortcut=typeof PHONE_SHORTCUTS[number];
-export type PhoneInput={shortcut:PhoneShortcut;fontScale:number;tapFeedback:boolean;largeTargets:boolean;locationIndicator:boolean;edgeSwipe:PhoneEdgeMode;hideScreen:boolean;haptics:PhoneHapticMode};
-export const DEFAULT_PHONE_INPUT:PhoneInput={shortcut:"KeyP",fontScale:1,tapFeedback:false,largeTargets:false,locationIndicator:false,edgeSwipe:"either",hideScreen:false,haptics:"subtle"};
+export type PhoneInput={shortcut:PhoneShortcut;fontScale:number;tapFeedback:boolean;largeTargets:boolean;locationIndicator:boolean;locationArrivalOnly:boolean;edgeSwipe:PhoneEdgeMode;hideScreen:boolean;haptics:PhoneHapticMode};
+export const DEFAULT_PHONE_INPUT:PhoneInput={shortcut:"KeyP",fontScale:1,tapFeedback:false,largeTargets:false,locationIndicator:false,locationArrivalOnly:false,edgeSwipe:"either",hideScreen:false,haptics:"subtle"};
 export function normalizePhoneInput(value:unknown):PhoneInput{
   const v=value&&typeof value==="object"?value as Partial<PhoneInput>:{};
   return {
@@ -14,6 +14,7 @@ export function normalizePhoneInput(value:unknown):PhoneInput{
     tapFeedback:v.tapFeedback===true,
     largeTargets:v.largeTargets===true,
     locationIndicator:v.locationIndicator===true,
+    locationArrivalOnly:v.locationArrivalOnly===true,
     edgeSwipe:PHONE_EDGE_MODES.includes(v.edgeSwipe as PhoneEdgeMode)?v.edgeSwipe!:DEFAULT_PHONE_INPUT.edgeSwipe,
     hideScreen:v.hideScreen===true,
     haptics:PHONE_HAPTIC_MODES.includes(v.haptics as PhoneHapticMode)?v.haptics!:DEFAULT_PHONE_INPUT.haptics,

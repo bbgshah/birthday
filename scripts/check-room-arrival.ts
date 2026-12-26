@@ -1,0 +1,43 @@
+import "../src/game.css";
+import {phoneInput,savePhoneInput} from "../src/phone-input.ts";
+import {roomLocationControls} from "../src/room-location-controls.ts";
+export async function checkRoomArrival(){
+ document.body.innerHTML='<div id="wake" style="display:block"><div id="stage"></div></div><div id="echo"></div><div id="controls"></div>';
+ const assert=(v:unknown,m:string)=>{if(!v)throw Error(m);};
+ const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+ const delay=async()=>{await wait(1350)};
+ let zone="grounds";
+ Object.assign(window,{Room:{rooms:{current:()=>zone},camera:{position:{x:18,y:1.6,z:10}},state:{}}});
+ savePhoneInput({...phoneInput(),locationIndicator:false});
+ await import("../src/phone.ts");
+ const badge=document.querySelector<HTMLElement>("#room-location-indicator")!,ph=document.querySelector<HTMLElement>("#ph")!;
+ assert(badge.hidden&&badge.parentElement?.id==="wake","Default HUD or opaque wake layering incorrect");
+ savePhoneInput({...phoneInput(),locationIndicator:true});
+ window.dispatchEvent(new Event("phone:preferences"));
+ assert(badge.hidden,"Initial loading surfaced location");
+ window.dispatchEvent(new Event("mansion:entry-complete"));
+ assert(!badge.hidden&&badge.textContent?.includes("Estate grounds"),"Legacy persistent preference not restored");
+ roomLocationControls(document.querySelector<HTMLElement>("#controls")!);
+ const select=document.querySelector<HTMLSelectElement>('select[aria-label="Room location display"]')!;
+ select.value="arrival";select.dispatchEvent(new Event("change"));
+ assert(phoneInput().locationArrivalOnly&&badge.hidden,"Selecting arrival mode replayed initial title");
+ // Actual existing native sampler, label logic and DOM, no renderer/scene.
+ zone="gallery";await delay();
+ assert(!badge.hidden&&badge.textContent?.includes("Upper gallery"),"Stable room change not surfaced");
+ await wait(3000);assert(badge.hidden,"Title did not expire");
+ zone="grounds";await delay();assert(!badge.hidden,"Second arrival missing");
+ ph.classList.add("on");await wait(50);assert(badge.hidden,"Phone did not immediately suppress title");
+ zone="library";await delay();ph.classList.remove("on");await delay();
+ assert(badge.hidden,"Lowering phone replayed hidden arrival");
+ zone="gallery";await delay();assert(!badge.hidden,"New visible arrival missing");
+ document.documentElement.classList.add("mansion-photo-active");await wait(50);assert(badge.hidden,"Photo mode did not suppress title");
+ zone="grounds";await delay();document.documentElement.classList.remove("mansion-photo-active");await delay();assert(badge.hidden,"Photo close replayed title");
+ document.documentElement.classList.add("gentle-motion");
+ zone="library";await delay();
+ assert(!badge.hidden&&getComputedStyle(badge.firstElementChild!).animationName==="none","Reduced motion did not disable animation");
+ const dialog=document.createElement("dialog");document.body.append(dialog);dialog.showModal();window.dispatchEvent(new Event("room:modal-open"));
+ assert(badge.hidden,"Dialog did not immediately suppress title");dialog.close();
+ savePhoneInput({...phoneInput(),locationIndicator:false});window.dispatchEvent(new Event("phone:preferences"));
+ zone="gallery";await delay();assert(badge.hidden,"Off mode still displayed arrivals");
+ return {defaultOff:true,opaqueWakeLayer:true,legacyPersistent:true,entrySilent:true,arrival:true,expires:true,phoneSuppressed:true,photoSuppressed:true,reducedMotion:true,dialogSuppressed:true,offRestored:true};
+}

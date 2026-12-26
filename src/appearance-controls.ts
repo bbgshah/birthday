@@ -1,3 +1,4 @@
+import {roomLocationControls} from "./room-location-controls.ts";
 import {appearance,setAppearance} from "./appearance.ts";
 import {DEFAULT_APPEARANCE,DESKTOPS,FINISHES,PHONE_THEMES,type Appearance} from "./appearance-model.ts";
 import {phoneInput,savePhoneInput} from "./phone-input.ts";
@@ -34,5 +35,6 @@ export function appearanceControls(container:HTMLElement){
   const b=document.createElement("button");const update=()=>{b.textContent=label+": "+(read()?"On":"Off");b.setAttribute("aria-pressed",String(read()));};
   b.onclick=()=>{write();update();};b.addEventListener("focus",update);update();section.append(b);
  }
+ roomLocationControls(section);
  refresh();container.append(section);
 }
