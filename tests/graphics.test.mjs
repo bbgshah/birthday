@@ -6,7 +6,7 @@ import { REFLECTION_ROOMS, chooseEstateProbe } from "../src/rooms/mansion/reflec
 import { staticCubemapCameras } from "../scripts/bake-cube-camera.ts";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { loadGraphics, presetForDevice, wantsRoomPostFX, wantsSunShadows } from "../src/graphics-settings.ts";
+import { loadGraphics, presetForDevice, wantsRoomPostFX, wantsSunShadows, displayToneProfile } from "../src/graphics-settings.ts";
 import { GALLERY_FORMAT, TRACK_SAMPLES, readGalleryBake, galleryBake } from "../src/rooms/auditorium/gallery-light.ts";
 import { createResolution, pixelRatio } from "../src/rooms/resolution.ts";
 
@@ -234,4 +234,10 @@ test("static cubemap cameras use upright image-space orientation", () => {
   }
   assert.deepEqual(root.children[2].up.toArray(),[0,0,-1]);
   assert.deepEqual(root.children[3].up.toArray(),[0,0,1]);
+});
+
+
+test("SDR uses the calibrated AgX filmic curve while HDR keeps its extended exposure", () => {
+  assert.deepEqual(displayToneProfile(false),{curve:"agx",exposure:.9});
+  assert.deepEqual(displayToneProfile(true),{curve:"extended-filmic",exposure:.7});
 });

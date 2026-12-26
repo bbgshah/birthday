@@ -1,22 +1,37 @@
 import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
 import type { Camera, Object3D, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
-import { Fn, dot, mat3, pass, vec3, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mrt, normalView, output, renderOutput, rtt } from "three/tsl";
+import { Fn, dot, mat3, pass, vec3, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mix, mrt, normalView, output, renderOutput, rtt, agxToneMapping } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { ssao } from "three/addons/tsl/display/SSAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { createRenderBacklog, isAppleTouchDevice } from "../video-render";
+import { displayToneProfile } from "../graphics-settings";
 
 type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean };
 
 function roomToneMapping(hdr: boolean, p3: boolean) {
   const toneMapping = Fn(([color, exposure]: [Node<"vec3">, Node<"float">]) => {
     const linear = color.mul(exposure).max(0);
-    // Filmic fit in scene-linear space. Extend the shoulder only on an HDR surface.
-    const filmic = linear.mul(linear.mul(2.51).add(.03))
-      .div(linear.mul(linear.mul(2.43).add(.59)).add(.14)).clamp(0, 1);
-    const highlights = dot(linear, vec3(.2126, .7152, .0722)).sub(1.7).max(0);
-    const mapped = hdr ? filmic.mul(highlights.div(highlights.add(1.8)).mul(.85).add(1)) : filmic;
+    const luminance = vec3(.2126,.7152,.0722);
+    const filmicCurve = (v: Node<"vec3">) => v.mul(v.mul(2.51).add(.03))
+      .div(v.mul(v.mul(2.43).add(.59)).add(.14)).clamp(0,1);
+    // HDR retains its established extended shoulder. SDR uses AgX's
+    // desaturating highlight response, but the calibrated shadow toe
+    // keeps low-luminance cinema scenes and powered-off displays dark.
+    const filmic = filmicCurve(linear);
+    const highlights = dot(linear,luminance).sub(1.7).max(0);
+    const reference = filmicCurve(color.mul(.7).max(0));
+    const agx = agxToneMapping(color.max(0),exposure) as Node<"vec3">;
+    const weight = smoothstep(.035,.25,dot(color.max(0),luminance));
+    const blended = mix(reference,agx,weight);
+    // Restore a touch of material color in the midtones while letting
+    // brilliant highlights retain the filmic desaturation.
+    const level = dot(blended,luminance);
+    const saturation = smoothstep(.06,.28,level).mul(smoothstep(.65,.95,level).oneMinus()).mul(.12).add(1);
+    const nonblack = smoothstep(0,.00001,linear.r.max(linear.g).max(linear.b));
+    const sdr = mix(vec3(level),blended,saturation).clamp(0,1).mul(nonblack);
+    const mapped = hdr ? filmic.mul(highlights.div(highlights.add(1.8)).mul(.85).add(1)) : sdr;
     const gamut = p3 ? mat3(
       .822462, .033194, .017083,
       .177538, .966806, .072397,
@@ -72,7 +87,10 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   renderer.outputColorSpace = LinearSRGBColorSpace;
   renderer.library.addToneMapping(roomToneMapping(hdr, p3), CustomToneMapping);
   renderer.toneMapping = CustomToneMapping;
-  renderer.toneMappingExposure = .7;
+  const profile=displayToneProfile(hdr);
+  renderer.toneMappingExposure=profile.exposure;
+  canvas.dataset.toneMapping=profile.curve;
+  canvas.dataset.exposure=String(profile.exposure);
   const status = { renderer, hdr, native, apple, backlog: createRenderBacklog(queue), lost: false };
   let retired = false;
   const onLost = renderer.onDeviceLost.bind(renderer);

@@ -25,6 +25,12 @@ export function wantsSunShadows(q: keyof typeof GRAPHICS_PRESETS, mobile: boolea
   return q === "ultra" && !mobile && !apple;
 }
 
+// Fixed, calibrated exposure keeps cinema scenes stable rather than
+// allowing auto-exposure pumping. HDR retains the established calibration.
+export function displayToneProfile(hdr: boolean) {
+  return hdr ? {curve:"extended-filmic",exposure:.7} as const : {curve:"agx",exposure:.9} as const;
+}
+
 export function loadGraphics(mobile: boolean) {
   const defaults = { scaleVersion: 1, ...GRAPHICS_PRESETS.med, fps: "0", meter: 0, drs: 1 };
   try {
