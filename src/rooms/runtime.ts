@@ -858,9 +858,11 @@ setBedroomProbeStrength(bedroomStrength);
 roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zone,day.strength,home.liftDestination);
   var submitStart=performance.now();
   output.gpuTiming.draw(now,!!G.meter,()=>{
-    const draw=()=>effects.draw(postEffectsEnabled(),G.q==="ultra");
-    if(photoMode?.active)photoMode.render(renderer,glEl,()=>{home.updateAnnexVisibility?.(camera);return draw();});
-    else draw();
+    output.drawMetrics.draw(()=>{
+      const draw=()=>effects.draw(postEffectsEnabled(),G.q==="ultra");
+      if(photoMode?.active)photoMode.render(renderer,glEl,()=>{home.updateAnnexVisibility?.(camera);return draw();});
+      else draw();
+    },()=>glEl.dataset.postEffects);
   });
   output.backlog.submitted(now);
   frameMeter.observePhases(submitStart-cpuStart,performance.now()-submitStart);
@@ -905,7 +907,7 @@ if(!canDraw)syncTV(now);
   activity:cupBusy?"drink":studioFocus?"console":echoOpen?"hub":performance.now()<reachUntil?"reach":""
 }),releasePartySeat:()=>{if(sitting&&!tw){toast("This seat was claimed by another player");stand()}},scene:scene,camera:camera,rooms:{ids:WORLD_ROOMS,current:function(){return houseZone(camera.position.x,camera.position.z)},floor:()=>home.physicalFloor,inspect:home.inspectRoom},frameStats:()=>({...frameMeter.stats,gpuPending:output.backlog.pending}),
 graphicsDiagnostics:()=>({...rendererMemoryEstimate(renderer.info.memory,attachmentBytes),...frameMeter.stats,annexVisibility:home.annexVisibility(),
-  drawSerial:renderer.info.render.calls,drawCalls:renderer.info.render.drawCalls,triangles:renderer.info.render.triangles,
+  ...output.drawMetrics.read(!output.lost),
   backend:output.native?"webgpu":"webgl2",gpuFrameMs:output.gpuTiming.gpuFrameMs,gpuPending:output.backlog.pending,
   transparency:transparentCoverage.stats,interactionWarmup:interactionWarmup?.stats()??null,...recovery.stats}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
 function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"}

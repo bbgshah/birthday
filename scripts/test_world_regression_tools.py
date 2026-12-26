@@ -17,6 +17,16 @@ class VerificationToolTests(unittest.TestCase):
   self.assertEqual(m["gpuFrameMsMedian"],5)
   self.assertEqual(regressions({"drawCallsMedian":20},{"drawCallsMedian":10}),[])
   self.assertTrue(regressions({"drawCallsMedian":30},{"drawCallsMedian":10}))
+ def test_zero_or_unavailable_draw_metrics_are_never_treated_as_measured_zero_frames(self):
+  m=summarize([{"fps":10,"drawCalls":0,"triangles":0},{"fps":12,"drawCalls":None,"triangles":None}])
+  self.assertIsNone(m["drawCallsMedian"])
+  self.assertIsNone(m["trianglesMedian"])
+  self.assertEqual(m["drawMetricsSamples"],0)
+  m=summarize([{"fps":10,"drawCalls":0,"triangles":0},{"fps":12,"drawCalls":8,"triangles":42,"renderInvocations":2}])
+  self.assertEqual(m["drawCallsMedian"],8)
+  self.assertEqual(m["trianglesMedian"],42)
+  self.assertEqual(m["drawMetricsSamples"],1)
+  self.assertEqual(m["renderInvocationsMedian"],2)
  def test_world_diagnostic_allowlist(self):
   import json
   raw={"room":True,"canvas":False,"drawSerial":7,"fps":0,"backend":"webgl2","private":"secret","username":"@hidden","url":"private-url"}

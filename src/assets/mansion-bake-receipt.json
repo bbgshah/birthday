@@ -757,6 +757,11 @@
       "sha256": "9d8f08b4b1f38b615291d6154195d88e04f940c243332c416206cdd4bf381c3a"
     },
     {
+      "path": "src/rooms/draw-metrics.ts",
+      "bytes": 2573,
+      "sha256": "035395327250f8cb53a8f66480e7b10efccbc90631ff08ff722168c085dfa5ef"
+    },
+    {
       "path": "src/rooms/geometry-cache.ts",
       "bytes": 1816,
       "sha256": "25403abf207726d6c319c3a15a97d25c2b51849d4b55d1d3dc21b09cb0ba45b0"
@@ -1663,8 +1668,8 @@
     },
     {
       "path": "src/rooms/renderer.ts",
-      "bytes": 17600,
-      "sha256": "f5a30ac5a555376c585fb84f6ffd37d71a2f5f7f7f0d60a8d50dcdf0f012d616"
+      "bytes": 17745,
+      "sha256": "d304be17f7058c7a9266eec4632886736871ba5b6ad06d3f21e06dc548f6c76d"
     },
     {
       "path": "src/rooms/resolution.ts",
@@ -1678,8 +1683,8 @@
     },
     {
       "path": "src/rooms/runtime.ts",
-      "bytes": 93808,
-      "sha256": "b9bfea08e1f8474f52c1e59e00abf91e2d3081c0eaadf449fdf0360cfd1bc956"
+      "bytes": 93806,
+      "sha256": "caa65223bb43bb6afb36bd251cc3482aa1568e0f7cb99cc8e81c066759b5eaa1"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -2422,6 +2427,23 @@
       "sha256": "93e7ff633604b6de377688138e0d64345506acf4b92941dfdcdf8b7077b18b70",
       "matchingReceiptSha256": "29066f145ed03c6e799c382ae7addb3ba6eb016afa3b661163d220bedac29b05",
       "reason": "Local rail diagnostic tail and runtime-only rack/gallery atlas text. Actual paired native Chromium desktop and Android-UA constructors verified identical 26 objects, 25 mesh/material signatures, 124 geometry/index/instance arrays (750215 values), 119 interaction registrations, all four initial gallery canvases, actual mobile rack resize and initial blank rack canvas, and 42 rail home coordinates. Static gallery geometry, rig roles, all 59 baked outputs and prior selective-reflection provenance unchanged; no new bake claimed."
+    },
+    {
+      "path": "src/rooms/draw-metrics.ts",
+      "sha256": "035395327250f8cb53a8f66480e7b10efccbc90631ff08ff722168c085dfa5ef",
+      "reason": "Runtime-only last successful draw counter snapshot, actual WebGL same-sampler evidence and null unavailable metrics; no reset/readback/geometry/fixture/capture changes. All59 outputs exact."
+    },
+    {
+      "path": "src/rooms/renderer.ts",
+      "previousSha256": "f5a30ac5a555376c585fb84f6ffd37d71a2f5f7f7f0d60a8d50dcdf0f012d616",
+      "sha256": "d304be17f7058c7a9266eec4632886736871ba5b6ad06d3f21e06dc548f6c76d",
+      "reason": "Runtime-only last successful draw counter snapshot, actual WebGL same-sampler evidence and null unavailable metrics; no reset/readback/geometry/fixture/capture changes. All59 outputs exact."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "previousSha256": "b9bfea08e1f8474f52c1e59e00abf91e2d3081c0eaadf449fdf0360cfd1bc956",
+      "sha256": "caa65223bb43bb6afb36bd251cc3482aa1568e0f7cb99cc8e81c066759b5eaa1",
+      "reason": "Runtime-only last successful draw counter snapshot, actual WebGL same-sampler evidence and null unavailable metrics; no reset/readback/geometry/fixture/capture changes. All59 outputs exact."
     }
   ]
 }

@@ -1,3 +1,4 @@
+import {createDrawMetrics} from "./draw-metrics.ts";
 import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
 import type { Camera, Object3D, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
@@ -141,7 +142,8 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
     tracking: enabled => { timestampBackend.trackTimestamp = enabled; },
     resolve: () => renderer.resolveTimestampsAsync("render"),
   });
-  const status = { renderer, hdr, native, apple, maxTextureDimension, gpuTiming,
+  const drawMetrics=createDrawMetrics(renderer.info);
+  const status = { renderer, hdr, native, apple, maxTextureDimension, gpuTiming,drawMetrics,
     backlog: createRenderBacklog(queue, apple ? 4 : isMobileScreen(navigator) ? 5 : 8),
     lost: false, reason: "device-lost" as import("./renderer-recovery").RecoveryReason };
   let retired = false;
@@ -176,6 +178,7 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
     status.lost = true;
     status.backlog.retire();
     gpuTiming.retire();
+    drawMetrics.retire();
     window.removeEventListener("pagehide", release);
   };
   const retire = () => {

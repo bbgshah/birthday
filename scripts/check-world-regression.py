@@ -57,7 +57,7 @@ graphics={
  "ultra":{"res":"auto" if args.profile!="desktop" else "1.5","an":"16","md":1,"reflections":"high"},
 }[args.quality]
 graphics.update(q=args.quality,fps="30" if args.profile!="desktop" else "60",drs=1,meter=1,scaleVersion=1)
-meta={"schema":1,"profile":args.profile,"backend":args.backend,"quality":args.quality,"graphics":graphics,
+meta={"schema":2,"profile":args.profile,"backend":args.backend,"quality":args.quality,"graphics":graphics,
       "viewport":profile["viewport"],"dpr":profile["device_scale_factor"],"rendererMode":"hardware-requested" if args.hardware else "software","simulatedWalkClock":args.simulated_walk_clock}
 baseline=None
 if args.baseline:

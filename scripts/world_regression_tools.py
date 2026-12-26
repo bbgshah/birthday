@@ -36,11 +36,19 @@ def summarize(samples):
     def median(key):return round(statistics.median(values(key)),2) if values(key) else None
     def peak(key):return max(values(key),default=None)
     fps=median("fps")
+    # Room draws cover triangles in the shipping scene, plus actual post/
+    # shadow/output work. Reject legacy zero draw counters rather than
+    # pretending a reset/idle poll was a zero-cost completed frame.
+    rendered=[s for s in samples if numeric(s.get("drawCalls")) and not isinstance(s["drawCalls"],bool) and s["drawCalls"]>0]
+    draw_values=[s["drawCalls"] for s in rendered]
+    tris=[s["triangles"] for s in rendered if numeric(s.get("triangles")) and not isinstance(s["triangles"],bool)]
     return {
         "samples":len(samples), "fpsMedian":fps,"frameMsMedian":round(1000/fps,2) if fps else None,
         "worstFrameMs":peak("worstMs"),"simulationMsMedian":median("simulationMs"),
         "submissionMsMedian":median("submissionMs"),"gpuFrameMsMedian":median("gpuFrameMs"),
-        "queueMsPeak":peak("queueMs"),"drawCallsMedian":median("drawCalls"),"trianglesMedian":median("triangles"),
+        "queueMsPeak":peak("queueMs"),"drawCallsMedian":round(statistics.median(draw_values),2) if draw_values else None,
+        "trianglesMedian":round(statistics.median(tris),2) if tris else None,
+        "drawMetricsSamples":len(rendered),"renderInvocationsMedian":median("renderInvocations"),
         "textureBytesPeak":peak("textureBytes"),"geometryBytesPeak":peak("geometryBytes"),
         "trackedBytesPeak":peak("trackedBytes"),"attachmentBytesPeak":peak("estimatedAttachmentBytes"),
         "drawSerialEnd":peak("drawSerial"),"renderRecoveryCount":peak("restored"),"backend":samples[-1].get("backend"),
