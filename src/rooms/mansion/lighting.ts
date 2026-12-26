@@ -36,7 +36,7 @@ const leafScatter=leafAngle.negate().max(0).pow(2).mul(LEAF_BACKSCATTER.back)
   .add(leafAngle.abs().oneMinus().mul(LEAF_BACKSCATTER.grazing)).mul(leafDay);
 const leafTransmissionNode=materialColor.rgb.mul(vec3(...LEAF_BACKSCATTER.tint)).mul(leafScatter);
 
-export const interiorSunTransmission=uniform(0);
+export const interiorSunTransmission=uniform(0).setGroup(renderGroup);
 const interiorSun=indoors.mul(legacyView.oneMinus()).mul(interiorSunTransmission);
 
 export class EstateSun extends DirectionalLight {}

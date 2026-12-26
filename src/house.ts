@@ -141,7 +141,11 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     if (day) {
       skylight.color.copy(day.sky ?? day.sun).lerp(skyWhite,.38);
       daylight.color.copy(day.sun);
-      daylight.position.set(18 + 35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 28);
+      const focus=sunShadows.focus(estate.visible,zone,camera.position,day.angle);
+      // Translate both light and aim together: the solar direction,
+      // indoor transmission and foliage shading must remain unchanged.
+      daylight.target.position.set(focus.x,0,focus.z);
+      daylight.position.set(focus.x+35*Math.cos(day.angle),8+34*Math.sin(day.angle),focus.z+26);
       setLeafDaylight(daylight.position,daylight.target.position,day.strength);
       sunShadows.update(estate.visible,day.angle);
     }

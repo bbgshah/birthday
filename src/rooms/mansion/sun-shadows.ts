@@ -1,5 +1,6 @@
 import { Box3, type DirectionalLight, type Group, type Mesh, type MeshStandardMaterial } from "three";
 import { shadowRefreshGate } from "./shadow-refresh.ts";
+import { DEFAULT_SHADOW_FOCUS,estateShadowFocus,sameShadowFocus,shadowFocusBias,type ShadowFocus } from "./shadow-focus.ts";
 
 let casterRevision=0;
 export function markEstateSunCasterMoved(){casterRevision++;}
@@ -20,7 +21,7 @@ export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
   light.shadow.intensity = .88;
   light.shadow.autoUpdate = false;
 
-  let enabled = false;
+  let enabled = false,focus:ShadowFocus|undefined;
   const refreshGate=shadowRefreshGate();
   let meshes: {mesh:Mesh;casts:boolean}[] | undefined;
   function collect() {
@@ -46,6 +47,7 @@ export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
     setEnabled(next: boolean, refresh = false) {
       if (enabled !== next) {
         enabled = next;
+        focus=undefined;
         light.castShadow = next;
         meshes ??= collect();
         estate.updateMatrixWorld(true);
@@ -62,6 +64,23 @@ export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
         refreshGate.reset();
       }
       if (enabled && refresh) refreshGate.reset();
+    },
+    focus(visible:boolean,zone:string|null,position:{x:number;z:number},angle:number){
+      if(!enabled)return DEFAULT_SHADOW_FOCUS;
+      if(!visible)return focus??DEFAULT_SHADOW_FOCUS;
+      const next=estateShadowFocus(zone,position.x,position.z,angle,focus);
+      if(!sameShadowFocus(focus,next)){
+        focus=next;
+        camera.left=camera.bottom=-next.radius;
+        camera.right=camera.top=next.radius;
+        camera.updateProjectionMatrix();
+        const bias=shadowFocusBias(next.radius);
+        light.shadow.normalBias=bias.normal;
+        light.shadow.radius=bias.filter;
+        // A changed projection and cached texture cannot be combined.
+        refreshGate.reset();
+      }
+      return focus!;
     },
     update(visible: boolean, angle: number) {
       if(enabled&&refreshGate.shouldRefresh(visible,angle,casterRevision,performance.now()))light.shadow.needsUpdate=true;

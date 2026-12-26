@@ -1,4 +1,5 @@
 import { LIFT } from "./basement";
+import { CORE_BOUNDS } from "./core-bounds.ts";
 import { CONSERVATORY, CONSERVATORY_ROOM } from "./conservatory-layout.ts";
 import { WELLNESS,WELLNESS_ROOM } from "./wellness-layout.ts";
 import { OBSERVATORY,OBSERVATORY_ROOM } from "./observatory-layout.ts";
@@ -9,7 +10,7 @@ import { westGuest } from "./rooms/west-guest";
 import { eastGuest } from "./rooms/east-guest";
 
 export type Bounds = { x1: number; x2: number; z1: number; z2: number };
-export const CORE: Bounds = { x1: 4, x2: 32, z1: -10, z2: 20 };
+export const CORE: Bounds = { ...CORE_BOUNDS };
 export const GROUNDS: Bounds = { x1: -21, x2: 57, z1: -38, z2: 42 };
 export const UPPER = 4.2;
 export const EYE = 1.6;
