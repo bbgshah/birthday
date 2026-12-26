@@ -1,6 +1,7 @@
 // Only a small raster of the game phone crosses the connection. Never accept peer DOM or input.
 import {drawPhoneSnapshot,drawLockedSnapshot,sanitizedPhoneCopy,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT} from "./phone-snapshot";
-import { MAX_PHONE_FRAME_LENGTH } from "./phone-frame.ts";
+import { validPhoneFrame } from "./phone-frame.ts";
+import { boundedPhoneDecode } from "./phone-decode.ts";
 let css="", busy=false, previous="", refreshed=0;
 let surface:HTMLCanvasElement|undefined;
 let exportBlocked=false,failedExports=0;
@@ -26,12 +27,24 @@ export function screenSVG(screen:HTMLElement) {
     '<style><![CDATA['+styles()+']]></style><div id="ph" class="on"><div id="phdev">'+body+'</div></div></div></foreignObject></svg>');
 }
 
+// A high-entropy app can exceed the peer packet budget at the normal
+// quality. Try lower JPEG quality before dropping a fresh screen frame.
+function encodePhone(canvas:HTMLCanvasElement){
+  for(const quality of [.65,.45,.30]){
+    const frame=canvas.toDataURL("image/jpeg",quality);
+    if(validPhoneFrame(frame))return frame;
+  }
+  return "";
+}
+
 export async function capturePhone(send:(frame:string)=>void) {
   const screen=document.querySelector<HTMLElement>("#ph.on #phscr");
   if (!screen || busy || document.hidden) return;
   busy=true;
   const mode=()=>screen.classList.contains("pc")?"pin":screen.classList.contains("os")?"os":"lock";
-  const initialMode=mode();
+  const initialMode=mode(),app=()=>(screen as HTMLElement&{visibleApp?:string}).visibleApp;
+  const initialApp=app();
+  const current=()=>screen.isConnected&&document.querySelector("#ph.on #phscr")===screen&&!document.hidden&&mode()===initialMode&&app()===initialApp;
   try {
     if (!surface) {
       surface=document.createElement("canvas");
@@ -44,18 +57,22 @@ export async function capturePhone(send:(frame:string)=>void) {
     if (!exportBlocked&&!screen.classList.contains("pc")) try {
       const image=new Image();
       image.src=screenSVG(screen);
-      await image.decode();
-      ctx.clearRect(0,0,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT);
-      ctx.drawImage(image,0,0);
-      frame=canvas.toDataURL("image/jpeg",.65);
-      failedExports=0;
+      try{
+        await boundedPhoneDecode(image.decode());
+        if(!current())return;
+        ctx.clearRect(0,0,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT);
+        ctx.drawImage(image,0,0);
+        frame=encodePhone(canvas);
+        if(!frame)throw new Error("Phone snapshot exceeds frame budget");
+        failedExports=0;
+      }finally{image.removeAttribute("src");}
     } catch (error) {
       failedExports++;
       exportBlocked=failedExports>=2||error instanceof DOMException&&error.name==="SecurityError";
       canvas.width=SNAPSHOT_WIDTH;
     }
-    if (!screen.closest("#ph.on")||document.hidden||mode()!==initialMode)return;
-    if (!frame.startsWith("data:image/jpeg;base64,")) {
+    if (!current())return;
+    if (!frame) {
       // Native canvas drawing is exportable on WebKit without foreignObject
       // or external resources. If a browser forbids even that, skip the frame.
       try { drawPhoneSnapshot(screen,ctx); }
@@ -63,9 +80,9 @@ export async function capturePhone(send:(frame:string)=>void) {
         canvas.width=SNAPSHOT_WIDTH;
         try{drawLockedSnapshot(screen,ctx);}catch{return;}
       }
-      try { frame=canvas.toDataURL("image/jpeg",.65); } catch { return; }
+      try { frame=encodePhone(canvas); } catch { return; }
     }
-    if (!screen.closest("#ph.on")||document.hidden||mode()!==initialMode||!frame.startsWith("data:image/jpeg;base64,")||frame.length>MAX_PHONE_FRAME_LENGTH)return;
+    if (!current()||!frame)return;
     const now=performance.now();
     if (frame===previous && now-refreshed<2500) return;
     send(frame);
