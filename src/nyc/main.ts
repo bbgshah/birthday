@@ -3,7 +3,7 @@ import {CityWorld} from "./world.ts";
 import {clearCityGate} from "./gate-route.ts";
 import {openRoomRenderer,roomEffects} from "../rooms/renderer.ts";
 import {createCityWeather} from "./weather.ts";
-import {weatherPresets} from "./weather-state.ts";
+import {matches,weatherPresets} from "./weather-state.ts";
 import {refreshCityGlass} from "./sky.ts";
 import type {WebGPURenderer} from "three/webgpu";
 import {CITY_SITE,cityStart,cityGateReturn} from "./site.ts";
@@ -29,9 +29,10 @@ scene.fog=new THREE.FogExp2(0xb8d5e2,.00038);
 const hemi=new THREE.HemisphereLight(0xe9f5ff,0x8b8a78,2);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffebcb,2);sun.position.set(-250,340,200);scene.add(sun,sun.target);
 sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-50;sun.shadow.camera.right=50;sun.shadow.camera.top=50;sun.shadow.camera.bottom=-50;sun.shadow.camera.near=1;sun.shadow.camera.far=175;sun.shadow.normalBias=.08;sun.shadow.bias=-.00025;
+let baseExposure=1;
 let weather:ReturnType<typeof createCityWeather>|undefined;
-function weatherLabel(){const p=weather?.profile;const q=p&&weatherPresets.find(([_,v])=>v.condition===p.condition&&v.time===p.time);el("weather-toggle").textContent="Sky: "+(q?.[0]??(p?.condition==="rain"?"Rain (local)":"Local sky"))}
-el("weather-toggle").onclick=()=>{if(!weather)return;const p=weather.profile,i=weatherPresets.findIndex(([,v])=>v.condition===p.condition&&v.time===p.time);weather.set(weatherPresets[(i+1)%weatherPresets.length][1]);weatherLabel()};
+function weatherLabel(){const p=weather?.profile;const q=p&&weatherPresets.find(([_,v])=>matches(v,p));el("weather-toggle").textContent="Sky: "+(q?.[0]??(p?.condition==="rain"?"Rain (local)":"Local sky"))}
+el("weather-toggle").onclick=()=>{if(!weather)return;const p=weather.profile,i=weatherPresets.findIndex(([,v])=>matches(v,p));weather.set(weatherPresets[(i+1)%weatherPresets.length][1]);weatherLabel()};
 const keys=new Set<string>();
 let joy={x:0,z:0},fast=false,lastLook:{x:number;y:number}|null=null,overview:MapOverview|null=null;
 const points=[["Charles Street · mansion",cityStart.x,cityStart.z],["Times Square",5633,-388],["Central Park South",6680,-1133],["Financial District",3518,5253],["Harlem",8829,-6344],["Inwood",10843,-12630],["Brooklyn Bridge",4737,5384],["Hudson riverfront",3528,2311]] as const;
@@ -107,7 +108,9 @@ function markFallbackFrame(){
   if(output.native)return;
   try{const gl=renderer.getContext() as WebGL2RenderingContext;fallbackFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}catch{/* context loss handled by shared renderer */}
 }
+let closed=false;
 function frame(now:number){
+  if(closed)return;
   requestAnimationFrame(frame);const elapsed=(now-last)/1000,dt=Math.min(.08,elapsed);last=now;
   if(walking&&quality==="Auto"&&!reduced){
     slowFrames=elapsed>.075?slowFrames+1:Math.max(0,slowFrames-1);
@@ -119,9 +122,10 @@ function frame(now:number){
       if(!returning&&cityGateReturn(before,pos)){returning=true;clearCityGate();location.assign(estateURL.href);return;}
     }
   }
-  if(!teleporting)world.update(pos.x,pos.z);world.animate(now/1000);updateCamera(dt);weather?.update(now,dt,camera,reduced,quality==="Detail"&&!mobile&&!reduced);
+  if(!teleporting)world.update(pos.x,pos.z);world.animate(now/1000);updateCamera(dt);weather?.update(now,dt,camera,reduced,startupDetail.policy(quality,reduced).realism&&!mobile);
+  if(weather)renderer.toneMappingExposure=baseExposure*weather.exposure;
   if(ready&&!preview&&Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)<700){try{preview=createMansionPreview();world.root.add(preview)}catch(e){console.warn("Mansion preview unavailable",e);preview=new THREE.Group()}}
-  if(preview){preview.visible=Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)<1200;if(preview.visible&&weather&&now>=nextHUD)refreshCityGlass(preview,weather.profile,weather.day)}
+  if(preview){preview.visible=Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)<1200;if(preview.visible&&weather&&now>=nextHUD)refreshCityGlass(preview,weather.probe,weather.day,true,weather.direction)}
   if(output.lost||output.backlog.failed){setStatus("Graphics device was interrupted. Reload to restore WebGPU or WebGL 2.");el("reload-city").hidden=false;el("city-start").hidden=false;start.disabled=true;return}
   // Present collision-safe base geometry before compiling either close-detail
   // mesh tier. Apply the active quality only after submitted frames and a clear
@@ -135,10 +139,27 @@ function frame(now:number){
     el("city-perf").textContent=n.loaded+" blocks · "+(output.native?"WebGPU":"WebGL 2");document.body.dataset.cityLoaded=String(n.loaded);if(!mapPanel.hidden)drawMap();
   }
 }
+function closeCity(){
+  if(closed)return;
+  closed=true;
+  if(fallbackFence)(renderer.getContext() as WebGL2RenderingContext).deleteSync(fallbackFence);
+  const finishes=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();
+  preview?.traverse(o=>{
+    if(!(o instanceof THREE.Mesh))return;
+    o.geometry.dispose();
+    for(const m of Array.isArray(o.material)?o.material:[o.material])finishes.add(m);
+  });
+  for(const m of finishes){
+    for(const [key,value] of Object.entries(m))if(key!=="envMap"&&value instanceof THREE.Texture)textures.add(value);
+    m.dispose();
+  }
+  for(const t of textures)t.dispose();
+  effects?.dispose();world?.dispose();weather?.dispose();sun.shadow.dispose();renderer.dispose();
+}
 async function boot(){try{
   const opened=await openRoomRenderer(canvas,{});
   if(opened.canvas!==canvas){canvas.replaceWith(opened.canvas);canvas=opened.canvas}
-  output=opened.output;renderer=output.renderer;renderer.shadowMap.enabled=true;sun.shadow.autoUpdate=false;effects=roomEffects(renderer,scene,camera,mobile);window.addEventListener("pagehide",e=>{if(!e.persisted)effects?.dispose()});bindCanvas();resize();window.addEventListener("resize",resize);
+  output=opened.output;renderer=output.renderer;baseExposure=renderer.toneMappingExposure;renderer.shadowMap.enabled=true;sun.shadow.autoUpdate=false;effects=roomEffects(renderer,scene,camera,mobile);window.addEventListener("pagehide",e=>{if(!e.persisted)closeCity()});bindCanvas();resize();window.addEventListener("resize",resize);
   world=new CityWorld(scene,mobile);weather=createCityWeather(scene,world.materials,sun,hemi,mobile);weatherLabel();camera.position.set(pos.x,CITY_SITE.y+1.67,pos.z);
   applyDetailPolicy();await world.initialize();await world.waitAt(pos.x,pos.z);ready=true;last=performance.now();requestAnimationFrame(frame);document.body.dataset.cityReady="true";start.disabled=false;start.textContent="Start walking";setStatus("Actual Manhattan geometry loaded");
   Object.defineProperty(window,"NYC",{value:Object.freeze({stats:()=>({...world.status(),position:{...pos},backend:output.native?"webgpu":"webgl2",drawSerial:output.drawMetrics.read().drawSerial,drawCalls:output.drawMetrics.read().drawCalls,triangles:output.drawMetrics.read().triangles,mansionPreview:!!preview?.parent,quality,reduced,weather:weather?.profile,sky:scene.userData.urbanSkyKey,skyPhoto:scene.userData.urbanSkyPhoto,skyHDR:scene.userData.urbanSkyHDR,skyEnvironment:scene.userData.urbanSkyEnvironment,postEffects:canvas.dataset.postEffects??"off"})})});
