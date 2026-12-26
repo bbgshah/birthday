@@ -1,4 +1,5 @@
 import * as T from "three";
+import { staticCubemapCameras } from "./bake-cube-camera.ts";
 import {galleryShell} from "../src/rooms/auditorium/speaker-gallery";
 import {galleryBake,readGalleryBake} from "../src/rooms/auditorium/gallery-light";
 
@@ -16,9 +17,7 @@ export function bakePlant(data:Uint8Array){
   const size=128, atlas=document.createElement("canvas");
   atlas.width=size*6;atlas.height=size;
   const c=atlas.getContext("2d")!;
-  const target=new T.WebGLCubeRenderTarget(1),camera=new T.CubeCamera(.08,80,target);
-  camera.coordinateSystem=T.WebGLCoordinateSystem;
-  camera.updateCoordinateSystem();
+  const camera=staticCubemapCameras(.08,80);
   camera.position.set(-21,1.54,-6.63);
   camera.updateMatrixWorld(true);
   renderer.setSize(size,size,false);
@@ -26,6 +25,6 @@ export function bakePlant(data:Uint8Array){
     renderer.render(scene,camera.children[i] as T.Camera);
     c.drawImage(renderer.domElement,i*size,0);
   }
-  target.dispose();renderer.dispose();
+  renderer.dispose();
   return atlas.toDataURL("image/png").split(",")[1];
 }

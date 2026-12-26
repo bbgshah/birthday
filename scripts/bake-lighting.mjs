@@ -74,12 +74,15 @@ try {
   browser.stderr.on("data", line => { tail = (tail + line).slice(-6000); });
   browser.once("error", fail);
   browser.once("exit", code => fail(new Error(`Chromium exited (${code}): ${tail}`)));
-  timeout = setTimeout(() => fail(new Error("Lighting and reflection bake timed out")), 110_000);
+  timeout = setTimeout(() => fail(new Error("Lighting and reflection bake timed out")), 240_000);
   const baked = await completed;
   const probes = gzipSync(Buffer.from(baked.probes, "base64"), { level: 9 });
-  const reflections = Buffer.from(baked.reflections, "base64");
+  const reflections = Buffer.from(baked.reflections.compact, "base64");
   await writeFile("src/assets/mansion-lighting.bin", probes);
   await writeFile("src/assets/mansion-reflections.png", reflections);
+  for(const [room,data] of Object.entries(baked.reflections.high)) {
+    await writeFile(`src/assets/mansion-reflections-${room}-hd.png`,Buffer.from(data,"base64"));
+  }
   await writeFile("src/assets/gallery-reflection.png", Buffer.from(baked.plant,"base64"));
   console.log(`Baked ${probes.length} bytes of directional probes and ${reflections.length} bytes of reflection captures`);
 } finally {

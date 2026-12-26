@@ -2,10 +2,16 @@ import * as THREE from "three";
 import { createHouse } from "../src/house";
 import { AUDITORIUM, DECK_Y, TIER_Y, CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
 import { cinemaWorld } from "../src/rooms/mansion/basement";
+import { REFLECTION_ROOMS } from "../src/rooms/mansion/reflection-probes.ts";
+import { staticCubemapCameras } from "./bake-cube-camera.ts";
 
-const SIZE = 128;
+const SIZE = 256, COMPACT = 128;
 
 export function bakeReflections() {
+  // The probe compiler uses raw vertex-light values. Reflection images
+  // instead need the same linear-to-sRGB pipeline as runtime materials.
+  const previousColorManagement=THREE.ColorManagement.enabled;
+  THREE.ColorManagement.enabled=true;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9faecc);
   const house = createHouse({ root: scene, interact() {} });
@@ -49,22 +55,41 @@ export function bakeReflections() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
   renderer.setSize(SIZE, SIZE, false);
   const atlas = document.createElement("canvas");
-  atlas.width = SIZE * 6;
-  atlas.height = SIZE * 4;
+  atlas.width = COMPACT * 6;
+  atlas.height = COMPACT * REFLECTION_ROOMS.length;
   const pixels = atlas.getContext("2d")!;
-  // Use Three's cube face orientation with a 2D readback target for each face.
-  const orientation = new THREE.WebGLCubeRenderTarget(1);
-  const camera = new THREE.CubeCamera(.15, 88, orientation);
-  camera.coordinateSystem = THREE.WebGLCoordinateSystem;
-  camera.updateCoordinateSystem();
+  const high: Record<string,string> = {};
+  // Outdoor gradient reflected by garden glazing and water. The indoor
+  // captures retain their neutral studio illumination.
+  const skyGeometry=new THREE.SphereGeometry(82,48,24);
+  const positions=skyGeometry.getAttribute("position"), vertexColors=new Float32Array(positions.count*3);
+  const horizon=new THREE.Color(0xd5dfeb), zenith=new THREE.Color(0x689dda), earth=new THREE.Color(0x9aab9a);
+  const sunDirection=new THREE.Vector3(.55,.66,.52).normalize(), direction=new THREE.Vector3(), color=new THREE.Color();
+  for(let i=0;i<positions.count;i++){
+    direction.fromBufferAttribute(positions,i).normalize();
+    color.copy(horizon).lerp(direction.y>0?zenith:earth,THREE.MathUtils.smoothstep(Math.abs(direction.y),0,.9));
+    const glare=Math.max(0,direction.dot(sunDirection))**28*.24;
+    color.r+=glare;color.g+=glare*.87;color.b+=glare*.62;
+    vertexColors.set([color.r,color.g,color.b],i*3);
+  }
+  skyGeometry.setAttribute("color",new THREE.BufferAttribute(vertexColors,3));
+  const dome=new THREE.Mesh(skyGeometry,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,depthWrite:false,toneMapped:false}));
+  dome.position.set(18,1.65,35);
+  dome.renderOrder=-100;
+  dome.visible=false;
+  scene.add(dome);
+  // These PNGs are static CubeTexture images, not cube render targets.
+  const camera = staticCubemapCameras(.15,88);
   const hall = cinemaWorld({ x: AUDITORIUM.x + 2, y: DECK_Y + 1.6, z: AUDITORIUM.z });
   const room = CONTROL_ROOMS[0];
   const studio = cinemaWorld({ x: (room.x1 + room.x2)/2, y: TIER_Y + 1.55, z: (room.z1 + room.z2)/2 });
-  const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z]];
+  const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z], [18,1.65,35]];
   for (const [row, position] of views.entries()) {
-    house.estate.visible = row < 2;
-    house.liftShaft.visible = row < 2;
-    house.cinema.visible = row >= 2;
+    const garden=row===4;
+    house.estate.visible = row < 2 || garden;
+    house.liftShaft.visible = row < 2 || garden;
+    house.cinema.visible = row >= 2 && !garden;
+    dome.visible=garden;
     if (row === 2) {
       scene.background.setHex(0x262531);
       ambient.color.setHex(0xffdfbd);
@@ -77,18 +102,35 @@ export function bakeReflections() {
       key.intensity = .2;
       for (const light of lights) light.visible = light.userData.bakeLayer === "studioCeiling" || light.userData.bakeLayer === "studioStrip";
     }
+    if(garden){
+      scene.background.setHex(0x9faecc);
+      ambient.color.setHex(0xd5dce9);
+      ambient.intensity=1.55;
+      key.intensity=1.4;
+      key.position.set(35,37,26);
+      for(const light of lights)light.visible=false;
+    }
+    const hd=document.createElement("canvas");
+    hd.width=SIZE*6;hd.height=SIZE;
+    const hdPixels=hd.getContext("2d")!;
     camera.position.fromArray(position);
     camera.updateMatrixWorld(true);
     for (let side = 0; side < 6; side++) {
       renderer.render(scene, camera.children[side] as THREE.PerspectiveCamera);
-      pixels.drawImage(renderer.domElement, side * SIZE, row * SIZE);
-      const face = pixels.getImageData(side * SIZE, row * SIZE, SIZE, SIZE);
+      hdPixels.drawImage(renderer.domElement,side*SIZE,0);
+      // Derive compact faces independently to avoid filtering across the
+      // borders between unrelated cubemap faces.
+      pixels.drawImage(renderer.domElement,0,0,SIZE,SIZE,side*COMPACT,row*COMPACT,COMPACT,COMPACT);
+      const face = hdPixels.getImageData(side*SIZE,0,SIZE,SIZE);
       if (!face.data.some((v, i) => i % 4 !== 3 && v > 0)) {
         throw new Error(`Reflection capture ${row}, face ${side} is empty`);
       }
     }
+    high[REFLECTION_ROOMS[row]]=hd.toDataURL("image/png").split(",")[1];
   }
-  orientation.dispose();
+  skyGeometry.dispose();
+  dome.material.dispose();
   renderer.dispose();
-  return atlas.toDataURL("image/png").split(",")[1];
+  THREE.ColorManagement.enabled=previousColorManagement;
+  return {compact:atlas.toDataURL("image/png").split(",")[1],high};
 }

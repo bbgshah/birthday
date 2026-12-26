@@ -65,6 +65,7 @@ async function buildRoom(output,glEl,mobileVideoBudget,displayMode){
   const {installLightProbes}=await import("./mansion/light-probes");
   var renderer=output.renderer, stage=$("#stage"), G=loadGraphics(mobileVideoBudget);
   const resolution=createResolution(G,mobileVideoBudget);
+  window.addEventListener("reflection:detail-ready",()=>resolution.beginUpload(performance.now()),{signal:runtimeSignal});
   function sizeBuffer(w,h){
     const requested=resolution.ratio(w,h,devicePixelRatio||1);
     const ratio=output.apple?appleRenderScale(w,h,requested):requested;
@@ -679,7 +680,7 @@ scene.fog.color.copy(day.sky);
 home.view(camera,zone,day);
 updateFixtures();
 setBedroomProbeStrength(bedroomStrength);
-roomReflections.update(camera.position.y);
+roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zone);
 try{
   effects.draw(wantsRoomPostFX(G.q,G.reflections,mobileVideoBudget,output.apple),G.q==="ultra");
   output.backlog.submitted(now);

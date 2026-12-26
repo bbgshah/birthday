@@ -1,0 +1,16 @@
+export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden"] as const;
+export type ReflectionRoom = typeof REFLECTION_ROOMS[number];
+export type EstateProbe = "estate" | "upper" | "garden";
+
+export function chooseEstateProbe(
+  previous: EstateProbe, eyeY: number, x: number, z: number, zone: string | null,
+  core: {x1:number;x2:number;z1:number;z2:number}, upper: number,
+): EstateProbe {
+  // Hold the previous probe while the player crosses the glazed door.
+  // This prevents the cube environment from flickering on the threshold.
+  const outside = x < core.x1-.55 || x > core.x2+.55 || z < core.z1-.55 || z > core.z2+.55;
+  const inside = x > core.x1+.35 && x < core.x2-.35 && z > core.z1+.35 && z < core.z2-.35;
+  if (zone === "grounds" && (outside || previous==="garden")) return "garden";
+  if (zone === "foyer" && previous==="garden" && !inside) return "garden";
+  return eyeY > upper + (previous==="upper"?-.25:.25) ? "upper" : "estate";
+}

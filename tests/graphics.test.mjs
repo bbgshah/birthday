@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BoxGeometry, DirectionalLight, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from "three";
+import { BoxGeometry, DirectionalLight, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Vector3 } from "three";
 import { createEstateSunShadows } from "../src/rooms/mansion/sun-shadows.ts";
+import { REFLECTION_ROOMS, chooseEstateProbe } from "../src/rooms/mansion/reflection-probes.ts";
+import { staticCubemapCameras } from "../scripts/bake-cube-camera.ts";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { loadGraphics, presetForDevice, wantsRoomPostFX, wantsSunShadows } from "../src/graphics-settings.ts";
@@ -124,11 +126,28 @@ test("one loading stall preserves detail but repeated late frames reduce it", ()
   assert.ok(ratio()<full);
 });
 
-test("reflection atlas covers both floors, cinema and studio", () => {
+test("compact reflection atlas and desktop HD rows cover every probe", () => {
   const png = readFileSync(new URL("../src/assets/mansion-reflections.png", import.meta.url));
   const face = png.readUInt32BE(16)/6;
-  assert.ok(Number.isInteger(face) && face > 0);
-  assert.equal(png.readUInt32BE(20),4*face);
+  assert.equal(face,128);
+  assert.equal(png.readUInt32BE(20),REFLECTION_ROOMS.length*face);
+  for(const room of REFLECTION_ROOMS){
+    const hd=readFileSync(new URL(`../src/assets/mansion-reflections-${room}-hd.png`,import.meta.url));
+    assert.equal(hd.readUInt32BE(16),6*256);
+    assert.equal(hd.readUInt32BE(20),256);
+  }
+});
+
+test("estate reflection probe follows floors and holds through garden doors", () => {
+  const core={x1:4,x2:32,z1:-10,z2:20};
+  const pick=(p,y,x,z,zone)=>chooseEstateProbe(p,y,x,z,zone,core,4.2);
+  assert.equal(pick("estate",1.6,18,20.1,"grounds"),"estate");
+  assert.equal(pick("estate",1.6,18,21,"grounds"),"garden");
+  assert.equal(pick("garden",1.6,18,19.9,"foyer"),"garden");
+  assert.equal(pick("garden",1.6,18,19,"foyer"),"estate");
+  assert.equal(pick("estate",5.8,18,10,"gallery"),"upper");
+  assert.equal(pick("upper",4.1,18,10,"gallery"),"upper");
+  assert.equal(pick("upper",3.8,18,10,"foyer"),"estate");
 });
 
 test("old live reflection preferences and High quality use baked captures", t => {
@@ -202,4 +221,17 @@ test("sun shadow map caches static estate casters and refreshes only on demand",
   assert.equal(sun.castShadow,false);
   assert.equal(tree.castShadow,false);
   assert.equal(lawn.receiveShadow,false);
+});
+
+
+test("static cubemap cameras use upright image-space orientation", () => {
+  const root=staticCubemapCameras(.1,100);
+  root.updateMatrixWorld(true);
+  const axis=[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  for(const [i,camera] of root.children.entries()){
+    assert.equal(camera.fov,90);
+    assert.ok(camera.getWorldDirection(new Vector3()).distanceTo(new Vector3(...axis[i]))<1e-8);
+  }
+  assert.deepEqual(root.children[2].up.toArray(),[0,0,-1]);
+  assert.deepEqual(root.children[3].up.toArray(),[0,0,1]);
 });

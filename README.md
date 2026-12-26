@@ -81,10 +81,10 @@ npm run build -- --base=./
 git diff --check
 ```
 
-The [bake script](scripts/bake-lighting.mjs) regenerates three tracked files. Commit them together. The Pages workflow builds from these files.
+The [bake script](scripts/bake-lighting.mjs) regenerates the light probes, compact reflection atlas, five HD reflection rows and gallery capture. Commit every changed output together. The Pages workflow builds from these files.
 
 - [mansion-lighting.bin](src/assets/mansion-lighting.bin) contains seven directional layers for fixed lighting, bedrooms, studio ceiling and strip lights, the foyer cove, the cinema screen and the hall pendant. The [gallery compiler](scripts/bake-gallery.ts) appends full and compact lighting data in the same file. No separate phone bake is needed.
 - [gallery-reflection.png](src/assets/gallery-reflection.png) captures six faces in the lit plant aisle. The gallery loads them on demand when reflections are enabled. Brushed steel uses a fixed strip highlight across the short face and baked vertex shading. Switching reflections off detaches the capture.
-- [mansion-reflections.png](src/assets/mansion-reflections.png) contains four rows of six 128 × 128 cube faces for the ground floor, upper floor, cinema and control room.
+- [mansion-reflections.png](src/assets/mansion-reflections.png) contains compact 128 × 128 cube faces for the ground floor, upper floor, cinema, control room and exterior gardens. Desktop High reflections opens the visited probe’s separately baked 256 × 256 row (`mansion-reflections-{room}-hd.png`) on demand; mobile keeps the compact atlas, and the garden has a dedicated daylight capture with doorway hysteresis. All image cubemaps use upright, left-handed static-texture camera conventions, including the gallery capture. Estate reflection images are baked through the linear-to-sRGB material pipeline.
 
 To check gallery loading, enter through the piano bay and inspect the gallery group's `userData.galleryLighting`. A value of `file` means the selected detail level matched the bake. A value of `fallback` means the gallery is using fixed shading. Check that the current binary was deployed with the matching geometry.
