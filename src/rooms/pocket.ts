@@ -37,4 +37,8 @@ export function pocketControls(stage:HTMLElement, available:()=>boolean, cancelD
   const end=(e:PointerEvent)=>{ if (touches.delete(e.pointerId)) paired=false; };
   window.addEventListener("pointerup",end,{capture:true,signal});
   window.addEventListener("pointercancel",end,{capture:true,signal});
+  stage.addEventListener("lostpointercapture",end,{signal});
+  const reset=()=>{touches.clear();paired=false;};
+  window.addEventListener("blur",reset,{signal});
+  stage.ownerDocument?.addEventListener("visibilitychange",reset,{signal});
 }

@@ -3,7 +3,8 @@ import { pocketControls } from "./pocket";
 import { sharedSwitch } from "../party-state";
 import { installSky } from "./sky";
 import { travelScale, stick } from "./walking";
-import { seatedYaw, isLookDrag } from "./seated-look";
+import { seatedYaw } from "./seated-look";
+import { createPointerGesture,bindPointerGesture } from "./pointer-gesture";
 import { gamingChair } from "./mansion/gaming-chair";
 import { buildWorkstation } from "./mansion/workstation";
 import { releaseStaticGeometryCaches } from "./auditorium/prop";
@@ -375,7 +376,7 @@ var POS={room:{x:0,y:2.4,z:0},desk:{x:-.02,y:1.15,z:3.4},bed:{x:2.1,y:.95,z:3.7}
   AU.lamp(pos,value);
   refresh();
 }
-function tog(k){if(k==="room"){toggleCeiling(function(){return L.room},function(v){L.room=v},POS.room);return}L[k]=L[k]?0:1;"tv"===k?AU.tv(POS.tv,L[k]):AU.lamp(POS[k],L[k]);refresh()}var Sc={movie:function(){L.room=0;L.desk=0;L.bed=0;L.tv=1;L.col="blue";L.bri=.35},bed:function(){L.room=0;L.desk=0;L.bed=1;L.tv=0;L.spk=0;L.bri=.4},party:function(){L.room=0;L.desk=0;L.bed=0;L.tv=1;L.spk=1;L.col="rainbow";L.bri=1},morn:function(){L.room=1;L.desk=1;L.bed=1;L.tv=0;L.col="warm";L.bri=1},off:function(){L.room=L.desk=L.bed=L.tv=L.spk=0;}};var yaw=0,pitch=0,roll=0,awake=!1,sitting=null,tw=null,echoOpen=!1,keys={},drag=null,td=null,headBob=0,lastPh=0,side=1;function setFov(){camera.fov=fovBase*fz;camera.updateProjectionMatrix()}function ease(k){return k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2}function goTo(t,ms,cb,ez){tw={ez:ez,f:{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:yaw,pitch:pitch,fz:fz,rz:roll},t:t,t0:performance.now(),ms:ms,cb:cb}}function twStep(now){var k=Math.min(1,(now-tw.t0)/tw.ms),e=(tw.ez||ease)(k),F=tw.f,T=tw.t;function mx(a,b){return a+(b-a)*e}null!=T.x&&(camera.position.x=mx(F.x,T.x));null!=T.y&&(camera.position.y=mx(F.y,T.y));null!=T.z&&(camera.position.z=mx(F.z,T.z));if(null!=T.yaw){var d=T.yaw-F.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw=F.yaw+d*e}null!=T.pitch&&(pitch=mx(F.pitch,T.pitch));null!=T.rz&&(roll=mx(F.rz,T.rz));if(null!=T.fz){fz=mx(F.fz,T.fz);setFov()}if(k>=1){var cb=tw.cb;tw=null;cb&&cb()}}function cpos(y){return{x:camera.position.x,y:null==y?.1:y,z:camera.position.z}}function chairFit(s){
+function tog(k){if(k==="room"){toggleCeiling(function(){return L.room},function(v){L.room=v},POS.room);return}L[k]=L[k]?0:1;"tv"===k?AU.tv(POS.tv,L[k]):AU.lamp(POS[k],L[k]);refresh()}var Sc={movie:function(){L.room=0;L.desk=0;L.bed=0;L.tv=1;L.col="blue";L.bri=.35},bed:function(){L.room=0;L.desk=0;L.bed=1;L.tv=0;L.spk=0;L.bri=.4},party:function(){L.room=0;L.desk=0;L.bed=0;L.tv=1;L.spk=1;L.col="rainbow";L.bri=1},morn:function(){L.room=1;L.desk=1;L.bed=1;L.tv=0;L.col="warm";L.bri=1},off:function(){L.room=L.desk=L.bed=L.tv=L.spk=0;}};var yaw=0,pitch=0,roll=0,awake=!1,sitting=null,tw=null,echoOpen=!1,keys={},headBob=0,lastPh=0,side=1;function setFov(){camera.fov=fovBase*fz;camera.updateProjectionMatrix()}function ease(k){return k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2}function goTo(t,ms,cb,ez){tw={ez:ez,f:{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:yaw,pitch:pitch,fz:fz,rz:roll},t:t,t0:performance.now(),ms:ms,cb:cb}}function twStep(now){var k=Math.min(1,(now-tw.t0)/tw.ms),e=(tw.ez||ease)(k),F=tw.f,T=tw.t;function mx(a,b){return a+(b-a)*e}null!=T.x&&(camera.position.x=mx(F.x,T.x));null!=T.y&&(camera.position.y=mx(F.y,T.y));null!=T.z&&(camera.position.z=mx(F.z,T.z));if(null!=T.yaw){var d=T.yaw-F.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw=F.yaw+d*e}null!=T.pitch&&(pitch=mx(F.pitch,T.pitch));null!=T.rz&&(roll=mx(F.rz,T.rz));if(null!=T.fz){fz=mx(F.fz,T.fz);setFov()}if(k>=1){var cb=tw.cb;tw=null;cb&&cb()}}function cpos(y){return{x:camera.position.x,y:null==y?.1:y,z:camera.position.z}}function chairFit(s){
   var t=Math.tan(camera.fov*Math.PI/360),d=Math.max(1.02,1.37/(1.76*t*innerWidth/LVH()),.48/(1.6*t));
   var seat=dk.localToWorld(new THREE.Vector3(-.035,1.19,-.176+d));
   var out=dk.localToWorld(new THREE.Vector3(0,0,1.55));
@@ -499,7 +500,7 @@ function hubStep(){
   if((hubIdle||echoOpen)&&now>=nextHubTick){nextHubTick=now+1000;tick1()}
 if(!echoOpen){var hn=performance.now();if(hn-hubT<250)return;hubT=hn}ep.updateWorldMatrix(!0,!1);camera.updateMatrixWorld();if(!echoOpen){var on=hubGate()&&[[-1,1],[1,1],[1,-1],[-1,-1]].every(function(c){return new THREE.Vector3(.1535*c[0],.096*c[1],0).applyMatrix4(ep.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z<-camera.near});hubShow(on);return}var W=innerWidth,H=LVH(),q=[[-1,1],[1,1],[1,-1],[-1,-1]].map(function(c){var v=new THREE.Vector3(.1535*c[0],.096*c[1],0).applyMatrix4(ep.matrixWorld).project(camera);return[(.5*v.x+.5)*W,(.5-.5*v.y)*H]}),p0=q[0],p1=q[1],p2=q[2],p3=q[3],dx1=p1[0]-p2[0],dx2=p3[0]-p2[0],dx3=p0[0]-p1[0]+p2[0]-p3[0],dy1=p1[1]-p2[1],dy2=p3[1]-p2[1],dy3=p0[1]-p1[1]+p2[1]-p3[1],den=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/den,k=(dx1*dy3-dx3*dy1)/den;if(!Number.isFinite(g)||!Number.isFinite(k)||Math.abs(den)<.001)return;$("#escr").style.transform="matrix3d("+[(p1[0]-p0[0]+g*p1[0])/512,(p1[1]-p0[1]+g*p1[1])/512,0,g/512,(p3[0]-p0[0]+k*p3[0])/320,(p3[1]-p0[1]+k*p3[1])/320,0,k/320,0,0,1,0,p0[0],p0[1],0,1].join(",")+")"}
 function openEcho(){if(!(echoOpen||tw||sitting)){var fa=hubIdle&&hubIW?{x:(512-hubIW)/2,y:90.47,w:hubIW}:null;hubShow(!1);$("#escr").style.filter="";echoOpen=!0;awake=!1;standBtn.style.display="none";echoSave={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:yaw,pitch:pitch};AU.chime();ePage="home";epg.dataset.p="";render();hubStep();eEl.classList.add("on");hubFly(fa);goTo(hubPose(),1200)}}function hubBack(){var b=$("#ebig");eEl.classList.add("bk");if(!b||!hubIW)return;var z=hubOff(b),t=b.style;t.transformOrigin="0 0";t.transition="transform .95s cubic-bezier(.65,0,.35,1)";t.transform="translate("+((512-hubIW)/2-z.x)+"px,"+(90.47-z.y)+"px) scale("+hubIW/z.w+")"}
-function closeEcho(){if(echoOpen&&!tw){AU.click();var s=echoSave;hubBack();goTo({x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,rz:0,fz:1},1100,function(){eEl.classList.remove("on","bk");var b=$("#ebig");b&&(b.style.transition=b.style.transform=b.style.transformOrigin="");echoOpen=!1;awake=!0;pvx=pvz=0})}}$("#eexit").onclick=closeEcho;eEl.addEventListener("click",function(e){e.target===eEl&&closeEcho()});addEventListener("keydown",function(event){if(event.key==="Escape"&&eEl.classList.contains("on"))closeEcho()});function resize(){var w=innerWidth,h=LVH(),a=w/h;sizeBuffer(w,h);camera.aspect=a;fovBase=a<1?Math.min(104,2*Math.atan(Math.tan(.7)/a)*180/Math.PI):70;setFov();sitting&&"chair"===sitting.k&&!tw&&(chairFit(sitting),goTo({x:sitting.x,y:sitting.y,z:sitting.z,yaw:sitting.yaw,pitch:sitting.pitch},500))}addEventListener("keydown",function(e){if(!typing(e)&&!studioFocus&&!echoOpen&&!window.WINFULL&&!PHN.held)keys[e.code]=!0});addEventListener("keyup",function(e){delete keys[e.code]});addEventListener("blur",releaseMovement,{signal:runtimeSignal});addEventListener("room:computer",releaseMovement,{signal:runtimeSignal});var acceptedHapticTap=false;
+function closeEcho(){if(echoOpen&&!tw){AU.click();var s=echoSave;hubBack();goTo({x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,rz:0,fz:1},1100,function(){eEl.classList.remove("on","bk");var b=$("#ebig");b&&(b.style.transition=b.style.transform=b.style.transformOrigin="");echoOpen=!1;awake=!0;pvx=pvz=0})}}$("#eexit").onclick=closeEcho;eEl.addEventListener("click",function(e){e.target===eEl&&closeEcho()});addEventListener("keydown",function(event){if(event.key==="Escape"&&eEl.classList.contains("on"))closeEcho()});function resize(){var w=innerWidth,h=LVH(),a=w/h;sizeBuffer(w,h);camera.aspect=a;fovBase=a<1?Math.min(104,2*Math.atan(Math.tan(.7)/a)*180/Math.PI):70;setFov();sitting&&"chair"===sitting.k&&!tw&&(chairFit(sitting),goTo({x:sitting.x,y:sitting.y,z:sitting.z,yaw:sitting.yaw,pitch:sitting.pitch},500))}addEventListener("keydown",function(e){if(!typing(e)&&!studioFocus&&!echoOpen&&!window.WINFULL&&!PHN.held)keys[e.code]=!0},{signal:runtimeSignal});addEventListener("keyup",function(e){delete keys[e.code]},{signal:runtimeSignal});addEventListener("blur",releaseMovement,{signal:runtimeSignal});addEventListener("room:computer",releaseMovement,{signal:runtimeSignal});var acceptedHapticTap=false;
 var hapticLayer=AVx.plat==="ios"?mountRoomHaptics(stage,function(){
   var accepted=acceptedHapticTap;
   acceptedHapticTap=false;
@@ -509,7 +510,8 @@ function canDrawPhone(){
   return (awake||sitting)&&!tw&&!echoOpen&&!cupBusy&&!window.WINFULL&&!studioFocus&&
     !window.PhoneIntro?.active()&&!document.querySelector("dialog[open],#winmsg.on");
 }
-pocketControls(stage,canDrawPhone,()=>{td=drag=null},()=>{
+const gesture=createPointerGesture();
+pocketControls(stage,canDrawPhone,()=>gesture.cancel(),()=>{
   const phone=window.PhoneIntro;
   if(!phone)return;
   if(PHN.held){phone.close();return}
@@ -520,15 +522,29 @@ pocketControls(stage,canDrawPhone,()=>{td=drag=null},()=>{
   PHN.held=1;
   phone.open(()=>{PHN.held=0});
 },()=>window.dispatchEvent(new Event("party:chat")));
-window.addEventListener("party:chat-open",()=>{td=drag=null;releaseMovement()},{signal:runtimeSignal});
-stage.addEventListener("pointerdown",function(e){if(e.button!==0||td&&td.id!==e.pointerId)return;acceptedHapticTap=false;if("mouse"===e.pointerType&&mlOk&&(awake||sitting)&&!echoOpen&&!tw){if(document.pointerLockElement===stage){var br=stage.getBoundingClientRect(),hh=pick(br.left+br.width/2,br.top+br.height/2),nn=hh&&hh.object.userData&&hh.object.userData.n||"";tap(br.left+br.width/2,br.top+br.height/2);/phone|tv|laptop|hub|screen|echo|note|card|photo/i.test(nn)&&setTimeout(function(){document.exitPointerLock()},60)}else{try{stage.requestPointerLock()?.catch(()=>{mlOk=false})}catch(x){mlOk=false}}return}td={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,haptic:e.target===hapticLayer};if(awake||sitting){drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{(td.haptic?hapticLayer:stage).setPointerCapture(e.pointerId)}catch(x){}}});stage.addEventListener("pointermove",function(e){if(drag&&td&&td.id===e.pointerId){drag.x=e.clientX;drag.y=e.clientY;if(isLookDrag(drag.x-drag.x0,drag.y-drag.y0))td.look=true}});var mdx=0,mdy=0,mlOk=matchMedia("(pointer:fine)").matches&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);document.addEventListener("pointerlockchange",function(){mdx=mdy=0;if(document.pointerLockElement!==stage)keys={};},{signal:runtimeSignal});document.addEventListener("mousemove",function(e){document.pointerLockElement===stage&&(mdx+=e.movementX,mdy+=e.movementY)});["pointerup","pointercancel"].forEach(function(n){addEventListener(n,function(e){if(!td||td.id!==e.pointerId)return;
-  var touch=td;
-  td=null;
-  drag=null;
-  if(e.type==="pointerup"&&!touch.look&&!isLookDrag(e.clientX-touch.x,e.clientY-touch.y)&&performance.now()-touch.t<420){
-    var interacted=tap(e.clientX,e.clientY);
-    acceptedHapticTap=touch.haptic&&interacted;
-  }})});var last=performance.now();function surface(){
+window.addEventListener("party:chat-open",releaseMovement,{signal:runtimeSignal});
+var mdx=0,mdy=0,mlOk=matchMedia("(pointer:fine)").matches&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);
+bindPointerGesture(stage,runtimeSignal,gesture,{
+  beforeDown(e){
+    acceptedHapticTap=false;
+    if(e.pointerType!=="mouse"||!mlOk||!(awake||sitting)||echoOpen||tw)return true;
+    if(document.pointerLockElement===stage){
+      var br=stage.getBoundingClientRect(),x=br.left+br.width/2,y=br.top+br.height/2,hh=pick(x,y),nn=hh&&hh.object.userData&&hh.object.userData.n||"";
+      tap(x,y);
+      if(/phone|tv|laptop|hub|screen|echo|note|card|photo/i.test(nn))setTimeout(()=>{if(document.pointerLockElement===stage)document.exitPointerLock()},60);
+    }else try{stage.requestPointerLock()?.catch(()=>{mlOk=false})}catch(x){mlOk=false}
+    return false;
+  },
+  draggable:()=>!!(awake||sitting),
+  captureTarget:e=>e.target===hapticLayer?hapticLayer:stage,
+  onTap(point){
+    var interacted=tap(point.x,point.y);
+    acceptedHapticTap=point.haptic&&interacted;
+  },
+});
+document.addEventListener("pointerlockchange",function(){mdx=mdy=0;gesture.cancel();if(document.pointerLockElement!==stage)keys={};},{signal:runtimeSignal});
+document.addEventListener("mousemove",function(e){if(document.pointerLockElement===stage){mdx+=e.movementX;mdy+=e.movementY}},{signal:runtimeSignal});
+var last=performance.now();function surface(){
   var p=camera.position,zone=houseZone(p.x,p.z);
   if(zone==="grounds")return "gravel";
   if(zone==="archive"||zone==="gallery"||zone==="conservatory"||zone==="wellness"||zone==="observatory"||zone==="atelier"||zone==="court")return "tile";
@@ -573,7 +589,7 @@ addEventListener("studio:focus",function(event){
 });
 addEventListener("studio:leave",leaveStudioMonitor);
 watchView(stage,runtimeSignal,function(){
-  drag=td=null;
+  gesture.cancel();
   mdx=mdy=0;
   resize();
   if(echoOpen)goTo(hubPose(),300);
@@ -585,7 +601,7 @@ watchView(stage,runtimeSignal,function(){
 var roomDrawDue=createRoomDrawGate(), frameMeter=createFrameMeter(), wasLegacy=false, roomHadPower=false;
 var previousFrameStats=frameMeter.stats;
 function releaseMovement(){
-  keys={};drag=td=null;mdx=mdy=pvx=pvz=0;
+  keys={};gesture.cancel();mdx=mdy=pvx=pvz=0;
   if(!studioFocus&&!tw&&!echoOpen)roll=0;
 }
 document.addEventListener("visibilitychange",function(){
@@ -617,6 +633,7 @@ if(!canDraw){
 var rawDt=Math.max(0,(now-last)/1000),dt=Math.min(rawDt,.05),spd=0;
 last=now;
 window.updatePartyAvatars?.(dt);
+var drag=gesture.drag();
 document.pointerLockElement===stage&&(!(awake||sitting)||echoOpen||window.PhoneIntro&&PhoneIntro.active&&PhoneIntro.active())&&document.exitPointerLock();if(tw)twStep(now);else if(awake){var walkDt=rawDt<.25?Math.min(rawDt,.12):0;var f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),yr=0;if(drag){var dx=(drag.x-drag.x0)/(.22*innerWidth),dy=(drag.y-drag.y0)/(.18*LVH());dx=stick(dx)
 ;dy=stick(dy);yr=1.6*-dx;yaw+=yr*walkDt;f-=dy}if(mdx||mdy){yaw-=.0022*mdx;pitch=Math.max(-1.35,Math.min(1.35,pitch-.0022*mdy));yr=Math.max(-1,Math.min(1,-.03*mdx));mdx=mdy=0}f=Math.max(-1,Math.min(1,f));var sin=Math.sin(yaw),cos=Math.cos(yaw);
 var pace=travelScale(f,s);
@@ -631,7 +648,7 @@ for(var step=0;step<steps;step++){
   if(Math.abs(camera.position.x-ox)>1e-4)pvx*=.3;
   if(Math.abs(camera.position.z-oz)>1e-4)pvz*=.3;
 }
-spd=Math.hypot(pvx,pvz);headBob+=walkDt*spd*4.5;camera.position.y=EYE+floorHeight(camera.position.x,camera.position.z)+.028*Math.sin(headBob)*Math.min(1,spd/1.5)+.005*Math.sin(.0013*now);roll+=(.018*yr-roll)*Math.min(1,6*dt);var phs=Math.floor(headBob/Math.PI);if(spd>.5&&phs!==lastPh){lastPh=phs;side=-side;var cr=Math.cos(yaw),sr=-Math.sin(yaw);AU.step(surface(),{x:camera.position.x+.2*cr*side,y:camera.position.y-EYE+.03,z:camera.position.z+.2*sr*side},Math.min(1.2,.5+spd/2.5))}}else if(sitting&&!echoOpen&&(drag?td?.look:mdx||mdy)){if(drag){yaw-=(drag.x-drag.x0)/innerWidth*dt*3;pitch-=(drag.y-drag.y0)/LVH()*dt*2.2}else{yaw-=.0022*mdx;pitch-=.0022*mdy;mdx=mdy=0}yaw=seatedYaw(yaw,sitting.yaw);pitch=Math.max(-.9,Math.min(.7,pitch))}awake||echoOpen||studioFocus||tw&&null!=tw.t.rz||(roll+=(0-roll)*Math.min(1,6*dt));home.step(camera.position,dt);
+spd=Math.hypot(pvx,pvz);headBob+=walkDt*spd*4.5;camera.position.y=EYE+floorHeight(camera.position.x,camera.position.z)+.028*Math.sin(headBob)*Math.min(1,spd/1.5)+.005*Math.sin(.0013*now);roll+=(.018*yr-roll)*Math.min(1,6*dt);var phs=Math.floor(headBob/Math.PI);if(spd>.5&&phs!==lastPh){lastPh=phs;side=-side;var cr=Math.cos(yaw),sr=-Math.sin(yaw);AU.step(surface(),{x:camera.position.x+.2*cr*side,y:camera.position.y-EYE+.03,z:camera.position.z+.2*sr*side},Math.min(1.2,.5+spd/2.5))}}else if(sitting&&!echoOpen&&(drag||mdx||mdy)){if(drag){yaw-=(drag.x-drag.x0)/innerWidth*dt*3;pitch-=(drag.y-drag.y0)/LVH()*dt*2.2}else{yaw-=.0022*mdx;pitch-=.0022*mdy;mdx=mdy=0}yaw=seatedYaw(yaw,sitting.yaw);pitch=Math.max(-.9,Math.min(.7,pitch))}awake||echoOpen||studioFocus||tw&&null!=tw.t.rz||(roll+=(0-roll)*Math.min(1,6*dt));home.step(camera.position,dt);
 var roomPowered=housePower.on(deviceRooms.active);
 if(roomHadPower&&!roomPowered){
   cancelSip?.();
