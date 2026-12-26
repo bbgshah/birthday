@@ -1,6 +1,6 @@
 import tempfile, unittest
 from pathlib import Path
-from world_regression_tools import local_origin,load_cases,summarize,regressions,screenshot_difference
+from world_regression_tools import local_origin,load_cases,summarize,regressions,screenshot_difference,parse_world_diagnostic,world_failure_trace
 class VerificationToolTests(unittest.TestCase):
  def test_loopback_only(self):
   self.assertEqual(local_origin("http://127.0.0.1:4296"),"http://127.0.0.1:4296")
@@ -17,6 +17,15 @@ class VerificationToolTests(unittest.TestCase):
   self.assertEqual(m["gpuFrameMsMedian"],5)
   self.assertEqual(regressions({"drawCallsMedian":20},{"drawCallsMedian":10}),[])
   self.assertTrue(regressions({"drawCallsMedian":30},{"drawCallsMedian":10}))
+ def test_world_diagnostic_allowlist(self):
+  import json
+  raw={"room":True,"canvas":False,"drawSerial":7,"fps":0,"backend":"webgl2","private":"secret","username":"@hidden","url":"private-url"}
+  data=parse_world_diagnostic("__birthday_world_diag__"+json.dumps(raw))
+  self.assertEqual(data,{"room":True,"canvas":False,"drawSerial":7,"fps":0,"backend":"webgl2"})
+  self.assertIsNone(parse_world_diagnostic("arbitrary external log"))
+  self.assertIsNone(parse_world_diagnostic("__birthday_world_diag__"+("x"*1024)))
+  self.assertIsNone(parse_world_diagnostic("__birthday_world_diag__"+json.dumps({"fps":-1,"backend":"private"})))
+  self.assertEqual(world_failure_trace({"stage":"room-first-frame","last":data,"errors":["page-crash","private-url","page-crash"]}),{"stage":"room-first-frame","lastDiagnostic":data,"runtimeErrorKinds":["page-crash"]})
  def test_pixel_tolerance(self):
   from PIL import Image
   with tempfile.TemporaryDirectory() as folder:

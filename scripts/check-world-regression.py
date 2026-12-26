@@ -10,7 +10,7 @@ import argparse, json, os, statistics, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright, TimeoutError as BrowserTimeout, Error as BrowserError
-from world_regression_tools import local_origin, load_cases, summarize, regressions, screenshot_difference
+from world_regression_tools import local_origin, load_cases, summarize, regressions, screenshot_difference,parse_world_diagnostic,world_failure_trace
 
 ROOT=Path(__file__).resolve().parent
 p=argparse.ArgumentParser(description=__doc__)
@@ -79,7 +79,7 @@ snapshot="""()=>({
  cinemaVisible:Room.scene.getObjectByName('Underground auditorium')?.visible??false
 })"""
 
-def open_context(browser,seed):
+def open_context(browser,seed,trace):
     context=browser.new_context(**profile,timezone_id="UTC",locale="en-US")
     # Routing disables HTTP caching. Warm scenarios deliberately describe
     # an already assembled world and physical traversal, not HTTP cache speed.
@@ -109,38 +109,68 @@ def open_context(browser,seed):
           else{active=false;previous=now;cb(now)}
         });
         """
+    # Periodic bounded diagnostic breadcrumbs are visible even when a later
+    # wait_for_function never resolves. No usernames, localStorage, paths,
+    # coordinates, text content, media URLs or frames are logged.
+    init+="""
+    if(window.top===window){
+      let started=performance.now();
+      setInterval(()=>{
+        try{
+          const room=window.Room,gl=document.querySelector('#gl'),d=room?.graphicsDiagnostics?.()??{};
+          console.debug('__birthday_world_diag__'+JSON.stringify({
+            elapsedMs:performance.now()-started,dom:document.readyState!=='loading',room:!!room,
+            shared:!!window.SyncShared,canvas:!!gl,blackCleared:document.querySelector('#black')?.style.opacity==='0',
+            recovering:!!d.recovering,backend:gl?.dataset.renderer,drawSerial:d.drawSerial,fps:d.fps
+          }));
+        }catch{}
+      },2000);
+    }
+    """
     context.add_init_script(init)
     page=context.new_page()
-    errors=[]
+    errors=trace.setdefault("errors",[])
     page.on("pageerror",lambda _:errors.append("uncaught-page-error"))
     page.on("crash",lambda _:errors.append("page-crash"))
-    page.on("console",lambda msg:errors.append("renderer-console-error") if msg.type=="error" and any(term in msg.text.lower() for term in fatal_console) else None)
+    def console(msg):
+        if msg.type=="error" and any(term in msg.text.lower() for term in fatal_console):errors.append("renderer-console-error")
+        data=parse_world_diagnostic(msg.text)
+        if data is not None:trace["last"]=data
+    page.on("console",console)
     try:
         page.clock.set_fixed_time(datetime(2026,6,15,12,0,tzinfo=timezone.utc))
         start=time.monotonic()
-        page.goto(url,wait_until="domcontentloaded")
+        trace["stage"]="navigation"
+        page.goto(url,wait_until="domcontentloaded",timeout=args.timeout)
+        trace["stage"]="runtime-ready"
         page.wait_for_function("window.Room?.graphicsDiagnostics&&window.SyncShared&&document.querySelector('#black')?.style.opacity==='0'",timeout=args.timeout)
-        if page.locator("#gl").get_attribute("data-renderer")!=args.backend:
+        trace["stage"]="renderer-identity"
+        if page.locator("#gl").get_attribute("data-renderer",timeout=args.timeout)!=args.backend:
             raise RuntimeError("Requested renderer is unavailable; no fallback result is labeled as native.")
         return context,page,errors,start
     except BaseException:
         context.close()
         raise
 
-def ready_room(page,expected):
+def ready_room(page,expected,trace):
+    trace["stage"]="room-zone"
     page.wait_for_function("room=>Room.rooms.current()===room",arg=expected,timeout=args.timeout)
+    trace["stage"]="room-geometry"
     if expected=="speaker-gallery":
         page.wait_for_function("Room.scene.getObjectByName('B • Speaker gallery')?.visible===true&&Room.scene.getObjectByName('B • Speaker gallery')?.userData.galleryLighting==='file'",timeout=args.timeout)
     if expected=="L1":
         page.wait_for_function("!!Room.scene.getObjectByName('Original L1 interior')",timeout=args.timeout)
+    trace["stage"]="room-first-frame"
     page.wait_for_function("Room.graphicsDiagnostics().drawSerial>0&&!Room.graphicsDiagnostics().recovering",timeout=args.timeout)
 
-def enter_warm(page,case):
+def enter_warm(page,case,trace):
     route=case["warm"]
-    ready_room(page,route["from"])
+    ready_room(page,route["from"],trace)
     if "lift" in route:
+        trace["stage"]="lift-arrival"
         page.evaluate("floor=>SyncShared.lift.set({stop:floor,rearOpen:false})",route["lift"])
         page.wait_for_function("floor=>Math.abs(Room.camera.position.y-(floor+1.6))<.07",arg=route["lift"],timeout=args.timeout)
+    trace["stage"]="door-clearance"
     if route.get("door")=="service":
         page.evaluate("""async()=>{const {access}=await import('/src/rooms/auditorium/service-route.ts');
         const {AUDITORIUM,WALL}=await import('/src/rooms/auditorium/layout.ts');
@@ -152,6 +182,7 @@ def enter_warm(page,case):
     elif route.get("door"):
         page.evaluate("key=>{const door=SyncShared[key];if(!door)throw Error('Missing fixture door channel');door.set({open:true});}",route["door"])
     if args.simulated_walk_clock:page.evaluate("window.__walkClock=true")
+    trace["stage"]="warm-movement"
     before=page.evaluate("Room.camera.position.toArray()")
     page.keyboard.down(route["key"])
     try:
@@ -163,13 +194,14 @@ def enter_warm(page,case):
     finally:
         page.keyboard.up(route["key"])
         if args.simulated_walk_clock:page.evaluate("window.__walkClock=false")
-    ready_room(page,case["id"])
+    ready_room(page,case["id"],trace)
 
-def run_case(browser,case,mode):
+def run_case(browser,case,mode,trace):
     seed=case["cold"] if mode=="cold" else case["warm"]["save"]
     if seed is None:return {"room":case["id"],"mode":mode,"status":"not-directly-restorable"}
-    context,page,errors,start=open_context(browser,seed)
+    context,page,errors,start=open_context(browser,seed,trace)
     try:
+        trace["stage"]="registry"
         registry=page.evaluate("Room.rooms.ids")
         missing=set(registry)-{entry["id"] for entry in cases}
         if missing:raise RuntimeError("New registered room missing a test route: "+",".join(sorted(missing)))
@@ -178,17 +210,20 @@ def run_case(browser,case,mode):
             cold=case["cold"]
             if not detail["x1"]<=cold["x"]<=detail["x2"] or not detail["z1"]<=cold["z"]<=detail["z2"]:
                 raise RuntimeError("Saved fixture no longer lies within the registered room bounds.")
-        if mode=="warm":enter_warm(page,case)
-        else:ready_room(page,case["id"])
+        if mode=="warm":enter_warm(page,case,trace)
+        else:ready_room(page,case["id"],trace)
         ready_ms=round((time.monotonic()-start)*1000)
         # Reset to ordinary real frames after any synthetic walking clock.
+        trace["stage"]="settle"
         page.wait_for_timeout(1800)
-        if mode=="warm":ready_room(page,case["id"])
+        if mode=="warm":ready_room(page,case["id"],trace)
+        trace["stage"]="frame-sampling"
         samples=[]
         for _ in range(args.samples):
             page.wait_for_timeout(850)
             samples.append(page.evaluate("Room.graphicsDiagnostics()"))
         metrics=summarize(samples)
+        trace["stage"]="snapshot"
         ending=page.evaluate(snapshot)
         if ending["zone"]!=case["id"]:raise RuntimeError("Room changed unexpectedly during stationary benchmark.")
         if errors:raise RuntimeError("Runtime errors: "+",".join(errors))
@@ -202,6 +237,7 @@ def run_case(browser,case,mode):
                 "targetFps":target,"targetMet":metrics["fpsMedian"]>=target,
                 "quality":ending["quality"],"ending":{k:ending[k] for k in ("zone","position","backend","galleryLighting","estateVisible","cinemaVisible")}}
         if args.screenshots or args.golden_dir:
+            trace["stage"]="screenshot"
             path=args.output/name
             page.locator("#gl").screenshot(path=str(path),timeout=args.timeout)
             from PIL import Image
@@ -214,6 +250,7 @@ def run_case(browser,case,mode):
                 if diff["meanColorError"]>args.mean_image_error or diff["changedPixelFraction"]>args.changed_pixel_fraction:
                     result["status"]="regressed";result["regressions"]=["canvas image exceeded visual tolerance"]
         if baseline:
+            trace["stage"]="baseline"
             old=next((r for r in baseline["results"] if r["room"]==case["id"] and r["mode"]==mode and r["status"]=="pass"),None)
             if old is None:raise RuntimeError("No matching approved baseline room/mode.")
             findings=regressions(metrics,old["metrics"],args.relative_tolerance)
@@ -231,11 +268,13 @@ with sync_playwright() as playwright:
     try:
         for case in selected:
             for mode in (("cold","warm") if args.mode=="both" else (args.mode,)):
-                try:result=run_case(browser,case,mode)
+                trace={"stage":"context","errors":[]}
+                try:result=run_case(browser,case,mode,trace)
                 except BrowserTimeout:result={"room":case["id"],"mode":mode,"status":"fail","error":"room/route/frame deadline exceeded"}
                 except BrowserError:result={"room":case["id"],"mode":mode,"status":"fail","error":"browser operation failed"}
                 except (RuntimeError,ValueError,FileNotFoundError) as err:
                     result={"room":case["id"],"mode":mode,"status":"fail","error":str(err)}
+                if result["status"]=="fail":result["failureTrace"]=world_failure_trace(trace)
                 report["results"].append(result);save_report()
                 print(json.dumps(result),flush=True)
     finally:browser.close();save_report()

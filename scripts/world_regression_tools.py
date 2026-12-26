@@ -69,3 +69,29 @@ def screenshot_difference(current,baseline,threshold=24):
         maximum=ImageChops.lighter(ImageChops.lighter(r,g),b)
         changed=sum(maximum.histogram()[threshold+1:])/count
         return {"meanColorError":round(mean,3),"changedPixelFraction":round(changed,5),"threshold":threshold}
+
+
+WORLD_DIAG_PREFIX="__birthday_world_diag__"
+WORLD_DIAG_STAGES=("context","navigation","runtime-ready","renderer-identity","registry","room-zone","room-geometry","room-first-frame","lift-arrival","door-clearance","warm-movement","settle","frame-sampling","snapshot","screenshot","baseline")
+def parse_world_diagnostic(text):
+    """Accept only the bounded test telemetry fields, never arbitrary log text."""
+    if not isinstance(text,str) or not text.startswith(WORLD_DIAG_PREFIX) or len(text)>1024:return None
+    try:raw=json.loads(text[len(WORLD_DIAG_PREFIX):])
+    except (ValueError,TypeError):return None
+    if not isinstance(raw,dict):return None
+    result={}
+    for key in ("dom","room","shared","canvas","blackCleared","recovering"):
+        if isinstance(raw.get(key),bool):result[key]=raw[key]
+    for key in ("drawSerial","fps","elapsedMs"):
+        value=raw.get(key)
+        if numeric(value) and not isinstance(value,bool) and value<=1e12:result[key]=round(value,2)
+    if raw.get("backend") in ("webgl2","webgpu"):result["backend"]=raw["backend"]
+    return result or None
+
+def world_failure_trace(trace):
+    stage=trace.get("stage")
+    result={"stage":stage if stage in WORLD_DIAG_STAGES else "context"}
+    if isinstance(trace.get("last"),dict):result["lastDiagnostic"]=trace["last"]
+    errors=trace.get("errors",[])
+    result["runtimeErrorKinds"]=sorted({x for x in errors if x in ("uncaught-page-error","page-crash","renderer-console-error")})
+    return result
