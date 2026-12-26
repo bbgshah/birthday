@@ -1,10 +1,11 @@
 import { sharedPanel } from "../../../../party-state";
 import { housePower } from "../../../mansion/power";
-import { HEART, LOGO, PIN, USER, wallpaper } from "../../../../windows-common";
+import { HEART, LOGO, PIN, USER, applyDesktopWallpaper } from "../../../../windows-common";
 import type { Engine } from "../engine";
 import type {RackWorkspace,WindowLayout} from "./workspace.ts";
 import "../../../../windows.css";
 import "./desktop.css";
+import {buildDesktopWidget,tickDesktopWidget} from "../../../../desktop-widget.ts";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const keypad = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join("") +
@@ -43,6 +44,8 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
   const q = (selector: string) => screen.querySelector<HTMLElement>(selector)!;
   const sm = q(".sm"), wl = q(".wl"), tasks = q(".tq");
   wl.append(win);
+  buildDesktopWidget(screen);
+  window.addEventListener("appearance:changed",()=>{if(!screen.hidden){applyDesktopWallpaper(screen);tick();}});
 
   const running = new Map<string, { task: HTMLElement }&WindowLayout>();
   let currentLocal=false;
@@ -54,6 +57,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
 
   function tick() {
     const now = new Date(), time = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    tickDesktopWidget(screen,now);
     q(".lt").textContent = q(".tt").textContent = time;
     q(".ld").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
     q(".td").textContent = now.toLocaleDateString(undefined, { day: "numeric", month: "numeric", year: "numeric" });
@@ -345,11 +349,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
       if(current){resize(false);activeScroll().scrollTop=0;}
     },
     focus() {
-      if (!q(".wp").style.backgroundImage) {
-        const wall = wallpaper();
-        q(".wp").style.backgroundImage = `url(${wall.url})`;
-        q(".wpb").style.backgroundImage = `url(${wall.blur})`;
-      }
+      applyDesktopWallpaper(screen);
       tick();
       clearTimeout(clock);
       const scheduleClock = () => {

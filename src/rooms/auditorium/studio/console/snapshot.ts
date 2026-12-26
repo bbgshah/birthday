@@ -1,3 +1,4 @@
+import {worldAppearance as appearance} from "../../../../appearance.ts";
 import { USER, drawWallpaper } from "../../../../windows-common";
 
 // A single small texture survives closing the DOM overlay. Sample its layout
@@ -22,7 +23,7 @@ export function freezeDesktop(screen: HTMLElement, canvas: HTMLCanvasElement) {
       c.fillStyle = "white";
       c.font = "bold 17px system-ui";
       c.fillText(icon.querySelector(".tile")!.textContent!,x,y);
-      c.fillStyle = "#402a46";
+      c.fillStyle = appearance().desktop==="birthday"?"#402a46":"#fff";
       c.font = "14px system-ui";
       c.fillText(icon.dataset.name!,x,y+41,105);
     });
@@ -31,7 +32,7 @@ export function freezeDesktop(screen: HTMLElement, canvas: HTMLCanvasElement) {
   if (screen.dataset.s !== "dsk") {
     // Never retain entered digits on a physical monitor.
     c.textAlign = "center";
-    c.fillStyle = "#542a45";
+    c.fillStyle = appearance().desktop==="birthday"?"#542a45":"#fff";
     c.font = "600 92px system-ui";
     const now = new Date();
     c.fillText(screen.dataset.s === "lock" ? now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) : USER, 640, 255);

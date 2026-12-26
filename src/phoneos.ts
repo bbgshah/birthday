@@ -7,6 +7,9 @@ import {syncHouseGuidance} from "./house-map-hud.ts";
 import { EASE, EO, EC, SPV } from "./phone-springs";
 import {phoneLocalPoint} from "./phone-projection.ts";
 import {phoneControls} from "./comfort";
+import {appearance} from "./appearance.ts";
+import {PHONE_THEMES} from "./appearance-model.ts";
+import {appearanceControls,applyHudAppearance} from "./appearance-controls.ts";
 import {phoneInput} from "./phone-input.ts";
 import { instructions, homeApp } from "./phone-house";
 import tvCss from "./tvos.css?inline";
@@ -242,11 +245,9 @@ if (sc) (function () {
   const row = (col, ic, lbl, val, go, extra) => `<div class="sr ${ic ? "ic1" : ""}" ${go ? `data-go="${go}" role="button" tabindex="0"` : ""}>${ic ? `<i class="si" style="background:${col}">${sico(ic)}</i>` : ""}<span>${lbl}</span>${extra || `<em>${val || ""}</em>`}${go ? CH : ""}</div>`;
   const grp = (rows) => `<div class="sg">${rows.join("")}</div>`;
   const swt = (on) => `<div class="sw ${on ? "on" : ""}" role="switch" tabindex="0" aria-checked="${!!on}"></div>`;
-  const WPS = [null, "linear-gradient(160deg,#1d2671,#c33764)", "linear-gradient(160deg,#0f2027,#2c5364)", "linear-gradient(160deg,#42275a,#734b6d)", "linear-gradient(160deg,#f12711,#f5af19)", "radial-gradient(120% 80% at 70% 10%,#7f5af0,#16161a 70%)"];
   const wpEl = $("#phwp");
-  let wpi = 0; try { wpi = Number(localStorage.getItem("phos-wp")) || 0; } catch (e) {}
-  function setWp(i) { wpi = i; wpEl.style.background = WPS[i] || ""; try { localStorage.setItem("phos-wp", i); } catch (e) {} }
-  setWp(wpi);
+  function applyAppearance(){const a=appearance();wpEl.style.background=a.phone===0?"":PHONE_THEMES[a.phone].background;applyHudAppearance();}
+  applyAppearance();addEventListener("appearance:changed",applyAppearance);
   let bright = 1; try { bright = Number(localStorage.getItem("phos-br")) || 1; } catch (e) {}
   const setBr = (v) => { bright = v; dim.style.opacity = (1 - v) * 0.7; try { localStorage.setItem("phos-br", v); } catch (e) {} };
   setBr(bright);
@@ -264,7 +265,7 @@ if (sc) (function () {
       bt: (b) => { b.innerHTML = grp([row("", 0, "Bluetooth", "", 0, swt(1))]) + '<div class="sh">My Devices</div>' + grp([row("", 0, "Living Room TV", "Connected"), row("", 0, "Room Speaker", "Not Connected")]); },
       battery: (b) => { b.innerHTML = '<div class="big" id="bp">70%</div>' + grp([row("", 0, "Low Power Mode", "", 0, swt(0)), row("", 0, "Battery Health", "100%")]); try { navigator.getBattery && navigator.getBattery().then((x) => { $("#bp", b).textContent = Math.round(x.level * 100) + "%"; }); } catch (e) {} },
       display: (b) => { b.innerHTML = '<div class="sh">Brightness</div><div class="sg" style="padding:6u 16u"><input class="rg" type="range" min="0.2" max="1" step="0.01"></div>' + grp([row("", 0, "True Tone", "", 0, swt(1)), row("", 0, "Night Shift", "Off", 0), row("", 0, "Auto-Lock", "30 Seconds")]); const r = $(".rg", b); r.value = bright; const up = () => r.style.setProperty("--v", ((r.value - 0.2) / 0.8) * 100 + "%"); up(); r.oninput = () => { up(); setBr(Number(r.value)); }; },
-      wall: (b) => { b.innerHTML = '<div class="wpg">' + WPS.map((w, i) => `<i data-w="${i}" class="${i === wpi ? "on" : ""}" style="background:${w || "linear-gradient(168deg,#7b3548,#59213a 38%,#240a16)"}"></i>`).join("") + "</div>"; b.onclick = (e) => { const t = e.target.closest("[data-w]"); if (!t) return; setWp(Number(t.dataset.w)); b.querySelectorAll("i").forEach((x) => x.classList.toggle("on", x === t)); }; },
+      wall: (b) => { appearanceControls(b); },
       snd: (b) => { b.innerHTML = '<div class="sh">Ringtone and Alert Volume</div><div class="sg" style="padding:6u 16u"><input class="rg" type="range" min="0" max="1" step="0.01" value="0.7" style="--v:70%"></div>' + grp([row("", 0, "Ringtone", "Reflection"), row("", 0, "Text Tone", "Note"), row("", 0, "Keyboard Clicks", "", 0, swt(1))]); const r = $(".rg", b); r.oninput = () => r.style.setProperty("--v", r.value * 100 + "%"); },
       about: (b) => { b.innerHTML = grp([row("", 0, "Name", "Zaina’s iPhone"), row("", 0, "iOS Version", "18.2"), row("", 0, "Model Name", "iPhone 15 Pro"), row("", 0, "Model Number", "MTQA3LL/A"), row("", 0, "Serial Number", "BDAY0201ZNA")]) + grp([row("", 0, "Songs", "2,007"), row("", 0, "Photos", "1,402"), row("", 0, "Capacity", "256 GB"), row("", 0, "Available", "182 GB")]); },
       general: (b) => { b.innerHTML = grp([row("", 0, "About", "", "about"), row("", 0, "Software Update", "", 0), row("", 0, "AirDrop", "Contacts Only"), row("", 0, "Date & Time", "")]); },
@@ -272,13 +273,13 @@ if (sc) (function () {
       accessibility: (b) => { phoneControls(b); },
       gen: (b) => { b.innerHTML = '<div class="msg">Nothing to configure here.</div>'; },
     };
-    const T = { wifi: "Wi-Fi", bt: "Bluetooth", battery: "Battery", display: "Display & Brightness", wall: "Wallpaper", snd: "Sounds & Haptics", about: "About", general: "General", pass: "Face ID & Passcode", gen: "Settings", air: "Airplane Mode", accessibility:"Accessibility" };
+    const T = { wifi: "Wi-Fi", bt: "Bluetooth", battery: "Battery", display: "Display & Brightness", wall: "Appearance & HUD", snd: "Sounds & Haptics", about: "About", general: "General", pass: "Face ID & Passcode", gen: "Settings", air: "Airplane Mode", accessibility:"Accessibility" };
     const nav = Nav(c, "Settings", (b) => {
       b.innerHTML = '<div class="sq"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8e8e93" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Search</div>' +
         '<div class="pf"><div class="av">Z</div><div><b>Zaina</b><small>Apple ID, iCloud+, Media & Purchases</small></div></div>' +
         grp([row("#ff9f0a", "air", "Airplane Mode", "", 0, swt(0)), row("#0a84ff", "wifi", "Wi-Fi", "Home", "wifi"), row("#0a84ff", "bt", "Bluetooth", "On", "bt"), row("#30d158", "cell", "Cellular", "", "gen")]) +
         grp([row("#ff3b30", "bell", "Notifications", "", "gen"), row("#ff2d55", "snd", "Sounds & Haptics", "", "snd"), row("#5e5ce6", "moon", "Focus", "", "gen"), row("#5e5ce6", "st", "Screen Time", "", "gen")]) +
-        grp([row("#8e8e93", "gear", "General", "", "general"), row("#636366", "cc", "Control Center", "", "gen"), row("#0a84ff", "sun", "Display & Brightness", "", "display"), row("#5e5ce6", "home", "Home Screen", "", "gen"), row("#0a84ff", "acc", "Accessibility", "", "accessibility"), row("#32ade6", "img", "Wallpaper", "", "wall")]) +
+        grp([row("#8e8e93", "gear", "General", "", "general"), row("#636366", "cc", "Control Center", "", "gen"), row("#0a84ff", "sun", "Display & Brightness", "", "display"), row("#5e5ce6", "home", "Home Screen", "", "gen"), row("#0a84ff", "acc", "Accessibility", "", "accessibility"), row("#32ade6", "img", "Appearance & HUD", "", "wall")]) +
         grp([row("#ff3b30", "lock", "Face ID & Passcode", "", "pass"), row("#30d158", "bat", "Battery", "", "battery"), row("#0a84ff", "hand", "Privacy & Security", "", "gen")]);
       labelSwitches(b);b.onclick = (e) => { const t=e.target.closest(".sw");if(t){t.setAttribute("aria-checked",String(t.classList.toggle("on")));return;}const r=e.target.closest("[data-go]");if(r)go(r.dataset.go); };
     });

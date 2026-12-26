@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {bindFinish} from "../../appearance.ts";
 import {cylG,rboxG} from "../auditorium/prop";
 import {paint,rng} from "../auditorium/tex";
 import {isMobileScreen} from "../../video-render";
@@ -45,6 +46,7 @@ export function buildGreenhousePlants(kit:Kit,frame:THREE.MeshPhysicalMaterial){
   soilTex.repeat.set(2.8,2.4);soilLinear.repeat.set(2.8,2.4);soil.map=soilTex;soil.bumpMap=soil.roughnessMap=soilLinear;
   const brown=new THREE.MeshStandardMaterial({color:0x6e4934,roughness:.88});
   const ceramic=new THREE.MeshPhysicalMaterial({color:0xd4b48e,roughness:.44,clearcoat:.2});
+  bindFinish(ceramic,"pot");
   const petals=[0xf6dfd8,0xb5729f,0xe9b7d0].map(color=>new THREE.MeshPhysicalMaterial({color,roughness:.64,side:THREE.DoubleSide,sheen:.22,sheenColor:new THREE.Color(0xf7dfff)}));
   const center=new THREE.MeshStandardMaterial({color:0xd5b15f,roughness:.65});
   const blades=Object.fromEntries((Object.keys(labels) as GreenhouseSpecies[]).map(s=>[s,blade(s,budget.bladeSegments)])) as Record<GreenhouseSpecies,THREE.BufferGeometry>;

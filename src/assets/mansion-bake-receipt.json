@@ -398,8 +398,8 @@
     },
     {
       "path": "src/rooms/auditorium/studio/console/desktop.ts",
-      "bytes": 16902,
-      "sha256": "886284a684796f158070c192e6902784ebd30fec33ffec73cdd2b17687d1e2f2"
+      "bytes": 17002,
+      "sha256": "c664805eb5c078843143620bc5a9b5ad27c06057fede9ece30e7b61939c5335d"
     },
     {
       "path": "src/rooms/auditorium/studio/console/equipment.ts",
@@ -433,8 +433,8 @@
     },
     {
       "path": "src/rooms/auditorium/studio/console/snapshot.ts",
-      "bytes": 3689,
-      "sha256": "d1528b87134ea82d5d3f562724313a667bd212a131f9e3af7be2a61e09bdeb34"
+      "bytes": 3844,
+      "sha256": "a61ba56c0ce1e202e4743992bf8acf9ed615e072477b146fa086d326b7c53d18"
     },
     {
       "path": "src/rooms/auditorium/studio/console/workspace.ts",
@@ -993,13 +993,13 @@
     },
     {
       "path": "src/rooms/mansion/greenhouse-plants.ts",
-      "bytes": 8774,
-      "sha256": "2b096153328ededfa0aef28c58199f71c7989c922ae465a9f341f60c013f1078"
+      "bytes": 8851,
+      "sha256": "7e1c51ca7f829b2970a9bc48af5220d794fd660a1bcb723e1d90a8ac7a2e2edc"
     },
     {
       "path": "src/rooms/mansion/greenhouse.ts",
-      "bytes": 17174,
-      "sha256": "83d1b943b4ad34952642b43e8c661fd9d8d81521383ff5ae113ffcd69d1086ee"
+      "bytes": 17251,
+      "sha256": "2f46f7c69175c75cdecd516d02e9d960fdaafbdab0309c2591717ac4c7f50209"
     },
     {
       "path": "src/rooms/mansion/ground-surface.ts",
@@ -1433,8 +1433,8 @@
     },
     {
       "path": "src/rooms/runtime.ts",
-      "bytes": 87463,
-      "sha256": "32d968f44af95b01d7b7d6eb45d2f22bfbde314872de3363ebcfe9b9e3293fc7"
+      "bytes": 87658,
+      "sha256": "858edd0da8ee825aad66198653e64c87014c6d56f469b40d299ee449754defa4"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -1672,103 +1672,6 @@
       "path": "src/assets/mansion-reflections.png",
       "bytes": 1369297,
       "sha256": "78600dca18e25b93147a378306c2ddfaf6788f2b9b1aeac62c631795207efbba"
-    }
-  ],
-  "runtimeOnlyRevalidation": [
-    {
-      "path": "src/rooms/runtime.ts",
-      "priorBakeInputSha256": "ec0f2973e45cf769cf932fbbadedac54693e497f15ac9f86f6f09dd2e19c866e",
-      "reason": "Corrected relative import of interaction-hint.ts in runtime-only entrypoint; no geometry, fixture, probe or capture source changed; all generated asset hashes identical."
-    },
-    {
-      "path": "src/rooms/mansion/music-instrument.ts",
-      "priorBakeInputSha256": "e69dcd84f46927a75c8dd7da69687ddbdaeb77db400db1cb2c99f5d4891c736d",
-      "reason": "Bounded offline WAV render timeout and one-job ownership; procedural audio export only, no static material, geometry or lighting changes."
-    },
-    {
-      "path": "src/rooms/auditorium/decor.ts",
-      "priorBakeInputSha256": "89d5dfcf3bc6fa798ca57d497afe6c1f921bf2e908acfbdf953526a5aa45234c",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/index.ts",
-      "priorBakeInputSha256": "ce5a01d4190faa95574c2236073a54129953cef4d0b1cc3e590a41d68ae0cd29",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/console.ts",
-      "priorBakeInputSha256": "6420c1e1d7fdea2bd243ecfaf225bb7d67a0d980585fefaf6347ab734e1049b9",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/console/desktop.ts",
-      "priorBakeInputSha256": "abb144958626ab03c07aeaffcf16f5bae7e02f2f9ff8d3327f5270f2a6af8833",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/console/lighting-scenes-ui.ts",
-      "priorBakeInputSha256": null,
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/lighting.ts",
-      "priorBakeInputSha256": "5981007bee5d7dc37c036429e9b9feb61e6e98e0bc410eed81b2448af012ca7b",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/light-probes.ts",
-      "priorBakeInputSha256": "3cfaed483c54da1d7f0c10c626a65ff8beeeeeb3e66fff5092de78d2c49d7c3b",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/lighting-scene-model.ts",
-      "priorBakeInputSha256": null,
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/power.ts",
-      "priorBakeInputSha256": "f0525df4618584731fd2e9ad400e6baf27aeedeb159aed8011f2b14bb1544224",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/reflection-exposure.ts",
-      "priorBakeInputSha256": "b097b697cf313fadc3482282a4376ac8e4f2a14f14c8dbc3875e9823dc6d337e",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/reflections.ts",
-      "priorBakeInputSha256": "01b89a932562cd3c0aaf58ae439c4ac769d08cdae2674d542e6c273158727917",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/screen-light.ts",
-      "priorBakeInputSha256": "c8843d79ab87b966a5f431079f7138b3690fda91d54df3c1d074459d1d5a49a6",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/runtime.ts",
-      "priorBakeInputSha256": "39531b5327e2266fe276fda779c99e7b96529bfa16d6401a37a4783612a0cfc6",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/basement.ts",
-      "priorBakeInputSha256": "90b723c591ec3cc8b8b2e202f74eac463870695ffb52bca7b1600c383886f584",
-      "reason": "Equivalent explicit TypeScript import extensions for Node tests; no runtime behavior, geometry or baked asset changes."
-    },
-    {
-      "path": "src/rooms/mansion/layout.ts",
-      "priorBakeInputSha256": "4028908582083a0da2f9c36267474d4b91ff7eb7375e9449fb98366f1ac03b0a",
-      "reason": "Equivalent explicit TypeScript import extensions for Node tests; every room bound and layout unchanged."
-    },
-    {
-      "path": "src/rooms/mansion/legacy-room/layout.ts",
-      "priorBakeInputSha256": "61761af6b1a48f1cc744ec4fa00e9cd3908e27c2b06dc278bbee807bee68388f",
-      "reason": "Equivalent explicit TypeScript import extensions for Node tests; every original room bound and layout unchanged."
-    },
-    {
-      "path": "src/rooms/runtime.ts",
-      "priorBakeInputSha256": "20accfe5e55608fbdcc8dc92b0813ba9e9687924dff85e8df86e5508a53a5233",
-      "reason": "Added opt-in thunder preference to A/V UI only; published scene controls and runtime geometry unchanged. Actual WebAudio browser check passed."
     }
   ]
 }

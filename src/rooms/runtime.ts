@@ -15,6 +15,7 @@ import {soundCaption} from "../game-feedback.ts";
 import { seatedYaw } from "./seated-look";
 import { createPointerGesture,bindPointerGesture } from "./pointer-gesture";
 import { gamingChair } from "./mansion/gaming-chair";
+import {activateAppearanceWorld,bindFinish} from "../appearance.ts";
 import { buildWorkstation } from "./mansion/workstation";
 import { releaseStaticGeometryCaches } from "./auditorium/prop";
 // Migrated from the original standalone experience; type coverage can be added incrementally.
@@ -80,6 +81,7 @@ async function buildRoom(output,glEl,mobileVideoBudget,displayMode,startupSignal
   runtimeSession?.abort();
   runtimeSession=new AbortController();
   const {signal:runtimeSignal}=runtimeSession;
+  activateAppearanceWorld(runtimeSignal);
   const startingSession=runtimeSession,abortStartup=()=>startingSession.abort();
   startupSignal?.addEventListener("abort",abortStartup,{once:true});
   runtimeSignal.addEventListener("abort",()=>startupSignal?.removeEventListener("abort",abortStartup),{once:true});
@@ -179,7 +181,7 @@ var spkHalo,chairSpot={k:"chair",n:"desk chair",x:-1,y:1.2,z:2.66,yaw:Math.PI,pi
 var dk=new THREE.Group;
 dk.position.set(-1,0,3.6);
 dk.rotation.y=Math.PI;
-scene.add(dk);buildDesk(dk);window.LAP=buildWorkstation(dk,camera,LVH);var cupG=new THREE.Group;cupG.position.set(.62,.775,.05);dk.add(cupG);var cupB=new THREE.Mesh(lathe([[0,0],[.03,0],[.036,.003],[.04,.014],[.041,.06],[.04,.088],[.0385,.0905],[.0365,.088],[.0355,.06],[.034,.014],[.03,.009],[0,.009]],72),pinkM);cupB.userData.st=0;cupG.add(cupB);var cupH=new THREE.Mesh(new THREE.TorusGeometry(.022,.0065,10,24,1.1*Math.PI),pinkM);cupH.position.set(.046,.055,0);cupH.rotation.z=-.55*Math.PI;cupH.userData.st=0;cupG.add(cupH);var teaM=M(11561516,{roughness:.08}),teaP=new ClippingGroup,teaPl=new THREE.Plane(new THREE.Vector3(0,-1,0),0),teaB=new THREE.MeshBasicMaterial({color:13138478,side:THREE.BackSide}),teaG=lathe([[0,.0095],[.0295,.0095],[.0338,.0145],[.0348,.06],[.0358,.088],[0,.088]],48),teaS=new THREE.Mesh(teaG,teaM),teaS2=new THREE.Mesh(teaG,teaB);teaP.clippingPlanes=[teaPl];teaS.userData.st=0;teaS2.userData.st=0;teaP.add(teaS);teaP.add(teaS2);cupG.add(teaP);
+scene.add(dk);buildDesk(dk);window.LAP=buildWorkstation(dk,camera,LVH);var cupG=new THREE.Group;cupG.position.set(.62,.775,.05);dk.add(cupG);var localCupFinish=pinkM.clone();bindFinish(localCupFinish,"cup");var cupB=new THREE.Mesh(lathe([[0,0],[.03,0],[.036,.003],[.04,.014],[.041,.06],[.04,.088],[.0385,.0905],[.0365,.088],[.0355,.06],[.034,.014],[.03,.009],[0,.009]],72),localCupFinish);cupB.userData.st=0;cupG.add(cupB);var cupH=new THREE.Mesh(new THREE.TorusGeometry(.022,.0065,10,24,1.1*Math.PI),localCupFinish);cupH.position.set(.046,.055,0);cupH.rotation.z=-.55*Math.PI;cupH.userData.st=0;cupG.add(cupH);var teaM=M(11561516,{roughness:.08}),teaP=new ClippingGroup,teaPl=new THREE.Plane(new THREE.Vector3(0,-1,0),0),teaB=new THREE.MeshBasicMaterial({color:13138478,side:THREE.BackSide}),teaG=lathe([[0,.0095],[.0295,.0095],[.0338,.0145],[.0348,.06],[.0358,.088],[0,.088]],48),teaS=new THREE.Mesh(teaG,teaM),teaS2=new THREE.Mesh(teaG,teaB);teaP.clippingPlanes=[teaPl];teaS.userData.st=0;teaS2.userData.st=0;teaP.add(teaS);teaP.add(teaS2);cupG.add(teaP);
 var CUPF=.068,cupLv=CUPF,cupBusy=0,cancelSip=null,cupRet=0,cupR0=0,keepBtn=$("#keep"),CP0=new THREE.Vector3(.62,.775,.05),cUp=new THREE.Vector3(0,1,0),cAx=new THREE.Vector3(1,0,0),cQa=new THREE.Quaternion,cLast={p:new THREE.Vector3,q:new THREE.Quaternion,t:0},cvT=new THREE.Vector3;
 function cupSet(l){teaP.visible=l>.02;if(!teaP.visible)return;cupG.updateWorldMatrix(!0,!1);var m=cvT.set(0,l,0).applyMatrix4(cupG.matrixWorld).y,i;for(i=-1;i<2;i+=2){cvT.set(0,.0895,.0385*i).applyMatrix4(cupG.matrixWorld);if(cvT.y-.002<m)m=cvT.y-.002}teaPl.constant=m}cupSet(cupLv);
 function cupEs(k){k=Math.max(0,Math.min(1,k));return k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2}

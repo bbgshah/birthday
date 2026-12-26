@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {bindFinish} from "../../appearance.ts";
 import {Batch,boxG,cylG,rboxG,type V3} from "../auditorium/prop";
 import {paint,powderCoatSurface} from "../auditorium/tex";
 import {isMobileScreen} from "../../video-render";
@@ -33,6 +34,7 @@ export function buildGreenhouse(outside:THREE.Group,outer:Kit,interact:Interact,
   const frame=new THREE.MeshPhysicalMaterial({color:0x3a5147,map:coating.color,roughnessMap:coating.linear,
     bumpMap:mobile?null:coating.linear,bumpScale:.0009,roughness:.56,metalness:.74,
     clearcoat:.16,clearcoatRoughness:.36,envMap:m.hardware.envMap,envMapIntensity:.68,userData:{estateReflection:"finish"}});
+  bindFinish(frame,"frame");
   const trim=m.hardware,seal=m.rubber,glass=rainExposedGlass(m.visionGlass);
   const inside=(p:Point)=>p.y>.45&&p.y<2.35&&within(B,p.x,p.z,.04);
 

@@ -30,6 +30,7 @@ First-person glass mansion with a garden, five bedrooms including the original L
 
 - On phones, rotate between portrait and landscape. The camera and touch targets resize with the visible game area. The sign-in panel can scroll when the keyboard is open.
 - Bedroom PCs open full-screen on touch-first devices. On desktop, double-click the monitor background to enlarge it. Drag windows by the title bar. Esc closes the Start menu or the frontmost window first.
+- **Appearance & HUD** · Open Phone Settings → Appearance & HUD to preview six phone backgrounds, four original procedural desktop wallpapers, the bedroom desk mug and greenhouse finish palettes, and an optional desktop clock/calendar. Apply or discard changes without reloading the world; defaults retain the original design. Room location, route guidance and interaction hints can be enabled independently, with optional compact labels. All appearance preferences remain local to this device; shared lights, room layout and party state are unchanged.
 - Tap either studio monitor to focus. **Leave PC** keeps the session running. Double taps keep the same scale. **Shut down** cuts Studio supply. Restore it to boot both PCs and sequence the rack.
 - **Picture size** in Phone Home or studio Media offers Fit, Fill, Stretch and Native with aspect overrides (4:3, 16:9, 21:9, 2.39:1). The hall mix lifts vocal presence and air and trims low-mid warmth while retaining the sub feed.
 - If the browser blocks mouse capture, click and drag to look around. Releasing the cursor clears held movement keys.

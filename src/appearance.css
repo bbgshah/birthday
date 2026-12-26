@@ -1,0 +1,27 @@
+#phos .local-appearance{padding:14px 16px 26px;display:grid;gap:12px;font:calc(16px * var(--phone-font-scale,1))/1.4 system-ui;background:#f2f2f7;color:#1d1d25}
+#phos .local-appearance h2{font-size:calc(19px * var(--phone-font-scale,1));margin:8px 0 0}
+#phos .local-appearance p{font-size:calc(14px * var(--phone-font-scale,1));margin:0;color:#555565}
+#phos .local-appearance label{display:grid;gap:6px;font-weight:600}
+#phos .local-appearance select,#phos .local-appearance button{font:inherit;min-height:44px;color:#222;background:#fff;padding:9px 12px;border:1px solid #a6a6af;border-radius:10px}
+#phos .local-appearance button[aria-pressed=true]{border:2px solid #1655a8;color:#1655a8}
+#phos .local-appearance .local-appearance-sample{border:1px solid #888;border-radius:14px;min-height:112px;display:grid;place-content:center;text-align:center;color:white;text-shadow:0 1px 4px #000;background-size:cover;background-position:center}
+#phos .local-appearance .local-appearance-sample b{display:block;background:#101019bc;padding:8px 15px;border-radius:9px}
+#phos .local-appearance .local-finish-swatch{height:24px;border:1px solid #999;border-radius:8px}
+#phos .local-appearance .local-appearance-actions{display:flex;gap:8px}
+#phos .local-appearance .local-appearance-actions button{flex:1}
+:is(#win,.wos) .local-desktop-widget{position:absolute;top:58px;right:24px;width:210px;padding:18px;box-sizing:border-box;background:#111c29e8;border:1px solid #ffffff45;border-radius:18px;color:#fff;pointer-events:none;text-align:center;z-index:0}
+:is(#win,.wos) .local-desktop-widget[hidden]{display:none}
+:is(#win,.wos) .local-widget-time{display:block;font-size:40px;font-weight:600;font-variant-numeric:tabular-nums}
+:is(#win,.wos) .local-widget-month{display:block;margin:7px 0 12px;font-size:16px}
+:is(#win,.wos) .local-widget-days{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;gap:4px}
+:is(#win,.wos) .local-widget-days span{height:20px;line-height:20px}
+:is(#win,.wos) .local-widget-days [aria-current=date]{background:#d6ebff;color:#11252c;border-radius:50%;font-weight:700}
+:is(#win,.wos)[data-wallpaper]:not([data-wallpaper=birthday]) .icons .lb{color:#fff;text-shadow:0 1px 4px #000,0 1px 2px #000}
+:is(#win,.wos)[data-wallpaper]:not([data-wallpaper=birthday]) :is(.lt,.ld,.lh,.un,.pm,.h1,.h2){color:#fff;text-shadow:0 1px 4px #101010}
+.hud-compact :is(#room-location-indicator,#house-route-guidance,#house-interaction-hint){font-size:11px!important;padding:4px 9px!important}
+.hud-compact #room-location-indicator{max-width:min(75vw,300px)}
+
+:is(#win,.wos)[data-local-widget=true] .icons{right:250px}
+:is(#win,.wos).fl[data-local-widget=true] .local-desktop-widget{right:max(24px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 54px))}
+
+#phscr.large-targets .local-appearance :is(button,select){min-height:56px}

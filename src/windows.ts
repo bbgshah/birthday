@@ -5,7 +5,8 @@
 import "./windows.css";
 import {windowSnapAt,windowSnapRect} from "./desktop-window-layout.ts";
 
-import { PIN, LOGO, USER, HEART, wallpaper } from "./windows-common";
+import { PIN, LOGO, USER, HEART, applyDesktopWallpaper } from "./windows-common";
+import {buildDesktopWidget,tickDesktopWidget} from "./desktop-widget.ts";
 const FILES = import.meta.glob("/desktop/*", { eager: true, query: "?url", import: "default" });
 const SW = 1280, SH = 720;
 
@@ -53,7 +54,9 @@ function build() {
   );
   q(".un").textContent = USER; q(".h1").textContent = "Hi, " + USER; q(".sn").textContent = USER;
   sm = q(".sm"); wl = q(".wl");
+  buildDesktopWidget(root);
   document.body.appendChild(root);
+  window.addEventListener("appearance:changed",()=>{if(on){applyDesktopWallpaper(root);tick();}});
   window.addEventListener("resize", sync);
 
   ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup", "wheel", "contextmenu", "dblclick"]
@@ -99,6 +102,7 @@ function fillDesk() {
 
 function tick() {
   const d = new Date();
+  tickDesktopWidget(root,d);
   q(".lt").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
   q(".ld").textContent = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   q(".tt").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
@@ -319,8 +323,7 @@ function powerOn() {
   if (on) return;
   on = true;
   try { window.AU && AU.boot({ x: 0, y: .95, z: 3.4 }); } catch (e) {}
-  const wall = wallpaper();
-  q(".wp").style.backgroundImage = "url(" + wall.url + ")"; q(".wpb").style.backgroundImage = "url(" + wall.blur + ")";
+  applyDesktopWallpaper(root);
   fillDesk(); reset(); tick();
   clockT = setInterval(() => { if (!document.hidden) tick(); }, 1000);
   window.addEventListener("keydown", kd, true);
