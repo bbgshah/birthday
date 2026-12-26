@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BoxGeometry, DirectionalLight, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Vector3 } from "three";
 import { createEstateSunShadows } from "../src/rooms/mansion/sun-shadows.ts";
-import { REFLECTION_ROOMS, chooseEstateProbe } from "../src/rooms/mansion/reflection-probes.ts";
+import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS, detailParent, chooseDetailedEstateProbe, chooseEstateProbe } from "../src/rooms/mansion/reflection-probes.ts";
 import { staticCubemapCameras } from "../scripts/bake-cube-camera.ts";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -131,11 +131,33 @@ test("compact reflection atlas and desktop HD rows cover every probe", () => {
   const face = png.readUInt32BE(16)/6;
   assert.equal(face,128);
   assert.equal(png.readUInt32BE(20),REFLECTION_ROOMS.length*face);
-  for(const room of REFLECTION_ROOMS){
+  for(const room of [...REFLECTION_ROOMS,...DETAILED_REFLECTION_ROOMS]){
     const hd=readFileSync(new URL(`../src/assets/mansion-reflections-${room}-hd.png`,import.meta.url));
     assert.equal(hd.readUInt32BE(16),6*256);
     assert.equal(hd.readUInt32BE(20),256);
+    if(DETAILED_REFLECTION_ROOMS.includes(room)){
+      const parent=readFileSync(new URL(`../src/assets/mansion-reflections-${detailParent(room)}-hd.png`,import.meta.url));
+      assert.notDeepEqual(hd,parent);
+    }
   }
+});
+
+test("desktop detailed reflection probes follow guest suites and hold through wing transitions",()=>{
+  const core={x1:4,x2:32,z1:-10,z2:20};
+  const pick=(p,base,x,z,zone,enabled=true)=>chooseDetailedEstateProbe(p,base,x,z,zone,core,enabled);
+  for(const [zone,probe] of [["L2","suite-l2"],["L3","suite-l3"],["L4","suite-l4"],["L5","suite-l5"]]){
+    assert.equal(pick("upper","upper",8,10,zone),probe);
+    assert.equal(pick(probe,"upper",8,10,zone,false),"upper");
+    assert.equal(pick(probe,"upper",18,10,"gallery"),"upper");
+  }
+  assert.equal(pick("estate","estate",8,9,"foyer"),"west-ground");
+  assert.equal(pick("west-ground","estate",12.9,9,"foyer"),"west-ground");
+  assert.equal(pick("estate","estate",12.9,9,"foyer"),"estate");
+  assert.equal(pick("west-ground","estate",13.2,9,"foyer"),"estate");
+  assert.equal(pick("estate","estate",27.8,9,"foyer"),"east-ground");
+  assert.equal(pick("east-ground","estate",23,9,"foyer"),"east-ground");
+  assert.equal(pick("east-ground","garden",30,22,"grounds"),"garden");
+  assert.equal(pick("east-ground","estate",27.8,9,"foyer",false),"estate");
 });
 
 test("estate reflection probe follows floors and holds through garden doors", () => {

@@ -2,7 +2,17 @@ import { CONSERVATORY } from "./conservatory-layout.ts";
 import { WELLNESS } from "./wellness-layout.ts";
 
 export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness"] as const;
-export type ReflectionRoom = typeof REFLECTION_ROOMS[number];
+export type CompactReflectionRoom = typeof REFLECTION_ROOMS[number];
+export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground"] as const;
+export type DetailedReflectionRoom = typeof DETAILED_REFLECTION_ROOMS[number];
+export type ReflectionRoom = CompactReflectionRoom | DetailedReflectionRoom;
+const SUITE_PROBES = {L2:"suite-l2",L3:"suite-l3",L4:"suite-l4",L5:"suite-l5"} as const;
+export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" {
+  return probe.startsWith("suite-") ? "upper" : "estate";
+}
+export function isDetailedProbe(probe: ReflectionRoom): probe is DetailedReflectionRoom {
+  return (DETAILED_REFLECTION_ROOMS as readonly ReflectionRoom[]).includes(probe);
+}
 export type EstateProbe = "estate" | "upper" | "garden" | "conservatory" | "wellness";
 
 export function chooseEstateProbe(
@@ -21,4 +31,24 @@ export function chooseEstateProbe(
   if (zone === "grounds" && (outside || previous==="garden")) return "garden";
   if (zone === "foyer" && previous==="garden" && !inside) return "garden";
   return eyeY > upper + (previous==="upper"?-.25:.25) ? "upper" : "estate";
+}
+
+
+// Desktop High follows the rooms rather than lending every surface the
+// central rotunda's reflection. Thresholds hold a probe across the open
+// ground-floor wing transitions; the suite zone already follows its door.
+export function chooseDetailedEstateProbe(
+  previous: ReflectionRoom, base: EstateProbe, x: number, z: number, zone: string | null,
+  core: {x1:number;x2:number;z1:number;z2:number}, enabled: boolean,
+): ReflectionRoom {
+  if (!enabled) return base;
+  if (base === "upper" && zone && Object.hasOwn(SUITE_PROBES, zone)) {
+    return SUITE_PROBES[zone as keyof typeof SUITE_PROBES];
+  }
+  if (base !== "estate" || zone !== "foyer" || x < core.x1 || x > core.x2 || z < core.z1 || z > core.z2) return base;
+  const west = core.x1 + (core.x2-core.x1)*.3125;
+  const east = core.x2 - (core.x2-core.x1)*.3125;
+  if (x < west + (previous === "west-ground" ? .35 : -.35)) return "west-ground";
+  if (x > east + (previous === "east-ground" ? -.35 : .35)) return "east-ground";
+  return base;
 }

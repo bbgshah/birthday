@@ -1,10 +1,11 @@
 import { setDisplayReflectionMode } from "./display-glass";
 import { bakedReflection, requestHighReflection } from "./baked-reflections";
-import { chooseEstateProbe, type EstateProbe } from "./reflection-probes.ts";
+import { chooseEstateProbe, chooseDetailedEstateProbe, type EstateProbe, type ReflectionRoom } from "./reflection-probes.ts";
 import { CONTROL_ROOMS, TIER_Y } from "../auditorium/layout";
 import { cinemaLocal } from "./basement";
 import * as THREE from "three";
 import { CORE, UPPER, within } from "./layout";
+import { isMobileScreen } from "../../video-render";
 import type { Reflections } from "../../graphics-settings";
 
 const finishes = {
@@ -55,6 +56,9 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
 
   const ground = bakedReflection("estate");
   let activeEstate: EstateProbe = "estate";
+  let activeMap: ReflectionRoom = "estate";
+  let activeTexture = ground;
+  const mobile = isMobileScreen(navigator);
   const floorMaterials = Array.from(materials.values()).filter(entry =>
     entry.zone === "estate" && entry.map === ground);
   let mode: Reflections | undefined;
@@ -62,10 +66,12 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
     setMode(quality: Reflections) {
       if (quality === mode) return;
       mode = quality;
+      if (mode !== "high" || mobile) activeMap = activeEstate;
+      activeTexture = bakedReflection(activeMap);
       setDisplayReflectionMode(mode);
       for (const { material, map, intensity, roughness, kind, zone } of materials.values()) {
         const target = mode === "off" && material.metalness < .3 ? null :
-          zone === "estate" && map === ground ? bakedReflection(activeEstate) : map;
+          zone === "estate" && map === ground ? activeTexture : map;
         if (!!material.envMap !== !!target) material.needsUpdate = true;
         material.envMap = target;
         const gain = finishes[kind][mode === "high" ? 1 : 0];
@@ -77,17 +83,20 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       }
     },
     update(eyeY: number, x: number, z: number, zone: string | null) {
-      const next=chooseEstateProbe(activeEstate,eyeY,x,z,zone,CORE,UPPER);
-      if(next!==activeEstate){
-        activeEstate=next;
-        const target=bakedReflection(next);
+      activeEstate=chooseEstateProbe(activeEstate,eyeY,x,z,zone,CORE,UPPER);
+      const next=chooseDetailedEstateProbe(activeMap,activeEstate,x,z,zone,CORE,mode==="high"&&!mobile);
+      activeMap=next;
+      const target=bakedReflection(activeMap);
+      // A detail row may resolve while the player stays still in the room.
+      if(target!==activeTexture){
+        activeTexture=target;
         for(const {material} of floorMaterials)if(material.envMap)material.envMap=target;
       }
       if(mode==="high"){
         if(zone==="auditorium"){
           const local=cinemaLocal({x,y:eyeY,z});
           requestHighReflection(local.y>=TIER_Y && within(CONTROL_ROOMS[0],local.x,local.z)?"studio":"cinema");
-        }else if(zone!=="speaker-gallery"&&zone!=="archive"&&zone!=="L1")requestHighReflection(activeEstate);
+        }else if(zone!=="speaker-gallery"&&zone!=="archive"&&zone!=="L1")requestHighReflection(activeMap);
       }
     },
   };

@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { createHouse } from "../src/house";
 import { AUDITORIUM, DECK_Y, TIER_Y, CONTROL_ROOMS } from "../src/rooms/auditorium/layout";
 import { cinemaWorld } from "../src/rooms/mansion/basement";
-import { REFLECTION_ROOMS } from "../src/rooms/mansion/reflection-probes.ts";
+import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS } from "../src/rooms/mansion/reflection-probes.ts";
 import { CONSERVATORY } from "../src/rooms/mansion/conservatory-layout.ts";
 import { WELLNESS } from "../src/rooms/mansion/wellness-layout.ts";
+import { SUITES, UPPER } from "../src/rooms/mansion/layout";
 import { staticCubemapCameras } from "./bake-cube-camera.ts";
 
 const SIZE = 256, COMPACT = 128;
@@ -86,11 +87,16 @@ export function bakeReflections() {
   const room = CONTROL_ROOMS[0];
   const studio = cinemaWorld({ x: (room.x1 + room.x2)/2, y: TIER_Y + 1.55, z: (room.z1 + room.z2)/2 });
   const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z], [18,1.65,35], [CONSERVATORY.x,1.65,CONSERVATORY.z],[WELLNESS.x,1.65,WELLNESS.z]];
+  // Additional desktop captures use open circulation areas near the
+  // centre of each suite and the two ground-floor living wings.
+  views.push(...SUITES.map(suite => [(suite.x1 + suite.x2)/2, UPPER+1.65, (suite.z1+suite.z2)/2]),[8.2,1.65,9],[27.8,1.65,9]);
+  const names=[...REFLECTION_ROOMS,...DETAILED_REFLECTION_ROOMS];
   for (const [row, position] of views.entries()) {
-    const exterior=row>=4;
-    house.estate.visible = row < 2 || exterior;
-    house.liftShaft.visible = row < 2 || exterior;
-    house.cinema.visible = row >= 2 && !exterior;
+    const detail=row>=REFLECTION_ROOMS.length;
+    const exterior=row>=4&&!detail;
+    house.estate.visible = row < 2 || exterior || detail;
+    house.liftShaft.visible = row < 2 || exterior || detail;
+    house.cinema.visible = row >= 2 && !exterior && !detail;
     dome.visible=exterior;
     if(exterior)dome.position.fromArray(position);
     if (row === 2) {
@@ -113,6 +119,14 @@ export function bakeReflections() {
       key.position.set(35,37,26);
       for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true;
     }
+    if(detail){
+      scene.background.setHex(0x9faecc);
+      ambient.color.setHex(0xd5dce9);
+      ambient.intensity=1.78;
+      key.intensity=1.04;
+      key.position.set(6,11,7);
+      for(const light of lights) light.visible=false;
+    }
     const hd=document.createElement("canvas");
     hd.width=SIZE*6;hd.height=SIZE;
     const hdPixels=hd.getContext("2d")!;
@@ -123,13 +137,13 @@ export function bakeReflections() {
       hdPixels.drawImage(renderer.domElement,side*SIZE,0);
       // Derive compact faces independently to avoid filtering across the
       // borders between unrelated cubemap faces.
-      pixels.drawImage(renderer.domElement,0,0,SIZE,SIZE,side*COMPACT,row*COMPACT,COMPACT,COMPACT);
+      if(!detail)pixels.drawImage(renderer.domElement,0,0,SIZE,SIZE,side*COMPACT,row*COMPACT,COMPACT,COMPACT);
       const face = hdPixels.getImageData(side*SIZE,0,SIZE,SIZE);
       if (!face.data.some((v, i) => i % 4 !== 3 && v > 0)) {
         throw new Error(`Reflection capture ${row}, face ${side} is empty`);
       }
     }
-    high[REFLECTION_ROOMS[row]]=hd.toDataURL("image/png").split(",")[1];
+    high[names[row]]=hd.toDataURL("image/png").split(",")[1];
   }
   skyGeometry.dispose();
   dome.material.dispose();
