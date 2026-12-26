@@ -1,3 +1,4 @@
+import { mobileRackUploadBudget,RoundRobinRefresh } from "./rack-refresh.ts";
 import { fillet, tubeGeo } from "../gallery-kit";
 import { housePower } from "../../mansion/power";
 import { displayGlass } from "../../mansion/display-glass";
@@ -21,7 +22,7 @@ import type { Point } from "../layout";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => unknown;
 interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number }
-interface Plate { small?: ReturnType<typeof tex>; last?: number; mesh?: THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
+interface Plate { small?: ReturnType<typeof tex>; last?: number; frontRevision?:number; rearRevision?:number; mesh?: THREE.Mesh; back?:THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
 const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
@@ -72,7 +73,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); contents.add(mesh); return mesh;
   };
   const plates: Plate[] = [];
-  let dirty = true;
+  let dirty = true,revision=0;
   e.subs.add(() => { dirty = true; });
 
   // Powder-coated rails and rack ears share a single static batch.
@@ -316,7 +317,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     if (rk < 1) pl.r.cx.scale(rk, rk);
     if (fp) { const s = frontSize(d), k = mobile ? .75 : d.def.id === "avp" || d.def.id === "pa" ? .75 : 1; pl.f = tex(Math.round(s.w * k), Math.round(s.h * k)); if (k < 1) pl.f.cx.scale(k, k); }
     const front = fp && mkPlane(pl.f!.t, fp, flat, false), back = mkPlane(pl.r.t, rp, false);
-    pl.mesh = front;
+    pl.mesh = front;pl.back=back;
     if (fp && !desk) {
       const aux = AUX.devices.includes(d.def.id);
       mount(fp.x, fp.y, fp.h, aux ? AUX.front : FZ, aux ? -1 : 1);
@@ -450,13 +451,16 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   }
 
   const frustum = new THREE.Frustum(), projection = new THREE.Matrix4(), inverse = new THREE.Matrix4();
-  let distant = false, nextField = 0, nextScopes = 0;
+  let distant = false, nextField = 0, nextScopes = 0,fieldRevision=-1;
   let cursor = 0;
+  const mobilePanels=new RoundRobinRefresh(),mobileScopes=new RoundRobinRefresh();
+  const scopeRevision=scopes.map(()=>-1);
+  const cameraWorld=new THREE.Vector3(),facePosition=new THREE.Vector3(),faceNormal=new THREE.Vector3();
   const paint = (all: boolean, now: number) => {
     if (all) syncFaders();
     moveNeedles(now,all);
     scopes.forEach(({screen,mesh}, i) => {
-      if ((all || (now >= nextScopes && frustum.intersectsObject(mesh))) && drawScopes(i,now)) screen.t.needsUpdate = true;
+      if (all || (now >= nextScopes && frustum.intersectsObject(mesh))) {if(drawScopes(i,now))screen.t.needsUpdate = true;if(all)scopeRevision[i]=revision;}
     });
 
     if (all || now >= nextScopes) nextScopes = now + 67;
@@ -478,7 +482,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       if (id === "mon") {
         if (all) {
           const rs = rearSize(p.d); fit(p.r.cx, rs.w, rs.h); drawRear(p.d, p.r.cx, rs.w, rs.h);
-          p.r.t.needsUpdate = true;
+          p.r.t.needsUpdate = true;p.rearRevision=revision;
         }
         continue;
       }
@@ -487,18 +491,69 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         const size = frontSize(p.d);
         fit(face.cx, size.w, size.h);
         drawPanel(p.d, e, face.cx, size.w, size.h);
-        face.t.needsUpdate = true;
+        face.t.needsUpdate = true;p.frontRevision=revision;
         remaining--; cursor = (index + 1) % plates.length;
         (p.mesh!.material as THREE.MeshBasicMaterial).map = face.t;
       }
-      if (all) { const s = rearSize(p.d); fit(p.r.cx, s.w, s.h); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true; }
+      if (all) { const s = rearSize(p.d); fit(p.r.cx, s.w, s.h); drawRear(p.d, p.r.cx, s.w, s.h); p.r.t.needsUpdate = true;p.rearRevision=revision; }
     }
   };
+  // Both faces of one unit can intersect a frustum. Reject the
+  // backwards-facing one before spending a mobile canvas upload.
+  function visibleFace(mesh:THREE.Mesh|undefined){
+    if(!mesh||!frustum.intersectsObject(mesh))return false;
+    const normal=mesh.geometry.getAttribute("normal");
+    if(!normal)return true;
+    facePosition.setFromMatrixPosition(mesh.matrixWorld);
+    faceNormal.fromBufferAttribute(normal,0).transformDirection(mesh.matrixWorld);
+    return facePosition.sub(cameraWorld).dot(faceNormal)<0;
+  }
+  function pendingMobileRefresh(){
+    return fieldRevision!==revision&&visibleFace(surface)||
+      scopes.some((scope,i)=>scopeRevision[i]!==revision&&visibleFace(scope.mesh))||
+      plates.some(p=>p.rearRevision!==revision&&visibleFace(p.back)||
+        (p.f&&p.d.def.id!=="mon"&&p.frontRevision!==revision&&visibleFace(p.mesh)));
+  }
+  function paintMobile(now:number,otherUploads:number,powered:boolean){
+    moveNeedles(now,false);
+    let remaining=mobileRackUploadBudget(otherUploads);
+    if(!remaining)return;
+    if(now>=nextScopes||scopes.some((s,i)=>scopeRevision[i]!==revision&&visibleFace(s.mesh))){
+      remaining-=mobileScopes.run(scopes.length,1,i=>{
+        const {screen,mesh}=scopes[i];
+        if(!visibleFace(mesh)||(!powered&&scopeRevision[i]===revision))return false;
+        const changed=drawScopes(i,now);
+        scopeRevision[i]=revision;
+        if(changed)screen.t.needsUpdate=true;
+        return changed;
+      });
+      nextScopes=now+50;
+    }
+    // Interleave front and rear slots so a hidden or non-animated face
+    // cannot starve a visible one. A new state revision remains pending
+    // until each visible panel has painted it, including power-off states.
+    mobilePanels.run(plates.length*2,remaining,slot=>{
+      const p=plates[Math.floor(slot/2)],rear=slot%2===1;
+      if(rear){
+        if(p.rearRevision===revision||!visibleFace(p.back))return false;
+        const size=rearSize(p.d);fit(p.r.cx,size.w,size.h);drawRear(p.d,p.r.cx,size.w,size.h);
+        p.r.t.needsUpdate=true;p.rearRevision=revision;
+        return true;
+      }
+      const stale=p.frontRevision!==revision,id=p.d.def.id;
+      if(!p.f||id==="mon"||!visibleFace(p.mesh)||(!stale&&(!powered||!p.d.def.anim)))return false;
+      if(!stale&&(["mx","ms","pow"].includes(id)&&now-(p.last??0)<95||
+        ["pa","avp","spk"].includes(id)&&now-(p.last??0)<100||distant&&now-(p.last??0)<140))return false;
+      const size=frontSize(p.d);fit(p.f.cx,size.w,size.h);drawPanel(p.d,e,p.f.cx,size.w,size.h);
+      p.f.t.needsUpdate=true;p.frontRevision=revision;p.last=now;
+      return true;
+    });
+  }
   function paintField(now: number) {
     const target = distant ? compactField : field;
     fit(target.cx, 512, 1024);
     instruments.draw(now,target.cx);
-    target.t.needsUpdate = true;
+    target.t.needsUpdate = true;fieldRevision=revision;
     surface.material.map = target.t;
   }
   paintField(performance.now());
@@ -536,20 +591,23 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       if (contents.parent) projection.multiply(inverse.copy(contents.parent.matrixWorld).invert());
       frustum.setFromProjectionMatrix(projection);
+      cameraWorld.copy(cam.position);if(contents.parent)cameraWorld.applyMatrix4(contents.parent.matrixWorld);
       // Hysteresis prevents rapid texture swaps while standing near the threshold.
       distant = cam.position.z - cz0 - FZ > (distant ? 1.35 : 1.55);
+      let driveUpload=0;
       if (now >= driveAt) {
         const powered = !!e.dev("pdu").st.a || !!e.dev("pdu").st.b;
         if ((powered || driveLit) && frustum.intersectsObject(driveMesh)) {
           if (powered) drive.draw();
           else display.getContext("2d")!.clearRect(0,0,840,630);
-          texture.needsUpdate = true;
+          texture.needsUpdate = true;driveUpload=1;
           driveLit = powered;
         }
         driveAt = now + (mobile ? 250 : 125);
       }
-      if (!dirty && !e.dev("pow").st.main) { next = nextField = now + 200; return; }
-      const period = 1000 / (mobile ? 20 : 30), fieldPeriod = 1000 / (mobile ? 8 : 12);
+      const mainPowered=Boolean(e.dev("pow").st.main);
+      if (!dirty && !mainPowered && !(mobile&&pendingMobileRefresh())) { next = nextField = now + 200; return; }
+      const period = 1000 / (mobile ? mainPowered ? 20 : 10 : 30), fieldPeriod = 1000 / (mobile ? 8 : 12);
       if (now >= nextField && nextField <= next) {
         if (frustum.intersectsObject(surface)) paintField(now);
         nextField = Math.max(now + fieldPeriod * .75, nextField + fieldPeriod);
@@ -557,8 +615,11 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         if (dirty) {
           const signature = e.cables.map(c => c.id).join(",");
           if (signature !== sig) { sig = signature; rebuild(); }
+          revision++;
+          if(mobile)syncFaders();
         }
-        paint(dirty, now);
+        if(mobile)paintMobile(now,driveUpload,mainPowered);
+        else paint(dirty, now);
         next = Math.max(now + period * .75, next + period);
         dirty = false;
       }
