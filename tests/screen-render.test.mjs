@@ -30,6 +30,35 @@ test("completed submissions release their draw slots", async () => {
   assert.ok(queue.ready);
 });
 
+test("a rejected GPU fence closes the draw gate until renderer replacement", async () => {
+  let reject, resolve;
+  const queue = createRenderBacklog({onSubmittedWorkDone:() => new Promise((ok, fail) => {
+    if (!resolve) resolve = ok; else reject = fail;
+  })});
+  queue.submitted(0);
+  queue.submitted(16);
+  reject(Error("device lost"));
+  await Promise.resolve();
+  assert.equal(queue.failed, true);
+  assert.equal(queue.ready, false);
+  assert.equal(queue.pending, 0);
+  resolve();
+  await Promise.resolve();
+  queue.submitted(32);
+  assert.equal(queue.ready, false);
+  assert.equal(queue.pending, 0);
+  const replacement = createRenderBacklog();
+  assert.equal(replacement.failed, false);
+  assert.equal(replacement.ready, true);
+});
+test("a synchronous fence failure also closes the draw gate", () => {
+  const queue = createRenderBacklog({onSubmittedWorkDone:() => {throw Error("device lost");}});
+  queue.submitted(0);
+  assert.equal(queue.failed, true);
+  assert.equal(queue.ready, false);
+  assert.equal(queue.pending, 0);
+});
+
 test("a failed screen retries without blocking other overlays", t => {
   const warn=t.mock.method(console,"warn",()=>{});
   let attempts=0, frames=0;

@@ -641,6 +641,10 @@ var day=daySample(now);
 
 spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk&&roomPowered?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch+.004*Math.sin(2*headBob)*Math.min(1,spd/1.5);camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);AU.env(zone==="grounds",dt,zone==="auditorium");echoOpen&&AU.keep();camera.updateMatrixWorld();if(!guideReady&&awake){guideReady=true;window.dispatchEvent(new Event("guide:ready"))}window.DRW&&DRW.step();window.LAPF&&window.LAPF();
 if(videoBudget)resolution.clearSamples();
+if(canDraw&&output.native&&!output.lost&&output.backlog.failed){
+  output.lost=true;
+  console.warn("GPU room frame completion failed");
+}
 if(stalled(now,canDraw&&output.native&&!output.lost&&!output.backlog.ready)){
   output.lost=true;
   console.warn("GPU queue stopped completing room frames");

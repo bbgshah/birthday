@@ -39,28 +39,36 @@ export function createRoomDrawGate() {
 export function createRenderBacklog(queue?: Pick<GPUQueue, "onSubmittedWorkDone">) {
   const frames = new Map<number, number>();
   let serial = 0;
-  let enabled = Boolean(queue);
+  let failed = false;
+  const fail = () => {
+    frames.clear();
+    failed = true;
+  };
   return {
-    get ready() { return !enabled || frames.size < 8; },
+    // A rejected fence is not a working renderer without throttling. Keep it
+    // closed until the controller replaces the failed device.
+    get ready() { return !failed && (!queue || frames.size < 8); },
+    get failed() { return failed; },
     get pending() { return frames.size; },
     oldestAge(now: number) {
       const started = frames.values().next().value;
       return started === undefined ? 0 : Math.max(0, now - started);
     },
     submitted(now: number) {
-      if (!queue || !enabled) return;
+      if (!queue || failed) return;
       const frame = ++serial;
       frames.set(frame, now);
-      void queue.onSubmittedWorkDone().then(() => {
-        // A fence covers all earlier submissions, even if callbacks arrive together.
-        for (const pending of frames.keys()) {
-          if (pending > frame) break;
-          frames.delete(pending);
-        }
-      }, () => {
-        frames.clear();
-        enabled = false;
-      });
+      try {
+        void queue.onSubmittedWorkDone().then(() => {
+          // A fence covers all earlier submissions, even if callbacks arrive together.
+          for (const pending of frames.keys()) {
+            if (pending > frame) break;
+            frames.delete(pending);
+          }
+        }, fail);
+      } catch {
+        fail();
+      }
     },
   };
 }
