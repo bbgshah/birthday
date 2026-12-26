@@ -1,0 +1,35 @@
+// The baked image probes are daylight captures. Retain reflected energy
+// from lit interiors after dusk, but do not let bright daytime windows
+// and sky dominate mirrors, metals or water under a dark night sky.
+type ReflectionCircuit="foyer"|"westGames"|"eastGames"|"kitchen"|"bath"|"westLounge"|"eastLounge"|
+  "gallery"|"L2"|"L3"|"L4"|"L5"|"grounds"|"conservatory"|"wellness"|"observatory"|"lift";
+export function reflectionCircuit(zone:string|null,x:number,z:number):ReflectionCircuit {
+  if(zone==="foyer"){
+    if(z<20&&(x<10.8||x>25.2)){
+      const row=z< -3?0:z<11.7?1:2;
+      const west=["kitchen","westGames","westLounge"] as const,east=["bath","eastGames","eastLounge"] as const;
+      return (x<10.8?west:east)[row];
+    }
+    return "foyer";
+  }
+  if(zone==="elevator")return "lift";
+  if(zone==="gallery"||zone==="L2"||zone==="L3"||zone==="L4"||zone==="L5"||
+    zone==="conservatory"||zone==="wellness"||zone==="observatory")return zone;
+  return "grounds";
+}
+export function reflectionExposure(zone:string|null,dayStrength:number,powered:boolean){
+  const t=Math.max(0,Math.min(1,((Number.isFinite(dayStrength)?dayStrength:1)-.05)/.85));
+  const day=t*t*(3-2*t);
+  let night=powered ? .68 : .25;
+  if(zone==="grounds"||!zone)night=powered ? .33 : .14;
+  else if(zone==="observatory")night=powered ? .46 : .15;
+  else if(zone==="conservatory")night=powered ? .58 : .18;
+  else if(zone==="wellness")night=powered ? .70 : .22;
+  else if(zone==="gallery")night=powered ? .48 : .18;
+  return night+(1-night)*day;
+}
+export function easeReflectionExposure(current:number,target:number,elapsed:number){
+  if(!Number.isFinite(current)||!Number.isFinite(elapsed)||elapsed>2)return target;
+  const next=current+(target-current)*(1-Math.exp(-5*Math.max(0,Math.min(.25,elapsed))));
+  return Math.abs(next-target)<.004?target:next;
+}

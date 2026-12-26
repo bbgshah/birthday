@@ -5,6 +5,8 @@ import { CONTROL_ROOMS, TIER_Y } from "../auditorium/layout";
 import { cinemaLocal } from "./basement";
 import * as THREE from "three";
 import { CORE, UPPER, within } from "./layout";
+import { housePower } from "./power";
+import { reflectionCircuit,reflectionExposure,easeReflectionExposure } from "./reflection-exposure.ts";
 import { brushedMetalAnisotropy } from "../auditorium/metal-detail.ts";
 import { isMobileScreen } from "../../video-render";
 import type { Reflections } from "../../graphics-settings";
@@ -62,7 +64,25 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   const mobile = isMobileScreen(navigator);
   const floorMaterials = Array.from(materials.values()).filter(entry =>
     entry.zone === "estate" && entry.map === ground);
+  const estateMaterials=Array.from(materials.values()).filter(entry=>entry.zone==="estate");
   let mode: Reflections | undefined;
+  let exposure=1,appliedExposure=1,lastExposure=NaN;
+  const reflectionGain=(entry:Reflective)=>mode==="off"?entry.intensity:
+    finishes[entry.kind][mode==="high"?1:0]*Math.min(1,entry.intensity/.6);
+  function updateExposure(x:number,z:number,zone:string|null,strength:number){
+    if(!mode||zone==="auditorium"||zone==="speaker-gallery"||zone==="archive"||zone==="L1")return;
+    const now=performance.now();
+    const target=reflectionExposure(zone,strength,housePower.on(reflectionCircuit(zone,x,z)));
+    exposure=easeReflectionExposure(exposure,target,(now-lastExposure)/1000);
+    lastExposure=now;
+    if(Math.abs(exposure-appliedExposure)<.008&&exposure!==target)return;
+    if(appliedExposure===exposure)return;
+    appliedExposure=exposure;
+    // Only estate IBL is day-dependent; leave the auditorium, studio
+    // and their live screen-radiance shader untouched.
+    for(const entry of estateMaterials)if(entry.material.envMap)
+      entry.material.envMapIntensity=reflectionGain(entry)*appliedExposure;
+  }
   return {
     setMode(quality: Reflections) {
       if (quality === mode) return;
@@ -70,12 +90,12 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       if (mode !== "high" || mobile) activeMap = activeEstate;
       activeTexture = bakedReflection(activeMap);
       setDisplayReflectionMode(mode);
-      for (const { material, map, intensity, roughness, kind, zone } of materials.values()) {
+      for (const entry of materials.values()) {
+        const {material,map,roughness,zone}=entry;
         const target = mode === "off" && material.metalness < .3 ? null :
           zone === "estate" && map === ground ? activeTexture : map;
         if (!!material.envMap !== !!target) material.needsUpdate = true;
         material.envMap = target;
-        const gain = finishes[kind][mode === "high" ? 1 : 0];
         // Reflection quality must not make matte plaster, fabrics or timber
         // artificially glossy. Use the material's actual microfacet roughness.
         material.roughness = roughness;
@@ -84,11 +104,10 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
           const anisotropy=brushedMetalAnisotropy(mode,mobile);
           if(physical.anisotropy!==anisotropy){physical.anisotropy=anisotropy;physical.needsUpdate=true;}
         }
-        material.envMapIntensity = mode === "off" ? intensity :
-          gain * Math.min(1, intensity / .6);
+        material.envMapIntensity=reflectionGain(entry)*(zone==="estate"?appliedExposure:1);
       }
     },
-    update(eyeY: number, x: number, z: number, zone: string | null) {
+    update(eyeY: number, x: number, z: number, zone: string | null, dayStrength=1) {
       activeEstate=chooseEstateProbe(activeEstate,eyeY,x,z,zone,CORE,UPPER);
       const next=chooseDetailedEstateProbe(activeMap,activeEstate,x,z,zone,CORE,mode==="high"&&!mobile);
       activeMap=next;
@@ -98,6 +117,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
         activeTexture=target;
         for(const {material} of floorMaterials)if(material.envMap)material.envMap=target;
       }
+      updateExposure(x,z,zone,dayStrength);
       if(mode==="high"){
         if(zone==="auditorium"){
           const local=cinemaLocal({x,y:eyeY,z});

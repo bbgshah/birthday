@@ -680,7 +680,7 @@ scene.fog.color.copy(day.sky);
 home.view(camera,zone,day);
 updateFixtures();
 setBedroomProbeStrength(bedroomStrength);
-roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zone);
+roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zone,day.strength);
 try{
   effects.draw(wantsRoomPostFX(G.q,G.reflections,mobileVideoBudget,output.apple),G.q==="ultra");
   output.backlog.submitted(now);
