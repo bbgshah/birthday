@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { AUDITORIUM } from "./layout";
 import { roundedBoxGeometry } from "./kit";
-import { harpTexture, leatherTexture, woodSurface } from "./tex";
+import { harpTexture, leatherSurface, woodSurface } from "./tex";
 
 export type V3 = [number, number, number];
 // Origin of the hall `contents` group in world space; props are authored relative to it.
@@ -127,7 +127,11 @@ function build() {
     ivory: std(0xfff6dd, .28),
     step: basic(0xb97a35),
   };
-  out.leatherBlack.bumpMap = leatherTexture(); out.leatherBlack.bumpScale = .025;
+  const upholstery=leatherSurface();
+  out.leatherBlack.map=upholstery.color;
+  out.leatherBlack.bumpMap=out.leatherBlack.roughnessMap=upholstery.linear;
+  out.leatherBlack.bumpScale=.004;
+  out.leatherBlack.roughness=.49;
   const wood=woodSurface();
   out.walnut.map = wood.color;
   out.walnut.bumpMap = out.walnut.roughnessMap = wood.linear; out.walnut.bumpScale = .006;

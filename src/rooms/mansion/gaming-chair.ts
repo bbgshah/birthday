@@ -1,4 +1,4 @@
-import { leatherTexture, fabricTexture } from "../auditorium/tex";
+import { leatherSurface, linenSurface } from "../auditorium/tex";
 import * as THREE from "three";
 import {Batch,cylG,rboxG} from "../auditorium/prop";
 
@@ -6,8 +6,11 @@ let template:THREE.Group | undefined;
 export function gamingChair() {
   if (template) return template.clone();
   const frame=new Batch();
-  const leather=new THREE.MeshStandardMaterial({color:0x08090b,roughness:.42,bumpMap:leatherTexture(),bumpScale:.0018});
-  const insert=new THREE.MeshStandardMaterial({color:0x111318,roughness:.73,bumpMap:fabricTexture(),bumpScale:.0012});
+  const upholstery=leatherSurface(),weave=linenSurface();
+  const leather=new THREE.MeshStandardMaterial({color:0x141518,roughness:.48,map:upholstery.color,
+    bumpMap:upholstery.linear,roughnessMap:upholstery.linear,bumpScale:.0024});
+  const insert=new THREE.MeshStandardMaterial({color:0x111318,roughness:.88,
+    bumpMap:weave.linear,roughnessMap:weave.linear,bumpScale:.0022});
   const shell=new THREE.MeshStandardMaterial({color:0x050607,roughness:.27,metalness:.48});
   const trim=new THREE.MeshStandardMaterial({color:0x303338,metalness:.7,roughness:.35});
   frame.add(cylG(.026,.034,.34),trim,[0,.25,0]);

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { generateLeatherMaps,leatherMapSize } from "./leather-detail.ts";
 import { finishMapSizes, generateWoodMaps, generateLinenMaps } from "./surface-detail.ts";
 import { isMobileScreen } from "../../video-render";
 
@@ -21,26 +22,15 @@ function repeat(t: THREE.Texture, x: number, y: number) {
   return t;
 }
 
+let woven:THREE.Texture|undefined;
 export function fabricTexture() {
-  return repeat(paint(128, 128, (c, w, h) => {
+  return woven??=repeat(paint(128, 128, (c, w, h) => {
     c.fillStyle = "#777"; c.fillRect(0, 0, w, h);
     c.strokeStyle = "rgba(255,255,255,.24)"; c.lineWidth = 1;
     for (let i = -h; i < w; i += 4) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); }
     c.strokeStyle = "rgba(0,0,0,.22)";
     for (let i = 0; i < w + h; i += 4) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i - h, h); c.stroke(); }
   }, false), 7, 7);
-}
-
-export function leatherTexture() {
-  const r = rng(41);
-  return repeat(paint(128, 128, (c, w, h) => {
-    c.fillStyle = "#858585"; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 700; i++) {
-      const x = r() * w, y = r() * h, rr = .25 + r() * 1.1;
-      c.strokeStyle = `rgba(${r() > .5 ? "255,255,255" : "0,0,0"},${.05 + r() * .12})`;
-      c.beginPath(); c.arc(x, y, rr, 0, Math.PI * 2); c.stroke();
-    }
-  }, false), 5, 5);
 }
 
 // Shared allocations: the estate, cinema and props use the same wood pair.
@@ -52,7 +42,7 @@ function mappedFinish(size:number, data:ReturnType<typeof generateWoodMaps>) {
   },srgb),1,1);
   return {color:texture(data.pixels,true),linear:texture(data.linear,false)};
 }
-let wood:ReturnType<typeof mappedFinish>|undefined,linen:ReturnType<typeof mappedFinish>|undefined;
+let wood:ReturnType<typeof mappedFinish>|undefined,linen:ReturnType<typeof mappedFinish>|undefined,leather:ReturnType<typeof mappedFinish>|undefined;
 export function woodSurface() {
   if(!wood){
     const size=finishMapSizes(isMobileScreen(navigator)).wood;
@@ -61,6 +51,15 @@ export function woodSurface() {
   return wood;
 }
 export function woodTexture() { return woodSurface().color; }
+export function leatherSurface(){
+  if(!leather){
+    const size=leatherMapSize(isMobileScreen(navigator));
+    leather=mappedFinish(size,generateLeatherMaps(size));
+    leather.color.name="Leather grain reflectance";leather.linear.name="Leather grain microrelief";
+    for(const map of [leather.color,leather.linear])map.repeat.set(5,5);
+  }
+  return leather;
+}
 export function linenSurface() {
   if(!linen){
     const size=finishMapSizes(isMobileScreen(navigator)).linen;

@@ -3,7 +3,7 @@ import { silverSteel } from "./silver";
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
-import { fabricTexture, leatherTexture, woodSurface } from "./tex";
+import { fabricTexture, leatherSurface, woodSurface } from "./tex";
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
@@ -102,7 +102,11 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
   }
   mats.deck.bumpMap = mats.carpet.bumpMap = fabricTexture();
   mats.deck.bumpScale = mats.carpet.bumpScale = .024;
-  mats.leather.bumpMap = leatherTexture(); mats.leather.bumpScale = .03;
+  const upholstery=leatherSurface();
+  mats.leather.map=upholstery.color;
+  mats.leather.bumpMap=mats.leather.roughnessMap=upholstery.linear;
+  mats.leather.bumpScale=.0055;
+  mats.leather.roughness=.56;
 
   function box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, to: THREE.Object3D = parent) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
