@@ -39,3 +39,78 @@ The hall, studio ceiling/strip branches, electrical powerRoom branch and lift in
 - `node scripts/check-routing-reflection.mjs` (also `--mobile`): actual distinct hall/studio/electrical/estate/lift material routing; native electrical door and fill tags, desktop high probes and scoped compact control-room parallax.
 
 The electrical and sealed lift cabin rows require a selective bake before release: node scripts/bake-reflection-rows.mjs electrical,lift-cabin generates the new compact and HD PNGs and appends their two atlas rows without changing the others. If the electrical assets have already been generated, select lift-cabin alone instead. No fixture geometry/intensity changed, so existing directional probe outputs need no additional bake for this ownership/tag change. Verify the captured row and the actual routing harness after generating its assets. The verification coordinates above describe native captures; screenshot coverage for every room and settings permutation remains a separate acceptance task.
+
+## Quantitative cubemap quality audit
+
+Run the CPU-only audit after a selective or complete reflection bake:
+
+    node --experimental-strip-types scripts/check-reflection-quality.mjs --baseline docs/reflection-quality-baseline.json
+
+Use --report FILE for detailed measurements, --baseline-report FILE for
+a concise replacement baseline after visual review, and --verbose for
+every row rather than just the largest differences. The checked-in
+baseline was measured on the 24 compact and 32 HD rows at 3121b64; it
+includes each PNG hash, so subsequent changes are reported only for
+changed assets. No universal seam pass/fail threshold is imposed.
+
+The audit derives all 12 shared edges and eight corners from the same
+positive-FOV cameras as the actual bake. It compares matched border
+texels in linear sRGB, reports RMS RGB cross-edge jump and the maximum
+of the adjacent inward/along-edge gradients, and measures the excess
+of the former over the latter. An actual silhouette or bright fixture
+can lie exactly on a cube edge: excess is an inspection priority, not
+proof of a seam defect. Source luminance/energy use exact cubemap texel
+solid angles summing to 4π. A normalized positive cosine-hemisphere
+reference filter on exact angular averages (8×8 cells per face) checks
+constant-field, finite output, convex range and mean energy sanity. It
+is a discrete CPU reference, **not** a verification of Three.js GGX
+PMREM, HDR radiance calibration, or runtime reflection appearance.
+The paired HD→compact check compares a weighted linear 2×2 reduction
+to the actual canvas-derived compact row; sRGB resampling can
+legitimately differ around high-contrast features.
+
+Inspect a particular seam using actual matching pixel coordinates,
+shared boundary ray, inward luminance profiles, and all eight
+whole-face orientation candidates (compare their four adjacent edges):
+
+    node --experimental-strip-types scripts/inspect-reflection-seam.mjs studio hd "-X:top/+Y:right"
+    node --experimental-strip-types scripts/inspect-reflection-seam.mjs reception hd "+Y:top/-Z:top"
+
+### Initial measured baseline
+
+Every row is opaque, finite and nonempty; all 56 reference filter
+results stayed inside their input channel ranges. Maximum absolute
+reference mean-luminance drift was 0.004823%; reference contrast ratios
+were 0.118–0.606. The largest paired reduction mean RMS was 0.006927
+(greenhouse; compact linear mean luminance 1.836% below HD).
+
+| Capture | Compact/HD mean edge excess | Inspection |
+| --- | --- | --- |
+| Studio | .041480 / .042456 | −X top / +Y right |
+| Reception | .029041 / .030018 | +Y top / −Z top |
+| Electrical | .000033 / .000032 | Very small excess |
+| Lift cabin | .000085 / .000424 | Very small excess |
+| Quiet garden | .001238 / .001446 | Low excess |
+
+Studio and reception have high edge excess in both tiers. CPU pixel
+profiles and source geometry explain why their review priority is high
+without evidence of a whole-face rotation error. Identity was the
+lowest four-adjacent-edge mean jump of all eight orientation candidates
+for both affected faces and both tiers.
+
+- Studio: the rack wash lies almost exactly on the −X/+Y ray: local
+  z=−1.31 m, y=2.878 m, relative to capture y=1.55 m. At the top-decile
+  HD seam samples the two sides' mean luminance is .0046/.7639; the
+  bright side stays bright for 1–2 inward pixels, then falls to .0012
+  at four pixels. This is consistent with the actual narrow diffuser,
+  not an entire reversed face.
+- Reception: the +Y/−Z seam reaches the ceiling beam underside at
+  z≈52.445 m; its authored edge is z=52.4425 m. HD top-decile means
+  start at .0885/.6083 and evolve to .7807/.379 sixteen inward pixels.
+  This is consistent with the dark beam silhouette beside lit ceiling.
+
+No rotation, seam blur or asset change is justified by these
+measurements alone. If an actual rendered glossy surface exhibits a
+persistent seam, inspect PMREM and the seam-local sampling with a
+renderer before modifying the bake; the CPU audit cannot establish
+runtime visual correctness.
