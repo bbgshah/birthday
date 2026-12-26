@@ -4,6 +4,7 @@ import { buildBilliards } from "./rooms/billiards";
 import { buildTableTennis } from "./rooms/table-tennis";
 import * as THREE from "three";
 import { Batch } from "../auditorium/prop";
+import { createCollisionGrid } from "../collision-grid";
 import { hingedDoor, mansionShell } from "./architecture";
 import { dressMansion } from "./furnishings";
 import { buildGardenDetails } from "./garden-details";
@@ -69,6 +70,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   buildEstateDetails(kit, outdoorKit, root);
   exterior.flush(outside, "Garden", 18);
   batch.flush(root, "Mansion architecture", 14);
+  const collision=createCollisionGrid(blocks);
 
   return {
     materials: m,
@@ -87,7 +89,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
       const floor = from.y - EYE;
       const next = estateFloor(x, z, floor);
       if (Math.abs(next - floor) > .52) return false;
-      return !blocks.some(b => floor + .34 >= b.bottom && floor + .06 < b.top &&
+      return !collision.candidates(x,z,margin).some(b => floor + .34 >= b.bottom && floor + .06 < b.top &&
         within(b, x, z, -margin) && !b.open?.());
     },
   };

@@ -1,3 +1,4 @@
+import {createCollisionGrid} from "../collision-grid.ts";
 
 
 // Pure numbers, floor heights and collision for the auditorium. No three.js here, so every other file can import it.
@@ -214,6 +215,7 @@ const near = (b: Bounds, lo: number, hi: number) => { NEAR.push({ ...b, lo, hi }
   }
 }
 
+const blockGrid=createCollisionGrid(BLOCKS,2.5),nearGrid=createCollisionGrid(NEAR,2.5);
 export function isBlocked(x: number, z: number, margin: number) {
 
   if (level<.5 && x<FRONT_X+1) {
@@ -221,10 +223,10 @@ export function isBlocked(x: number, z: number, margin: number) {
     if (Math.abs(Math.atan2(z-CENTER.z,CENTER.x-x))<=UNDER.half &&
         Math.hypot(x-CENTER.x,z-CENTER.z)>HEADROOM_R-margin && Math.hypot(x-CENTER.x,z-CENTER.z)<7.2) return true;
   }
-  if (x < FRONT_X + .5 && hit(NEAR, x, z, margin)) return true;
-  return hit(BLOCKS, x, z, margin);
+  if (x < FRONT_X + .5 && hit(nearGrid.candidates(x,z,margin), x, z, margin)) return true;
+  return hit(blockGrid.candidates(x,z,margin), x, z, margin);
 }
-function hit(list: Block[], x: number, z: number, margin: number) {
+function hit(list: readonly Block[], x: number, z: number, margin: number) {
   for (const b of list) {
     if (level >= b.lo && level < b.hi && x > b.x1 - margin && x < b.x2 + margin && z > b.z1 - margin && z < b.z2 + margin) return true;
   }
