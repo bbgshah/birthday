@@ -74,3 +74,18 @@ export function generateLinenMaps(size:number,seed=823) {
     return [c,c-9,c-20,110+35*top-15*gap+8*detail,235-7*top+9*gap+4*uneven];
   });
 }
+
+// Textured thermoset powder coat: shallow isotropic orange peel and smaller
+// grains. Keep reflectance nearly uniform; the relief and roughness carry
+// the finish rather than painted speckles on black electronic chassis.
+export const powderCoatSize=(mobile:boolean)=>mobile?64:128;
+export function generatePowderCoatMaps(size:number,seed=1297){
+  const peel=field(seed,19,19),grain=field(seed+37,48,48),fine=field(seed+83,96,96);
+  return make(size,(u,v)=>{
+    const p=peel(u,v)-.5,g=grain(u,v)-.5,f=fine(u,v)-.5;
+    const h=128+40*p+19*g+6*f;
+    const shade=241+6*p+5*g+3*f;
+    const rough=221+12*p+10*g+4*f;
+    return [shade,shade,shade,h,rough];
+  });
+}

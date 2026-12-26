@@ -6,7 +6,7 @@ import { createServer } from "vite";
 
 const profile=await mkdtemp(join(tmpdir(),"birthday-hall-light-view-check-"));
 let finish,fail,browser,timeout;
-const before=process.argv.includes("--before");
+const before=process.argv.includes("--before"),studio=process.argv.includes("--studio");
 const oldProbe=before?execFileSync("git",["show","HEAD:src/assets/mansion-lighting.bin"],{maxBuffer:8*1024*1024}):null;
 const completed=new Promise((resolve,reject)=>{finish=resolve;fail=reject;});
 const server=await createServer({
@@ -30,7 +30,7 @@ const server=await createServer({
    response.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hall light view check</title><script type="module">
     if(${before}){const original=window.fetch.bind(window);window.fetch=(input,options)=>typeof input==="string"&&input.includes("mansion-lighting.bin")?original("/__old_hall_probe",options):original(input,options);}
     let result;
-    try{const {checkHallLightView}=await import("/scripts/check-hall-light-view.ts");result=await checkHallLightView();}
+    try{const {checkHallLightView}=await import("/scripts/check-hall-light-view.ts");result=await checkHallLightView(${studio});}
     catch(error){result={error:error.stack||String(error)};}
     await fetch("/__hall_light_view/result",{method:"POST",body:JSON.stringify(result)});
    </script>`);

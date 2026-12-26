@@ -1,5 +1,9 @@
 import * as THREE from "three";
-import { bakeFixture } from "../../mansion/light-fixtures";
+import { linenSurface,woodSurface } from "../tex";
+import { buildStudioLighting } from "./lighting";
+import { STUDIO_CEILING_Y } from "./light-layout.ts";
+import { Batch,boxG } from "../prop";
+export { STUDIO_CEILING_Y } from "./light-layout.ts";
 import { housePower } from "../../mansion/power";
 
 // Control room finish: floating false ceiling, perimeter light strips and fabric acoustic panels.
@@ -7,25 +11,26 @@ import { housePower } from "../../mansion/power";
 type Interact = (size: [number, number, number], pos: { x: number; y: number; z: number }, label: string, range: number, available: (p: any) => boolean, action: () => void) => void;
 interface LightOpts { doorX: number; toggleRack: () => void; rackOn: () => boolean; onRackChange: (update: () => void) => void; interact: Interact; inRoom: (p: any) => boolean }
 
-export const STUDIO_CEILING_Y = 2.96;
-
 export function buildAcoustics(group: THREE.Group, width: number, depth: number, opts?: LightOpts) {
-  const tile = new THREE.MeshStandardMaterial({ color: 0x342724, roughness: .95 });
-  const felt = [0x44312b, 0x47342d].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+  const cloth=linenSurface(),timber=woodSurface();
+  const tile = new THREE.MeshStandardMaterial({ color: 0x3d3431, map:cloth.color, roughnessMap:cloth.linear, roughness:1 });
+  const felt = [0x51403a, 0x473c39].map(color => new THREE.MeshStandardMaterial({
+    color,map:cloth.color,roughnessMap:cloth.linear,bumpMap:cloth.linear,bumpScale:.002,roughness:1,
+    emissive:new THREE.Color(color).multiplyScalar(.035),
+  }));
+  const frame=new THREE.MeshStandardMaterial({color:0x332723,map:timber.color,roughnessMap:timber.linear,roughness:.85});
+  const panels=new Batch();
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); group.add(mesh);
   };
   const hx = width / 2, hz = depth / 2, Y = STUDIO_CEILING_Y + .04;
   add(width - .6, .08, depth - .6, 0, Y, 0, tile);
-  // Two independent baked fills share the existing studio breakers.
-  for (const side of [-1,1]) {
-    const ceiling = bakeFixture(new THREE.PointLight(0xffe6cb,6.5,4.6),"studioCeiling");
-    ceiling.position.set(side*1.4,2.70,1.26);
-    group.add(ceiling);
-    const wash = bakeFixture(new THREE.PointLight(0xffdbb2,4.7,4.7),"studioStrip");
-    wash.position.set(side*1.4,2.55,-.60);
-    group.add(wash);
-  }
+  // Dark reveal around the suspended absorber cloud and independent
+  // physical recessed fixtures; no additional realtime lights.
+  const cloud=new THREE.MeshStandardMaterial({color:0x1f1a19,roughness:.90});
+  for(const z of [-hz+.30,hz-.30])panels.add(boxG(width-.60,.055,.065),cloud,[0,Y-.018,z]);
+  for(const x of [-hx+.30,hx-.30])panels.add(boxG(.065,.055,depth-.60),cloud,[x,Y-.018,0]);
+  buildStudioLighting(group,width,depth);
 
   // Both lighting rockers use the same circuit state as the electrical panel.
   if (opts) {
@@ -61,11 +66,21 @@ export function buildAcoustics(group: THREE.Group, width: number, depth: number,
     const pitch = (b - a) / n;
     for (let i = 0; i < n; i++) {
       const c = a + pitch * (i + .5), m = felt[i % 2], w = pitch - .1;
-      if (alongX) add(w, 1.8, .06, c, 1.6, at, m); else add(.06, 1.8, w, at, 1.6, c, m);
+      // Cloth is tensioned over a shallow timber-backed absorber. Leave a
+      // dark seam and a narrow real frame rather than a printed panel edge.
+      const sign=at<0?1:-1;
+      if (alongX){
+        panels.add(boxG(w,1.8,.052),frame,[c,1.6,at]);
+        panels.add(boxG(w-.048,1.752,.034),m,[c,1.6,at+sign*.034]);
+      }else{
+        panels.add(boxG(.052,1.8,w),frame,[at,1.6,c]);
+        panels.add(boxG(.034,1.752,w-.048),m,[at+sign*.034,1.6,c]);
+      }
     }
   };
   run(-hx + .2, hx - .2, 6, -hz + .035, true);          // side wall
   run(-hx + .2, .95, 4, hz - .035, true);               // door wall, stopping short of the doorway
   run(-hz + .2, hz - .2, 6, hx - .035, false);          // behind the racks
   for (const s of [-1, 1]) run(s < 0 ? -hz + .1 : 2.1, s < 0 ? -2.1 : hz - .1, 1, -hx + .035, false); // beside the window
+  panels.flush(group,"Studio acoustic absorber construction");
 }

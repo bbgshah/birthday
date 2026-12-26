@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { generateLeatherMaps,leatherMapSize } from "./leather-detail.ts";
-import { finishMapSizes, generateWoodMaps, generateLinenMaps } from "./surface-detail.ts";
+import { finishMapSizes, generateWoodMaps, generateLinenMaps,powderCoatSize,generatePowderCoatMaps } from "./surface-detail.ts";
 import { isMobileScreen } from "../../video-render";
 
 // Small procedural textures drawn on canvases: no image assets, each generated once and shared.
@@ -42,7 +42,7 @@ function mappedFinish(size:number, data:ReturnType<typeof generateWoodMaps>) {
   },srgb),1,1);
   return {color:texture(data.pixels,true),linear:texture(data.linear,false)};
 }
-let wood:ReturnType<typeof mappedFinish>|undefined,linen:ReturnType<typeof mappedFinish>|undefined,leather:ReturnType<typeof mappedFinish>|undefined;
+let wood:ReturnType<typeof mappedFinish>|undefined,linen:ReturnType<typeof mappedFinish>|undefined,leather:ReturnType<typeof mappedFinish>|undefined,powder:ReturnType<typeof mappedFinish>|undefined;
 export function woodSurface() {
   if(!wood){
     const size=finishMapSizes(isMobileScreen(navigator)).wood;
@@ -67,6 +67,16 @@ export function linenSurface() {
     for(const map of [linen.color,linen.linear])map.repeat.set(3,3);
   }
   return linen;
+}
+
+export function powderCoatSurface(){
+  if(!powder){
+    const size=powderCoatSize(isMobileScreen(navigator));
+    powder=mappedFinish(size,generatePowderCoatMaps(size));
+    powder.color.name="Powder-coated chassis reflectance";
+    powder.linear.name="Powder coat microrelief and roughness";
+  }
+  return powder;
 }
 
 export function harpTexture() {

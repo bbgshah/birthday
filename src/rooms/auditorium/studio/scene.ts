@@ -10,7 +10,8 @@ import { Batch, boxG, cylG, rboxG } from "../prop";
 import { vuReading } from "./devices/meters";
 import { vuAngle, vuDial } from "./gfx";
 import { createScopes } from "./scopes";
-import { STUDIO_CEILING_Y } from "./acoustics";
+import { STUDIO_CEILING_Y,STUDIO_RACK_X,STUDIO_RACK_FRONT } from "./light-layout.ts";
+import {woodSurface,powderCoatSurface} from "../tex";
 import { fieldDisplay } from "./field";
 import { controlSolid } from "../layout";
 import type { Dev, Engine, Port } from "./engine";
@@ -25,7 +26,7 @@ interface Pl { x: number; y: number; z: number; ry: number; w: number; h: number
 interface Plate { small?: ReturnType<typeof tex>; last?: number; frontRevision?:number; rearRevision?:number; mesh?: THREE.Mesh; back?:THREE.Mesh; d: Dev; f?: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; r: { cv: HTMLCanvasElement; cx: CanvasRenderingContext2D; t: THREE.CanvasTexture }; rp: Pl }
 
 // Oversized rack units with a gap between machines, so every control is easy to see and tap.
-const U = .072, W = .78, GAP = .035, BASE = .52, FZ = -2.03, BZ = -2.78, RX = [-.76, .1, .96, 1.82]; // four joined cabinets along the right-hand wall
+const U = .072, W = .78, GAP = .035, BASE = .52, FZ = STUDIO_RACK_FRONT, BZ = -2.78, RX = STUDIO_RACK_X; // four joined cabinets along the right-hand wall
 // Each rack, bottom to top.
 const RACKS = [["pow", "ph", "dac", "sg", "tpg", "vmx", "vsc", "dpx", "ms", "hall-volume"], ["avp", "lim", "geq", "vu", "rta"], ["pa", "spk", "fosi", "cue"], ["dcp"]];
 const AUX = { x: .08, front: 1.64, rear: 2.32, base: .29, devices: ["pdu", "stems", "io", "clock"] };
@@ -66,11 +67,13 @@ import { movementDisplay } from "./movement-display";
 export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; programmeFrame: () => HTMLCanvasElement | null; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
 
   const cx0 = contents.position.x, cz0 = contents.position.z;
-  const dark = new THREE.MeshStandardMaterial({ color: 0x22272e, emissive: 0x070b12, roughness: .7, metalness: .3 });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x503127, emissive: 0x1f120d, roughness: .6 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x505761, emissive: 0x15191f, roughness: .5, metalness: .6 });
-  const add = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); contents.add(mesh); return mesh;
+  const timber=woodSurface(),powder=powderCoatSurface();
+  const coat={map:powder.color,roughnessMap:powder.linear,...(mobile?{}:{bumpMap:powder.linear,bumpScale:.0012})};
+  const dark = new THREE.MeshStandardMaterial({ ...coat,color:0x292e35,emissive:0x070b12,roughness:.78,metalness:.16 });
+  const wood = new THREE.MeshStandardMaterial({ color:0x674538,emissive:0x1f120d,roughness:.65,map:timber.color,roughnessMap:timber.linear,bumpMap:timber.linear,bumpScale:.004 });
+  const metal = new THREE.MeshStandardMaterial({ ...coat,color:0x555d66,emissive:0x15191f,roughness:.66,metalness:.42 });
+  const add = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material,bevel=0) => {
+    const mesh = new THREE.Mesh(bevel?rboxG(w,h,d,bevel):new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); contents.add(mesh); return mesh;
   };
   const plates: Plate[] = [];
   let dirty = true,revision=0;
@@ -80,7 +83,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const trim = new Batch();
   const nickel = new THREE.MeshStandardMaterial({ color: 0xb8c0c9, metalness: .55, roughness: .29, emissive: 0x292e33 });
   const signalWire = new THREE.MeshStandardMaterial({ color: 0x257f8d, emissive: 0x0b292c });
-  const black = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: .94, emissive: 0x040405 });
+  const black = new THREE.MeshStandardMaterial({ ...coat,color:0x17191d,roughness:.97,metalness:.06,emissive:0x040405 });
   function mount(x: number, y: number, h: number, z = FZ, side = 1) {
     for (const sign of [-1, 1]) {
       const rail = x + sign * .402;
@@ -118,7 +121,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   // racks
   for (const x of RX) {
     const z = (FZ + BZ) / 2;
-    trim.add(boxG(W + .08, rackHeight, FZ - BZ), black, [x, rackCenter, z]);
+    trim.add(rboxG(W + .08, rackHeight, FZ - BZ,.012), black, [x, rackCenter, z]);
     for (const y of [.44, STUDIO_CEILING_Y - .02]) {
       trim.add(boxG(W + .08, .04, FZ - BZ + .04), black, [x,y,z]);
       trim.add(boxG(W + .04, .055, .37), black, [x,y,BZ - .185]);
@@ -154,14 +157,14 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   faceplate(patch,new THREE.CanvasTexture(patch),yDrive+.125,.21);
   let driveAt=0, driveLit=false;
   const auxDepth = AUX.rear - AUX.front, auxZ = (AUX.rear + AUX.front) / 2;
-  trim.add(boxG(W + .08, auxHeight + .13, auxDepth), black, [AUX.x, AUX.base + auxHeight / 2, auxZ]);
+  trim.add(rboxG(W + .08, auxHeight + .13, auxDepth,.012), black, [AUX.x, AUX.base + auxHeight / 2, auxZ]);
   for (const y of [AUX.base - .07, AUX.base + auxHeight + .065]) {
     trim.add(boxG(W + .1, .045, auxDepth + .035), metal, [AUX.x, y, auxZ]);
   }
   controlSolid({ x1: cx0 + AUX.x - .44, x2: cx0 + AUX.x + .44, z1: cz0 + AUX.front, z2: cz0 + AUX.rear });
 
   // desk, monitor arm and near-field stands
-  add(1.15, .84, 2.7, -1.9, .42, 0, wood);
+  add(1.15, .84, 2.7, -1.9, .42, 0, wood,.027);
   for (const z of [-.62, .62]) {
     add(.04, .42, .3, -2.45, 1.05, z, metal);
     add(.04, .70, 1.22, -2.45, 1.5, z, dark);

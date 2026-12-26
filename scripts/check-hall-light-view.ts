@@ -8,9 +8,9 @@ import {createRoomReflections} from "../src/rooms/mansion/reflections";
 import {whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import {housePower} from "../src/rooms/mansion/power";
 import {cinemaWorld,placeCinema} from "../src/rooms/mansion/basement";
-import {AUDITORIUM as A,DECK_Y} from "../src/rooms/auditorium/layout.ts";
+import {AUDITORIUM as A,DECK_Y,CONTROL_ROOMS,TIER_Y} from "../src/rooms/auditorium/layout.ts";
 
-export async function checkHallLightView(){
+export async function checkHallLightView(studio=false){
   const W=720,H=420,canvas=document.createElement("canvas");document.body.append(canvas);
   const {output}=await openRoomRenderer(canvas,{forceWebGL:true}),renderer=output.renderer,scene=new THREE.Scene(),root=new THREE.Group();
   renderer.setSize(W,H,false);scene.add(root);placeCinema(root);scene.background=new THREE.Color(0x100b08);
@@ -18,7 +18,8 @@ export async function checkHallLightView(){
   hall.populate();housePower.set("master",true);housePower.set("auditorium",true);housePower.set("cinemaAV",false);
   installFixtureLighting(root);await installLightProbes(scene,[root]);
   const reflections=createRoomReflections(new THREE.Group(),root,new THREE.Group());reflections.setMode("baked");
-  const camera=new THREE.PerspectiveCamera(69,W/H,.05,100),eye=cinemaWorld({x:-16.2,y:DECK_Y+1.6,z:A.z+3.1}),aim=cinemaWorld({x:-27.8,y:6.6,z:A.z-1.1});
+  const r=CONTROL_ROOMS[0],cx=(r.x1+r.x2)/2,cz=(r.z1+r.z2)/2;
+  const camera=new THREE.PerspectiveCamera(69,W/H,.05,100),eye=cinemaWorld(studio?{x:cx+.8,y:TIER_Y+1.63,z:cz+1.06}:{x:-16.2,y:DECK_Y+1.6,z:A.z+3.1}),aim=cinemaWorld(studio?{x:cx-.68,y:TIER_Y+1.58,z:cz-2.5}:{x:-27.8,y:6.6,z:A.z-1.1});
   camera.position.set(eye.x,eye.y,eye.z);camera.lookAt(aim.x,aim.y,aim.z);reflections.update(eye.y,eye.x,eye.z,"auditorium");
   await whenBakedReflectionsReady();
   renderer.render(scene,camera);

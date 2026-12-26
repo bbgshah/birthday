@@ -15,6 +15,10 @@
 | Read the fourth rack | Live carriage positions, estimated coverage at seated ear height and 42 peak/RMS meters. Coverage is active in Transmit. Below it are the active programme name, play/pause and tap-to-seek controls for movie or discrete WAV playback. |
 | Check missing audio | Check the rack startup, selected input, amplifier mute and speaker patch. Highlights on the input panel can appear while the hall is silent in Preview. **NO SIGNAL** means the powered screen is waiting for a feed. |
 
+### AV control-room lighting and finishes
+
+The studio has six shielded ceiling downlights, four individually aimed rack washes, two console task strips and a restrained pair of secondary baked ceiling fills. The **Studio room lighting** and **Studio console and rack wash** breakers independently control each visible diffuser and its directional light contribution. The console has real walnut grain, the rack chassis use compact powder-coated relief, and the dark fabric absorber panels retain their original placement over recessed timber backing. Mobile uses the same baked directional field and smaller shared texture maps, with no added live lights.
+
 ### Architectural glazing
 
 The cinema’s warm-tinted balustrades and control-room observation windows share the estate’s thin dielectric sheet optics. Frontal glass remains clear, grazing views reflect more strongly, and desktop/mobile both use the existing baked cinema or studio captures without a refraction render target. The original tint, opacity and roughness remain unchanged in offline reflection captures. Screen and media surfaces retain their own materials.
