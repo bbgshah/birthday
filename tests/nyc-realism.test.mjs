@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {gunzipSync} from "node:zlib";
 import * as THREE from "three";
-import {buildNearFacade,nearFacadeBudget,facadePlan} from "../src/nyc/near-facade.ts";
+import {buildNearFacade,nearFacadeBudget,facadePlan,streetLevelPlan} from "../src/nyc/near-facade.ts";
 import {createTreeDetailMaterials,buildTreeDetail,treeDetailBudget} from "../src/nyc/tree-detail.ts";
 import {CLEAR_SKY_SUN_UV,clearSkySunDirection} from "../src/nyc/sky.ts";
 import {cityStart} from "../src/nyc/site.ts";
@@ -15,7 +15,7 @@ function stats(group){let draw=0,tri=0;group.traverse(o=>{if(o.isMesh){draw++;co
 test("actual Charles Street detail creates real recessed facade aperture meshes within desktop/mobile budgets",()=>{
  for(const mobile of [false,true]){
    const b=nearFacadeBudget(mobile),group=buildNearFacade(tile,materials,mobile,focus),s=stats(group);
-   assert.ok(group.userData.cells>0&&group.userData.cells<=b.cells);assert.ok(group.userData.edges<=b.edges);
+   assert.ok(group.userData.cells>0&&group.userData.cells<=b.cells);assert.ok(group.userData.edges<=b.edges);assert.ok(group.userData.streetEntrances>0&&group.userData.streetEntrances<=group.userData.edges);
    assert.ok(s.draw>2&&s.draw<=9);assert.ok(s.tri>0&&s.tri<=b.triangles);
    assert.ok(group.children.some(m=>m.name==="Recessed original facade closeGlass"||m.name==="Recessed original facade closeLit"));
  }
@@ -23,6 +23,15 @@ test("actual Charles Street detail creates real recessed facade aperture meshes 
 });
 test("facade floors and geometry preserve measured heights rather than inventing added storeys",()=>{
  for(const b of tile.b.slice(0,80)){const p=facadePlan(b,18);assert.equal(p.h,b[0]/10);assert.ok(p.floors>=1&&p.floors<=4);assert.ok(p.columns>=1)}
+});
+test("ground-level archetype selection is deterministic, bounded and illustrative",()=>{
+ const choices=new Set();
+ for(const b of tile.b.slice(0,120))for(let edge=0;edge<6;edge++){
+   const p=streetLevelPlan(b,18,8,edge);assert.deepEqual(p,streetLevelPlan(b,18,8,edge));
+   assert.ok(["residential","storefront","lobby"].includes(p.kind));assert.ok(p.entrance>=0&&p.entrance<8);assert.ok(p.plinth>=.13&&p.plinth<=.53);choices.add(p.kind);
+   assert.equal(streetLevelPlan(b,2.4,1,edge).entrance,-1);
+ }
+ assert.ok(choices.has("residential")&&choices.has("storefront"));
 });
 test("explicit realistic foliage keeps near card tier bounded on the actual mapped Manhattan tile",()=>{
  for(const mobile of [false,true]){

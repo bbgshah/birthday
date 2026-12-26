@@ -19,6 +19,18 @@ export function facadePlan(b:Building,len:number){
   const columns=Math.max(1,Math.round(len/module));
   return {h,groundHeight,floorHeight,floors,columns,isGlass,variation:id%9};
 }
+// Original street-level archetypes keyed to a mapped building, not a
+// reconstruction of its actual entrance, tenant or historic appearance.
+export function streetLevelPlan(b:Building,length:number,columns:number,edgeIndex:number){
+  const [,,,id]=b,glass=appearance(b).material==="glass",wide=length>=5.4&&columns>=2;
+  const roll=(salt:number)=>{let x=Math.imul(id|0,0x9e3779b1)^Math.imul(edgeIndex+salt,0x85ebca6b);x=Math.imul(x^(x>>>16),0x7feb352d);return ((x^(x>>>15))>>>0)/4294967296;};
+  // Unknown construction year does not imply a known use: variation remains
+  // explicitly illustrative, including unbranded storefront-like fronts.
+  const kind=glass?"lobby":wide&&roll(113)>.60?"storefront":"residential";
+  const entrance=length>=3.1&&columns>0?Math.min(columns-1,Math.floor(columns*(.27+.46*roll(117)))):-1;
+  const plinth=kind==="residential"?.33+.20*roll(129):kind==="storefront"?.24:.13;
+  return {kind,entrance,plinth};
+}
 class Batch{
   pos:number[]=[];uv:number[]=[];colors:number[]=[];
   readonly scale:number;constructor(scale:number){this.scale=scale;}
@@ -74,17 +86,17 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     }
   }
   candidates.sort((a,b)=>a.distance-b.distance||a.building[3]-b.building[3]||a.edgeIndex-b.edgeIndex);
-  let cells=0,edges=0;
+  let cells=0,edges=0,streetEntrances=0;const streetLevelTypes=new Set<string>();
   const triangleCount=()=>keys.reduce((n,k)=>n+batches[k].pos.length/9,0);
   for(const {building:b,edge:e,edgeIndex} of candidates){
     if(edges>=budget.edges||cells>=budget.cells||triangleCount()>=budget.triangles)break;
     const [,base,year,id]=b,y0=base/10,plan=facadePlan(b,e.length),palette=materialFor(b),wall=batches[palette],metal=batches.closeMetal,trim=batches.closeTrim,recess=batches.closeRecess;
-    const outer=plan.isGlass?.13:.215,inner=.037,cellW=e.length/plan.columns;
+    const outer=plan.isGlass?.13:.215,inner=.037,cellW=e.length/plan.columns,street=streetLevelPlan(b,e.length,plan.columns,edgeIndex);
     // Work in complete frontage strips rather than overlaying just a
     // window rectangle. The base mapped wall remains behind each real recess.
     const maxFloors=Math.min(plan.floors,Math.max(1,Math.floor((budget.cells-cells)/plan.columns)));
-    if(maxFloors<1||plan.columns>budget.cells-cells||triangleCount()+maxFloors*plan.columns*150>budget.triangles)continue;
-    edges++;
+    if(maxFloors<1||plan.columns>budget.cells-cells||triangleCount()+maxFloors*plan.columns*150+plan.columns*38>budget.triangles)continue;
+    edges++;streetLevelTypes.add(street.kind);
     const warm=new THREE.Color().setHSL(.075+rng(id,edgeIndex)*.035,.11+rng(id,edgeIndex+1)*.16,.65+rng(id,edgeIndex+3)*.13);
     const panelTint=new THREE.Color().setScalar(.75+rng(id,edgeIndex+12)*.2);
     for(let floor=0;floor<maxFloors;floor++){
@@ -92,9 +104,10 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
       if(height<1.5)continue;
       for(let col=0;col<plan.columns;col++){
         const u=col*cellW,seed=(edgeIndex*91+floor*41+col*71)|0,style=rng(id,seed);
-        const ground=floor===0,store=ground&&!plan.isGlass&&year>0&&e.length>7&&cellW>1.65&&rng(id,edgeIndex+5)>.38;
-        const door=store&&col===Math.floor(plan.columns*.5),jamb=Math.min(cellW*.29,plan.isGlass?.105:store?.19:.30+.1*style),windowW=Math.max(.38,cellW-2*jamb);
-        const sill=ground?(store?door?.13:.42:.62):.67,lintel=ground?(store?.35:.67):.50,windowH=Math.max(.48,height-sill-lintel);
+        const ground=floor===0,store=ground&&street.kind==="storefront",residential=ground&&street.kind==="residential",lobby=ground&&street.kind==="lobby";
+        const door=ground&&col===street.entrance,woodDoor=door&&residential;
+        const jamb=Math.min(cellW*.34,door&&residential?Math.max(.30,(cellW-1.35)*.5):plan.isGlass?.105:store?.19:.30+.10*style),windowW=Math.max(.38,cellW-2*jamb);
+        const sill=ground?(door?.085:residential?.84+.19*style:store?.39:.29):.67,lintel=ground?(door?.52:store?.35:lobby?.39:.64):.50,windowH=Math.max(.48,height-sill-lintel);
         const wx=u+jamb,wy=bottom+sill;
         // Four solid masonry/metal strips form a true aperture with
         // visible sides, measured in metres and textured at world scale.
@@ -106,7 +119,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
         // texture without a false transparent room reconstruction.
         face(recess,e,wx,wy,windowW,windowH,inner+.005);
         const frameWidth=plan.isGlass?.055:store?.053:.063,glassGap=.013;
-        const framing=store&&style>.68?batches.closeWood:metal;
+        const framing=woodDoor||store&&style>.68?batches.closeWood:metal;
         box(framing,e,wx,wy,frameWidth,windowH,inner+.075,inner+.02);
         box(framing,e,wx+windowW-frameWidth,wy,frameWidth,windowH,inner+.075,inner+.02);
         box(framing,e,wx+frameWidth,wy,windowW-2*frameWidth,frameWidth,inner+.075,inner+.02);
@@ -114,10 +127,40 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
         const wi=windowW-2*(frameWidth+glassGap),hi=windowH-2*(frameWidth+glassGap),gx=wx+frameWidth+glassGap,gy=wy+frameWidth+glassGap;
         const glassTint=new THREE.Color().setHSL(.52+style*.085,.15+.12*style,.37+.14*rng(id,seed+2));
         const target=rng(id,seed+3)>.38?batches.closeLit:batches.closeGlass;
-        face(target,e,gx,gy,wi,hi,inner+.037,glassTint);
-        if(windowW>.9){const mid=wx+windowW/2;box(framing,e,mid-.024,gy,.048,hi,inner+.079,inner+.03)}
-        if(!store&&windowH>1.2&&(!plan.isGlass||style>.67))box(framing,e,gx,wy+windowH*.54,wi,.043,inner+.077,inner+.032);
-        if(!plan.isGlass&&!store){
+        if(door){
+          streetEntrances++;
+          // A real-volume but non-interactive illustrated entrance: separate
+          // transom, door panel and kickplate, not another generic window.
+          const transom=Math.min(.47,hi*.19),doorH=hi-transom-.055,dark=new THREE.Color().setHSL(.045+style*.04,.23,.32+style*.10);
+          if(woodDoor){
+            face(batches.closeWood,e,gx,gy,wi,doorH,inner+.038,dark);
+            const insetW=Math.max(.08,wi-.24),insetH=Math.max(.10,doorH*.31),panel=new THREE.Color().setHSL(.065,.19,.22+.06*style);
+            face(batches.closeWood,e,gx+.12,gy+.19,insetW,insetH,inner+.052,panel);
+            face(batches.closeWood,e,gx+.12,gy+doorH*.53,insetW,insetH,inner+.052,panel);
+            // Low plinth and stone surround, with no protruding stairs or
+            // claimed real doorway / collision change.
+            box(trim,e,wx-.075,wy, .075,doorH+.08,outer+.064,outer-.01,warm);
+            box(trim,e,wx+windowW,wy,.075,doorH+.08,outer+.064,outer-.01,warm);
+            box(trim,e,wx-.075,wy+windowH+.025,windowW+.15,.11,outer+.095,outer-.02,warm);
+          }else{
+            face(target,e,gx,gy,wi,doorH,inner+.037,glassTint);
+            if(wi>1.05)box(framing,e,gx+wi*.50-.027,gy,.054,doorH,inner+.082,inner+.028);
+          }
+          face(batches.closeGlass,e,gx,gy+doorH+.055,wi,transom,inner+.038,glassTint.clone().multiplyScalar(.83));
+          box(framing,e,gx,gy+doorH,wi,.055,inner+.084,inner+.027);
+          box(metal,e,gx,gy,wi,.115,inner+.087,inner+.025);
+          box(trim,e,gx+wi*(wi>1.05?.54:.80),gy+doorH*.45,.035,.19,inner+.13,inner+.071);
+        }else{
+          face(target,e,gx,gy,wi,hi,inner+.037,glassTint);
+          if(windowW>.9){const mid=wx+windowW/2;box(framing,e,mid-.024,gy,.048,hi,inner+.079,inner+.03)}
+          if(!store&&windowH>1.2&&(!plan.isGlass||style>.67))box(framing,e,gx,wy+windowH*.54,wi,.043,inner+.077,inner+.032);
+        }
+        if(ground&&!door&&!plan.isGlass){
+          // A narrow weathered base course grounds the lower masonry wall.
+          const baseHeight=Math.min(sill-.045,street.plinth),baseTint=new THREE.Color().setHSL(.065,.10,.51+.12*style);
+          if(baseHeight>.08){face(trim,e,u+.004,bottom+.012,cellW-.008,baseHeight,outer+.008,baseTint);box(trim,e,u,bottom+baseHeight,cellW,.042,outer+.055,outer-.004,warm.clone().multiplyScalar(.86))}
+        }
+        if(!plan.isGlass&&!store&&!door){
           box(trim,e,wx-.045,wy-.07,windowW+.09,.085,outer+.13,outer-.04,warm);
           if(year>0&&year<1940&&floor===1)box(trim,e,wx-.04,wy+windowH+.025,windowW+.08,.10,outer+.09,outer-.025,warm);
         }
@@ -125,7 +168,6 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
           // Restrained blank fascia and door kickplate; never invent a
           // real tenant, signage, address, or business.
           box(trim,e,u+.05,bottom+height-.30,cellW-.10,.22,outer+.025,outer-.02,warm);
-          if(door){box(framing,e,gx,gy,wi,.13,inner+.09,inner+.025);box(trim,e,gx+wi*.81,gy+hi*.43,.036,.22,inner+.13,inner+.075)}
           if(!mobile&&style>.76&&floor===0&&triangleCount()<budget.triangles-80){
             const awningTint=new THREE.Color().setHSL(.40+style*.08,.18,.39);
             box(batches.closeWood,e,u+.10,bottom+height-.55,cellW-.20,.08,outer+.52,outer-.02,awningTint);
@@ -164,6 +206,6 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     if(!plan.isGlass&&plan.h>6&&plan.h<36&&triangleCount()<budget.triangles-30)box(trim,e,0,y0+plan.h-.23,e.length,.20,outer+.16,outer-.02,warm);
   }
   for(const k of keys){const mesh=batches[k].mesh(m[k],"Recessed original facade "+k);if(mesh)out.add(mesh)}
-  out.userData={cells,edges,triangles:triangleCount(),geometry:"original facade relief on measured footprint"};
+  out.userData={cells,edges,streetEntrances,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),geometry:"original facade relief on measured footprint"};
   return out;
 }
