@@ -1,0 +1,13 @@
+# Shared Drive playback recovery
+
+The party host owns play/pause and the media clock. Every shared seek, active late join or sustained underrun freezes the playhead in a readiness round. Each client still requires ten contiguous seconds (or the remaining duration) before a synchronized start.
+
+- Buffer reports now have the existing sender-local sequence number. A delayed or duplicate same-round report cannot overwrite newer readiness, and a report for an older source/round is discarded.
+- A connected guest whose readiness reports expire contributes zero, not a fictitious healthy buffer. The existing 750ms underrun hysteresis prevents isolated low samples from pausing the group.
+- A guest that receives no authoritative host media heartbeat for 4.5 seconds locally pauses. A newer authoritative heartbeat must re-align the guest before resume; a disconnect clears the old shared media as before.
+- A network read failure on the **currently selected streaming Drive source only** retries the existing media URL after bounded 0.75/2/6-second backoff. A metadata load that remains stalled for 15 seconds may retry within the same three-attempt budget. The decoder restores its held playback position after reload before reporting readiness; local files, cached blobs and unsupported decoders do not automatically reload. Exhaustion exposes Retry connection for another user-initiated attempt.
+- Explicit host pause, replacement, teardown, or a newer readiness round invalidates pending asynchronous Play completion. The host starts only if the same source and round still have playback intent and fresh readiness. Permission gestures during a held/paused round are local, muted and bounded; they restore the original paused position and audio state instead of becoming a shared Play command.
+
+No additional media files, source identities, user-specific error details, or timing data are shared beyond the existing protocol. Testing uses synthetic media, never a real private title or remote source.
+
+`node --test tests/party-drive-recovery.test.mjs tests/party.test.mjs tests/party-wire.test.mjs tests/party-harness.test.mjs` verifies bounded retry/restore, invalid and permanent errors, source replacement, stale readiness/authority, duplicate/reorder rejection, resume token cancellation and muted permission teardown. The opt-in three-context Chromium fixture additionally exercises stale same-round packet replay, silent-open host heartbeat loss/recovery and explicit pause cancellation while the native decoder readiness start is pending. See [party mesh regression](party-mesh-regression.md).

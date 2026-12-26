@@ -26,7 +26,7 @@ type NativeInspection={
 };
 type TestParty={
  init(id:string,asHost:boolean):void;bind(c:unknown):void;freeze():void;tick():void;render():void;
- capture():Promise<void>;frame(frame:string,epoch?:number):void;hold():void;mediaTick():void;publish():void;inspect():NativeInspection;
+ capture():Promise<void>;frame(frame:string,epoch?:number):void;hold():void;mediaTick():void;ageAuthority(ms:number):void;publish():void;inspect():NativeInspection;
 };
 type BridgeWindow=Window & {
   __partyMeshCollect:(from:string,to:string,message:WireMessage)=>void;
@@ -167,6 +167,9 @@ const api={
  },
  mediaFault(code:number|null){media.error=code===null?null:{code};},
  mediaTick(){testParty.mediaTick();},
+ ageAuthority(ms:number){testParty.ageAuthority(ms);},
+ holdMedia(){testParty.hold();},
+ pauseMedia(){controls.querySelector<HTMLButtonElement>("[data-play]")?.click();},
  publish(){testParty.publish();},
  inspect(){
   return {...testParty.inspect(),power:{foyer:housePower.state.foyer,grounds:housePower.state.grounds,chess:housePower.state.chess},

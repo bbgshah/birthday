@@ -31,6 +31,7 @@ export const __testParty={
  frame(frame:string,epoch?:number){if(peer?.id)send({k:"phone",id:peer.id,frame,epoch:epoch??localPhone.epoch});},
  hold(){hold();},
  mediaTick(){driveTick();},
+ ageAuthority(ms:number){if(last)last={...last,at:performance.now()-ms};driveTick();},
  publish(){publish();},
  inspect(){
   const remote=Object.fromEntries([...avatars].map(([id,a])=>{

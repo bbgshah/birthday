@@ -198,15 +198,28 @@ export async function checkPartyMesh(){
   // paused while one participant reports unsupported media, publish aggregate
   // readiness, and start once all three report their buffer.
   client("host").mediaStart();drain();tick();
-  client("b2").mediaFault(4);client("a").mediaTick();client("b2").mediaTick();drain();client("host").mediaTick();drain();
+  client("b2").mediaFault(4);client("a").mediaTick();client("b2").mediaTick();
+  const oldReadiness=take(receipt("b2","buffer"),"initial decode fault report");deliver(oldReadiness);drain();client("host").mediaTick();drain();
   check(inspect("host").media.paused&&inspect("host").media.status.includes("cannot decode"),"Host started before group media readiness or omitted decoder failure");
-  client("b2").mediaFault(null);client("a").mediaTick();client("b2").mediaTick();drain();client("host").mediaTick();drain();
-  await delay();check(all(s=>!s.media.paused),"Ready synchronized group did not start synthetic media");
+  client("b2").mediaFault(null);client("a").mediaTick();client("b2").mediaTick();drain();
+  deliver(oldReadiness);reordered++;duplicates++;drain();client("host").mediaTick();drain();
+  await delay();drain();await delay();drain();check(all(s=>!s.media.paused),"Ready synchronized group did not start synthetic media");
+  // Simulate a silent but still-open host channel, not an explicit disconnect.
+  client("a").ageAuthority(4600);drain();
+  check(inspect("a").media.paused&&!inspect("host").media.paused,"Stale heartbeat failed to locally pause guest");
+  client("host").publish();drain();await delay();drain();
+  check(!inspect("a").media.paused,"Fresh authoritative heartbeat failed to resume aligned guest");
+  // A pending asynchronous start must not undo the host's explicit pause.
+  client("host").holdMedia();drain();client("a").mediaTick();client("b2").mediaTick();drain();client("host").mediaTick();
+  client("host").pauseMedia();drain();await delay();drain();await delay();drain();
+  check(all(s=>s.media.paused),"Cancelled host readiness round auto-played after pause");
+  client("host").holdMedia();drain();client("a").mediaTick();client("b2").mediaTick();drain();client("host").mediaTick();
+  await delay();drain();await delay();drain();check(all(s=>!s.media.paused),"Explicit new host round did not resume");
   client("host").drop("a");client("a").drop("host");drain();check(inspect("a").media.paused&&inspect("a").status?.includes("Reconnecting"),"Host loss did not pause media or show reconnect state");
   const localCamera=inspect("a").camera;client("a").position(localCamera.x+.5,localCamera.y,localCamera.z);
   check(inspect("a").camera.x!==localCamera.x&&!inspect("a").dialogOpen,"Reconnect blocked local camera or opened a modal");
   return {contexts:3,delivered,duplicates,reordered,dropped,breakerSnapshots:"converged",lazySlider:"sealed then converged",curtain:"converged",
-   liftFloor:target,seats:"one winner, no stale resurrection",phone:"actual JPEG relay, epoch invalidation, privacy redaction",game:"court and chess authority, reset, late join",media:"controlled decoder readiness and host-loss pause"};
+   liftFloor:target,seats:"one winner, no stale resurrection",phone:"actual JPEG relay, epoch invalidation, privacy redaction",game:"court and chess authority, reset, late join",media:"controlled decoder readiness, stale report/heartbeat, explicit pause and host-loss pause"};
  }finally{
   delete root.__partyMeshCollect;delete root.__partyClientReady;
   for(const frame of frames)frame.remove();

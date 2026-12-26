@@ -9,6 +9,7 @@ import { validPartyPacket, sendPartyPacket,validSharedState } from "./party-wire
 import {mediaFault,readinessFaultCount,readinessFaultLabel,type ReadinessFault} from "./party-media-status.ts";
 import {physicalActionAllowed,authoritativeGameChannel,hostGameChannel} from "./party-action-policy.ts";
 import {revisionGate,fieldRevisions,coalesceDelta,phoneEpoch,mirrorInbox,partySeatKey,partySeatWinner,type SeatPoint} from "./party-revisions.ts";
+import {driveNetworkRecovery,freshHostHeartbeat,resumeGate,permissionProbe} from "./party-drive-recovery.ts";
 import { PRELOAD_SECONDS, guestPreload, playbackGuard, bufferPercent, groupProgress, tryMediaSeek } from "./drive-buffer";
 import { cinemaLocal } from "./rooms/mansion/basement";
 import { TIER_Y } from "./rooms/auditorium/layout";
@@ -66,7 +67,7 @@ const phoneHeld=()=>{
   const panel=document.querySelector("#ph");
   return Boolean((window as any).PHN?.held)&&(!panel||panel.classList.contains("on")&&!panel.classList.contains("off"));
 };
-const ownSequence=(m:Msg):Msg=>["pose","phone","state","action","transport","cine","ui"].includes(m.k)?{...m,seq:++sendRevision}:m;
+const ownSequence=(m:Msg):Msg=>["pose","phone","state","action","transport","cine","ui","buffer"].includes(m.k)?{...m,seq:++sendRevision}:m;
 const footsteps=new Map<string,RemoteFootsteps>();
 let remoteStepDue=0;
 const freshPose=(id:string,now=performance.now())=>now-(positionAt.get(id)??-Infinity)<3000;
@@ -222,19 +223,23 @@ const cinema = () => (window as any).Cinema as {
 const snapshot = (): Cine => {
   const c = cinema()!, transmitting = c.transmitting();
   return { ...group, round, waiting, transmitting, drive: hosting ? c.drive() : undefined,
-    paused: c.video.paused, t: c.video.currentTime, at: performance.now() };
+    paused: waiting||unlock.active()||c.video.paused, t: heldPosition??networkRecovery.position()??unlock.position()??c.video.currentTime, at: performance.now() };
 };
 const target = (s: Cine) => playheadAt(s,performance.now());
 
-const preload=guestPreload(), guard=playbackGuard();
+const preload=guestPreload(), guard=playbackGuard(), networkRecovery=driveNetworkRecovery(), resume=resumeGate(),unlock=permissionProbe();
+let heldPosition:number|undefined,hostWantsPlayback=false,resumeFailures=0,resumeAfter=0;
+function cancelResume(){resume.invalidate();resumeFailures=0;resumeAfter=0;}
 let guestAligned="",guestSeekRequested="";
 function apply() {
   const c = cinema(), s = last;
   if (!c || !s) return;
+  if(!hosting&&s.drive&&!freshHostHeartbeat(s,performance.now())){unlock.stop();preload.reset();guestAligned=guestSeekRequested="";if(!c.video.paused)c.video.pause();return;}
   if (!hosting) {
     if (s.drive && !c.useSharedDrive(s.drive)) return;
     if (!s.drive) c.clearSharedDrive();
   }
+  if(!hosting&&s.drive&&!s.waiting&&!s.paused)unlock.stop();
   if (!hosting && s.drive && s.waiting && s.transmitting) {
     // Identical host heartbeats must not cancel a pending decoder warm-up.
     if(preload.align(s.drive.id+"/"+s.round+"/"+s.t))return;
@@ -242,10 +247,10 @@ function apply() {
   if (s.demo || !c.active()) return;
   const v = c.video;
   if (!v.src) return;
-  if(!hosting&&s.drive&&(s.paused||s.waiting)&&!v.paused)v.pause();
+  if(!hosting&&s.drive&&(s.paused||s.waiting)&&!v.paused&&!unlock.active())v.pause();
   if (s.drive && !hosting && s.transmitting && !c.transmitting()) c.output(true);
   const go = () => {
-    if (last !== s || !c.active()) return;
+    if (last !== s || !c.active() || networkRecovery.active() || unlock.active()) return;
     if (s.transmitting !== undefined && c.transmitting() !== s.transmitting) c.output(s.transmitting);
     const position = Math.max(0,Math.min(Number.isFinite(v.duration) ? v.duration : Infinity,target(s)));
     const held=s.paused || s.waiting;
@@ -299,10 +304,11 @@ function publish() {
 let round=0, waiting=false, blocked=false, heartbeat=0;
 let group={minimum:0,ready:0,total:1,faults:{decode:0,network:0,gesture:0}};
 const reports=new Map<DataConnection,{percent:number;at:number;fault?:ReadinessFault}>();
-function hold() {
+function hold(position?:number) {
   const c=cinema();
   if (!hosting || !c?.drive() || !c.transmitting()) return;
-  guard.reset();
+  unlock.stop();guard.reset();cancelResume();hostWantsPlayback=true;
+  heldPosition=position??heldPosition??c.video.currentTime;
   round++;
   reports.clear();
   group={minimum:0,ready:0,total:conns.size+1,faults:{decode:0,network:0,gesture:0}};
@@ -314,26 +320,50 @@ function driveTick() {
   const c=cinema(), movie=c?.drive();
   if (!c || !movie) return;
   const v=c.video, now=performance.now();
-  const misaligned=!hosting && last?.waiting && Math.abs(v.currentTime-last.t)>.06;
-  const guestHold=!hosting && last?.drive?.id===movie.id && last.waiting && c.transmitting();
+  const sharedGuest=!hosting&&last?.drive?.id===movie.id;
+  const authorityFresh=!sharedGuest||freshHostHeartbeat(last,now);
+  if(!authorityFresh&&!hosting){
+    unlock.stop();preload.reset();guestAligned=guestSeekRequested="";
+    if(!v.paused)v.pause();
+  }
+  // A streaming decoder network error is recoverable without reselecting
+  // the movie. Freeze the host's intended playhead before load() resets it.
+  if(hosting&&v.error?.code===2&&hostWantsPlayback&&!waiting&&c.transmitting())hold(v.currentTime);
+  const recoveryTarget=hosting?heldPosition??networkRecovery.position()??v.currentTime:
+    authorityFresh&&last?.drive?.id===movie.id?target(last):v.currentTime;
+  const recovering=networkRecovery.tick(v,movie.id,recoveryTarget,now,!document.hidden&&authorityFresh);
+  if(hosting&&heldPosition!==undefined&&Number.isFinite(v.duration))heldPosition=Math.min(heldPosition,v.duration);
+  if(hosting&&waiting&&heldPosition!==undefined&&Number.isFinite(v.duration)&&v.duration>0&&heldPosition>=v.duration-.01){
+    waiting=false;heldPosition=undefined;hostWantsPlayback=false;cancelResume();v.pause();publish();
+  }
+  if(recovering){unlock.stop();preload.reset();}
+  const hostMisaligned=hosting&&waiting&&heldPosition!==undefined&&Math.abs(v.currentTime-heldPosition)>.06;
+  if(hostMisaligned&&!recovering&&!resume.pending()&&!v.seeking&&!seekTimer)tryMediaSeek(v,heldPosition!);
+  const misaligned=hostMisaligned||!hosting && last?.waiting && Math.abs(v.currentTime-last.t)>.06;
+  const guestHold=!hosting && authorityFresh && !recovering && last?.drive?.id===movie.id && last.waiting && c.transmitting();
   const stalled=v.src!=="" && guestHold && !blocked && preload.tick(v,last!.t,now);
-  const local=!v.src || preload.running() || blocked || misaligned || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
+  const local=!authorityFresh || recovering || unlock.active() || !v.src || preload.running() || blocked || misaligned || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
   if (hosting) {
     group={...groupProgress(conns,reports,local,now),faults:readinessFaultCount(conns,reports,mediaFault(v.error,blocked),now)};
-    if (!c.transmitting()) waiting=false;
+    if (!c.transmitting()) {waiting=false;heldPosition=undefined;hostWantsPlayback=false;cancelResume();}
     else if (!v.seeking && !seekTimer) {
-      if (waiting && group.minimum===100) {
-        waiting=false;
-        const startRound=round;
-        void v.play().catch(error=>{
-          if (c.drive()===movie && round===startRound && c.transmitting() && error.name==="NotAllowedError") { blocked=true; hold(); }
-        });
-        publish();
-      } else if (!waiting && !v.paused && guard.rebuffer(Math.min(local,...Array.from(conns,c=>{
-        const sample=reports.get(c);
-        return sample&&now-sample.at<3500?sample.percent:100;
-      })),now)) hold();
-      else if (now>=heartbeat) { heartbeat=now+1000; publish(); }
+      if(resume.expired(now)){resume.invalidate();v.pause();resumeFailures++;resumeAfter=now+2000;if(resumeFailures>=3)blocked=true;}
+      if (waiting && hostWantsPlayback && !blocked && group.minimum===100 && now>=resumeAfter && !resume.pending()) {
+        const token=resume.begin(now)!,startRound=round;
+        const fail=(error:unknown)=>{
+          if(!resume.finish(token)||c.drive()!==movie||round!==startRound||!hostWantsPlayback||!waiting)return;
+          v.pause();resumeFailures++;resumeAfter=performance.now()+2000;
+          if((error as {name?:string})?.name==="NotAllowedError"||resumeFailures>=3)blocked=true;
+          publish();
+        };
+        try{void Promise.resolve(v.play()).then(()=>{
+          if(!resume.finish(token)||c.drive()!==movie||round!==startRound||!hostWantsPlayback||!waiting||!c.transmitting())return;
+          const ready=groupProgress(conns,reports,bufferPercent(v)>=95?100:0,performance.now()).minimum===100;
+          if(!ready||!c.readyForDrive()){v.pause();resumeAfter=performance.now()+500;return;}
+          waiting=false;heldPosition=undefined;resumeFailures=0;resumeAfter=0;publish();
+        },fail);}catch(error){fail(error);}
+      } else if (!waiting && hostWantsPlayback && !v.paused && guard.rebuffer(group.minimum,now)) hold(v.currentTime);
+      if(now>=heartbeat) { heartbeat=now+1000; publish(); }
     }
   } else if (last?.drive?.id===movie.id) {
     send({k:"buffer",id:movie.id,round:last.round??0,percent:local,fault:mediaFault(v.error,blocked)});
@@ -342,17 +372,19 @@ function driveTick() {
   const label=c.controls.querySelector<HTMLElement>("[data-buffer]");
   if (label) {
     const message=v.dataset.download!==undefined ? "Downloading "+v.dataset.download+"%" :
-      v.src.startsWith("blob:") && !v.error && !blocked ? "Downloaded · "+local+"% ready" : v.error ? (mediaFault(v.error,false)==="decode"?"This device cannot decode the selected source":"Server unavailable") : blocked ? "Tap Enable playback" :
+      v.src.startsWith("blob:") && !v.error && !blocked ? "Downloaded · "+local+"% ready" : networkRecovery.exhausted()?"Network unavailable · retry connection":recovering&&!v.error?"Recovering selected source · "+networkRecovery.attempts()+"/3":v.error ? (mediaFault(v.error,false)==="decode"?"This device cannot decode the selected source":networkRecovery.exhausted()?"Network unavailable · retry connection":recovering?"Recovering selected source · "+networkRecovery.attempts()+"/3":"Server unavailable") : blocked ? "Tap Enable playback" :
       "Preload "+local+"% · " + PRELOAD_SECONDS + "s target";
     const text=message+(c.transmitting() ? " · Party "+(summary?.minimum??0)+"% · "+(summary?.ready??0)+"/"+(summary?.total??1)+" ready"+readinessFaultLabel(summary?.faults) : "");
     if (label.textContent!==text) label.textContent=text;
   }
   const button=c.controls.querySelector<HTMLButtonElement>("[data-enable]");
-  const enable=v.dataset.download===undefined && (blocked || stalled || (!preload.running() && local===0 && !v.error && v.readyState<3 && v.paused));
+  const retryNetwork=networkRecovery.exhausted();
+  const enable=v.dataset.download===undefined && (retryNetwork || blocked || stalled || (!preload.running() && local===0 && !v.error && v.readyState<3 && v.paused));
   if (button) {
     if (enable && button.hidden && c.transmitting() && !blocked && !hosting)
       notice("Server buffering. Open Phone → Home and tap Enable playback if needed.");
     button.hidden=!enable;
+    const actionLabel=retryNetwork?"Retry connection":"Enable playback";if(button.textContent!==actionLabel)button.textContent=actionLabel;
   }
   if (hosting && waiting) {
     const play=c.controls.querySelector<HTMLButtonElement>("[data-play]");
@@ -467,7 +499,7 @@ function hookRoom() {
     guestAligned=guestSeekRequested="";
     round++;
     group={minimum:0,ready:0,total:conns.size+1,faults:{decode:0,network:0,gesture:0}};
-    blocked=waiting=false;
+    unlock.stop();blocked=waiting=false;heldPosition=undefined;hostWantsPlayback=false;cancelResume();networkRecovery.reset();
     reports.clear();
   });
   c.controls.addEventListener("party-drive-start",event=>{
@@ -479,20 +511,24 @@ function hookRoom() {
     const el=event.target as Element;
     if (!c.drive()) return;
     if (el.closest("[data-enable]")) {
+      if(c.video.error?.code===2||networkRecovery.exhausted()){networkRecovery.restart(performance.now());return;}
       if(!hosting && last?.waiting && !blocked && bufferPercent(c.video)<100) {
         preload.prime(c.video,last.t,performance.now());
         return;
       }
-      blocked=false;
-      const paused=hosting?waiting||c.video.paused:last?.waiting||last?.paused;
-      void c.video.play().then(()=>{if(paused)c.video.pause();})
-        .catch(()=>{blocked=true;});
+      blocked=false;resumeFailures=0;resumeAfter=0;
+      const paused=hosting?waiting||!hostWantsPlayback:!last||last.waiting||last.paused||!freshHostHeartbeat(last,performance.now());
+      if(paused){
+        // Local authorization only; no audible playback or host Play
+        // publication while the permission probe is active.
+        unlock.start(c.video,()=>{blocked=true;});
+      }else if(!hosting)apply();
       return;
     }
 
     if (hosting && waiting && el.closest("[data-play]")) {
-      cancelScrub();
-      event.stopImmediatePropagation();waiting=false;c.video.pause();el.textContent="Play";publish();
+      unlock.stop();cancelScrub();
+      event.stopImmediatePropagation();waiting=false;heldPosition=undefined;hostWantsPlayback=false;cancelResume();c.video.pause();el.textContent="Play";publish();
     }
   },true);
   c.controls.addEventListener("party-command",event=>{
@@ -516,17 +552,17 @@ function hookRoom() {
   c.controls.addEventListener("cinema-drive-state", () => {
     if (!hosting) return;
     if (c.transmitting() && c.drive() && !c.video.paused) hold();
-    else { waiting=false; reports.clear(); publish(); }
+    else { waiting=false;heldPosition=undefined;hostWantsPlayback=false;cancelResume();reports.clear();publish(); }
   });
   // Both the field monitor and the phone can seek. Collapse a slider drag
   // into one new readiness round instead of repeatedly seeking every guest.
   const scrub=()=>{
-    if (!hosting || !c.drive())return;
+    if (!hosting || !c.drive()||networkRecovery.active()||unlock.active()||(waiting&&heldPosition!==undefined&&Math.abs(c.video.currentTime-heldPosition)<.06))return;
     cancelScrub();
     seekTimer=window.setTimeout(()=>{
       seekTimer=0;
       if(c.video.seeking || !c.drive())return;
-      if(c.transmitting()&&(waiting || !c.video.paused))hold();
+      if(c.transmitting()&&(waiting || !c.video.paused))hold(c.video.currentTime);
       else publish();
     },150);
   };
@@ -534,7 +570,9 @@ function hookRoom() {
   c.video.addEventListener("seeked",()=>{if(hosting)scrub();else apply();});
   for (const event of ["play","pause","ended"])
     c.video.addEventListener(event, () => {
-      if (hosting && c.drive() && !seekTimer && !c.video.seeking) {
+      if (hosting && c.drive() && !seekTimer && !c.video.seeking && !unlock.active()) {
+        if(event==="play"&&!waiting&&!networkRecovery.active())hostWantsPlayback=true;
+        if(event==="ended"||event==="pause"&&!waiting&&!networkRecovery.active()&&!c.video.error){hostWantsPlayback=false;heldPosition=undefined;cancelResume();}
         if(c.video.paused)guard.reset();
         publish();
       }
@@ -603,7 +641,7 @@ function wire(c: DataConnection) {
       return;
     }
     if (m.k==="buffer") {
-      if (hosting && m.round===round && m.id===cinema()?.drive()?.id && Number.isInteger(m.percent) && m.percent>=0 && m.percent<=100)
+      if (hosting && m.round===round && m.id===cinema()?.drive()?.id && Number.isInteger(m.percent) && m.percent>=0 && m.percent<=100 && eventRevisions.accept("buffer",m.seq))
         reports.set(c,{percent:m.percent,at:performance.now(),fault:m.fault});
       return;
     }
@@ -708,7 +746,7 @@ function resetShared() {
   for (const key of Object.keys(known)) delete known[key];
   for (const key of Object.keys(pending)) delete pending[key];
   sharedWarningAt.clear();
-  waiting=blocked=false;reports.clear();
+  unlock.stop();waiting=blocked=false;heldPosition=undefined;hostWantsPlayback=false;cancelResume();networkRecovery.reset();reports.clear();
   if(last?.drive)cinema()?.video.pause();
   last = null;
   cinema()?.clearSharedDrive();
