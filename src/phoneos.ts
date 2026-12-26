@@ -10,7 +10,9 @@ import {phoneControls} from "./comfort";
 import {appearance} from "./appearance.ts";
 import {PHONE_THEMES} from "./appearance-model.ts";
 import {appearanceControls,applyHudAppearance} from "./appearance-controls.ts";
-import {phoneInput} from "./phone-input.ts";
+import {phoneGestureLabel,phoneInput} from "./phone-input.ts";
+import {focusSafely,visiblePhoneTargets} from "./phone-focus.ts";
+import {privatePhoneApp} from "./phone-privacy.ts";
 import { instructions, homeApp } from "./phone-house";
 import tvCss from "./tvos.css?inline";
 import { setPhoneVideo } from "./video-render";
@@ -46,7 +48,7 @@ if (sc) (function () {
   const os = E("div"); os.id = "phos";
   os.innerHTML = '<div class="hg" id="pho-hg"><div class="pgs"></div><div class="gd"><div class="dots"></div><div class="dock"></div></div></div>' +
     '<div id="pho-wins"></div><div id="pho-sw"><div class="swr"></div></div>' +
-    '<div id="pho-sb"><span class="tm"></span><div class="r"></div></div><div id="pho-hb" role="button" tabindex="0" aria-label="Unlock or return Home"><i></i></div>';
+    '<div id="pho-sb"><span class="tm"></span><div class="r"></div></div><div id="pho-hb" role="button" tabindex="0" aria-label="Unlock, return Home or open app switcher with Shift Enter" aria-keyshortcuts="Shift+Enter"><i></i></div>';
   sc.append(os);
   const pc = E("div"); pc.id = "phpc";
   sc.insertBefore(pc, os);
@@ -70,6 +72,7 @@ if (sc) (function () {
     sc.classList.toggle("large-targets",p.largeTargets);
     sc.classList.toggle("tap-feedback",p.tapFeedback);
     sc.querySelectorAll("[data-phone-shortcut]").forEach(el=>el.textContent=p.shortcut.slice(3));
+    sc.querySelectorAll("[data-phone-gesture]").forEach(el=>el.textContent=phoneGestureLabel());
   }
   updatePreferences();
   addEventListener("phone:preferences",updatePreferences);
@@ -117,7 +120,8 @@ if (sc) (function () {
         if((e.target as Element)?.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])"))return;
         e.preventDefault();e.stopImmediatePropagation();
         if(sw.classList.contains("on")){closeSw();homeFx(false,240);}
-        else if(cur&&!busy)closeToHome();
+        else if(cur)closeToHome();
+        else if(busy)return;
         else if(sc.classList.contains("os"))lockPhone();
         else window.PhoneIntro?.close();
       }
@@ -151,7 +155,7 @@ if (sc) (function () {
   }
   const leaveRoom = () => { try { window.PhoneIntro.close(); } catch (e) {} };
   function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove("on"), 3800); }
-  function lockPhone() {
+  function lockPhone(event) {
     cancelPin();cancelGestures();resumeApp?.cancel();transitionEpoch++;
     for(const w of wins.values()){
       hideApp(w);w.el.getAnimations().forEach(a=>a.cancel());w.c.getAnimations().forEach(a=>a.cancel());
@@ -160,6 +164,7 @@ if (sc) (function () {
     hg.getAnimations().forEach(a=>a.cancel());hg.inert=true;pc.inert=true;lk.inert=false;
     busy = false;
     sc.classList.remove("os", "pc"); hg.classList.remove("on", "in"); closeSw(true); locked = true; digits = ""; pcDots(); setPage(page, true); hg.style.transform = ""; hg.style.opacity = "";
+    if(event?.type!=="phone:lowering"&&ph.classList.contains("on"))focusTarget(hb);
   }
   new MutationObserver(() => { if (!ph.classList.contains("on") && (!locked || sc.classList.contains("pc"))) lockPhone(); }).observe(ph, { attributes: true, attributeFilter: ["class"] });
   addEventListener("phone:lowering",lockPhone);
@@ -856,13 +861,14 @@ if (sc) (function () {
   // ---------- windows ----------
   const wins = new Map(); let cur = null, order = [], busy = false,transitionEpoch=0;
   Object.defineProperty(sc,"visibleApp",{get:()=>locked ? undefined : cur?.d.n});
+  Object.defineProperty(sc,"visiblePrivateApp",{get:()=>!locked&&!!cur&&privatePhoneApp(cur.id)});
   function rel(el) { let x = 0, y = 0; for (let n = el; n && n !== os; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } if (el.closest(".pg")) x -= page * os.offsetWidth; return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
   const TINT = (bg) => { const m = (bg.match(/#[0-9a-f]{6}/i) || [])[0]; return m || "#444444"; };
   const OVR = "html,body{height:100%;background:#000!important}#app{display:block!important;position:absolute!important;inset:0;background:radial-gradient(120% 55% at 50% -8%,TINT77,#000 72%)!important}#app::before,#app .ic,#x{display:none!important}.body{opacity:1!important;translate:none!important;transition:none!important;padding:62px 14px 40px!important;position:absolute!important;inset:0;overflow:auto;scrollbar-width:none}.body::-webkit-scrollbar{display:none}";
   function mkWin(d) {
-    const el = E("div", "pw nofit"); el.style.background = d.bg; const c = E("div", "pwc"); el.appendChild(c); wins$.appendChild(el);
+    const el = E("div", "pw nofit"); if(privatePhoneApp(d.id))el.dataset.noShare="";el.style.background = d.bg; const c = E("div", "pwc"); el.appendChild(c); wins$.appendChild(el);
     const w = { id: d.id, d, el, c, cl: null, active:true };
-    if (d.entry) {
+    try{if (d.entry) {
       const f = document.createElement("iframe"); f.title = d.n; f.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
       f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${tvCss}</style><style>${OVR.replace(/TINT/g, TINT(d.bg))}</style></head><body class="app"><div id="app" class="on"><div class="body"></div></div></body></html>`;
       f.onload = () => {
@@ -871,11 +877,16 @@ if (sc) (function () {
         const body = g(".body");
         if (!body || w.cl) return;
         const ctx = { doc, win, $: g, get: g, getFrom: gf, esc, jget, on: (r, s, a) => r.addEventListener("click", (e) => { const t = e.target.closest(s); if (t) a(t); }), bindSearch: (r, fn) => { const form = gf(r, "form.bar"), inp = gf(form, "input"); form.onsubmit = (e) => { e.preventDefault(); fn(inp.value.trim()); }; } };
-        w.cl = sharedTVApp(d.entry, ctx).run(body);
+        try{w.cl = sharedTVApp(d.entry, ctx).run(body);}catch(error){body.textContent="This app could not open. Return Home and try again.";console.warn("Phone iframe app initialization failed",error);return;}
+        doc.addEventListener("keydown",e=>{
+          if(e.key==="Escape"&&!e.defaultPrevented&&!e.target?.closest?.("input,textarea,select,[contenteditable=true]")){e.preventDefault();closeToHome();return;}
+          if(e.key!=="Tab"||e.defaultPrevented||cur!==w)return;const items=visiblePhoneTargets(doc.body),active=doc.activeElement;
+          if(!items.length||(!e.shiftKey&&active===items.at(-1))||(e.shiftKey&&active===items[0])){e.preventDefault();focusSafely(hb);}
+        });
         if(!w.active||document.hidden)hook(w,"hide");
       };
       c.appendChild(f); fit();
-    } else { w.cl = d.run(c, w); }
+    } else { w.cl = d.run(c, w); }}catch(error){el.remove();throw error;}
     wins.set(d.id, w); return w;
   }
   const hook = (w, k) => { const c = w.cl; if (c && typeof c === "object" && c[k]) try { c[k](); } catch (e) {} };
@@ -904,39 +915,39 @@ if (sc) (function () {
   function launch(id, fromRect) {
     if (busy || cur) return; const d = defs[id]; if (!d) return;
 
-    busy = true; let w = wins.get(id); const fresh = !w; if (!w) w = mkWin(d);
+    busy = true; let w = wins.get(id); const fresh = !w;
+    try{if (!w) w = mkWin(d);}catch(error){busy=false;hg.inert=false;focusTarget(iconEls[id]);say("Couldn’t open this app. Try again.");console.warn("Phone app initialization failed",error);return;}
     order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid");w.el.inert=false; fit();
     const r = fromRect || rel($(".ib", iconEls[id])); const kf = zoomKf(r);
-    const a = animateUI(w.el,[kf.from, kf.to], { duration: 620, easing: EO }); animateUI(w.c,[{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 40, easing: "ease-out", fill: "backwards" });
-    homeFx(true, 620); if (!fresh) showApp(w);
-    finished(a,()=>{busy=false;focusTarget(hb);});
+    let a;try{a=animateUI(w.el,[kf.from, kf.to], { duration: 620, easing: EO }); animateUI(w.c,[{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 40, easing: "ease-out", fill: "backwards" });homeFx(true,620);}catch{hg.inert=true;}
+    if(!fresh)showApp(w);finished(a,()=>{busy=false;if(!w.el.contains(document.activeElement))focusTarget(hb);});
   }
   function closeToHome(from, fast, v, hf) {
-    if (!cur) return; const w = cur; cur = null; busy = true;hideApp(w);w.el.inert=true;
+    if (!cur) return; transitionEpoch++;const w = cur; cur = null; busy = true;hideApp(w);w.el.inert=true;
     const iconEl = iconEls[w.id] || iconEls.phone; const r = rel($(".ib", iconEl)), kf = zoomKf(r), D = fast ? 480 : 560, ez = SPV(14, D, Math.min(10, v || 0));
     w.el.getAnimations().forEach((a) => a.cancel()); hg.getAnimations().forEach((a) => a.cancel());
     let a;
     const settle=()=>{
       w.el.classList.add("hid");w.el.getAnimations().forEach(x=>x.cancel());w.c.getAnimations().forEach(x=>x.cancel());
       hg.getAnimations().forEach(x=>x.cancel());hg.style.transform="";hg.style.opacity="";
-      busy=false;hg.inert=false;focusTarget(iconEl);
+      busy=false;hg.inert=false;const pageIndex=[...pgs.children].findIndex(pg=>pg.contains(iconEl));if(pageIndex>=0&&pageIndex!==page)setPage(pageIndex,true);focusTarget(iconEl);
     };
     try{
       a=animateUI(w.el,[from || kf.to,kf.from],{duration:D,easing:ez,fill:"forwards"});
       animateUI(w.c,[{opacity:1},{opacity:0}],{duration:D*.38,delay:D*.42,easing:"ease-in-out",fill:"forwards"});
       animateUI(hg,[hf||{transform:"scale(1.14)",opacity:0},{transform:"scale(1.07)",opacity:1,offset:.45},{transform:"scale(1)",opacity:1}],{duration:D,easing:ez,fill:"both"});
-    }finally{finished(a,settle);}
+    }catch{}finally{finished(a,settle);}
 
   }
   // ---------- app switcher ----------
   function openSw() {
     swr.innerHTML = ""; const ids = order.filter((x) => wins.has(x));
-    ids.forEach((id) => { const d = defs[id], cd = E("div", "swc"); cd.dataset.id = id;cd.tabIndex=0;cd.setAttribute("role","button");cd.setAttribute("aria-label","Open "+d.n); cd.innerHTML = `<div class="t"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div><div class="swcd" style="background:radial-gradient(120% 60% at 50% 0,${TINT(d.bg)}88,#0a0a0c 75%)"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div>`; swr.appendChild(cd); });
+    ids.forEach((id) => { const d = defs[id], cd = E("div", "swc"); cd.dataset.id = id;if(privatePhoneApp(id))cd.dataset.noShare="";cd.tabIndex=0;cd.setAttribute("role","button");cd.setAttribute("aria-label","Open "+d.n); cd.innerHTML = `<div class="t"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div><div class="swcd" style="background:radial-gradient(120% 60% at 50% 0,${TINT(d.bg)}88,#0a0a0c 75%)"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div>`; swr.appendChild(cd); });
     sw.classList.add("on");sw.inert=false; const first = swr.firstElementChild; if (first) swr.scrollLeft = first.offsetLeft - swr.offsetWidth / 2 + first.offsetWidth / 2;
     [...swr.children].forEach((cd, i) => { if (!i) animateUI(cd,[{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 90, easing: "ease-out", fill: "backwards" }); else animateUI(cd,[{ transform: `translateX(${(i * 0.35 + 0.3) * 100}%) scale(.86)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 760, delay: 40 + i * 30, easing: EO, fill: "backwards" }); });
-    hg.style.opacity = ""; homeFx(true, 1);
+    hg.style.opacity = ""; homeFx(true, 1);focusTarget(first);
   }
-  function closeSw(now) { sw.classList.remove("on");sw.inert=true;if (now) swr.innerHTML = ""; }
+  function closeSw(now) { sw.classList.remove("on");sw.inert=true;if (now) swr.innerHTML = "";else focusTarget(hb); }
   let swDrag = null;
   swr.addEventListener("pointerdown", (e) => { const cd = e.target.closest(".swc .swcd"); if (!cd||!e.isPrimary||e.button!==0||swDrag)return;const matrix=device.style.transform,p=localPoint(matrix,e);if(!p)return;swDrag={id:e.pointerId,matrix,el:cd.parentElement,y0:p[1],x0:p[0],dy:0,t0:performance.now()}; });
   addEventListener("pointermove", (e) => {
@@ -952,25 +963,26 @@ if (sc) (function () {
   });
   function dismissCard(el, v) {
     const w = wins.get(el.dataset.id), H = swr.offsetHeight, from = el.style.transform || "none", fo = el.style.opacity || "1", speed = Math.min(3, Math.max(0.8, Math.abs(v || 0)));
-    el.style.pointerEvents = "none"; el.style.opacity = "";
-    const sibs = [...swr.children].filter((x) => x !== el), pre = sibs.map((x) => x.getBoundingClientRect().left);
+    el.style.pointerEvents = "none";el.inert=true;el.tabIndex=-1; el.style.opacity = "";
+    const sibs = [...swr.children].filter((x) => x !== el&&!x.inert), pre = sibs.map((x) => x.getBoundingClientRect().left);
     el.style.position = "absolute"; el.style.left = el.offsetLeft + "px"; el.style.top = el.offsetTop + "px"; el.style.transform = "";
-    el.animate([{ transform: from, opacity: fo }, { transform: `translateY(${-(H + 160)}px) scale(.88)`, opacity: 0 }], { duration: Math.round(Math.min(520, Math.max(300, 460 / speed))), easing: "cubic-bezier(.25,.6,.3,1)", fill: "forwards" });
-    sibs.forEach((x, i) => { const dx = pre[i] - x.getBoundingClientRect().left; if (dx) x.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 620, delay: 30, easing: EO }); });
-    if (w) destroy(w);
-    if (!sibs.length) { closeSw(); homeFx(false, 520); setTimeout(()=>{if(!sw.classList.contains("on"))swr.replaceChildren();},620); }
-    setTimeout(() => el.remove(), 560);
+    animateUI(el,[{ transform: from, opacity: fo }, { transform: `translateY(${-(H + 160)}px) scale(.88)`, opacity: 0 }], { duration: Math.round(Math.min(520, Math.max(300, 460 / speed))), easing: "cubic-bezier(.25,.6,.3,1)", fill: "forwards" });
+    sibs.forEach((x, i) => { const dx = pre[i] - x.getBoundingClientRect().left; if (dx) animateUI(x,[{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 620, delay: 30, easing: EO }); });
+    if (w) destroy(w);if(sibs.length){focusTarget(sibs[0]);sibs[0].scrollIntoView({block:"nearest",inline:"center"});}
+    if (!sibs.length) { closeSw(); homeFx(false, 520); setTimeout(()=>{if(!sw.classList.contains("on"))swr.replaceChildren();},reducedMotion()?10:620); }
+    setTimeout(() => el.remove(),reducedMotion()?10:560);
   }
   swr.addEventListener("keydown",e=>{
     const card=e.target.closest(".swc");if(!card||busy||locked)return;
     if(e.key==="Enter"||e.key===" "){e.preventDefault();closeSw();const p=os.offsetWidth/393,W=os.offsetWidth;launchFromCard(card.dataset.id,{x:W*(1-245/393)/2,y:128*p,w:245*p,h:530*p,rad:30});}
     else if(e.key==="Delete"){e.preventDefault();dismissCard(card,0);}
+    else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();const cards=[...swr.children].filter(el=>!el.inert),i=cards.indexOf(card),next=cards[Math.max(0,Math.min(cards.length-1,i+(e.key==="ArrowRight"?1:-1)))];focusTarget(next);next?.scrollIntoView({block:"nearest",inline:"center"});}
   });
   function launchFromCard(id, r) {
     if(busy||locked)return;const w = wins.get(id); if (!w) return closeSw(); busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid");w.el.inert=false;fit();showApp(w);
     const W = os.offsetWidth, s = r.w / W, p = W / 393;
     const from = { transform: `translate(${r.x}px,${r.y}px) scale(${s})`, clipPath: `inset(0px 0px 0px 0px round ${30 * p / s}px)` }, to = { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` };
-    homeFx(true, 1); const a=animateUI(w.el,[from,to],{duration:620,easing:EO});finished(a,()=>{busy=false;focusTarget(hb);});
+    homeFx(true, 1); const a=animateUI(w.el,[from,to],{duration:620,easing:EO});finished(a,()=>{busy=false;if(!w.el.contains(document.activeElement))focusTarget(hb);});
   }
 
   // ---------- bottom gesture bar: unlock / go home / switcher ----------
@@ -1020,9 +1032,16 @@ if (sc) (function () {
   addEventListener("resize",cancelGestures);
   window.visualViewport?.addEventListener("resize",cancelGestures);
   addEventListener("blur",cancelGestures);
+  function keyboardSwitcher(){
+    if(locked||!order.some(id=>wins.has(id)))return;
+    if(sw.classList.contains("on")){closeSw();homeFx(false,240);return;}
+    transitionEpoch++;busy=false;
+    if(cur){const w=cur;cur=null;hideApp(w);w.el.getAnimations().forEach(a=>a.cancel());w.c.getAnimations().forEach(a=>a.cancel());w.el.classList.add("hid");w.el.inert=true;w.el.style.transform="";w.el.style.clipPath="";}
+    openSw();
+  }
   hb.addEventListener("keydown",e=>{
     if(e.key!=="Enter"&&e.key!==" ")return;e.preventDefault();e.stopPropagation();
-    if(locked)openPc();else if(sw.classList.contains("on")){closeSw();homeFx(false,240);}else if(cur&&!busy)closeToHome();
+    if(e.shiftKey&&!locked){keyboardSwitcher();return;}if(locked)openPc();else if(sw.classList.contains("on")){closeSw();homeFx(false,240);}else if(cur)closeToHome();
   });
   // swiping up on the home screen (no app open) does nothing, like iOS; tapping the indicator in the switcher goes home
   fit();tick();syncHouseGuidance();

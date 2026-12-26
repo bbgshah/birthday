@@ -80,6 +80,15 @@ export async function checkPhoneUI(){
     pref.value="KeyO";pref.dispatchEvent(new Event("change",{bubbles:true}));
     assert(normalizePhoneInput(JSON.parse(localStorage.getItem(PHONE_INPUT_KEY)||"null")).shortcut==="KeyO","Phone shortcut not persisted");
     assert(el("#phscr").style.getPropertyValue("--phone-font-scale")!=="","Phone accessibility scale not applied");
-    return {rotationCanceled:true,scaledUnlock:true,pendingPinCanceled:true,appResumed:true,upstreamStatus:true,breakerSearch:true,escapeHome:true,prefsPersisted:true,visibilityReleasedAndRestored:true};
+    const edge=el('[aria-label="One-hand phone swipe"]') as HTMLSelectElement;
+    assert(!!edge,"One-hand phone setting missing");edge.value="left";edge.dispatchEvent(new Event("change",{bubbles:true}));
+    assert(normalizePhoneInput(JSON.parse(localStorage.getItem(PHONE_INPUT_KEY)||"null")).edgeSwipe==="left","Edge preference not persisted");
+    // Shift+Enter on the existing bottom bar opens the switcher without
+    // requiring a hold gesture; keyboard cards are reachable and closable.
+    const hb=el("#pho-hb");hb.focus();hb.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",shiftKey:true,bubbles:true}));
+    await until(()=>el("#pho-sw").classList.contains("on"),"Keyboard switcher failed");
+    assert(document.activeElement?.closest(".swc"),"Switcher did not focus a card");
+    window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));await until(()=>!el("#pho-sw").classList.contains("on"),"Escape did not dismiss switcher");
+    return {edgePreference:true,keyboardSwitcher:true,rotationCanceled:true,scaledUnlock:true,pendingPinCanceled:true,appResumed:true,upstreamStatus:true,breakerSearch:true,escapeHome:true,prefsPersisted:true,visibilityReleasedAndRestored:true};
   }finally{host.PhoneIntro.close();window.fetch=realFetch;housePower.set("master",true);}
 }

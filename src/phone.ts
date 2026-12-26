@@ -1,9 +1,10 @@
 // @ts-nocheck
 import { roomControls } from "./phone-house";
 import {isMobileScreen} from "./video-render";
-import {phoneInput,phoneShortcutLabel} from "./phone-input.ts";
+import {phoneInput,phoneGestureLabel,phoneShortcutLabel} from "./phone-input.ts";
 import {roomLocationLabel} from "./phone-home-model.ts";
 import {phoneProjection} from "./phone-projection.ts";
+import {focusSafely,keepPhoneTab} from "./phone-focus.ts";
 import "./phone.css";
 export {};
 // Pocket access raises runtime.ts' PHN model into a
@@ -154,7 +155,7 @@ export {};
     try {localStorage.setItem("birthday-guide-v3","done");} catch {}
   }
   $("#phmx").onclick=finishGuide;
-  window.addEventListener("guide:ready",()=>{if(mode==="off")hint("Swipe up with two fingers or press "+phoneShortcutLabel()+" to pull out your phone.");});
+  window.addEventListener("guide:ready",()=>{if(mode==="off")hint(phoneGestureLabel()+" or press "+phoneShortcutLabel()+" to pull out your phone.");});
   window.addEventListener("guide:unlocked",()=>hint("Open Instructions for a quick guide."));
   window.addEventListener("guide:done",finishGuide);
 
@@ -185,13 +186,15 @@ export {};
   try { navigator.getBattery && navigator.getBattery().then(function (b) { var u = function () { bat(b.level, b.charging); }; u(); b.addEventListener("levelchange", u); b.addEventListener("chargingchange", u); }); } catch (e) {}
 
   function T(f, ms) { timers.push(setTimeout(f, ms)); }
-  let lastHandsetMatrix="";
+  let lastHandsetMatrix="",landingFocus=false,previousFocus=null;
+  addEventListener("keydown",e=>{if(mode==="hold"&&!document.querySelector("dialog[open]"))keepPhoneTab(e,dev);},true);
   function apply(q) {
     const m=phoneProjection(q,innerWidth,innerHeight,protectedPhone);
     if(m){
       if(lastHandsetMatrix!==m){dev.style.transform=m;lastHandsetMatrix=m;}
       if(dev.style.visibility!=="visible")dev.style.visibility="visible";
       dev.inert=mode!=="hold";
+      if(mode==="hold"&&landingFocus){landingFocus=false;focusSafely($("#pho-hb"));}
     }else{dev.inert=true;if(dev.style.visibility!=="hidden")dev.style.visibility="hidden";}
   }
 
@@ -222,12 +225,13 @@ export {};
   function show() {
     if (mode !== "off") return;
     timers.forEach(clearTimeout); timers = [];
+    previousFocus=document.activeElement instanceof HTMLElement&&!dev.contains(document.activeElement)?document.activeElement:null;landingFocus=true;
     mode = "hold"; dev.inert=false; ph.classList.remove("max", "off"); big = false; dev.style.visibility = "hidden";
     clock(); clearInterval(tmr); tmr = setInterval(() => { if (!document.hidden) clock(); }, 1000);
     npK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(() => { if (!document.hidden) np(); }, 400);
     ph.classList.add("on");
     // iPhone-style wake once the phone is up in front of the face
-    T(function () { scr.classList.add("lit"); }, 680);
+    T(function () { scr.classList.add("lit");if(mode==="hold"&&!dev.contains(document.activeElement)&&dev.style.visibility==="visible")focusSafely($("#pho-hb")); }, 680);
     if (!guided) hint("Swipe up to unlock");
   }
   // maximize / minimize: the same 3D phone glides face-on to the centre of the view and back; the screen DOM keeps following it
@@ -267,6 +271,7 @@ export {};
     // pending PIN work must stop at the beginning of the lowering pose.
     dev.inert=true; clearInterval(tmr); clearInterval(npT);
     window.dispatchEvent(new Event("phone:lowering"));
+    landingFocus=false;const restore=previousFocus;previousFocus=null;if(restore?.isConnected)focusSafely(restore);
     T(function () { ph.classList.add("off"); }, d); // screen goes dark while the phone is lowered
     T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, d + 120);
     T(function () { ph.classList.remove("on", "off", "max"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, d + 820);

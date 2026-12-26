@@ -16,3 +16,7 @@ test("the canvas placeholder retains the safe app label on an unlocked screen",(
  for(const selector of ["#phpc",".pk",".pcd","#pho-toast","#phisl .mt","#pho-sw .swcd",".pw.hid","iframe","video","input","[contenteditable]","[data-no-share]"])
   assert.ok(PRIVATE_PHONE_ELEMENTS.split(",").includes(selector));
 });
+test("a private app always emits generic placeholder, never visible app name",()=>{
+ const ctx=mockContext();drawPhoneSnapshot({...screen("os"),visiblePrivateApp:true},ctx);
+ assert.deepEqual(ctx.words,["08:42","Private app"]);
+});

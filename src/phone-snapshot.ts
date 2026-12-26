@@ -1,9 +1,11 @@
 // A local, read-only raster fallback for game-phone screens. WebKit may
 // forbid exporting an SVG foreignObject through canvas; drawing visible
 // geometry and text directly still works without loading any remote media.
+import {privatePhoneScreen,sharedMediaStatusVisible} from "./phone-privacy.ts";
 import { SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT } from "./phone-frame.ts";
 export { SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT } from "./phone-frame.ts";
-export const PRIVATE_PHONE_ELEMENTS="#phpc,.pk,.pcd,#pho-toast,#phmsg,#phisl .mt,#pho-sw .swcd,.pw.hid,[hidden],[data-no-share],script,style,link,object,embed,iframe,video,audio,canvas,img,image,foreignObject,input,textarea,select,[contenteditable]";
+export const PRIVATE_PHONE_ELEMENTS="#phpc,.pk,.pcd,#pho-toast,#phmsg,#phisl .mt,#pho-sw .swcd,.pw.hid,[hidden],[inert],[data-no-share],script,style,link,object,embed,iframe,video,audio,canvas,img,image,foreignObject,input,textarea,select,[contenteditable]";
+const privateNode=(node:Element)=>node.matches(PRIVATE_PHONE_ELEMENTS)||node.matches(".home-cinema [data-media-status]")&&!sharedMediaStatusVisible(node.textContent??"");
 type Rect={left:number;top:number;right:number;bottom:number};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const intersect=(a:Rect,b:Rect):Rect=>({left:Math.max(a.left,b.left),top:Math.max(a.top,b.top),right:Math.min(a.right,b.right),bottom:Math.min(a.bottom,b.bottom)});
@@ -31,7 +33,7 @@ export function drawLockedSnapshot(screen:HTMLElement,ctx:CanvasRenderingContext
   ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="top";ctx.font="600 23px sans-serif";
   ctx.fillText(screen.querySelector("#phtime")?.textContent?.slice(0,12)??"",72,35,130);
   ctx.font="500 13px sans-serif";
-  const name=screen.classList.contains("pc")||!screen.classList.contains("os")?"Locked":(screen as HTMLElement&{visibleApp?:string}).visibleApp||"Home";
+  const name=screen.classList.contains("pc")||!screen.classList.contains("os")?"Locked":privatePhoneScreen(screen)?"Private app":(screen as HTMLElement&{visibleApp?:string}).visibleApp||"Home";
   ctx.fillText(name.slice(0,30),72,145,130);
   ctx.fillStyle="rgba(255,255,255,.85)";rounded(ctx,46,304,52,2,1);ctx.fill();
 }
@@ -44,9 +46,10 @@ export function sanitizedPhoneCopy(screen:HTMLElement) {
   // Keep the state classes, but the canonical mirror has no projected
   // screen transform or user-specific inline dimension.
   copy.removeAttribute("style");
+  if(privatePhoneScreen(screen))return copy;
   let elements=0,characters=0;
   function cloneVisible(node:Element):Element|null{
-    if(elements>=520||node.matches(PRIVATE_PHONE_ELEMENTS)||modeHidden(screen,node))return null;
+    if(elements>=520||privateNode(node)||modeHidden(screen,node))return null;
     const style=getComputedStyle(node);
     if(style.display==="none"||style.visibility==="hidden"||Number(style.opacity||1)<.035)return null;
     elements++;
@@ -71,7 +74,7 @@ export function sanitizedPhoneCopy(screen:HTMLElement) {
 }
 
 export function drawPhoneSnapshot(screen:HTMLElement,ctx:CanvasRenderingContext2D) {
-  if(screen.classList.contains("pc")){drawLockedSnapshot(screen,ctx);return;}
+  if(screen.classList.contains("pc")||privatePhoneScreen(screen)){drawLockedSnapshot(screen,ctx);return;}
   const bounds=screen.getBoundingClientRect();
   if(bounds.width<2||bounds.height<2){drawLockedSnapshot(screen,ctx);return;}
   const sx=SNAPSHOT_WIDTH/bounds.width,sy=SNAPSHOT_HEIGHT/bounds.height;
@@ -132,7 +135,7 @@ export function drawPhoneSnapshot(screen:HTMLElement,ctx:CanvasRenderingContext2
   drawWallpaper(ctx);
   let elements=0,words=0;
   const visit=(node:Element,parentClip:Rect,parentOpacity:number)=>{
-    if(elements>=220||node.matches(PRIVATE_PHONE_ELEMENTS)||modeHidden(screen,node))return;
+    if(elements>=220||privateNode(node)||modeHidden(screen,node))return;
     const s=css(node),alpha=parentOpacity*Number(s.opacity||1);
     if(s.display==="none"||s.visibility==="hidden"||alpha<.035)return;
     const rect=node.getBoundingClientRect(),visible=intersect(parentClip,rect);

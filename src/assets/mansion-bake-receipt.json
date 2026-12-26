@@ -1543,8 +1543,8 @@
     },
     {
       "path": "src/rooms/pocket.ts",
-      "bytes": 2335,
-      "sha256": "049c13b873b87c97bd8152a7fe8fbf500fb7f521bc9295945045c9899ebf2d29"
+      "bytes": 3144,
+      "sha256": "f82195cdc5aa9ff29db8ef386e45465919b5b6db53ae3338b011064b49a21a0c"
     },
     {
       "path": "src/rooms/pointer-gesture.ts",
@@ -2221,6 +2221,12 @@
       "previousSha256": "f159a46bdcedd61390aabc9f7bd2fd888ba3912dc3632637217411b3375c9072",
       "sha256": "6b5789f09da452b9f7b4e5ebbd239d4edf934b342d7c4da4a07e793ffa916fc2",
       "reason": "Verified runtime ray slab intersection and compact glossy studio parallax; no capture source/geometry or asset changes."
+    },
+    {
+      "path": "src/rooms/pocket.ts",
+      "priorBakeInputSha256": "049c13b873b87c97bd8152a7fe8fbf500fb7f521bc9295945045c9899ebf2d29",
+      "reason": "Runtime-only handset pointer gesture, keyboard focus and local privacy adaptation; no scene geometry, capture, material, fixture, probe renderer, or authored bake data changes. Native handset retains read-only public game/media mirroring, private local screen data is filtered. All 53 campus generated output hashes and byte counts remain identical. Actual isolated narrow Chromium handset edge/privacy fixture passed nine checks on prior identical phone logic; focused regression checks rerun against campus.",
+      "sha256": "f82195cdc5aa9ff29db8ef386e45465919b5b6db53ae3338b011064b49a21a0c"
     }
   ]
 }

@@ -1,6 +1,7 @@
 // Only a small raster of the game phone crosses the connection. Never accept peer DOM or input.
 import {drawPhoneSnapshot,drawLockedSnapshot,sanitizedPhoneCopy,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT} from "./phone-snapshot";
 import { validPhoneFrame } from "./phone-frame.ts";
+import {privatePhoneScreen} from "./phone-privacy.ts";
 import { boundedPhoneDecode } from "./phone-decode.ts";
 let css="", busy=false, previous="", refreshed=0, previousSession: number|string|undefined;
 let surface:HTMLCanvasElement|undefined;
@@ -43,8 +44,8 @@ export async function capturePhone(send:(frame:string)=>void,session?:number|str
   busy=true;
   const mode=()=>screen.classList.contains("pc")?"pin":screen.classList.contains("os")?"os":"lock";
   const initialMode=mode(),app=()=>(screen as HTMLElement&{visibleApp?:string}).visibleApp;
-  const initialApp=app();
-  const current=()=>screen.isConnected&&document.querySelector("#ph.on #phscr")===screen&&!document.hidden&&mode()===initialMode&&app()===initialApp;
+  const initialApp=app(),initialPrivate=privatePhoneScreen(screen);
+  const current=()=>screen.isConnected&&document.querySelector("#ph.on #phscr")===screen&&!document.hidden&&mode()===initialMode&&app()===initialApp&&privatePhoneScreen(screen)===initialPrivate;
   try {
     if (!surface) {
       surface=document.createElement("canvas");
@@ -54,7 +55,7 @@ export async function capturePhone(send:(frame:string)=>void,session?:number|str
     const ctx=canvas.getContext("2d");
     if (!ctx) return;
     let frame="";
-    if (!exportBlocked&&!screen.classList.contains("pc")) try {
+    if (!exportBlocked&&!screen.classList.contains("pc")&&!initialPrivate) try {
       const image=new Image();
       image.src=screenSVG(screen);
       try{
