@@ -6,6 +6,7 @@ import { cinemaWorld } from "./basement";
 import { bakeFixture } from "./light-fixtures";
 import { housePower } from "./power";
 import { emptyScreenSample,screenColorSample,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT } from "./screen-color-sample.ts";
+import {boundedScreenBitmap} from "./screen-bitmap.ts";
 
 // The picture on the curved screen lights the hall. Two paths share the same spatial sample:
 //  - baked: a "screen" probe volume (scripts/bake-lighting.mjs) tinted by the live colour;
@@ -111,13 +112,13 @@ async function sample() {
   try{
     if(!directFallback){
       try{
-        const small=await createImageBitmap(from,{resizeWidth:SCREEN_SAMPLE_WIDTH,resizeHeight:SCREEN_SAMPLE_HEIGHT,resizeQuality:"low"});
+        const small=await boundedScreenBitmap(createImageBitmap(from,{resizeWidth:SCREEN_SAMPLE_WIDTH,resizeHeight:SCREEN_SAMPLE_HEIGHT,resizeQuality:"low"}));
         try{if(!current())return;pixels.drawImage(small,0,0,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT);}
         finally{small.close();}
       }catch{
         if(!current())return;
-        // Some WebKit builds cannot export an image bitmap from a live
-        // video/canvas. Read a tiny canvas at a lower frequency instead.
+        // Some browser/driver combinations reject or never finish an
+        // image bitmap export. Read a tiny canvas at a lower frequency instead.
         directFallback=true;
         pixels.drawImage(from,0,0,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT);
       }

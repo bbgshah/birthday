@@ -183,8 +183,18 @@ export async function checkProbePower() {
     fallbackPixels=spatialPixels();
     if(!fallbackPixels.every((rgb,i)=>dominates(rgb,2-i)))throw Error("Direct-canvas screen sample did not reverse colors: "+JSON.stringify(fallbackPixels));
   }finally{globalThis.createImageBitmap=originalBitmap;}
+  // A bitmap export that neither resolves nor rejects must also release
+  // the sampler to its tiny-canvas fallback without freezing the color.
+  let hungPixels:number[][]=[];
+  try{
+    globalThis.createImageBitmap=()=>new Promise<ImageBitmap>(()=>{});
+    watchScreen(frame(["#ff0000","#0000ff","#00ff00"]));
+    await waitFor(()=>screenBands[0].value.r>.95&&screenBands[1].value.b>.95&&screenBands[2].value.g>.95);
+    hungPixels=spatialPixels();
+    if(!hungPixels.every((rgb,i)=>dominates(rgb,[0,2,1][i])))throw Error("Hung bitmap did not resume spatial screen colors: "+JSON.stringify(hungPixels));
+  }finally{globalThis.createImageBitmap=originalBitmap;}
   // Once a still image has settled, clearing it must still start a fade.
-  await waitFor(()=>screenBands[0].value.b>.999&&screenBands[2].value.r>.999);
+  await waitFor(()=>screenBands[0].value.r>.999&&screenBands[2].value.g>.999);
   watchScreen(null);
   await waitFor(()=>screenTint.value.r<.001&&screenTint.value.g<.001&&screenTint.value.b<.001);
   const cleared=spatialPixels();
@@ -212,5 +222,5 @@ export async function checkProbePower() {
   const [front,back,night]=foliagePixels;
   if(back[0][1]<front[0][1]+12||JSON.stringify(back[1])!==JSON.stringify(front[1])||JSON.stringify(night)!==JSON.stringify(front))
     throw Error("Leaf backscatter failed to update or contaminated other materials: "+JSON.stringify(foliagePixels));
-  return {results,atelierResults,courtResults,libraryResults,screenPixels,spatial,fallbackPixels,cleared,foliagePixels,backend:canvas.dataset.renderer};
+  return {results,atelierResults,courtResults,libraryResults,screenPixels,spatial,fallbackPixels,hungPixels,cleared,foliagePixels,backend:canvas.dataset.renderer};
 }
