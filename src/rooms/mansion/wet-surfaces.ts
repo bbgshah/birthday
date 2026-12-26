@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { wetSurfaceResponse,type WetSurfaceKind } from "./wet-model.ts";
+import { wetSurfaceResponse,wetSurfaceKind,rainNormalScale,type WetSurfaceKind } from "./wet-model.ts";
 
 // Clone only the outdoor use of a shared mansion finish. Interior slabs
 // retain their existing material identity and never receive rain wetness.
@@ -15,7 +15,7 @@ export function wettableSurface<T extends THREE.MeshStandardMaterial>(material:T
 }
 
 export function wetSurfaceController(root:THREE.Object3D){
-  let entries:{material:THREE.MeshStandardMaterial;kind:WetSurfaceKind;color:THREE.Color;roughness:number}[]|undefined;
+  let entries:{material:THREE.MeshStandardMaterial;kind:WetSurfaceKind;color:THREE.Color;roughness:number;normalScale:THREE.Vector2|undefined}[]|undefined;
   let previous=0;
   function collect(){
     const unique=new Set<THREE.MeshStandardMaterial>();
@@ -24,10 +24,10 @@ export function wetSurfaceController(root:THREE.Object3D){
       const m=(object as THREE.Mesh).material;
       for(const item of Array.isArray(m)?m:[m]){
         const p=item as THREE.MeshStandardMaterial;
-        if(p.isMeshStandardMaterial&&(p.userData.weatherSurface==="stone"||p.userData.weatherSurface==="aggregate"))unique.add(p);
+        if(p.isMeshStandardMaterial&&wetSurfaceKind(p.userData.weatherSurface))unique.add(p);
       }
     });
-    return [...unique].map(material=>({material,kind:material.userData.weatherSurface as WetSurfaceKind,color:material.color.clone(),roughness:material.roughness}));
+    return [...unique].map(material=>({material,kind:material.userData.weatherSurface as WetSurfaceKind,color:material.color.clone(),roughness:material.roughness,normalScale:material.userData.weatherSurface==="water"?material.normalScale.clone():undefined}));
   }
   return (amount:number)=>{
     if(!entries&&amount<=0)return;
@@ -36,10 +36,11 @@ export function wetSurfaceController(root:THREE.Object3D){
     previous=amount;
     // Restore wet roughness after a quality toggle that may reapply authored
     // dry roughness. Only a few exterior materials participate.
-    for(const {material,kind,color,roughness} of entries){
+    for(const {material,kind,color,roughness,normalScale} of entries){
       const next=wetSurfaceResponse(kind,roughness,amount);
       if(Math.abs(material.roughness-next.roughness)>.0005)material.roughness=next.roughness;
       material.color.copy(color).multiplyScalar(next.shade);
+      if(normalScale)material.normalScale.copy(normalScale).multiplyScalar(rainNormalScale(amount));
     }
   };
 }

@@ -26,7 +26,7 @@ export function buildGrounds(kit:Kit, root:THREE.Group,interact:Interact) {
     return {color:texture(data.pixels,true),linear:texture(data.linear,false)};
   }
   const turf=groundMaps("turf",32,23),aggregate=groundMaps("aggregate",1,1);
-  const grass = new THREE.MeshStandardMaterial({ map:turf.color,roughnessMap:turf.linear,bumpMap:turf.linear,bumpScale:.011,roughness:.98,vertexColors:true });
+  const grass = new THREE.MeshStandardMaterial({ map:turf.color,roughnessMap:turf.linear,bumpMap:turf.linear,bumpScale:.011,roughness:.98,vertexColors:true,userData:{weatherSurface:"turf"} });
   const granite = new THREE.MeshStandardMaterial({ map:aggregate.color,roughnessMap:aggregate.linear,bumpMap:aggregate.linear,bumpScale:.011,roughness:.91,envMap:m.stone.envMap,envMapIntensity:.24,userData:{estateReflection:"floor",weatherSurface:"aggregate"} });
   const treeFinishes=gardenTreeFinishes(isMobileScreen(navigator));
   const {foliage}=treeFinishes;

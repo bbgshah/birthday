@@ -10,6 +10,7 @@ export function buildGardenFountain(root:THREE.Group,{batch,block,materials:m}:K
   // Reuse the original stone fountain and footprint; the water and pump
   // are new interactive finishes, not a redesign of the grounds.
   const x=18,z=30,water=waterSurface("Garden fountain water",m.glass.envMap,0x438689,[2.6,2.6]);
+  water.material.userData.weatherSurface="water";
   batch.add(cylG(2.5,2.62,.32,64),m.stone,[x,.15,z]);
   batch.add(cylG(2.32,2.32,.025,64),water.material,[x,.298,z]);
   batch.add(new THREE.TorusGeometry(2.38,.115,10,64),m.trim,[x,.32,z],[-Math.PI/2,0,0]);

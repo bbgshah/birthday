@@ -28,7 +28,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     turfIndex.push(i,i+1,i+2,i+1,i+3,i+2,i+2,i+3,i+4);
   }
   tuft.setAttribute("position",new THREE.Float32BufferAttribute(turfPos,3));tuft.setIndex(turfIndex);tuft.computeVertexNormals();
-  const turf=new THREE.InstancedMesh(tuft,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,side:THREE.DoubleSide}),((radius*2+1)**2)*perCell);
+  const turf=new THREE.InstancedMesh(tuft,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,side:THREE.DoubleSide,userData:{weatherSurface:"turf"}}),((radius*2+1)**2)*perCell);
   turf.name="Near turf blades";turf.setColorAt(0,new THREE.Color(0x597c3b));turf.count=0;turf.frustumCulled=false;turf.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   root.add(turf);
   let cellX=Infinity,cellZ=Infinity;
@@ -52,7 +52,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     turf.count=i;turf.instanceMatrix.needsUpdate=true;if(turf.instanceColor)turf.instanceColor.needsUpdate=true;
   }
   const beds: { x: number; z: number; near: THREE.InstancedMesh; far: THREE.InstancedMesh }[] = [];
-  const grassMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: .94, emissive: 0x162412, emissiveIntensity: .18 });
+  const grassMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: .94, emissive: 0x162412, emissiveIntensity: .18,userData:{weatherSurface:"foliage"} });
 
   // Bent leaves have a solid silhouette and use four triangles each.
   function leaves(count: number) {
@@ -133,7 +133,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
 
   // Evergreen mounds and flowering clusters stay visible at balcony distances.
   const shrub = new THREE.IcosahedronGeometry(1, 1);
-  const evergreen = new THREE.MeshStandardMaterial({ roughness: .93, color: 0x458154, emissive: 0x0c2113 });
+  const evergreen = new THREE.MeshStandardMaterial({ roughness: .93, color: 0x458154, emissive: 0x0c2113,userData:{weatherSurface:"foliage"} });
   const blossom = new THREE.MeshStandardMaterial({ color: 0xffadbc, emissive: 0x451927 });
   for (const side of [-1, 1]) {
     for (let i = 0; i < 16; i++) {
@@ -168,6 +168,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   // estate's static reflection map and require no additional scene render.
   const waterX = 25.2, waterZ = -15.8;
   const reflectingWater=waterSurface("Veranda reflecting basin",m.glass.envMap,0x387b80,[2.6,1.5]);
+  reflectingWater.material.userData.weatherSurface="water";
   const surface = new THREE.PlaneGeometry(4.45, 2.42);
   batch.add(rboxG(4.8, .37, 2.78, .11), m.stone, [waterX, .17, waterZ]);
   batch.add(surface, reflectingWater.material, [waterX, .37, waterZ], [-Math.PI / 2, 0, 0]);

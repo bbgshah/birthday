@@ -48,8 +48,8 @@ export function gardenTreeFinishes(mobile:boolean) {
   });
   leaf.name="Individual leaf color";
   const shades=[0x345737,0x486c3c,0x597f46,0x788c4e];
-  const foliage=shades.map(color=>new THREE.MeshStandardMaterial({color,map:canopy,roughness:.94}));
-  const blades=shades.map(color=>new THREE.MeshStandardMaterial({color,map:leaf,roughness:.74,side:THREE.DoubleSide}));
+  const foliage=shades.map(color=>new THREE.MeshStandardMaterial({color,map:canopy,roughness:.94,userData:{weatherSurface:"foliage"}}));
+  const blades=shades.map(color=>new THREE.MeshStandardMaterial({color,map:leaf,roughness:.74,side:THREE.DoubleSide,userData:{weatherSurface:"foliage"}}));
   const data=barkMaps(budget.bark);
   function barkTexture(pixels:Uint8ClampedArray,srgb:boolean){
     const t=paint(budget.bark,budget.bark,(c,w,h)=>{
@@ -59,7 +59,7 @@ export function gardenTreeFinishes(mobile:boolean) {
   }
   const barkColor=barkTexture(data.pixels,true),barkLinear=barkTexture(data.linear,false);
   barkColor.name="Tree bark color";barkLinear.name="Tree bark relief";
-  const bark=new THREE.MeshStandardMaterial({color:0x67513b,map:barkColor,bumpMap:barkLinear,bumpScale:.027,roughnessMap:barkLinear,roughness:.98});
+  const bark=new THREE.MeshStandardMaterial({color:0x67513b,map:barkColor,bumpMap:barkLinear,bumpScale:.027,roughnessMap:barkLinear,roughness:.98,userData:{weatherSurface:"bark"}});
   return {budget,foliage,blades,bark,mobile};
 }
 
