@@ -8,6 +8,7 @@ import {LIBRARY} from "./library-layout.ts";
 import { bakedSupply, legacyView } from "./power";
 import { GRAZING_EXPONENT } from "./glazing-profile.ts";
 import { LEAF_BACKSCATTER,leafDaylightStrength } from "./leaf-light-model.ts";
+import {applyArchitecturalOptics} from "./glass-optics-node";
 import {applyGlassRain} from "./glass-rain";
 import {applyPuddleShading} from "./puddle-shading";
 import {isMobileScreen} from "../../video-render";
@@ -127,7 +128,9 @@ export function installFixtureLighting(...roots: Group[]) {
     if (source.userData.glazing) {
       const grazing = normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus();
       const limit=Number(source.userData.glazingGrazing ?? .98);
-      const opacity=materialOpacity.add(grazing.pow(GRAZING_EXPONENT).mul(materialOpacity.oneMinus().sub(1-limit))).min(limit);
+      const kind=source.userData.glazing;
+      const architectural=source.userData.architecturalGlazing&&(kind==="clear"||kind==="vision")&&target instanceof MeshPhysicalNodeMaterial;
+      const opacity=architectural?applyArchitecturalOptics(target,kind,isMobileScreen(navigator)):materialOpacity.add(grazing.pow(GRAZING_EXPONENT).mul(materialOpacity.oneMinus().sub(1-limit))).min(limit);
       target.opacityNode=opacity;
       if(source.userData.rainGlazing&&!isMobileScreen(navigator))applyGlassRain(target,opacity);
     }

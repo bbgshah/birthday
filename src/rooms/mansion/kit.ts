@@ -40,7 +40,7 @@ export function finishes() {
   const glazingMaterial=(kind:GlazingKind)=>{
     const {grazing,...profile}=GLAZING[kind];
     return new THREE.MeshPhysicalMaterial({...profile,metalness:0,transparent:true,forceSinglePass:true,side:THREE.DoubleSide,
-      userData:{glazing:kind,glazingGrazing:grazing}});
+      userData:{glazing:kind,glazingGrazing:grazing,architecturalGlazing:true}});
   };
   const palette = {
     plaster: material(0xe6dacc), limestone: material(0xd4a17d), trim: material(0xfff3dc),

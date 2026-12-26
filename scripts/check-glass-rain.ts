@@ -13,7 +13,7 @@ export async function checkGlassRain(){
  const {output}=await openRoomRenderer(canvas,{forceWebGL:true}),renderer=output.renderer;renderer.setSize(W,H,false);
  const scene=new THREE.Scene(),root=new THREE.Group();scene.add(root);scene.background=new THREE.Color(0x738ca0);
  const mobile=isMobileScreen(navigator),{grazing,...profile}=GLAZING.vision;
- const source=new THREE.MeshPhysicalMaterial({...profile,transparent:true,side:THREE.DoubleSide,forceSinglePass:true,userData:{glazing:"vision",glazingGrazing:grazing}});
+ const source=new THREE.MeshPhysicalMaterial({...profile,transparent:true,side:THREE.DoubleSide,forceSinglePass:true,userData:{glazing:"vision",glazingGrazing:grazing,architecturalGlazing:true}});
  source.envMap=bakedReflection("garden");source.envMapIntensity=1;await whenBakedReflectionsReady();
  const exposed=rainExposedGlass(source);
  const pane=new THREE.Mesh(rainGlassPane(1.5,2.1,31),exposed);pane.position.set(-.85,0,0);root.add(pane);
