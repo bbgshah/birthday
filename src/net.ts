@@ -17,7 +17,7 @@ import { isDriveMovie, type DriveMovie } from "./rooms/auditorium/drive/source";
 import * as THREE from 'three';
 import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt-sync';
 import { replay, startUiSync, type UiMsg } from './ui-sync';
-import { viewPhone, createAvatar, disposeAvatar, moveAvatar, stepAvatar, hideAvatarPhone, type Pose } from './party-avatars';
+import { viewPhone, createAvatar, disposeAvatar, moveAvatar, stepAvatar, settleAvatar, type Pose } from './party-avatars';
 
 // Load PeerJS asynchronously so signaling never blocks the mansion.
 import type {DataConnection,Peer as PartyPeer} from "peerjs";
@@ -194,7 +194,7 @@ function inbox(id:string){
   for(const [id,avatar] of avatars){
     const fresh=freshPose(id,now);
     if(!fresh){
-      if(!stalePoses.has(id)){hideAvatarPhone(avatar);stalePoses.add(id);phoneInbox.get(id)?.clear();}
+      if(!stalePoses.has(id)){settleAvatar(avatar);stalePoses.add(id);phoneInbox.get(id)?.clear();}
     }else {
       const p=positions.get(id);
       if(p&&avatar.phone){
