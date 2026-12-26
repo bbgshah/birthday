@@ -1,3 +1,4 @@
+import {buildKitchenControls} from "./rooms/kitchen-controls.ts";
 import {buildQuietGarden} from "./quiet-garden.ts";
 import {buildArtGallery} from "./art-gallery.ts";
 import {buildWorkshop} from "./workshop.ts";
@@ -77,6 +78,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const interiors = buildKit(furniture, m, blocks);
   const { animate } = dressMansion(root, interiors, interact, sit);
   buildKitchen(interiors);
+  const kitchenControls=buildKitchenControls(root,interact);
   buildBathroom(root, interiors, interact);
   const billiards = buildBilliards(root, interiors, interact);
   const tableTennis = buildTableTennis(root, interiors, interact);
@@ -122,6 +124,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
       for (const update of doors) update(p, dt);
       screening.step(p,dt);terrace.step(p);
       for (const update of curtains) update(dt);
+      kitchenControls(p);
       animate(dt);
       billiards(dt);
       tableTennis(dt);

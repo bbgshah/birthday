@@ -1,3 +1,4 @@
+import {KITCHEN_APPLIANCES} from "./rooms/mansion/rooms/kitchen-model.ts";
 import { comfort } from "./comfort";
 import {LIGHTING_SCENES,type LightingSceneId} from "./rooms/mansion/lighting-scene-model.ts";
 import {phoneGestureLabel,phoneShortcutLabel} from "./phone-input.ts";
@@ -12,6 +13,7 @@ export function instructions(container:HTMLElement) {
     <h2>Explore</h2><p>Drag to move and look around. On desktop use WASD and the mouse. Tap a seat to sit, then stand to leave.</p>
     <h2>Phone</h2><p><span data-phone-gesture>${phoneGestureLabel()}</span> or press <span data-phone-shortcut>${phoneShortcutLabel()}</span>. Swipe up from the bottom to unlock or return Home. Double-tap the lock screen to resize. Tap × to put it away.</p>
     <h2>Rooms</h2><p>Use Home for lights, curtains and appliances. Sit at the desk and tap the monitor. Double-tap it to resize. <span data-no-share>Use PIN 0201 on the phone and PCs.</span></p>
+    <h2>Kitchen Plating Studio</h2><p>Tap the physical cooktop, oven and fridge to operate fictional displays, or tap the prep board for a private symbolic plating challenge. Home controls the same shared displays. This is a game, not real cooking or appliance guidance.</p>
     <h2>Conservatory</h2><p>Open the west garden door at G and follow the paved path to the glass reading lounge. Tap the entrance, seats or shades; the Home app controls lights and privacy shades.</p>
     <h2>East wellness</h2><p>Leave through the east garden door, walk north beyond the trees to the paved wellness pavilion. Tap the hydrotherapy jets, lights or lounge seats; Home controls the jets and room power.</p>
     <h2>North observatory</h2><p>Follow the rear veranda path west to the open-air observatory terrace. Tap a lounger or sky-view seat, or tap the telescope to open its native game-sky chart and choose a shared tracking target. Home controls tracking and terrace lights. Toggle estate rain in Home from the grounds or observatory.</p>
@@ -94,6 +96,11 @@ export function roomControls() {
     if (zone==="grounds") shared("Garden fountain pump","tap:garden-fountain");
     if(zone==="grounds"||zone==="campus"||zone==="terrace"||zone==="quiet"||zone==="observatory"||zone==="court"||zone==="koi")shared("Estate rain","tap:weather-rain");
     if (zone==="bath") shared("Basin tap","tap:bath");
+    if(zone==="kitchen")for(const {label,channel} of KITCHEN_APPLIANCES){
+      const item=host.SyncShared?.[channel];if(!item)continue;
+      const wanted=()=>Boolean(item.get().open);
+      items.push({name:label,on:()=>wanted()&&housePower.on("kitchen"),pressed:wanted,change:()=>item.set({open:!wanted()}),status:()=>!wanted()?"Off":housePower.on("kitchen")?"On":"No supply"});
+    }
     if (zone==="wellness") shared("Hydrotherapy jets","tap:wellness-jets");
     if (zone==="greenhouse"){shared("Irrigation","tap:greenhouse-irrigation");shared("Roof ventilation","tap:greenhouse-ventilation");}
     if (zone==="spa"){shared("Sauna heat","tap:spa-sauna");shared("Steam generator","tap:spa-steam");}

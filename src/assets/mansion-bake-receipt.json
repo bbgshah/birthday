@@ -1138,8 +1138,8 @@
     },
     {
       "path": "src/rooms/mansion/index.ts",
-      "bytes": 7357,
-      "sha256": "416c1d0e8329c48d489cd61567724d67d9bb5745e17184aed322ec2ef1275b25"
+      "bytes": 7510,
+      "sha256": "eeafbd058317b60fe164c72cad277b10326bca9951b1b96d780af026b230c3d5"
     },
     {
       "path": "src/rooms/mansion/kit.ts",
@@ -1395,6 +1395,16 @@
       "path": "src/rooms/mansion/rooms/garden-suite.ts",
       "bytes": 204,
       "sha256": "a183129e5cb3231b66d84e88eafc1a9d96ad75676297111b07db9ddb4d972e94"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/kitchen-controls.ts",
+      "bytes": 8380,
+      "sha256": "2099ab0f7062ac14902a49b42418844f6ebdb1e7ad8a9e3b7f4710912945df80"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/kitchen-model.ts",
+      "bytes": 4433,
+      "sha256": "da66b4e5f5bc65c289d3f9ba8c029cb1c5e06069fa4de0a4465842309357cb8c"
     },
     {
       "path": "src/rooms/mansion/rooms/kitchen.ts",
@@ -2350,6 +2360,22 @@
       "previousSha256": "5e92797f5ab5959ff6ff817fce94a09307305a81eecff2d4988404b2c37de5f1",
       "sha256": "b9bfea08e1f8474f52c1e59e00abf91e2d3081c0eaadf449fdf0360cfd1bc956",
       "reason": "Runtime-only requested vs observed graphics status and idempotent live settings controls; unchanged geometry/fixtures/captures and exact59 baked output hashes."
+    },
+    {
+      "path": "src/rooms/mansion/index.ts",
+      "previousSha256": "416c1d0e8329c48d489cd61567724d67d9bb5745e17184aed322ec2ef1275b25",
+      "sha256": "eeafbd058317b60fe164c72cad277b10326bca9951b1b96d780af026b230c3d5",
+      "reason": "Runtime-only native virtual kitchen controls and private symbolic challenge. Actual desktop/mobile native fixture verified untouched 16287-vertex static kitchen geometry/UVs, three colliders, no default/offline indicator geometry or lights; all59 baked outputs exact."
+    },
+    {
+      "path": "src/rooms/mansion/rooms/kitchen-controls.ts",
+      "sha256": "2099ab0f7062ac14902a49b42418844f6ebdb1e7ad8a9e3b7f4710912945df80",
+      "reason": "Runtime-only native virtual kitchen controls and private symbolic challenge. Actual desktop/mobile native fixture verified untouched 16287-vertex static kitchen geometry/UVs, three colliders, no default/offline indicator geometry or lights; all59 baked outputs exact."
+    },
+    {
+      "path": "src/rooms/mansion/rooms/kitchen-model.ts",
+      "sha256": "da66b4e5f5bc65c289d3f9ba8c029cb1c5e06069fa4de0a4465842309357cb8c",
+      "reason": "Runtime-only native virtual kitchen controls and private symbolic challenge. Actual desktop/mobile native fixture verified untouched 16287-vertex static kitchen geometry/UVs, three colliders, no default/offline indicator geometry or lights; all59 baked outputs exact."
     }
   ]
 }
