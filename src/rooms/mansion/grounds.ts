@@ -4,19 +4,23 @@ import { paint, rng } from "../auditorium/tex";
 import { LIFT } from "./basement";
 import { GROUNDS } from "./layout";
 import type { Kit } from "./kit";
+import { generateGroundMaps, groundMapSize, lawnMacroTint } from "./ground-surface.ts";
+import { isMobileScreen } from "../../video-render";
 
-export function buildGrounds({ batch, block, materials: m, column }: Kit) {
+export function buildGrounds({ batch, block, materials: m, column }: Kit, root:THREE.Group) {
   const random = rng(291);
-  const turf = paint(256, 256, (c, w, h) => {
-    c.fillStyle = "#526a35"; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9500; i++) {
-      const x = random() * w, y = random() * h;
-      c.fillStyle = i % 2 ? "rgba(175,190,91,.16)" : "rgba(20,43,30,.25)";
-      c.fillRect(x, y, .8 + random(), 1 + random() * 3);
-    }
-  });
-  turf.wrapS = turf.wrapT = THREE.RepeatWrapping;
-  turf.repeat.set(32, 23);
+  const size=groundMapSize(isMobileScreen(navigator));
+  function groundMaps(kind:"turf"|"aggregate",sx:number,sy:number){
+    const data=generateGroundMaps(size,kind);
+    const texture=(pixels:Uint8ClampedArray,srgb:boolean)=>{
+      const t=paint(size,size,(c,w,h)=>{
+        const image=c.createImageData(w,h);image.data.set(pixels);c.putImageData(image,0,0);
+      },srgb);
+      t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(sx,sy);return t;
+    };
+    return {color:texture(data.pixels,true),linear:texture(data.linear,false)};
+  }
+  const turf=groundMaps("turf",32,23),aggregate=groundMaps("aggregate",1,1);
   const leafNoise = rng(9813);
   const leaves = paint(256,256,(c,w,h) => {
     c.fillStyle="#939c80"; c.fillRect(0,0,w,h);
@@ -28,8 +32,8 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
       c.fill();
     }
   });
-  const grass = new THREE.MeshStandardMaterial({ map: turf, roughness: .98 });
-  const granite = new THREE.MeshStandardMaterial({ color: 0xaea496, roughness: .79 });
+  const grass = new THREE.MeshStandardMaterial({ map:turf.color,roughnessMap:turf.linear,bumpMap:turf.linear,bumpScale:.011,roughness:.98,vertexColors:true });
+  const granite = new THREE.MeshStandardMaterial({ map:aggregate.color,roughnessMap:aggregate.linear,bumpMap:aggregate.linear,bumpScale:.011,roughness:.91 });
   const foliage = [0x193f30, 0x365138, 0x506943, 0x66764b].map(color => new THREE.MeshStandardMaterial({ color, map:leaves, roughness: 1 }));
   const bark = new THREE.MeshStandardMaterial({ color: 0x574333, map:m.walnut.map, bumpMap:m.walnut.bumpMap, bumpScale:.035, roughness: .96 });
   const petals = [0xc98177, 0xb77e91, 0xe5c3a3].map(color => new THREE.MeshStandardMaterial({ color, roughness: .8 }));
@@ -41,20 +45,33 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit) {
     [LIFT.x1, LIFT.x2, LIFT.z2, z2 + 2],
   ];
   for (const [left, right, back, front] of lawnPanels) {
-    const lawn = new THREE.PlaneGeometry(right - left, front - back);
-    const uv = lawn.getAttribute("uv");
-    for (let i = 0; i < uv.count; i++) uv.setXY(i,
-      (left - x1 + uv.getX(i) * (right - left)) / (x2 - x1),
-      (z2 - front + uv.getY(i) * (front - back)) / (z2 - z1));
-    batch.add(lawn, grass, [(left + right) / 2, -.045, (back + front) / 2], [-Math.PI / 2, 0, 0]);
+    const lawn = new THREE.PlaneGeometry(right-left,front-back,Math.ceil((right-left)/2.8),Math.ceil((front-back)/2.8));
+    const uv=lawn.getAttribute("uv"),pos=lawn.getAttribute("position"),colors=new Float32Array(pos.count*3);
+    for(let i=0;i<uv.count;i++){
+      const wx=(left+right)/2+pos.getX(i),wz=(back+front)/2-pos.getY(i);
+      uv.setXY(i,(wx-x1)/(x2-x1),(z2-wz)/(z2-z1));
+      const tint=lawnMacroTint(wx,wz);
+      colors.set([tint,tint,tint],i*3);
+    }
+    lawn.setAttribute("color",new THREE.BufferAttribute(colors,3));
+    const mesh=new THREE.Mesh(lawn,grass);
+    mesh.name="Variable turf";
+    mesh.position.set((left+right)/2,-.045,(back+front)/2);
+    mesh.rotation.x=-Math.PI/2;
+    root.add(mesh);
+
   }
 
   // Curved arrival drive, rear walk, and stone paving outside the entrance.
   const drive = new THREE.RingGeometry(8.8, 13.1, 72);
+  const driveUV=drive.getAttribute("uv");
+  for(let i=0;i<driveUV.count;i++)driveUV.setXY(i,driveUV.getX(i)*26.2/1.2,driveUV.getY(i)*26.2/1.2);
   batch.add(drive, granite, [18, -.023, 30], [-Math.PI / 2, 0, 0]);
   batch.add(rboxG(6.5, .045, 3.6, .02), m.stone, [18, -.025, 21]);
   batch.add(rboxG(3.2, .045, 2.1, .02), m.stone, [14, -.024, -10.99]);
-  batch.add(rboxG(5, .045, 3.7, .02), granite, [33.4, -.024, 5.5]);
+  const pad=rboxG(5,.045,3.7,.02).clone(),padUV=pad.getAttribute("uv");
+  for(let i=0;i<padUV.count;i++)padUV.setXY(i,padUV.getX(i)*5/1.2,padUV.getY(i)*3.7/1.2);
+  batch.add(pad,granite,[33.4,-.024,5.5]);pad.dispose();
 
   // Stone paths join the veranda and rear garden.
   batch.add(rboxG(2.5, .046, 9.6, .02), m.stone, [14, -.024, -15.7]);

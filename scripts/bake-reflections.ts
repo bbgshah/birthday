@@ -25,7 +25,7 @@ export function bakeReflections() {
     let copy = material;
     if (original.isMeshStandardMaterial) {
       const diffuse = new THREE.MeshStandardMaterial({
-        color: original.color, map: original.map, roughness: Math.max(.38, original.roughness),
+        color: original.color, map: original.map, vertexColors: original.vertexColors, roughness: Math.max(.38, original.roughness),
         emissive: original.emissive, emissiveIntensity: original.emissiveIntensity, side: original.side,
         transparent: original.transparent, depthWrite: original.depthWrite, opacity: original.opacity,
       });

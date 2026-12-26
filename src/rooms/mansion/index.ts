@@ -29,10 +29,10 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   buildStairs(kit);
   const exterior = new Batch();
   const outdoorKit = buildKit(exterior, m, blocks);
-  buildGrounds(outdoorKit);
   const outside = new THREE.Group();
   outside.name = "Garden";
   root.add(outside);
+  buildGrounds(outdoorKit,outside);
   const updateGarden = buildGardenDetails(outside, outdoorKit);
 
   const furniture = new Batch();

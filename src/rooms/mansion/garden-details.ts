@@ -3,6 +3,9 @@ import * as THREE from "three";
 import { rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
 import type { Kit } from "./kit";
+import { CORE,GROUNDS } from "./layout";
+import { lawnCell,lawnDetailAllowed } from "./ground-surface.ts";
+import { isMobileScreen } from "../../video-render";
 
 const LOD_DISTANCE = 30;
 
@@ -10,6 +13,42 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   const random = rng(947);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
+  // Small real turf blades follow a bounded grid around the player. Stable
+  // seeded positions avoid regeneration shimmer; the grass stays off slabs.
+  const mobile=isMobileScreen(navigator),perCell=mobile?25:56,radius=3;
+  const tuft=new THREE.BufferGeometry(),turfPos:number[]=[],turfIndex:number[]=[];
+  for(let n=0;n<5;n++){
+    const a=n*2.39996,h=.044+.008*(n%3),bend=.034;
+    const dx=Math.cos(a),dz=Math.sin(a),i=turfPos.length/3;
+    turfPos.push(dz*.004,0,-dx*.004,-dz*.004,0,dx*.004,
+      dx*bend*.35+dz*.003,h*.55,dz*bend*.35-dx*.003,
+      dx*bend*.35-dz*.003,h*.55,dz*bend*.35+dx*.003,dx*bend,h,dz*bend);
+    turfIndex.push(i,i+1,i+2,i+1,i+3,i+2,i+2,i+3,i+4);
+  }
+  tuft.setAttribute("position",new THREE.Float32BufferAttribute(turfPos,3));tuft.setIndex(turfIndex);tuft.computeVertexNormals();
+  const turf=new THREE.InstancedMesh(tuft,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,side:THREE.DoubleSide}),((radius*2+1)**2)*perCell);
+  turf.name="Near turf blades";turf.setColorAt(0,new THREE.Color(0x597c3b));turf.count=0;turf.frustumCulled=false;turf.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  root.add(turf);
+  let cellX=Infinity,cellZ=Infinity;
+  function updateTurf(camera:THREE.Camera){
+    const visible=camera.position.y>-.4&&camera.position.y<10;
+    turf.visible=visible;
+    if(!visible)return;
+    const cx=Math.floor(camera.position.x/2),cz=Math.floor(camera.position.z/2);
+    if(cx===cellX&&cz===cellZ)return;
+    cellX=cx;cellZ=cz;let i=0;
+    for(let z=cz-radius;z<=cz+radius;z++)for(let x=cx-radius;x<=cx+radius;x++){
+      for(let n=0;n<perCell;n++){
+        const p=lawnCell(x,z,n);
+        if(!lawnDetailAllowed(p.x,p.z,GROUNDS,CORE))continue;
+        dummy.position.set(p.x,-.044,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.setScalar(p.scale);dummy.updateMatrix();
+        turf.setMatrixAt(i,dummy.matrix);
+        color.setHex(p.tint<.25?0x496831:p.tint<.60?0x597c3b:p.tint<.90?0x718b45:0x9c9756);
+        turf.setColorAt(i,color);i++;
+      }
+    }
+    turf.count=i;turf.instanceMatrix.needsUpdate=true;if(turf.instanceColor)turf.instanceColor.needsUpdate=true;
+  }
   const beds: { x: number; z: number; near: THREE.InstancedMesh; far: THREE.InstancedMesh }[] = [];
   const grassMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: .94, emissive: 0x162412, emissiveIntensity: .18 });
 
@@ -156,6 +195,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     const now = performance.now();
     if (now - last < 65) return;
     last = now;
+    updateTurf(camera);
     for (const bed of beds) {
       const close = Math.hypot(camera.position.x - bed.x, camera.position.z - bed.z) < LOD_DISTANCE;
       bed.near.visible = close;
