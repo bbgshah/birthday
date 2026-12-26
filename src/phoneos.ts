@@ -14,6 +14,7 @@ import {requestPhoneHaptic,cancelPhoneHaptic} from "./phone-haptics.ts";
 import {phoneHapticControls} from "./phone-haptics-ui.ts";
 import {phoneGestureLabel,phoneInput} from "./phone-input.ts";
 import {focusSafely,visiblePhoneTargets} from "./phone-focus.ts";
+import {createPhoneRequestEpoch} from "./phone-request-epoch.ts";
 import {privatePhoneApp} from "./phone-privacy.ts";
 import { instructions, homeApp } from "./phone-house";
 import tvCss from "./tvos.css?inline";
@@ -157,9 +158,14 @@ if (sc) (function () {
     window.dispatchEvent(new Event("guide:unlocked"));
   }
   const leaveRoom = () => { try { window.PhoneIntro.close(); } catch (e) {} };
-  function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove("on"), 3800); }
+  let noticeTimer=0;
+  function clearNotice(){clearTimeout(noticeTimer);noticeTimer=0;toast.classList.remove("on");toast.textContent="";}
+  function say(t) {
+    if(locked||document.hidden||!ph.classList.contains("on")||ph.classList.contains("off")||sw.classList.contains("on"))return;
+    clearNotice();toast.textContent=t;toast.classList.add("on");noticeTimer=setTimeout(clearNotice,3800);
+  }
   function lockPhone(event) {
-    cancelPhoneHaptic();cancelPin();cancelGestures();resumeApp?.cancel();transitionEpoch++;
+    clearNotice();cancelPhoneHaptic();cancelPin();cancelGestures();resumeApp?.cancel();transitionEpoch++;
     for(const w of wins.values()){
       hideApp(w);w.el.getAnimations().forEach(a=>a.cancel());w.c.getAnimations().forEach(a=>a.cancel());
       w.el.classList.add("hid");w.el.inert=true;
@@ -172,7 +178,7 @@ if (sc) (function () {
   new MutationObserver(() => { if (!ph.classList.contains("on") && (!locked || sc.classList.contains("pc"))) lockPhone(); }).observe(ph, { attributes: true, attributeFilter: ["class"] });
   addEventListener("phone:lowering",lockPhone);
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden)cancelPhoneHaptic();cancelGestures();
+    if(document.hidden){clearNotice();cancelPhoneHaptic();}cancelGestures();
     if(cur&&!locked){if(document.hidden)hideApp(cur);else if(ph.classList.contains("on")&&!ph.classList.contains("off"))showApp(cur);}
   });
 
@@ -763,18 +769,35 @@ if (sc) (function () {
 
   function radioApp(c) {
     c.innerHTML = '<div class="nv"><div class="mus"><h1>Radio</h1><form class="sbar"><input placeholder="Search stations (jazz, lofi, news…)" autocomplete="off"><button style="background:#7f5af0">Tune</button></form><div class="rs"></div></div><div class="npb"><div><b></b><small>Live</small></div><button class="st">' + SVG('<rect x="6" y="6" width="12" height="12" rx="2"/>') + "</button></div></div>";
-    const rs = $(".rs", c), npb = $(".npb", c), au = new Audio(); let R = [];
-    async function go(v) { rs.innerHTML = '<div class="msg">Tuning…</div>'; try { R = (await jget("https://de1.api.radio-browser.info/json/stations/search?limit=36&hidebroken=true&order=clickcount&reverse=true&name=" + encodeURIComponent(v))).filter((s) => s.url_resolved); } catch (e) { R = []; } rs.innerHTML = R.length ? R.map((s, i) => `<div class="li nofit" data-i="${i}"><div><div>${esc(s.name)}</div><small>${esc(s.country || "")} ${esc((s.tags || "").split(",").slice(0, 2).join(" · "))}</small></div></div>`).join("") : '<div class="msg">No stations found.</div>'; }
-    $("form", c).onsubmit = (e) => { e.preventDefault(); go($("input", c).value.trim()); };
-    rs.onclick = (e) => { const t = e.target.closest("[data-i]"), s = t && R[t.dataset.i]; if (!s) return; try { if (/^https?:/.test(s.url_resolved)) { au.src = s.url_resolved; au.play().then(() => { $("b", npb).textContent = s.name; npb.classList.add("on"); }).catch(() => say("This station could not be played")); } } catch (x) {} };
-    $(".st", c).onclick = () => { au.pause(); npb.classList.remove("on"); };
-    const stop = () => {
-      au.pause();
-      if (au.hasAttribute("src")) { au.removeAttribute("src"); au.load(); }
-      npb.classList.remove("on");
+    const rs = $(".rs", c), npb = $(".npb", c), au = new Audio();
+    const playRequests=createPhoneRequestEpoch(),searchRequests=createPhoneRequestEpoch();
+    let R=[],active=true,destroyed=false;
+    const currentPlay=ticket=>active&&!destroyed&&playRequests.current(ticket)&&!document.hidden&&!locked&&cur?.c===c;
+    async function go(v) {
+      const ticket=searchRequests.next();rs.innerHTML='<div class="msg">Tuning…</div>';
+      let results=[];try { results=(await jget("https://de1.api.radio-browser.info/json/stations/search?limit=36&hidebroken=true&order=clickcount&reverse=true&name="+encodeURIComponent(v))).filter(s=>s.url_resolved); }catch{}
+      if(destroyed||!searchRequests.current(ticket))return;R=results;
+      rs.innerHTML=R.length?R.map((s,i)=>`<div class="li nofit" data-i="${i}"><div><div>${esc(s.name)}</div><small>${esc(s.country||"")} ${esc((s.tags||"").split(",").slice(0,2).join(" · "))}</small></div></div>`).join(""):'<div class="msg">No stations found.</div>';
+    }
+    $("form", c).onsubmit = e => { e.preventDefault();go($("input",c).value.trim()); };
+    rs.onclick = e => {
+      const t=e.target.closest("[data-i]"),station=t&&R[t.dataset.i];
+      if(!station||!active||destroyed||!/^https?:/.test(station.url_resolved))return;
+      const ticket=playRequests.next();clearNotice();npb.classList.remove("on");
+      const failed=()=>{if(currentPlay(ticket))say("This station could not be played");};
+      try{
+        au.src=station.url_resolved;
+        Promise.resolve(au.play()).then(()=>{if(currentPlay(ticket)){$("b",npb).textContent=station.name;npb.classList.add("on");}},failed);
+      }catch{failed();}
     };
+    const stop=()=>{
+      playRequests.invalidate();au.pause();
+      if(au.hasAttribute("src")){au.removeAttribute("src");au.load();}
+      npb.classList.remove("on");$("b",npb).textContent="";
+    };
+    $(".st", c).onclick=()=>{clearNotice();stop();};
     go("lofi");
-    return { hide: stop, destroy: stop };
+    return {hide(){active=false;stop();},show(){active=true;},destroy(){destroyed=true;active=false;searchRequests.invalidate();stop();}};
   }
 
   function netflixApp(c) { c.innerHTML = '<div class="nv"><div class="nfx"><b>NETFLIX</b><p>Netflix can’t be embedded inside another page, so it opens in its own tab.</p><a href="https://www.netflix.com" target="_blank" rel="noopener noreferrer">Open Netflix</a></div></div>'; }
@@ -916,7 +939,7 @@ if (sc) (function () {
   }
   function homeFx(away, dur) { hg.getAnimations().forEach((a) => a.cancel()); const k = [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.14)", opacity: 0 }]; hg.inert=away;return animateUI(hg,away ? k : k.slice().reverse(), { duration: dur || 520, easing: away ? EO : EC, fill: "both" }); }
   function launch(id, fromRect, trusted=false) {
-    if (busy || cur) return; const d = defs[id]; if (!d) return;
+    if (busy || cur) return; const d = defs[id]; if (!d) return;clearNotice();
 
     busy = true; let w = wins.get(id); const fresh = !w;
     try{if (!w) w = mkWin(d);}catch(error){busy=false;hg.inert=false;focusTarget(iconEls[id]);say("Couldn’t open this app. Try again.");console.warn("Phone app initialization failed",error);return;}
@@ -926,7 +949,7 @@ if (sc) (function () {
     if(!fresh)showApp(w);finished(a,()=>{busy=false;if(!w.el.contains(document.activeElement))focusTarget(hb);});
   }
   function closeToHome(from, fast, v, hf) {
-    if (!cur) return; transitionEpoch++;const w = cur; cur = null; busy = true;hideApp(w);w.el.inert=true;
+    if (!cur) return;clearNotice();transitionEpoch++;const w = cur; cur = null; busy = true;hideApp(w);w.el.inert=true;
     const iconEl = iconEls[w.id] || iconEls.phone; const r = rel($(".ib", iconEl)), kf = zoomKf(r), D = fast ? 480 : 560, ez = SPV(14, D, Math.min(10, v || 0));
     w.el.getAnimations().forEach((a) => a.cancel()); hg.getAnimations().forEach((a) => a.cancel());
     let a;
@@ -944,7 +967,7 @@ if (sc) (function () {
   }
   // ---------- app switcher ----------
   function openSw() {
-    swr.innerHTML = ""; const ids = order.filter((x) => wins.has(x));
+    clearNotice();swr.innerHTML = ""; const ids = order.filter((x) => wins.has(x));
     ids.forEach((id) => { const d = defs[id], cd = E("div", "swc"); cd.dataset.id = id;if(privatePhoneApp(id))cd.dataset.noShare="";cd.tabIndex=0;cd.setAttribute("role","button");cd.setAttribute("aria-label","Open "+d.n); cd.innerHTML = `<div class="t"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div><div class="swcd" style="background:radial-gradient(120% 60% at 50% 0,${TINT(d.bg)}88,#0a0a0c 75%)"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div>`; swr.appendChild(cd); });
     sw.classList.add("on");sw.inert=false; const first = swr.firstElementChild; if (first) swr.scrollLeft = first.offsetLeft - swr.offsetWidth / 2 + first.offsetWidth / 2;
     [...swr.children].forEach((cd, i) => { if (!i) animateUI(cd,[{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 90, easing: "ease-out", fill: "backwards" }); else animateUI(cd,[{ transform: `translateX(${(i * 0.35 + 0.3) * 100}%) scale(.86)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 760, delay: 40 + i * 30, easing: EO, fill: "backwards" }); });
@@ -982,7 +1005,7 @@ if (sc) (function () {
     else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();const cards=[...swr.children].filter(el=>!el.inert),i=cards.indexOf(card),next=cards[Math.max(0,Math.min(cards.length-1,i+(e.key==="ArrowRight"?1:-1)))];focusTarget(next);next?.scrollIntoView({block:"nearest",inline:"center"});}
   });
   function launchFromCard(id, r, trusted=false) {
-    if(busy||locked)return;const w = wins.get(id); if (!w) return closeSw(); requestPhoneHaptic("switch",trusted);busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid");w.el.inert=false;fit();showApp(w);
+    if(busy||locked)return;const w = wins.get(id); if (!w) return closeSw();clearNotice();requestPhoneHaptic("switch",trusted);busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid");w.el.inert=false;fit();showApp(w);
     const W = os.offsetWidth, s = r.w / W, p = W / 393;
     const from = { transform: `translate(${r.x}px,${r.y}px) scale(${s})`, clipPath: `inset(0px 0px 0px 0px round ${30 * p / s}px)` }, to = { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` };
     homeFx(true, 1); const a=animateUI(w.el,[from,to],{duration:620,easing:EO});finished(a,()=>{busy=false;if(!w.el.contains(document.activeElement))focusTarget(hb);});
