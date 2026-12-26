@@ -693,8 +693,8 @@
     },
     {
       "path": "src/rooms/canvas-mount.ts",
-      "bytes": 751,
-      "sha256": "ab6a7f31b047cbd9990ebc65f62c6dd90b6a8d6dba3be8396351ae2cf7ec5cfa"
+      "bytes": 1474,
+      "sha256": "1eaaf3396a6ecf2ed314056029c429701f549fa54dde7a1a15600851dec0c73e"
     },
     {
       "path": "src/rooms/collision-grid.ts",
@@ -1453,8 +1453,8 @@
     },
     {
       "path": "src/rooms/runtime.ts",
-      "bytes": 89682,
-      "sha256": "cd7a1224d59d76900b93b65cbdb145319a6002adbffbe91c7adb3deab9a0faa7"
+      "bytes": 90312,
+      "sha256": "ce0def75314cb1e39becf05761cef3123772fdfb0629cfd4d35b84f2263d04e5"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -1824,6 +1824,18 @@
       "path": "src/rooms/photo-mode.ts",
       "priorBakeInputSha256": "2b200265c2ec1c10476b8c34b26de296c9515947314ddaa2c3be2e97616d71aa",
       "reason": "Photo bookmark resolves actual temporary composition coordinates to the existing fine map room, rather than unchanged player room, when composing through an open interior doorway within one broad HouseZone. Runtime-only local bookmark reference; no geometry/material/lighting or baked output changed; pure cross-room route tests."
+    },
+    {
+      "path": "src/rooms/canvas-mount.ts",
+      "previousSha256": "ab6a7f31b047cbd9990ebc65f62c6dd90b6a8d6dba3be8396351ae2cf7ec5cfa",
+      "sha256": "1eaaf3396a6ecf2ed314056029c429701f549fa54dde7a1a15600851dec0c73e",
+      "reason": "Context-free canvas slot and transactional renderer recovery; no geometry, material, light or capture changes."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "previousSha256": "cd7a1224d59d76900b93b65cbdb145319a6002adbffbe91c7adb3deab9a0faa7",
+      "sha256": "ce0def75314cb1e39becf05761cef3123772fdfb0629cfd4d35b84f2263d04e5",
+      "reason": "Context-free canvas slot and transactional renderer recovery; no geometry, material, light or capture changes."
     }
   ]
 }

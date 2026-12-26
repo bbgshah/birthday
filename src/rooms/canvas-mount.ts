@@ -13,3 +13,20 @@ export function mountRoomCanvas<T extends CanvasNode>(stage:StageNode<T>,previou
   else stage.prepend(next);
  }
 }
+
+
+// A disposal or failed initialization may remove the prior canvas. Keep a
+// context-free DOM slot while recovery opens a new renderer; this is not a
+// second graphics context and must never be treated as renderer readiness.
+export function ensureRoomCanvas<T extends CanvasNode>(stage:StageNode<T>,create:()=>T):T{
+ const mounted=stage.querySelector("#gl");
+ if(mounted)return mounted;
+ const next=create();next.id="gl";stage.prepend(next);return next;
+}
+export function replaceRoomCanvasSlot<T extends CanvasNode>(stage:StageNode<T>,create:()=>T):T{
+ const previous=stage.querySelector("#gl"),next=create();
+ next.id="gl";
+ if(previous)mountRoomCanvas(stage,previous,next);
+ else stage.prepend(next);
+ return next;
+}

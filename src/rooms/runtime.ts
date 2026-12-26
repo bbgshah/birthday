@@ -45,7 +45,7 @@ import { applyTextureFiltering, openRoomRenderer, roomEffects } from "./renderer
 import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics, wantsRoomPostFX, wantsSunShadows, wantsFineTreeDetail } from "../graphics-settings";
 
 import { createResolution } from "./resolution";
-import {mountRoomCanvas} from "./canvas-mount.ts";
+import {mountRoomCanvas,ensureRoomCanvas,replaceRoomCanvasSlot} from "./canvas-mount.ts";
 import { createViewportTransaction } from "./viewport-transaction";
 import { createTransparentCoverage } from "./transparent-coverage";
 import { createPhotoMode } from "./photo-mode";
@@ -58,7 +58,7 @@ export let startWakeUp;
 !function(){
 
 ;var $=function(s){return document.querySelector(s)},core=null;window.AU=AU;startWakeUp=async function(state){
-  var glEl=$("#gl"), mobile=isMobileScreen(navigator);
+  var stage=$("#stage"),glEl=ensureRoomCanvas(stage,()=>document.createElement("canvas")), mobile=isMobileScreen(navigator);
   core ||= openRoomRenderer(glEl,{mode:state.mode,p3:!!window.AV?.p3})
     .then(async ({output,canvas})=>{
       mountRoomCanvas($("#stage"),glEl,canvas);
@@ -67,6 +67,8 @@ export let startWakeUp;
     })
     .catch(error=>{
       core=null;
+      // The failed API/context cannot be reused on the next entry attempt.
+      replaceRoomCanvasSlot(stage,()=>document.createElement("canvas"));
       console.error("Room renderer initialization failed",error);
       var info=$("#hint");
       info.textContent="The 3D renderer could not start. Reload in a WebGPU or WebGL 2 browser.";
@@ -924,7 +926,11 @@ const recovery=createRendererRecovery({
   },
   async retire(){
     releaseEffects();
-    await output.retire();
+    try{await output.retire()}finally{
+      // A disposed backend may detach its canvas; retain a context-free
+      // DOM slot until the replacement renderer is fully installed.
+      ensureRoomCanvas(stage,()=>document.createElement("canvas"));
+    }
   },
   open(forceWebGL){
     const nextCanvas=glEl.cloneNode(false);
@@ -933,7 +939,7 @@ const recovery=createRendererRecovery({
   },
   install({output:next,canvas}){
     if(next.lost)throw Error("Replacement renderer lost");
-    const oldCanvas=glEl;
+    const oldCanvas=glEl,oldOutput=output,oldRenderer=renderer;
     output=next;renderer=next.renderer;glEl=canvas;
     try{
       // Keep the world, movement/seat transition, media, and device overlays.
@@ -946,7 +952,8 @@ const recovery=createRendererRecovery({
       setTimeout(()=>{if(output===next&&!next.lost)hint.style.opacity=0},2500);
     }catch(error){
       releaseEffects();
-      glEl=oldCanvas;
+      output=oldOutput;renderer=oldRenderer;glEl=oldCanvas;
+      ensureRoomCanvas(stage,()=>document.createElement("canvas"));
       throw error;
     }
   },
