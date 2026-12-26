@@ -3,7 +3,7 @@ import {createDaylight} from "../rooms/mansion/daylight.ts";
 import {easeRain,rainBudget} from "../rooms/mansion/rain-model.ts";
 import {easeWetness} from "../rooms/mansion/wet-model.ts";
 import {createWeatherDaylight,readWeather,writeWeather,type WeatherProfile,type WeatherDay} from "./weather-state.ts";
-import {urbanEnvironment,installUrbanSky} from "./sky.ts";
+import {urbanEnvironment,installUrbanSky,urbanLightDirection} from "./sky.ts";
 import type {CityMaterials} from "./materials.ts";
 const coldSky=new THREE.Color(0x9caebb),white=new THREE.Color(0xffffff),asphalt=new THREE.Color(0x737b82);
 function rng(seed:number){let x=seed>>>0;return()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
@@ -11,9 +11,9 @@ export function applyCityAtmosphere(m:CityMaterials,profile:WeatherProfile,day:W
   const env=urbanEnvironment(profile,day);
   const night=1-Math.min(1,Math.max(0,day.strength/.45));
   const intensity=profile.time==="night"||day.celestial.sunVisible<.12?.26:.75;
-  for(const material of [m.brick,m.brick2,m.stone,m.stone2,m.glass,m.glass2])material.emissiveIntensity=night*.95;
+  for(const material of [m.brick,m.brick2,m.stone,m.stone2,m.glass,m.glass2,m.closeLit])material.emissiveIntensity=night*.95;
   m.streetLampGlow.visible=night>.25;m.streetLightPool.visible=night>.25;m.streetLightPool.opacity=.62*night;
-  for(const material of [m.glass,m.glass2,m.water,m.road,m.walkway,m.driveway]){
+  for(const material of [m.glass,m.glass2,m.closeGlass,m.closeLit,m.water,m.road,m.walkway,m.driveway]){
     if(material.envMap!==env){material.envMap=env;material.needsUpdate=true}
     material.envMapIntensity=intensity*(material===m.road||material===m.walkway||material===m.driveway?.20+.58*wet:.75);
   }
@@ -28,7 +28,7 @@ export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.Di
   const rand=rng(81739),dummy=new THREE.Object3D(),drops:{x:number;y:number;z:number;speed:number}[]=[];
   let rain:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>|null=null;
   let appliedAt=-Infinity,lastSky=-Infinity,currentDay=sample(performance.now()),shadowAngle=NaN,shadowKey="";
-  const shadowFocus=new THREE.Vector3(Infinity,0,Infinity);
+  const shadowFocus=new THREE.Vector3(Infinity,0,Infinity),shadowDirection=new THREE.Vector3(),sunDirection=new THREE.Vector3();
   const axis=new THREE.Vector3(.09,-1,.04).normalize(),up=new THREE.Vector3(0,1,0);
   const tilt=new THREE.Quaternion().setFromUnitVectors(up,axis);
   function spawn(p:{x:number;y:number;z:number;speed:number},c:THREE.Vector3,initial=false){
@@ -42,12 +42,13 @@ export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.Di
       const day=weatherDay(sample(now),profile,amount,now);currentDay=day;
       if(now-lastSky>180){lastSky=now;sky(day,now,profile,true);if(scene.fog instanceof THREE.FogExp2){scene.fog.color.copy(day.sky);scene.fog.density=.00028+(day.rain??0)*.00065}}
       sun.color.copy(day.sun);sun.intensity=1.9*day.strength;hemi.color.copy(day.sky).lerp(coldSky,.32);hemi.intensity=.55+1.45*day.strength;
-      const shadow=detailShadows&&day.strength>.45,key=profile.condition+profile.time;
-      const moved=shadowFocus.distanceToSquared(camera.position)>16,changed=Math.abs(day.angle-shadowAngle)>.025||shadowKey!==key;
+      const shadow=detailShadows&&day.strength>.45&&profile.condition==="clear",key=profile.condition+profile.time;
+      urbanLightDirection(day,profile,sunDirection);
+      const moved=shadowFocus.distanceToSquared(camera.position)>16,changed=Math.abs(day.angle-shadowAngle)>.025||shadowKey!==key||shadowDirection.distanceToSquared(sunDirection)>.0005;
       if(!shadow||!sun.castShadow||moved||changed){
-        shadowFocus.copy(camera.position);shadowAngle=day.angle;shadowKey=key;
+        shadowFocus.copy(camera.position);shadowDirection.copy(sunDirection);shadowAngle=day.angle;shadowKey=key;
         sun.target.position.set(camera.position.x,camera.position.y-1.6,camera.position.z);
-        sun.position.set(camera.position.x+70*Math.cos(day.angle),camera.position.y+16+68*Math.sin(day.angle),camera.position.z+52);
+        sun.position.copy(sun.target.position).addScaledVector(sunDirection,92);
         if(shadow)sun.shadow.needsUpdate=true;
       }
       sun.castShadow=shadow;

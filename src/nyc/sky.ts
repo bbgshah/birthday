@@ -83,3 +83,19 @@ export function refreshCityGlass(root:THREE.Object3D,profile:WeatherProfile,day:
     m.envMapIntensity=profile.time==="night"||day.celestial.sunVisible<.12?.18:.44;
   }
 }
+
+// The clear CC0 pure-sky source has a compact solar disk at the measured
+// equirectangular centroid (u=.600586,v=.261350, v downward). Matching its
+// direction to the direct light avoids an illustrative sky sun on the
+// opposite side of street shadows. This is source-image alignment, not an
+// assertion of live time, weather or geographic due north.
+export const CLEAR_SKY_SUN_UV={u:.600586,v:.261350} as const;
+export function clearSkySunDirection(out=new THREE.Vector3()){
+  const azimuth=(CLEAR_SKY_SUN_UV.u-.5)*Math.PI*2,elevation=(.5-CLEAR_SKY_SUN_UV.v)*Math.PI;
+  return out.set(Math.cos(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.sin(azimuth)*Math.cos(elevation));
+}
+export function urbanLightDirection(day:Pick<WeatherDay,"angle"|"strength">&Partial<WeatherDay>,profile=readWeather(),out=new THREE.Vector3()){
+  if(profile.condition==="clear"&&profile.time!=="night"&&(day.celestial?.sunVisible??Number(day.strength>.2))>.12&&assets.get("clear")?.photo)return clearSkySunDirection(out);
+  // The existing production procedural sky retains its original direction.
+  return out.set(35*Math.cos(day.angle),8+34*Math.sin(day.angle),26).normalize();
+}

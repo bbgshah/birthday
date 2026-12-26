@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { getManifest,getTile,evictTile } from "./data.ts";
 import { buildTileGeometry,disposeGroup } from "./mesh.ts";
 import {buildFacadeDetail} from "./facade-detail.ts";
+import {buildNearFacade} from "./near-facade.ts";
 import {buildTreeDetail} from "./tree-detail.ts";
 import {buildStreetDetail} from "./street-detail.ts";
-import { createCityMaterials,disposeMaterials } from "./materials.ts";
+import { createCityMaterials,disposeMaterials,prepareRealismMaterials } from "./materials.ts";
 import { createPropertyGround } from "./property.ts";
 import { CITY_SITE } from "./site.ts";
 import { TILE,tileHeight,buildingBounds,insideMansionShell,intersectsBuilding,nearbyTiles,nearestStreet,surfaceAt,tileID,tileOrigin,type Manifest,type Tile,type BuildingCollision } from "./model.ts";
@@ -35,6 +36,7 @@ export class CityWorld {
   private lastUpdate=0;
   private disposed=false;
   private lowDetail=false;
+  private realismDetail=false;
   private skyline:THREE.InstancedMesh|null=null;
   readonly property;
   private water:THREE.Mesh|null=null;
@@ -95,16 +97,17 @@ export class CityWorld {
     const wanted=this.lowDetail?[]:active.filter(v=>v.d<85).slice(0,this.mobile?1:2);
     for(const {e} of active)if(!wanted.some(v=>v.e===e))this.removeDetail(e);
     for(const {e,focus} of wanted){
-      const key=Math.floor(focus.x/64)+","+Math.floor(focus.z/64);
+      const grid=this.realismDetail?26:64,key=Math.floor(focus.x/grid)+","+Math.floor(focus.z/grid)+","+this.realismDetail;
       if(e.detail&&e.detailKey===key)continue;
       this.removeDetail(e);
       const detail=new THREE.Group();detail.name="Bounded detailed street geometry";
       const height=(u:number,v:number)=>tileHeight(e.tile,u,v);
-      detail.add(buildFacadeDetail(e.tile,this.materials,this.mobile,focus),buildTreeDetail(e.tile,this.materials,this.mobile,height,focus),buildStreetDetail(e.tile,this.materials,this.mobile,height,focus));
+      const facade=this.realismDetail?buildNearFacade(e.tile,this.materials,this.mobile,focus):buildFacadeDetail(e.tile,this.materials,this.mobile,focus);
+      detail.add(facade,buildTreeDetail(e.tile,this.materials,this.mobile,height,focus,this.realismDetail),buildStreetDetail(e.tile,this.materials,this.mobile,height,focus));
       e.mesh.add(detail);
       // Narrow shadow receivers and casters; only the detailed nearby tile is
       // considered when a desktop user explicitly enables Detail shadows.
-      e.mesh.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.receiveShadow=true;mesh.castShadow=/facade|massing|trim|crown|branches|street props/i.test(mesh.name)}});
+      e.mesh.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.receiveShadow=true;mesh.castShadow=/facade|massing|trim|crown|branches|street props|foliage|leaf|bark/i.test(mesh.name)}});
       e.detail=detail;e.detailKey=key;this.baseTrees(e,false);
       break; // At most one new near-detail group per streaming update.
     }
@@ -125,7 +128,13 @@ export class CityWorld {
       this.load(id);
     }
   }
-  setLowDetail(value:boolean){if(this.lowDetail===value)return;this.lowDetail=value;this.update(this.position.x,this.position.z,true)}
+  setDetailPolicy(low:boolean,realism:boolean){
+    const detailed=realism&&!low;
+    if(this.lowDetail===low&&this.realismDetail===detailed)return;
+    this.lowDetail=low;this.realismDetail=detailed;
+    if(detailed)prepareRealismMaterials(this.materials);
+    this.update(this.position.x,this.position.z,true);
+  }
   private async load(id:string){
     const m=this.manifest;if(!m)return;this.pending.add(id);
     try{
@@ -164,7 +173,7 @@ export class CityWorld {
     return true;
   }
   street(x:number,z:number){return nearestStreet(this.tiles.values(),x,z)}
-  status(){return {loaded:this.entries.size,detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
+  status(){return {loaded:this.entries.size,closePBR:[this.materials.closeBrick,this.materials.closeBrick2].filter(m=>!!m.userData.cc0Source).length,realism:this.realismDetail,facadeCells:[...this.entries.values()].reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.cells??0),0),detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
   animate(seconds:number){if(this.materials.water.map){this.materials.water.map.offset.x=(seconds*.002)%1;this.materials.water.map.offset.y=(seconds*.0008)%1}}
   dispose(){
     if(this.disposed)return;this.disposed=true;

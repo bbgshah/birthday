@@ -23,7 +23,7 @@ export function mountCityExterior(root:THREE.Group,interact:Interact):{update(ca
   frame.position.set(18-center.x,-center.y,5-center.z);
   root.add(frame);
   const mobile=matchMedia("(pointer:coarse)").matches||innerWidth<800;
-  const world=new CityWorld(frame,mobile);world.setLowDetail(loadGraphics(mobile).q==="low");
+  const world=new CityWorld(frame,mobile);const initialGraphics=loadGraphics(mobile);world.setDetailPolicy(initialGraphics.q==="low",initialGraphics.q==="high"||initialGraphics.q==="ultra");
   const baseDay=createDaylight(),profileDay=createWeatherDaylight();
   let lastWeather=-Infinity,wet=readWeather().condition==="rain"?.55:0;
   // Safe local parcel and building-interior renderer remain usable even during
@@ -55,7 +55,7 @@ export function mountCityExterior(root:THREE.Group,interact:Interact):{update(ca
       const p=estateToCity(camera.position.x,camera.position.z);world.update(p.x,p.z);
       const now=performance.now();world.animate(now/1000);
       if(now-lastWeather>=200){const dt=Number.isFinite(lastWeather)?Math.min(.3,(now-lastWeather)/1000):.2;lastWeather=now;
-        const profile=readWeather(),graphics=loadGraphics(mobile);world.setLowDetail(graphics.q==="low");wet=easeWetness(wet,profile.condition==="rain",dt);
+        const profile=readWeather(),graphics=loadGraphics(mobile);world.setDetailPolicy(graphics.q==="low",graphics.q==="high"||graphics.q==="ultra");wet=easeWetness(wet,profile.condition==="rain",dt);
         const day=profileDay(baseDay(now),profile,profile.condition==="rain"?Math.max(.35,wet):0,now);
         applyCityAtmosphere(world.materials,profile,day,wet);refreshCityGlass(root,profile,day,graphics.reflections!=="off");
       }
