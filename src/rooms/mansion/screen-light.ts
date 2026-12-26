@@ -25,8 +25,8 @@ const spatialActive=uniform(0).setGroup(renderGroup);
 const analytic = uniform(1).setGroup(renderGroup);
 const hallLights = uniform(1).setGroup(renderGroup);
 export const setAnalyticScreenLight = (on: boolean) => { analytic.value = on ? 1 : 0; };
-const syncHall = () => { hallLights.value = Number(housePower.on("auditorium")); };
-housePower.listen(syncHall);
+const syncHall = () => { hallLights.value = housePower.brightness("auditorium"); };
+housePower.listenLighting(syncHall);
 syncHall();
 
 const corners = [

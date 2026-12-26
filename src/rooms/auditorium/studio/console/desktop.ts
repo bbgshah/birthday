@@ -125,6 +125,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     ["pcm", "WAV stems", "≋"],
     ["rack", "Rack controls", "☷"],
     ["routing","Routing & diagnostics","⇄"],
+    ["lighting","Lighting scenes","☀"],
   ];
   for (const d of engine.devs) if (d.def.id !== "pow") apps.push([d.def.id, d.def.name, d.def.id.toUpperCase().slice(0, 3)]);
   const icon = ([id, name, glyph]: [string, string, string]) => {

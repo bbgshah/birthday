@@ -7,6 +7,7 @@ import { mountEquipmentControls } from "./console/equipment";
 import { createMeterDisplay } from "./console/meters";
 import {createRackWorkspace} from "./console/workspace.ts";
 import {routingPanel} from "./console/routing";
+import {lightingScenesPanel} from "./console/lighting-scenes-ui.ts";
 import type { createCinemaPlayer } from "../movie";
 import type { Engine } from "./engine";
 import type { Mesh } from "three";
@@ -73,8 +74,9 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   const right = !!monitorFrame;
   let selection: ReturnType<typeof mountEquipmentControls> | undefined;
   const workspace=createRackWorkspace(right,e.devs.filter(d=>d!==main).map(d=>d.def.id),
-    ["overview","motion","media","pcm","rack","routing",...e.devs.map(d=>d.def.id)]);
+    ["overview","motion","media","pcm","rack","routing","lighting",...e.devs.map(d=>d.def.id)]);
   let remembered=workspace.get().device,currentApp="";
+  const lighting=lightingScenesPanel();
   const routing=routingPanel(e,movie,stems,workspace,()=>{remembered=workspace.get().device;desktop.resetWorkspace();});
 
   function selectDevice() {
@@ -94,6 +96,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   matrixPreview.onchange=event=>{if(event.isTrusted)workspace.update({matrix:matrixPreview.value as "oa"|"ob"});};
   e.subs.add(() => {
     if (!desktop.visible()) return;
+    if(!lighting.panel.hidden){lighting.refresh();return;}
     if(!routing.panel.hidden){routing.refresh(true);return;}
     if(!movement.panel.hidden){movement.draw();return;}
     get("[data-power]").textContent = main.st.main ? "Power off" : "Power on";
@@ -134,6 +137,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   movement.panel.hidden=true;
   function draw() {
     if (!desktop.visible()) return;
+    if(!lighting.panel.hidden){lighting.refresh();return;}
     if(!routing.panel.hidden){routing.refresh();return;}
     if(!movement.panel.hidden){movement.draw();return;}
     if (!stemPanel.hidden) updateStems();
@@ -167,11 +171,12 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
 
   function setup(app:string, remote=false) {
     currentApp=app;
-    article.hidden=app==="motion"||app==="routing";
-    movement.panel.hidden=app!=="motion";routing.panel.hidden=app!=="routing";
-    if(app==="routing"||app==="motion"){
+    article.hidden=app==="motion"||app==="routing"||app==="lighting";
+    movement.panel.hidden=app!=="motion";routing.panel.hidden=app!=="routing";lighting.panel.hidden=app!=="lighting";
+    if(app==="routing"||app==="motion"||app==="lighting"){
       select.hidden=true;get("[data-power]").hidden=true;
-      if(app==="routing")routing.show(!remote||!screen.hidden);
+      if(app==="lighting")lighting.refresh(true);
+      else if(app==="routing")routing.show(!remote||!screen.hidden);
       else movement.draw();
       return;
     }
@@ -206,8 +211,8 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   }
   const desktop=studioDesktop(screen,e,right,()=>e.ensure(),setup,leave,freeze,select,matrixPreview,workspace);
 
-  article.after(movement.panel,routing.panel);
-  movement.panel.style.flex="1";routing.panel.style.flex="1";
+  article.after(movement.panel,routing.panel,lighting.panel);
+  movement.panel.style.flex="1";routing.panel.style.flex="1";lighting.panel.style.flex="1";
   function open(mesh: Mesh, close: () => void = () => movie.mount()) {
     window.dispatchEvent(new CustomEvent("studio:focus", {
       detail: { mesh, screen, freeze, focus: desktop.focus, close:()=>{desktop.blur();close();} },

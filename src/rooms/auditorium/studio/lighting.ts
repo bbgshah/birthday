@@ -55,9 +55,10 @@ export function buildStudioLighting(group:THREE.Group,width:number,depth:number)
     bounce.position.set(f.position.x,f.position.y,f.position.z);group.add(bounce);
   }
   batch.flush(group,"Studio shielded luminaires");
+  const ceilingOn=new THREE.Color(0xffebd2),ceilingOff=new THREE.Color(0x45403b),stripOn=new THREE.Color(0xffddb7),stripOff=new THREE.Color(0x45392e);
   const sync=()=>{
-    lenses.studioCeiling.color.setHex(housePower.on("studioCeiling")?0xffebd2:0x45403b);
-    lenses.studioStrip.color.setHex(housePower.on("studioStrip")?0xffddb7:0x45392e);
+    lenses.studioCeiling.color.copy(ceilingOff).lerp(ceilingOn,housePower.brightness("studioCeiling"));
+    lenses.studioStrip.color.copy(stripOff).lerp(stripOn,housePower.brightness("studioStrip"));
   };
-  sync();housePower.listen(sync);
+  sync();housePower.listenLighting(sync);
 }

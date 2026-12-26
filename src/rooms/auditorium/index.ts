@@ -109,11 +109,18 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
     interact([1.8, 2.4, .6], { x, y: 1.2, z }, label, 2.8, p => p.y < 2.9, () => door.toggle());
   tapDoor("Piano gallery door", galleryDoor, GALLERY.doorX, GALLERY_Z);
   tapDoor("Speaker gallery door", service, access, serviceZ);
+  const lampOn=new THREE.Color(0xffce95),lampOff=new THREE.Color(0x38352e),glowOn=new THREE.Color(0xffbf80),glowOff=new THREE.Color(0x393025);
+  const stepOn=new THREE.Color(0xb97a35),stepOff=new THREE.Color(0x2b2118),step=pm().step;
+  const paintHallLights=()=>{
+    const level=housePower.brightness("auditorium");
+    m.lamp.color.copy(lampOff).lerp(lampOn,level);
+    m.glow.color.copy(glowOff).lerp(glowOn,level);
+    // In a film scene the existing amber aisle markers stay legible,
+    // but a real breaker-off still darkens them immediately.
+    step.color.copy(stepOff).lerp(stepOn,housePower.on("auditorium")?Math.max(.20,level):0);
+  };
+  paintHallLights();housePower.listenLighting(paintHallLights);
   housePower.listen(() => {
-    const on = housePower.on("auditorium");
-    m.lamp.color.setHex(on ? 0xffce95 : 0x38352e);
-    m.glow.color.setHex(on ? 0xffbf80 : 0x393025);
-    pm().step.color.setHex(on ? 0xb97a35 : 0x2b2118); // stair LED strips share the hall circuit
     if (!housePower.on("cinemaAV")) { cinema.clearTransmission(); cinema.feed(null); }
   });
 

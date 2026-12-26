@@ -105,8 +105,8 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   let lastLocal=NaN;
   function updateLocalExposure(){
     const now=performance.now(),elapsed=(now-lastLocal)/1000;lastLocal=now;
-    const targets={cinema:interiorReflectionExposure("cinema",housePower.on("auditorium")),
-      studio:interiorReflectionExposure("studio",housePower.on("studioCeiling"),housePower.on("studioStrip")),
+    const targets={cinema:interiorReflectionExposure("cinema",housePower.brightness("auditorium")),
+      studio:interiorReflectionExposure("studio",housePower.brightness("studioCeiling"),housePower.brightness("studioStrip")),
       lift:interiorReflectionExposure("lift",housePower.on("lift"))};
     for(const key of ["cinema","studio","lift"] as const){
       const next=localExposure[key]=easeReflectionExposure(localExposure[key],targets[key],elapsed);

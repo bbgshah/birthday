@@ -138,8 +138,8 @@
     },
     {
       "path": "src/rooms/auditorium/decor.ts",
-      "bytes": 7041,
-      "sha256": "89d5dfcf3bc6fa798ca57d497afe6c1f921bf2e908acfbdf953526a5aa45234c"
+      "bytes": 7668,
+      "sha256": "ec93aa5cf9cdf2521f21c157d0adf8acb98d0a594da687d64457131c53bf8b9f"
     },
     {
       "path": "src/rooms/auditorium/distribution.ts",
@@ -258,8 +258,8 @@
     },
     {
       "path": "src/rooms/auditorium/index.ts",
-      "bytes": 8179,
-      "sha256": "ce5a01d4190faa95574c2236073a54129953cef4d0b1cc3e590a41d68ae0cd29"
+      "bytes": 8649,
+      "sha256": "29da2f1326aec85e55d23706ce641bb42fb375f58c0b4218388d824aee69c4c8"
     },
     {
       "path": "src/rooms/auditorium/instrument-hardware.ts",
@@ -393,18 +393,23 @@
     },
     {
       "path": "src/rooms/auditorium/studio/console.ts",
-      "bytes": 12150,
-      "sha256": "6420c1e1d7fdea2bd243ecfaf225bb7d67a0d980585fefaf6347ab734e1049b9"
+      "bytes": 12563,
+      "sha256": "2014770c4d102754c76a7a910593045eca24d65ead90c35feef77a4fa07da866"
     },
     {
       "path": "src/rooms/auditorium/studio/console/desktop.ts",
-      "bytes": 16860,
-      "sha256": "abb144958626ab03c07aeaffcf16f5bae7e02f2f9ff8d3327f5270f2a6af8833"
+      "bytes": 16902,
+      "sha256": "886284a684796f158070c192e6902784ebd30fec33ffec73cdd2b17687d1e2f2"
     },
     {
       "path": "src/rooms/auditorium/studio/console/equipment.ts",
       "bytes": 6591,
       "sha256": "b4e4ed1e62a7c10d15cdc14170144198c261827d6a8f2e5a978d57b51f381cb7"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/lighting-scenes-ui.ts",
+      "bytes": 3483,
+      "sha256": "b845ab4dc5c4e1ac532c8f9acc8941ec1da9ae04604d7470eb7f638579172fcf"
     },
     {
       "path": "src/rooms/auditorium/studio/console/meter-model.ts",
@@ -558,8 +563,8 @@
     },
     {
       "path": "src/rooms/auditorium/studio/lighting.ts",
-      "bytes": 3378,
-      "sha256": "5981007bee5d7dc37c036429e9b9feb61e6e98e0bc410eed81b2448af012ca7b"
+      "bytes": 3563,
+      "sha256": "0b9baa27c807c14506ab8704b22b947d0d2d5bac9c10db43ef8e8702d322f8de"
     },
     {
       "path": "src/rooms/auditorium/studio/listening-zone.ts",
@@ -1083,8 +1088,13 @@
     },
     {
       "path": "src/rooms/mansion/light-probes.ts",
-      "bytes": 6448,
-      "sha256": "3cfaed483c54da1d7f0c10c626a65ff8beeeeeb3e66fff5092de78d2c49d7c3b"
+      "bytes": 6443,
+      "sha256": "df07c2da37dda971f982c087b07a00dd2a5f4033e6296594eb2156d12b0a7e63"
+    },
+    {
+      "path": "src/rooms/mansion/lighting-scene-model.ts",
+      "bytes": 6224,
+      "sha256": "7a73938b1b9d597b637bd7e7e80ba522b04421bf3fa1eab62617fff5bbb25f80"
     },
     {
       "path": "src/rooms/mansion/lighting.ts",
@@ -1153,8 +1163,8 @@
     },
     {
       "path": "src/rooms/mansion/power.ts",
-      "bytes": 7232,
-      "sha256": "f0525df4618584731fd2e9ad400e6baf27aeedeb159aed8011f2b14bb1544224"
+      "bytes": 12842,
+      "sha256": "b6118fbf0c9fe7c90fcdc0440ccfece8d8407fa5d77e8f991f22a4a80cd06389"
     },
     {
       "path": "src/rooms/mansion/probe-format.ts",
@@ -1183,8 +1193,8 @@
     },
     {
       "path": "src/rooms/mansion/reflection-exposure.ts",
-      "bytes": 2915,
-      "sha256": "b097b697cf313fadc3482282a4376ac8e4f2a14f14c8dbc3875e9823dc6d337e"
+      "bytes": 2978,
+      "sha256": "a941cc2a663dd3b1d600117858932f1538e14c3c9d2c99839689a575f017a5ab"
     },
     {
       "path": "src/rooms/mansion/reflection-probes.ts",
@@ -1203,8 +1213,8 @@
     },
     {
       "path": "src/rooms/mansion/reflections.ts",
-      "bytes": 13905,
-      "sha256": "01b89a932562cd3c0aaf58ae439c4ac769d08cdae2674d542e6c273158727917"
+      "bytes": 13929,
+      "sha256": "779bee34dc502b6e96a9ab855c64741b9cc320ca6995a12fe3d942d564a76981"
     },
     {
       "path": "src/rooms/mansion/rooms/ball-motion.ts",
@@ -1268,8 +1278,8 @@
     },
     {
       "path": "src/rooms/mansion/screen-light.ts",
-      "bytes": 9146,
-      "sha256": "c8843d79ab87b966a5f431079f7138b3690fda91d54df3c1d074459d1d5a49a6"
+      "bytes": 9154,
+      "sha256": "f8f6b32e607a2397369233ea75f1ca1160cc1373056a1c1a1de2e357c44799ce"
     },
     {
       "path": "src/rooms/mansion/screening-layout.ts",
@@ -1423,8 +1433,8 @@
     },
     {
       "path": "src/rooms/runtime.ts",
-      "bytes": 87327,
-      "sha256": "39531b5327e2266fe276fda779c99e7b96529bfa16d6401a37a4783612a0cfc6"
+      "bytes": 87359,
+      "sha256": "20accfe5e55608fbdcc8dc92b0813ba9e9687924dff85e8df86e5508a53a5233"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -1674,6 +1684,71 @@
       "path": "src/rooms/mansion/music-instrument.ts",
       "priorBakeInputSha256": "e69dcd84f46927a75c8dd7da69687ddbdaeb77db400db1cb2c99f5d4891c736d",
       "reason": "Bounded offline WAV render timeout and one-job ownership; procedural audio export only, no static material, geometry or lighting changes."
+    },
+    {
+      "path": "src/rooms/auditorium/decor.ts",
+      "priorBakeInputSha256": "89d5dfcf3bc6fa798ca57d497afe6c1f921bf2e908acfbdf953526a5aa45234c",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/index.ts",
+      "priorBakeInputSha256": "ce5a01d4190faa95574c2236073a54129953cef4d0b1cc3e590a41d68ae0cd29",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console.ts",
+      "priorBakeInputSha256": "6420c1e1d7fdea2bd243ecfaf225bb7d67a0d980585fefaf6347ab734e1049b9",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/desktop.ts",
+      "priorBakeInputSha256": "abb144958626ab03c07aeaffcf16f5bae7e02f2f9ff8d3327f5270f2a6af8833",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/lighting-scenes-ui.ts",
+      "priorBakeInputSha256": null,
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/lighting.ts",
+      "priorBakeInputSha256": "5981007bee5d7dc37c036429e9b9feb61e6e98e0bc410eed81b2448af012ca7b",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/light-probes.ts",
+      "priorBakeInputSha256": "3cfaed483c54da1d7f0c10c626a65ff8beeeeeb3e66fff5092de78d2c49d7c3b",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/lighting-scene-model.ts",
+      "priorBakeInputSha256": null,
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/power.ts",
+      "priorBakeInputSha256": "f0525df4618584731fd2e9ad400e6baf27aeedeb159aed8011f2b14bb1544224",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/reflection-exposure.ts",
+      "priorBakeInputSha256": "b097b697cf313fadc3482282a4376ac8e4f2a14f14c8dbc3875e9823dc6d337e",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/reflections.ts",
+      "priorBakeInputSha256": "01b89a932562cd3c0aaf58ae439c4ac769d08cdae2674d542e6c273158727917",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/screen-light.ts",
+      "priorBakeInputSha256": "c8843d79ab87b966a5f431079f7138b3690fda91d54df3c1d074459d1d5a49a6",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "priorBakeInputSha256": "39531b5327e2266fe276fda779c99e7b96529bfa16d6401a37a4783612a0cfc6",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
     }
   ]
 }

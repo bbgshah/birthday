@@ -1,3 +1,4 @@
+import {lightingSceneGuestPatch} from "./rooms/mansion/lighting-scene-model.ts";
 import { partyChat } from "./party-chat";
 import { playheadAt } from "./playback-clock.ts";
 import { capturePhone } from "./phone-view";
@@ -630,7 +631,7 @@ function wire(c: DataConnection) {
       // edits and require independent field clocks to retain disjoint changes.
       if(hosting&&hostGameChannel(m.key))return;
       const motion=m.key.startsWith("curtain:")||m.key.startsWith("door:cinema:");
-      const edit=hosting&&motion?motionRequest(m.v):m.v;
+      const edit=hosting&&motion?motionRequest(m.v):hosting&&m.key==="housePower"?lightingSceneGuestPatch(m.v):m.v;
       const accepted=hosting?patchRevisions.accept(m.key,edit,m.seq):
         eventRevisions.accept("state:"+m.key,m.seq)?m.v:undefined;
       if(!accepted)return;

@@ -45,7 +45,8 @@ export function easeReflectionExposure(current:number,target:number,elapsed:numb
 /** Captures are calibrated for illuminated underground fixtures, not the
  * civil clock. Keep a small residual when a branch is dark and let studio
  * ceiling and console wash follow their independent breaker feeds. */
-export function interiorReflectionExposure(owner:"cinema"|"studio"|"lift",primary:boolean,secondary=primary){
- if(owner==="studio")return .20+(primary ? .58 : 0)+(secondary ? .22 : 0);
- return owner==="cinema"?(primary?1:.18):(primary?1:.20);
+export function interiorReflectionExposure(owner:"cinema"|"studio"|"lift",primary:boolean|number,secondary=primary){
+ const p=Math.max(0,Math.min(1,Number(primary))),s=Math.max(0,Math.min(1,Number(secondary)));
+ if(owner==="studio")return .20+.58*p+.22*s;
+ return owner==="cinema" ? .18+.82*p : .20+.80*p;
 }

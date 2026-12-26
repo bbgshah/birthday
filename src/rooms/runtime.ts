@@ -706,6 +706,7 @@ function tick(now){
 if(runtimeSignal.aborted)return;
 requestAnimationFrame(tick);
 if(document.hidden)return;
+housePower.updateLighting(now);
 var cpuStart=performance.now();
 var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo()||PHN.held||window.PhoneIntro?.active());
 var limit=videoBudget?30:(+G.fps||0);

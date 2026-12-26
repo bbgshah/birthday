@@ -1,5 +1,6 @@
 import { Batch, cylG } from "./prop";
-import { PointLight } from "three";
+import { PointLight,Color } from "three";
+import {housePower} from "../mansion/power";
 import { bakeFixture, type LightLayer } from "../mansion/light-fixtures";
 import { AUDITORIUM as hall, BACKDROP, CENTER, DECK_Y, MEZZANINE_THICKNESS, TIER_X, TIER_Y } from "./layout";
 import type { Kit } from "./kit";
@@ -114,6 +115,12 @@ export function buildDecor(kit: Kit) {
     wash(hall.x2 - 1.45, 2.05, hall.z + side * 1.9, 10, 5);
   }
 
+  // The chandelier already has its own baked volume. Match that energy
+  // with independent physical lenses, rather than dimming every aperture.
+  const pendantLens=m.lamp.clone(),pendantGlow=m.glow.clone();
+  const lensOn=new Color(0xffce95),lensOff=new Color(0x38352e),glowOn=new Color(0xffbf80),glowOff=new Color(0x393025);
+  const paintPendant=()=>{const level=housePower.pendantBrightness();pendantLens.color.copy(lensOff).lerp(lensOn,level);pendantGlow.color.copy(glowOff).lerp(glowOn,level);};
+  paintPendant();housePower.listenLighting(paintPendant);
   // Suspended concentric chandelier at the centre of the ceiling: three brass rings with hanging lamp blades.
   const pendant = new Batch();
   const socket = cylG(.068, .054, .08, 12), prism = cylG(.052, .052, 1, 8);
@@ -122,16 +129,16 @@ export function buildDecor(kit: Kit) {
   for (const radius of [1.1, 1.85, 2.6]) {
     const count = Math.round(radius * 19), y = H - 2.3 + radius * .59;
     band(CENTER, radius+.095, .096, y+.048, 0, Math.PI*2, m.brass);
-    band(CENTER, radius-.095, .096, y+.048, 0, Math.PI*2, m.glow);
+    band(CENTER, radius-.095, .096, y+.048, 0, Math.PI*2, pendantGlow);
     ring(CENTER, radius - .095, radius + .095, y, m.brass);
     for (let i = 0; i < count; i++) {
       const t = i * Math.PI * 2 / count;
       const x = CENTER.x + radius * Math.cos(t), z = CENTER.z + radius * Math.sin(t);
       const h = .42 + .22 * Math.cos(6 * t);
       pendant.add(socket, m.brass, [x, y - .032, z]);
-      pendant.add(prism, m.lamp, [x, y - h / 2, z], [0, -t, 0], [1, h, 1]);
+      pendant.add(prism, pendantLens, [x, y - h / 2, z], [0, -t, 0], [1, h, 1]);
       pendant.add(socket, m.brass, [x, y - h, z]);
-      pendant.add(tip, m.lamp, [x, y - h - .093, z]);
+      pendant.add(tip, pendantLens, [x, y - h - .093, z]);
       if (i % 7 === 0) {
         pendant.rod([x, y + .06, z], [x, H, z], .012, m.brass);
         pendant.add(socket, m.brass, [x, H - .04, z]);

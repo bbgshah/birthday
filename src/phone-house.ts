@@ -1,4 +1,5 @@
 import { comfort } from "./comfort";
+import {LIGHTING_SCENES,type LightingSceneId} from "./rooms/mansion/lighting-scene-model.ts";
 import {phoneShortcutLabel} from "./phone-input.ts";
 import {matchesHomeSearch,roomSupplyLabel,roomLocationLabel} from "./phone-home-model.ts";
 import {cinemaLocal} from "./rooms/mansion/basement";
@@ -29,7 +30,7 @@ export function instructions(container:HTMLElement) {
   comfort(container.firstElementChild as HTMLElement);
 }
 
-type Switch={ name:string; on:()=>boolean; change:()=>void; status?:()=>string; pressed?:()=>boolean };
+type Switch={ name:string; on:()=>boolean; change:()=>void; status?:()=>string; pressed?:()=>boolean; group?:"scene" };
 type World = Window & {
   Cinema?:{controls:HTMLElement;atLanding:boolean;syncTransport():void;releasePhone(target:HTMLElement):void};
   Room?:{rooms:{current():string};camera:{position:{x:number;y:number;z:number}};state:Record<string,number>;toggle:(key:string)=>void};
@@ -69,6 +70,10 @@ export function roomControls() {
     for(const side of ["side","back"]) shared(side==="side"?"Side curtains":"Back curtains","curtain:"+zone+":"+(zone==="L1"?"balcony-":"")+side);
     power("Room supply",zone as Circuit);
   } else if (zone==="auditorium"||zone==="speaker-gallery") {
+    for(const [id,preset] of Object.entries(LIGHTING_SCENES) as [LightingSceneId,typeof LIGHTING_SCENES[LightingSceneId]][]){
+      const selected=()=>housePower.lightingScene()===id;
+      items.push({name:preset.label,group:"scene",on:selected,pressed:selected,change:()=>housePower.selectLightingScene(id),status:()=>selected()?housePower.lightingFading()?"Fading":"Selected":"Select"});
+    }
     power("Hall lights","auditorium");
     shared("Screen curtains","curtain:cinema");
     power("Screen and sound","cinemaAV");
@@ -147,7 +152,7 @@ export function homeApp(container:HTMLElement) {
     empty.hidden=!q.trim()||visible>0;
   }
   search.addEventListener("input",()=>{if(search.value.trim())directory.open=true;filter();});
-  let timer=0,last="",transport:World["Cinema"],unsubscribe:(()=>void)|undefined;
+  let timer=0,last="",transport:World["Cinema"],unsubscribe:(()=>void)|undefined,unsubscribeScene:(()=>void)|undefined;
   let currentItems=new Map<string,Switch>();
   function release(){
     transport?.releasePhone(cinema);
@@ -197,7 +202,8 @@ export function homeApp(container:HTMLElement) {
       if(atB){
         const appliance=(item:Switch)=>item.name==="Screen curtains"||item.name==="Screen and sound";
         group("Appliances",items.filter(appliance));
-        group("Lighting",items.filter(item=>!appliance(item)));
+        group("Lighting scenes",items.filter(item=>item.group==="scene"));
+        group("Lighting",items.filter(item=>item.group!=="scene"&&!appliance(item)));
       }else group("Room controls",items);
     }
     for(const button of switches.querySelectorAll("button")){
@@ -214,8 +220,8 @@ export function homeApp(container:HTMLElement) {
     }
     filter();
   }
-  function hide(){clearInterval(timer);unsubscribe?.();unsubscribe=undefined;release();}
-  function show(){hide();render();unsubscribe=housePower.listen(render);timer=window.setInterval(render,750);}
+  function hide(){clearInterval(timer);unsubscribe?.();unsubscribe=undefined;unsubscribeScene?.();unsubscribeScene=undefined;release();}
+  function show(){hide();render();unsubscribe=housePower.listen(render);unsubscribeScene=housePower.listenLightingStatus(render);timer=window.setInterval(render,750);}
   show();
   return {show,hide,destroy:hide};
 }

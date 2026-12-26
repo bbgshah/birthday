@@ -50,7 +50,7 @@ class ProbeLightNode extends AmbientLightNode {
     // The screen volume follows the cinema feed, not the house lights, and is tinted by the picture.
     const supply = layer === "screen" ? housePower.level("cinemaAV")
       : layer === "studioCeiling" || layer === "studioStrip" || layer === "foyerCove"
-      ? housePower.level(layer).mul(bakedSupply) : layer === "hallPendant" ? housePower.level("auditorium") : bakedSupply;
+      ? housePower.level(layer).mul(bakedSupply) : layer === "hallPendant" ? housePower.pendantLevel() : bakedSupply;
     const illuminate = () => {
       const probe = texture3D(field, uv).level(float(0)).toVar();
       const direction = probe.rgb.mul(2).sub(1);
