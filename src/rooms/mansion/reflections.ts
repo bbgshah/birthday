@@ -44,7 +44,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   // shared clone per owner instead of cloning by mesh.
   const owned=new WeakMap<THREE.Material,Map<Owner,THREE.Material>>();
   function own(source:THREE.Material,owner:Owner){
-    if(!(source as THREE.MeshStandardMaterial).isMeshStandardMaterial)return source;
+    if(!(source as THREE.MeshStandardMaterial).isMeshStandardMaterial||source.userData.galleryLocalReflection)return source;
     let variants=owned.get(source);
     if(!variants){variants=new Map();owned.set(source,variants);}
     let material=variants.get(owner);
@@ -60,7 +60,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
     if(Array.isArray(source)?(local as THREE.Material[]).some((m,i)=>m!==source[i]):local!==source)mesh.material=local;
     for (const candidate of Array.isArray(local) ? local : [local]) {
       const material = candidate as THREE.MeshStandardMaterial;
-      if (!material.isMeshStandardMaterial || materials.has(material)) continue;
+      if (!material.isMeshStandardMaterial || material.userData.galleryLocalReflection || materials.has(material)) continue;
       const metal = material.metalness >= .3;
       const polished = metal || (!material.transparent && material.roughness <= .36);
       const kind = (zone === "cinema"

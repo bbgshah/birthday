@@ -312,9 +312,19 @@
       "sha256": "16ccab32b8c8b4be78ff973da99d8330fdd3913f5092089427254c86cabc28e7"
     },
     {
+      "path": "src/rooms/auditorium/plant-finish-model.ts",
+      "bytes": 5674,
+      "sha256": "4e01a128d1c2ff2d5f63be159ea4f1d30a094678dc7f93c0592563ac37ca21e0"
+    },
+    {
+      "path": "src/rooms/auditorium/plant-finishes.ts",
+      "bytes": 3659,
+      "sha256": "5633fed3d6f5d0cdb35f5828358d5b7e3aa055328405380af1c82a474b3f3d16"
+    },
+    {
       "path": "src/rooms/auditorium/plant-reflection.ts",
-      "bytes": 2478,
-      "sha256": "18f2f4b63a1704ff4a735d42313b229f92dc52355f482afb68ae017f7eeb6f74"
+      "bytes": 3698,
+      "sha256": "4388aa21fea75a7b0b7c68728410c31e801f8daa6eefa6b3a698af02ecc614cc"
     },
     {
       "path": "src/rooms/auditorium/plant-route.ts",
@@ -363,8 +373,8 @@
     },
     {
       "path": "src/rooms/auditorium/speaker-gallery.ts",
-      "bytes": 24877,
-      "sha256": "cc58f35559868123e5b8d2f06c154ab8332fb2d3bd0e872824abe7102b8ff528"
+      "bytes": 25030,
+      "sha256": "acf8c5edfccb6b4bbd8387604d0c80fdc9a59959385fec1dd5c75fe8621cc9a8"
     },
     {
       "path": "src/rooms/auditorium/speakers.ts",
@@ -668,8 +678,8 @@
     },
     {
       "path": "src/rooms/auditorium/switchgear.ts",
-      "bytes": 16326,
-      "sha256": "5a3d2c0c3d7bee9c813bce94263155ebaef77e80b03b9504f42b15991337f0df"
+      "bytes": 16930,
+      "sha256": "8bdb3454a2c6b2f951d601b09bcdfccbcfd8059689781959313383bd2be1e1a2"
     },
     {
       "path": "src/rooms/auditorium/tex.ts",
@@ -1213,8 +1223,8 @@
     },
     {
       "path": "src/rooms/mansion/reflections.ts",
-      "bytes": 13929,
-      "sha256": "779bee34dc502b6e96a9ab855c64741b9cc320ca6995a12fe3d942d564a76981"
+      "bytes": 14013,
+      "sha256": "f159a46bdcedd61390aabc9f7bd2fd888ba3912dc3632637217411b3375c9072"
     },
     {
       "path": "src/rooms/mansion/rooms/ball-motion.ts",
@@ -1836,6 +1846,36 @@
       "previousSha256": "cd7a1224d59d76900b93b65cbdb145319a6002adbffbe91c7adb3deab9a0faa7",
       "sha256": "ce0def75314cb1e39becf05761cef3123772fdfb0629cfd4d35b84f2263d04e5",
       "reason": "Context-free canvas slot and transactional renderer recovery; no geometry, material, light or capture changes."
+    },
+    {
+      "path": "src/rooms/auditorium/plant-finish-model.ts",
+      "priorBakeInputSha256": null,
+      "reason": "New procedural map model for existing dynamic switchgear only; excluded from gallery static capture and probe emitter/occluder compiler. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
+    },
+    {
+      "path": "src/rooms/auditorium/plant-finishes.ts",
+      "priorBakeInputSha256": null,
+      "reason": "New runtime-only dynamic wheel, rotor and live screen material/metric UV helper; no fixture or static bake topology change. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
+    },
+    {
+      "path": "src/rooms/auditorium/plant-reflection.ts",
+      "priorBakeInputSha256": "18f2f4b63a1704ff4a735d42313b229f92dc52355f482afb68ae017f7eeb6f74",
+      "reason": "Bind existing gallery cube to dynamic physical surfaces with bounded quality/power response; source cubemap and gallery static shell unchanged. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
+    },
+    {
+      "path": "src/rooms/auditorium/speaker-gallery.ts",
+      "priorBakeInputSha256": "cc58f35559868123e5b8d2f06c154ab8332fb2d3bd0e872824abe7102b8ff528",
+      "reason": "Register dynamic switchgear material groups and apply existing room supply; galleryShell unchanged, both vertex streams preserved. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
+    },
+    {
+      "path": "src/rooms/auditorium/switchgear.ts",
+      "priorBakeInputSha256": "5a3d2c0c3d7bee9c813bce94263155ebaef77e80b03b9504f42b15991337f0df",
+      "reason": "Same dynamic geometry and native switch interactions; only mapped moving surfaces and live display optics changed, excluded from gallery bake-plant. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
+    },
+    {
+      "path": "src/rooms/mansion/reflections.ts",
+      "priorBakeInputSha256": "779bee34dc502b6e96a9ab855c64741b9cc320ca6995a12fe3d942d564a76981",
+      "reason": "Preserve gallery-local material ownership during room reflection recovery; no capture positions or authored material surfaces in bake change. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
     }
   ]
 }

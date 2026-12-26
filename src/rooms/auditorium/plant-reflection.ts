@@ -1,5 +1,7 @@
 import { CubeTexture, SRGBColorSpace } from "three";
-import type { MeshBasicMaterial } from "three";
+import type { MeshPhysicalMaterial } from "three";
+import type {PlantReflective} from "./plant-finishes";
+import {plantOptics} from "./plant-finish-model.ts";
 import { ReflectionRetry } from "../mansion/reflection-retry.ts";
 
 function neutralCube(){
@@ -29,8 +31,8 @@ async function decode(url:string){
 // Lazy gallery-local cube with valid faces even during network/decode failure.
 // Refresh only while the gallery is visible: one request, capped backoff,
 // no live render targets and no shader/material churn while pixels recover.
-export function bindPlantReflections(materials: MeshBasicMaterial[]){
-  let cube:CubeTexture|undefined,mode="off";
+export function bindPlantReflections(materials: PlantReflective[]){
+  let cube:CubeTexture|undefined,mode="off",powered=true;
   const retry=new ReflectionRetry();
   function refresh(){
     if(mode==="off"||!cube||!retry.begin(performance.now()))return;
@@ -50,15 +52,36 @@ export function bindPlantReflections(materials: MeshBasicMaterial[]){
       console.warn("Keeping existing gallery reflection",error);
     });
   }
+  function applyOptics(){
+    const optics=plantOptics(mode,false,powered);
+    for(const candidate of materials){
+      const kind=candidate.userData.plantFinish;
+      // Mobile retains a single prelit texture: no cubemap or additional
+      // sampler for these new close-up parts. Existing shell still gets IBL.
+      if(!kind)continue;
+      const material=candidate as MeshPhysicalMaterial;
+      if(!material.isMeshPhysicalMaterial){
+        if(kind!=="display")candidate.color.setScalar(powered?1:.12);
+        continue;
+      }
+      material.envMapIntensity=kind==="machined"?optics.metal:kind==="enamel"?optics.paint:optics.display;
+      if(kind!=="display")material.emissiveIntensity=powered?.72:.0864;
+      if(kind==="machined"&&material.anisotropy!==optics.anisotropy){
+        material.anisotropy=optics.anisotropy;material.needsUpdate=true;
+      }
+    }
+  }
   return {
+    setPower(next:boolean){if(powered!==next){powered=next;applyOptics();}},
     setMode(next:string){
       mode=next;
       const map=mode==="off"?null:(cube??=neutralCube());
       for(const material of materials){
-        if(material.envMap===map)continue;
-        material.envMap=map;material.needsUpdate=true;
+        const desired=material.userData.plantFinish&&!(material as MeshPhysicalMaterial).isMeshPhysicalMaterial?null:map;
+        if(material.envMap===desired)continue;
+        material.envMap=desired;material.needsUpdate=true;
       }
-      refresh();
+      applyOptics();refresh();
     },
     refresh,
   };

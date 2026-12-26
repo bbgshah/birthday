@@ -1,3 +1,4 @@
+import {plantBox,plantTorus,plantShade,plantFinish,plantDisplay,type PlantReflective} from "./plant-finishes";
 import { mainDisconnect, rocker, rotary, pilotLens } from "./breaker-hardware";
 import { sharedPanel } from "../../party-state";
 import { Color, LinearFilter, InstancedMesh, Object3D, Mesh, BoxGeometry, TorusGeometry, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
@@ -34,12 +35,13 @@ const units: [string, Breaker][] = [
   ["East suite", "L5"],
 ];
 
-export function buildSwitchgear(parent: Group, interact: Interact) {
+export function buildSwitchgear(parent: Group, interact: Interact, compact:boolean, reflections:PlantReflective[]) {
   const panel = document.createElement("canvas");
   panel.width = 1024;
   panel.height = 768;
   const c = panel.getContext("2d")!;
-  const display = faceAtlas(panel,true),map=display.map!;
+  const atlas=faceAtlas(panel,true),map=atlas.map!;
+  const display=plantDisplay(map,compact);atlas.dispose();reflections.push(display);
   // One live atlas. Only the visible gallery schedules sampling.
   map.generateMipmaps=false;
   map.minFilter=LinearFilter;
@@ -228,7 +230,7 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   }
   parent.add(new Mesh(merge(screens),display));
   parent.add(new Mesh(merge(legendPlanes),faceAtlas(legends)));
-  const updateWater=waterPlant(parent,interact,hardware);
+  const updateWater=waterPlant(parent,interact,hardware,compact,reflections);
   hardware.flush(parent);
   let last=-Infinity;
   return (now:number,f:Float32Array,reduce:boolean)=>{
@@ -244,18 +246,22 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   };
 }
 
-function waterPlant(root:Group,interact:Interact,hardware:InstrumentHardware){
+function waterPlant(root:Group,interact:Interact,hardware:InstrumentHardware,compact:boolean,reflections:PlantReflective[]){
   const canvas=document.createElement("canvas");
   canvas.width=1024; canvas.height=128;
-  const ctx=canvas.getContext("2d")!, display=faceAtlas(canvas,true),map=display.map!;
-  const red=new MeshBasicMaterial({color:0xcb4232}), yellow=new MeshBasicMaterial({color:0xffc833});
-  const fanMaterial=new MeshBasicMaterial({color:0x667d8c});
-  const wheelGeo=merge([new TorusGeometry(.195,.023,10,32),
-    ...[0,1,2,3].map(i=>new BoxGeometry(.175,.024,.025).translate(.09,0,0).rotateZ(i*Math.PI/2))]);
+  const ctx=canvas.getContext("2d")!, atlas=faceAtlas(canvas,true),map=atlas.map!;
+  const display=plantDisplay(map,compact);atlas.dispose();
+  const red=plantFinish("enamel",compact),yellow=new MeshBasicMaterial({color:0xffc833});
+  const fanMaterial=plantFinish("machined",compact);
+  reflections.push(display,red,fanMaterial);
+  const wheelParts=[plantTorus(new TorusGeometry(.195,.023,10,32),.24),
+    ...[0,1,2,3].map(i=>plantBox(new BoxGeometry(.175,.024,.025),.24,false).translate(.09,0,0).rotateZ(i*Math.PI/2))];
+  const wheelGeo=merge(wheelParts.map(plantShade));for(const g of wheelParts)g.dispose();
   // The rotor now sits behind the open physical fan grille, not deep
   // inside the motor. Five restrained steel blades rotate around its axis.
-  const fanGeo=merge(Array.from({length:5},(_,i)=>new BoxGeometry(.007,.185,.055)
-    .translate(0,.103,.025).rotateX(i*Math.PI*2/5)));
+  const fanParts=Array.from({length:5},(_,i)=>plantBox(new BoxGeometry(.007,.185,.055),.13,true)
+    .translate(0,.103,.025).rotateX(i*Math.PI*2/5));
+  const fanGeo=merge(fanParts.map(plantShade));for(const g of fanParts)g.dispose();
   const gaugeNeedles=new InstancedMesh(new BoxGeometry(.005,.065,.004).translate(0,.031,0),new MeshBasicMaterial({color:0xb93530}),pumps.length);
   gaugeNeedles.name="Plant analogue pressure needles";root.add(gaugeNeedles);
   const motors=pumps.map((x,i)=>{

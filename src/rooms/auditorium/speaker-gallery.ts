@@ -1,3 +1,4 @@
+import type {PlantReflective} from "./plant-finishes";
 import {cableSleeveColors,cableSleevePose} from "./cable-identification.ts";
 import { plantShell } from "./plant";
 import { buildSwitchgear } from "./switchgear";
@@ -307,10 +308,11 @@ export function buildGallery(parent:T.Group,interact:Interact) {
   root.userData.galleryLighting=bake?"file":"fallback";
   parent.add(root);
   const silver=new T.MeshBasicMaterial({color:0xbcc6cb,combine:T.MixOperation,reflectivity:.045});
-  const reflections=bindPlantReflections([plateSteel,metal,hardware,silver]);
-  root.userData.setReflectionMode=reflections.setMode;
+  const reflected:PlantReflective[]=[plateSteel,metal,hardware,silver];
   buildPowerPanel(root,interact,{silver});
-  const instruments=buildSwitchgear(root,interact);
+  const instruments=buildSwitchgear(root,interact,small,reflected);
+  const reflections=bindPlantReflections(reflected);
+  root.userData.setReflectionMode=reflections.setMode;
 
   // ---- Moving cabinets: instanced parts, trolleys and one flexible lead per speaker ----
   const dynamic: T.InstancedMesh[] = [];
@@ -398,6 +400,7 @@ export function buildGallery(parent:T.Group,interact:Interact) {
       lampMat.color.setHex(power ? 0xffe8c0 : 0x2a2620);
       materials.forEach((m, i) => m.color.copy(base[i]).multiplyScalar(power ? 1 : .12));
       sleeveMaterial.color.setScalar(power?1:.12);
+      reflections.setPower(power);
     }
     let dirty=false, moved=false;
     movers.forEach((m, j) => {
