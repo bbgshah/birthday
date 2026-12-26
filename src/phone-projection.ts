@@ -34,3 +34,26 @@ export function phoneProjection(q:PhoneQuad|null|undefined,viewportW:number,view
   const m=[a,d,0,g/W,b,e,0,h/H,0,0,1,0,x0,y0,0,1];
   return m.every(Number.isFinite)?"matrix3d("+m.join(",")+")":null;
 }
+
+// Convert client coordinates back to the logical 393 × 846 screen.
+// The projected DOM already handles ordinary clicks, but swipe distances,
+// velocities and transforms must use its inverse (not CSS viewport pixels).
+export function phoneLocalPoint(matrix:string,x:number,y:number):[number,number]|null {
+  if(!Number.isFinite(x+y))return null;
+  const [kind,raw]=matrix.split("(");
+  if(!raw?.endsWith(")"))return null;
+  const m=raw.slice(0,-1).split(",").map(Number);
+  if(!m.every(Number.isFinite))return null;
+  let a:number,b:number,c:number,d:number,e:number,f:number,g:number,h:number;
+  if(kind==="matrix"&&m.length===6){
+    [a,d,b,e,c,f]=m; g=h=0;
+  }else if(kind==="matrix3d"&&m.length===16){
+    [a,d,,g,b,e,,h,,,,,c,f]=m;
+  }else return null;
+  // x = (a*u+b*v+c)/(1+g*u+h*v); solve the two linear equations.
+  const ax=a-g*x,bx=b-h*x,ay=d-g*y,by=e-h*y;
+  const det=ax*by-bx*ay;
+  if(!Number.isFinite(det)||Math.abs(det)<1e-10)return null;
+  const u=((x-c)*by-bx*(y-f))/det,v=(ax*(y-f)-(x-c)*ay)/det;
+  return Number.isFinite(u+v)?[u,v]:null;
+}

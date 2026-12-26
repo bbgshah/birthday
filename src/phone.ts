@@ -1,6 +1,8 @@
 // @ts-nocheck
 import { roomControls } from "./phone-house";
 import {isMobileScreen} from "./video-render";
+import {phoneInput,phoneShortcutLabel} from "./phone-input.ts";
+import {roomLocationLabel} from "./phone-home-model.ts";
 import {phoneProjection} from "./phone-projection.ts";
 import "./phone.css";
 export {};
@@ -21,10 +23,10 @@ export {};
     '<div id="phdate"></div><div id="phtime"></div>' +
     '<div id="phwg">' +
     '<div class="wd" id="phww"><div class="wh"><span>Bellerose</span><i class="wx"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></i></div><div class="wtp">--°</div><div class="wcn">Loading…</div></div>' +
-    '<div class="wd" id="phwl" role="button" aria-label="Lights"><div class="wi"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div><div class="wl"><b>Lights</b><span>Off</span></div></div>' +
+    '<div class="wd" id="phwl" role="button" tabindex="0" aria-label="Lights"><div class="wi"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div><div class="wl"><b>Lights</b><span>Off</span></div></div>' +
     '</div>' +
     '<div id="phbtn"><div class="c"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M8.500 1.500h7a.8.8 0 0 1 .8.8v3.400c0 .6-.3 1.100-.8 1.500l-.4.300V21a1.700 1.700 0 0 1-1.700 1.700H9.600A1.700 1.700 0 0 1 7.900 21V7.500l-.4-.3a1.900 1.900 0 0 1-.8-1.500V2.300a.8.8 0 0 1 .8-.8zM12 10.200a1.300 1.300 0 0 0-1.300 1.300v1.800a1.300 1.300 0 0 0 2.600 0v-1.800A1.300 1.300 0 0 0 12 10.200z"/></svg></div>' +
-    '<div class="c" id="phx" role="button" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>' +
+    '<div class="c" id="phx" role="button" tabindex="0" aria-label="Close phone"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>' +
     '<div class="c"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M9.200 3.500h5.600l1.300 2H19a2.500 2.500 0 0 1 2.500 2.500v9.500A2.500 2.500 0 0 1 19 20H5a2.500 2.500 0 0 1-2.500-2.500V8A2.500 2.500 0 0 1 5 5.500h3.900zM12 8.300a4.400 4.400 0 1 0 0 8.800 4.400 4.400 0 0 0 0-8.800z"/></svg></div></div>' +
     '<div id="phhome"></div></div>' +
     '</div></div></div>';
@@ -76,8 +78,31 @@ export {};
     if (wl.classList.contains("on") !== on) { wl.classList.toggle("on", on); wl.querySelector(".wl span").textContent = on ? "On" : "Off"; }
   }
   wl.addEventListener("click", function () { try { roomControls().items[0]?.change(); } catch (x) {} setTimeout(function () { wg(); lightChk(); }, 60); });
+  [wl,$("#phx")].forEach(el=>el.addEventListener("keydown",e=>{
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();el.click();}
+  }));
   var ph = $("#ph"), pill = $("#phmsg"), dev = $("#phdev"), scr = $("#phscr");
   if(protectedPhone){ph.classList.add("safe-phone");pill.classList.add("safe-phone");}
+  // An opt-in, noninteractive location label. No extra UI or timer for
+  // players who prefer the original clean screen.
+  var locationBadge=document.createElement("div"),locationTimer=0;
+  locationBadge.id="room-location-indicator";locationBadge.hidden=true;
+  locationBadge.setAttribute("role","status");document.body.append(locationBadge);
+  function updateLocationBadge(){
+    const {zone,supply}=roomControls();
+    const visible=zone!=="Home"&&!ph.classList.contains("on")&&!window.WINFULL&&!document.querySelector("dialog[open]");
+    locationBadge.hidden=!visible;
+    if(visible){const label=roomLocationLabel(zone,supply);if(locationBadge.textContent!==label)locationBadge.textContent=label;}
+  }
+  function syncLocationBadge(){
+    clearInterval(locationTimer);locationTimer=0;
+    if(!phoneInput().locationIndicator||document.hidden){locationBadge.hidden=true;return;}
+    updateLocationBadge();locationTimer=setInterval(updateLocationBadge,600);
+  }
+  addEventListener("phone:preferences",syncLocationBadge);
+  document.addEventListener("visibilitychange",syncLocationBadge);
+  syncLocationBadge();
+
   var isl = $("#phisl"), npT = 0, lpT = 0, lpFired = false, npK = "";
   // island width that fits between the carrier / clock on the left and the signal icons on the right (design px of the 393 wide screen)
   var ISL_C = 89.675; // centre of the carrier text (centred in the 151.35 left area, shifted 14)
@@ -129,7 +154,7 @@ export {};
     try {localStorage.setItem("birthday-guide-v3","done");} catch {}
   }
   $("#phmx").onclick=finishGuide;
-  window.addEventListener("guide:ready",()=>{if(mode==="off")hint("Swipe up with two fingers or press P to pull out your phone.");});
+  window.addEventListener("guide:ready",()=>{if(mode==="off")hint("Swipe up with two fingers or press "+phoneShortcutLabel()+" to pull out your phone.");});
   window.addEventListener("guide:unlocked",()=>hint("Open Instructions for a quick guide."));
   window.addEventListener("guide:done",finishGuide);
 
@@ -166,7 +191,8 @@ export {};
     if(m){
       if(lastHandsetMatrix!==m){dev.style.transform=m;lastHandsetMatrix=m;}
       if(dev.style.visibility!=="visible")dev.style.visibility="visible";
-    }else if(dev.style.visibility!=="hidden")dev.style.visibility="hidden";
+      dev.inert=mode!=="hold";
+    }else{dev.inert=true;if(dev.style.visibility!=="hidden")dev.style.visibility="hidden";}
   }
 
   // Now Playing in the Dynamic Island, fed by runtime.ts (window.TVC): compact while TV music plays,
@@ -196,7 +222,7 @@ export {};
   function show() {
     if (mode !== "off") return;
     timers.forEach(clearTimeout); timers = [];
-    mode = "hold"; ph.classList.remove("max", "off"); big = false; dev.style.visibility = "hidden";
+    mode = "hold"; dev.inert=false; ph.classList.remove("max", "off"); big = false; dev.style.visibility = "hidden";
     clock(); clearInterval(tmr); tmr = setInterval(() => { if (!document.hidden) clock(); }, 1000);
     npK = ""; lgOn = null; np(); clearInterval(npT); npT = setInterval(() => { if (!document.hidden) np(); }, 400);
     ph.classList.add("on");
@@ -219,19 +245,28 @@ export {};
     ox = e.clientX; oy = e.clientY; downAt = performance.now(); pointer = e.pointerId;
   });
   ph.addEventListener("pointerup", e => {
-    if (pointer !== e.pointerId || e.target !== ph || Math.hypot(e.clientX-ox,e.clientY-oy)>14) return;
+    if (pointer !== e.pointerId) return;
     pointer = -1;
+    if(e.target !== ph || Math.hypot(e.clientX-ox,e.clientY-oy)>14)return;
     const now = performance.now();
     if (now-downAt > 300) return;
     if (outside && now-outside < 360) putDown();
     else outside = now;
   });
+  const cancelOutside=()=>{pointer=-1;outside=0;};
+  ph.addEventListener("pointercancel",cancelOutside);
+  addEventListener("blur",cancelOutside);
+  addEventListener("resize",cancelOutside);
   function putDown() {
     outside = 0;
     if (mode !== "hold") return;
     clearTimeout(lpT);
 
     var d = big ? 260 : 0; setBig(false); mode = "down"; hint("");
+    // The shell still animates into the pocket, but input, media and
+    // pending PIN work must stop at the beginning of the lowering pose.
+    dev.inert=true; clearInterval(tmr); clearInterval(npT);
+    window.dispatchEvent(new Event("phone:lowering"));
     T(function () { ph.classList.add("off"); }, d); // screen goes dark while the phone is lowered
     T(function () { var f = onDown; onDown = null; try { f && f(); } catch (e) {} }, d + 120);
     T(function () { ph.classList.remove("on", "off", "max"); scr.classList.remove("lit", "app"); dev.style.visibility = "hidden"; clearInterval(tmr); clearInterval(npT); clearTimeout(ltT); isl.classList.remove("exp", "np", "pl", "lt", "prs"); mode = "off"; }, d + 820);
@@ -251,7 +286,7 @@ export {};
     if (e.target.closest && e.target.closest("#phx")) return;
     if (mode === "hold") {
       // double-tap a free spot on the screen to maximize it, and again to minimize it
-      var free = c && !(c.closest && c.closest(big ? "input,textarea,.nofit" : "button,a,[role=button],#phwg,#phisl,.hb,.nofit"));
+      var free = c && !(c.closest && c.closest("button,a,input,textarea,select,[contenteditable],[role=button],#phwg,#phisl,#pho-hb,.hb,.nofit"));
       var nw = performance.now();
       if (free && nw - dtT < 380) { dtT = 0; e.stopPropagation(); e.preventDefault(); setBig(!big); } else dtT = free ? nw : 0;
     } else { e.stopPropagation(); e.preventDefault(); }

@@ -363,3 +363,35 @@ html.phvid #phscr *{-webkit-backdrop-filter:none!important;backdrop-filter:none!
 @media(prefers-reduced-motion:reduce){#phos .phone-home *,#phos .phone-home *:before{animation:none;transition:none}}
 #phos .cinema-transport [data-picture]{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
 #phos .cinema-transport [data-picture] select{width:52%;margin:0;padding:0 10px}
+
+/* Accessibility preferences apply to the scrollable native content, not the
+   device's fixed screen geometry; long labels reflow without overlapping. */
+#phos .house-app{font-size:calc(17px * var(--phone-font-scale,1));padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));}
+#phos .house-app h1{font-size:calc(34px * var(--phone-font-scale,1));}
+#phos .house-app h2{font-size:calc(20px * var(--phone-font-scale,1));}
+#phos .house-app button{font-size:calc(17px * var(--phone-font-scale,1));min-height:44px;gap:12px;text-align:start;white-space:normal;}
+#phos .house-app button::after{font-size:calc(14px * var(--phone-font-scale,1));flex:none;max-width:42%;overflow-wrap:anywhere;}
+#phos .phone-input-options label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;min-height:48px;}
+#phos .phone-input-options select{max-width:52%;padding:9px;border:1px solid #64758b;border-radius:10px;background:#202633;color:#fff;font:inherit;}
+#phscr.large-targets .house-app button,#phscr.large-targets .house-app select{min-height:56px}
+#phscr.large-targets #pho-hb{height:54px}
+#phscr.tap-feedback :is(button,[role="button"]):active{outline:3px solid #91cdff;outline-offset:-3px}
+#phos .swc:focus-visible{outline:3px solid #91cdff;outline-offset:2px}
+#phos .phone-home .home-supply{background:#202a36;border:1px solid #617187;border-radius:13px;padding:12px;font-size:calc(15px * var(--phone-font-scale,1));color:#f5f7fb}
+#phos .phone-home .home-supply[data-status="No supply"],#phos .phone-home .home-supply[data-status="Off"]{border-color:#ffd17d}
+#phos .phone-home .home-search-label{display:block;font-size:calc(15px * var(--phone-font-scale,1));font-weight:600;margin-bottom:15px}
+#phos .phone-home .home-search{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:12px;border-radius:12px;background:#24262a;color:white;border:1px solid #59616c;font:inherit;touch-action:manipulation}
+#phos .phone-home .home-power-directory{margin:22px 0 0;border:1px solid #454c56;border-radius:14px;padding:12px;background:#181b21}
+#phos .phone-home .home-power-directory summary{padding:8px;cursor:pointer;font-weight:700}
+#phos .phone-home .home-power-directory p{color:#cbd4df;margin:10px 0}
+#phos .phone-home .home-breaker-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #40454b;padding:12px 0;font-size:calc(14px * var(--phone-font-scale,1));}
+#phos .phone-home .home-breaker-row strong{font-weight:600;flex:none;color:#b1e6cd}
+#phos .phone-home .home-breaker-row[data-status="Off"] strong,#phos .phone-home .home-breaker-row[data-status="No supply"] strong{color:#ffd17d}
+#phos .phone-home button[data-value="No supply"]{background:#3f3020;color:#ffe1ac}
+#phos .nsc .phone-input-options{padding:18px;color:#fff;font-size:calc(16px * var(--phone-font-scale,1));}
+#phos .nsc .phone-input-options button{font:inherit;width:100%;padding:14px;margin:7px 0;border:1px solid #687382;border-radius:12px;background:#202633;color:white;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;min-height:44px}
+#phos .nsc .phone-input-options button::after{content:attr(data-value);font-size:.85em}
+#phscr.large-targets .phone-input-options :is(button,select){min-height:56px}
+#phos .sr[role=button]:focus-visible,#phos .sw:focus-visible{outline:3px solid #91cdff;outline-offset:-3px}
+#phos .phone-home .home-location{font-size:calc(15px * var(--phone-font-scale,1))}
+#phos .phone-home h2{font-size:calc(19px * var(--phone-font-scale,1))}

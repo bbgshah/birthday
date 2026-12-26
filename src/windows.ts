@@ -3,6 +3,7 @@
 // Double-tap the screen for the fullscreen view.
 // Files committed to /desktop appear on the desktop automatically.
 import "./windows.css";
+import {windowSnapAt,windowSnapRect} from "./desktop-window-layout.ts";
 
 import { PIN, LOGO, USER, HEART, wallpaper } from "./windows-common";
 const FILES = import.meta.glob("/desktop/*", { eager: true, query: "?url", import: "default" });
@@ -105,8 +106,22 @@ function tick() {
 }
 function setS(s) { state = s; root.dataset.s = s; }
 function dots() { root.querySelectorAll(".dots i").forEach((el, i) => el.classList.toggle("on", i < pin.length)); }
+function stopWindowMedia(w){w.querySelectorAll("audio,video").forEach(m=>m.pause());}
+function closeWindow(w) {
+  if(w.dataset.closing)return;w.dataset.closing="1";stopWindowMedia(w);
+  w.classList.remove("in");setTimeout(()=>w.remove(),360);
+}
 function closeWins() {
+  for(const w of wl.children)stopWindowMedia(w);
   wl.replaceChildren();
+}
+function snapWindow(w,snap) {
+  const parent=w.parentElement;if(!parent)return;
+  if(!snap){delete w.dataset.snap;w.style.width=w.style.height=w.style.maxHeight="";return;}
+  const r=windowSnapRect(snap,{width:parent.clientWidth,height:parent.clientHeight});
+  w.dataset.snap=snap;w.style.translate="none";
+  w.style.left=r.left+"px";w.style.top=r.top+"px";w.style.width=r.width+"px";
+  w.style.height=r.height+"px";w.style.maxHeight="none";
 }
 
 function reset() {
@@ -150,8 +165,12 @@ function press(d) {
 
 function openFile(k) {
   const name = nameOf(k), url = FILES[k], ext = extOf(k);
+  if(/^(mp4|webm|mov|m4v|mp3|wav|ogg|m4a|flac)$/.test(ext)){
+    const existing=[...wl.children].find(w=>w.dataset.file===k&&!w.dataset.closing);
+    if(existing){existing.style.zIndex=++wz;existing.querySelector(".wx")?.focus({preventScroll:true});return;}
+  }
   const w = $('<div class="wnd"><div class="wt"><span class="wn"></span><button class="wx" aria-label="Close">✕</button></div><div class="wb"></div></div>');
-  w.querySelector(".wn").textContent = name;
+  w.dataset.file=k;w.querySelector(".wn").textContent = name;
   const b = w.querySelector(".wb");
   if (isImg(k)) { const i = new Image(); i.src = url; i.alt = name; b.append(i); }
   else if (/^(mp4|webm|mov|m4v)$/.test(ext)) { const v = document.createElement("video"); v.src = url; v.controls = true; v.playsInline = true; b.append(v); }
@@ -165,27 +184,41 @@ function openFile(k) {
   wl.append(w);
   requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add("in")));
   w.addEventListener("pointerdown", () => { w.style.zIndex = ++wz; });
-  w.querySelector(".wx").addEventListener("click", () => { w.classList.remove("in"); setTimeout(() => w.remove(), 360); });
-  const bar = w.querySelector(".wt"); let sx = 0, sy = 0, l0 = 0, t0 = 0, on = false;
+  w.querySelector(".wx").addEventListener("click",()=>closeWindow(w));
+  const bar = w.querySelector(".wt"); let sx = 0, sy = 0, l0 = 0, t0 = 0, dragId = -1, moved=false;
   bar.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button")||!e.isPrimary||e.button!==0||dragId!==-1)return;
+    if(w.dataset.snap){
+      const rect=w.parentElement.getBoundingClientRect(),grab=Math.min(.9,Math.max(.1,(e.clientX-rect.left-w.offsetLeft)/Math.max(1,w.offsetWidth)));
+      snapWindow(w,null);
+      w.style.left=Math.max(0,Math.min(e.clientX-rect.left-w.offsetWidth*grab,w.parentElement.clientWidth-w.offsetWidth))+"px";
+      w.style.top=Math.max(0,e.clientY-rect.top-bar.offsetHeight*.5)+"px";
+    }
     if (w.style.translate !== "none") {
       l0 = w.offsetLeft - w.offsetWidth / 2; t0 = w.offsetTop - w.offsetHeight / 2;
       w.style.translate = "none";
     } else { l0 = w.offsetLeft; t0 = w.offsetTop; }
     w.style.left = l0 + "px"; w.style.top = t0 + "px";
-    sx = e.clientX; sy = e.clientY; on = true; bar.setPointerCapture(e.pointerId);
+    sx=e.clientX;sy=e.clientY;dragId=e.pointerId;moved=false;try{bar.setPointerCapture(e.pointerId);}catch{}
   });
   bar.addEventListener("pointermove", (e) => {
-    if (!on) return;
+    if(e.pointerId!==dragId)return;
+    if(Math.hypot(e.clientX-sx,e.clientY-sy)>9)moved=true;
     const rect=w.parentElement.getBoundingClientRect();
     const dx=(e.clientX-sx)*w.parentElement.clientWidth/Math.max(1,rect.width);
     const dy=(e.clientY-sy)*w.parentElement.clientHeight/Math.max(1,rect.height);
     w.style.left = (Math.max(0,Math.min(l0+dx,w.parentElement.clientWidth-w.offsetWidth))) + "px";
     w.style.top = (Math.max(0,Math.min(t0+dy,w.parentElement.clientHeight-bar.offsetHeight))) + "px";
   });
-  const end = () => { on = false; };
-  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+  const end=(e,canceled=false)=>{
+    if(e.pointerId!==dragId)return;dragId=-1;
+    if(!full||canceled||!moved)return;
+    const rect=w.parentElement.getBoundingClientRect(),snap=windowSnapAt(e.clientX-rect.left,e.clientY-rect.top,rect.width,rect.height);
+    if(snap)snapWindow(w,snap);
+  };
+  bar.addEventListener("pointerup",e=>end(e));
+  bar.addEventListener("pointercancel",e=>end(e,true));
+  bar.addEventListener("lostpointercapture",e=>end(e,true));
 }
 
 // Homography (square -> quad) for the SW x SH element onto corners TL, TR, BR, BL (CSS px); null if back-facing.
@@ -228,6 +261,7 @@ function layoutFull() {
   root.style.transform = "none";
   // Keep the user’s window position on resize, but keep the title bar reachable.
   for (const w of wl.children) {
+    if(w.dataset.snap){snapWindow(w,w.dataset.snap);continue;}
     if (w.style.translate !== "none") continue;
     w.style.left = Math.max(0, Math.min(w.offsetLeft, wl.clientWidth - w.offsetWidth)) + "px";
     w.style.top = Math.max(0, Math.min(w.offsetTop, wl.clientHeight - w.offsetHeight)) + "px";
@@ -244,7 +278,7 @@ function setFull(f) {
     layoutFull();
   } else {
 
-    for (const w of wl.children) w.style.left = w.style.top = w.style.translate = "";
+    for(const w of wl.children){snapWindow(w,null);w.style.left=w.style.top=w.style.translate="";}
     root.style.width = "";
     root.style.height = "";
     place();
@@ -268,7 +302,7 @@ function kd(e) {
   if (e.key === "Escape") {
     e.preventDefault();
     if (sm.classList.contains("open")) sm.classList.remove("open");
-    else if (wl.lastElementChild) { const w = [...wl.children].reduce((front,item)=>+item.style.zIndex>+front.style.zIndex?item:front); w.classList.remove("in"); setTimeout(() => w.remove(), 360); }
+    else if (wl.lastElementChild) { const w = [...wl.children].reduce((front,item)=>+item.style.zIndex>+front.style.zIndex?item:front); closeWindow(w); }
     else shut();
     return;
   }

@@ -28,3 +28,17 @@ test("mobile handset reduces geometry while retaining bounded baked local shadin
   }
   assert.ok(mobilePhoneShade([.6,.6,.6],[0,1,0],.5,.3)[0]>mobilePhoneShade([.6,.6,.6],[0,-1,0],.5,.3)[0]);
 });
+
+test("logical phone gestures invert the actual affine and perspective transforms",async()=>{
+  const {phoneLocalPoint}=await import("../src/phone-projection.ts");
+  for(const [q,mobile] of [[face,true],[[[85,171],[307,164],[296,632],[78,655]],false]]){
+    const matrix=phoneProjection(q,390,844,mobile);
+    for(const [[x,y],[u,v]] of q.map((p,i)=>[p,[[0,0],[393,0],[393,846],[0,846]][i]])){
+      const local=phoneLocalPoint(matrix,x,y);
+      assert.ok(Math.abs(local[0]-u)<.2);assert.ok(Math.abs(local[1]-v)<.2);
+    }
+  }
+  assert.deepEqual(phoneLocalPoint("matrix(0,0.5,-0.5,0,400,20)",350,70),[100,100]);
+  assert.equal(phoneLocalPoint("matrix(0,0,0,0,0,0)",1,2),null);
+  assert.equal(phoneLocalPoint("matrix(1,0,0,1,0,0)",Infinity,2),null);
+});

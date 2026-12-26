@@ -1,11 +1,15 @@
 import { comfort } from "./comfort";
-import { housePower, type Circuit } from "./rooms/mansion/power";
+import {phoneShortcutLabel} from "./phone-input.ts";
+import {matchesHomeSearch,roomSupplyLabel,roomLocationLabel} from "./phone-home-model.ts";
+import {cinemaLocal} from "./rooms/mansion/basement";
+import {CONTROL_HEIGHT,CONTROL_ROOMS,TIER_Y} from "./rooms/auditorium/layout";
+import { housePower, breakerFeed, breakerTitles, type Breaker, type Circuit } from "./rooms/mansion/power";
 
 export function instructions(container:HTMLElement) {
   container.innerHTML=`<div class="house-app"><h1>Instructions</h1>
     <p>Everything is interactive. Tap objects directly to use them.</p>
     <h2>Explore</h2><p>Drag to move and look around. On desktop use WASD and the mouse. Tap a seat to sit, then stand to leave.</p>
-    <h2>Phone</h2><p>Swipe up with two fingers or press P. Swipe up from the bottom to unlock or return Home. Double-tap the lock screen to resize. Tap × to put it away.</p>
+    <h2>Phone</h2><p>Swipe up with two fingers or press <span data-phone-shortcut>${phoneShortcutLabel()}</span>. Swipe up from the bottom to unlock or return Home. Double-tap the lock screen to resize. Tap × to put it away.</p>
     <h2>Rooms</h2><p>Use Home for lights, curtains and appliances. Sit at the desk and tap the monitor. Double-tap it to resize. Use PIN 0201 on the phone and PCs.</p>
     <h2>Conservatory</h2><p>Open the west garden door at G and follow the paved path to the glass reading lounge. Tap the entrance, seats or shades; the Home app controls lights and privacy shades.</p>
     <h2>East wellness</h2><p>Leave through the east garden door, walk north beyond the trees to the paved wellness pavilion. Tap the hydrotherapy jets, lights or lounge seats; Home controls the jets and room power.</p>
@@ -21,17 +25,17 @@ export function instructions(container:HTMLElement) {
   comfort(container.firstElementChild as HTMLElement);
 }
 
-type Switch={ name:string; on:()=>boolean; change:()=>void };
+type Switch={ name:string; on:()=>boolean; change:()=>void; status?:()=>string; pressed?:()=>boolean };
 type World = Window & {
   Cinema?:{controls:HTMLElement;atLanding:boolean;syncTransport():void;releasePhone(target:HTMLElement):void};
-  Room?:{rooms:{current():string};camera:{position:{x:number;z:number}};state:Record<string,number>;toggle:(key:string)=>void};
+  Room?:{rooms:{current():string};camera:{position:{x:number;y:number;z:number}};state:Record<string,number>;toggle:(key:string)=>void};
   SyncShared?:Record<string,{get():{open:boolean};set(v:{open:boolean}):void}>;
 };
 
 export function roomControls() {
   const host=window as World, game=host.Room;
   const items:Switch[]=[];
-  if (!game) return {zone:"Home",items};
+  if (!game) return {zone:"Home",items,supply:null as Breaker|null};
   let zone=game.rooms.current()||"grounds";
   if(zone==="elevator" && host.Cinema?.atLanding)zone="auditorium";
   const {x,z}=game.camera.position;
@@ -39,8 +43,16 @@ export function roomControls() {
     const row=z< -3?0:z<11.7?1:2;
     zone=(x<10.8?["kitchen","westGames","westLounge"]:["bath","eastGames","eastLounge"])[row];
   }
+  let supply:Breaker|null=zone==="archive"?"L1":zone==="elevator"?"lift":zone==="auditorium"||zone==="speaker-gallery"?"auditorium":Object.hasOwn(breakerTitles,zone)?zone as Breaker:null;
+  if(zone==="auditorium"){
+    const p=cinemaLocal(game.camera.position);
+    if(p.y>=TIER_Y-.05&&p.y<=TIER_Y+CONTROL_HEIGHT){
+      const i=CONTROL_ROOMS.findIndex(r=>p.x>=r.x1&&p.x<=r.x2&&p.z>=r.z1&&p.z<=r.z2);
+      if(i>=0)supply=i===0?"studio":"powerRoom";
+    }
+  }
   function power(name:string,key:Circuit) {
-    items.push({name,on:()=>housePower.on(key),change:()=>housePower.toggle(key)});
+    items.push({name,on:()=>housePower.on(key),change:()=>housePower.toggle(key),status:()=>housePower.status(key),pressed:()=>housePower.state[key]});
   }
   function shared(name:string,key:string) {
     const item=host.SyncShared?.[key];
@@ -49,7 +61,7 @@ export function roomControls() {
   const bedroom=/^L[1-5]$/.test(zone);
   if (bedroom) {
     for (const [key,name] of Object.entries({room:"Ceiling",desk:"Desk lamp",bed:"Bedside lamp",tv:"TV",spk:"Speaker"}))
-      items.push({name,on:()=>!!game.state[key],change:()=>game.toggle(key)});
+      items.push({name,on:()=>!!game.state[key]&&housePower.on(zone as Circuit),pressed:()=>!!game.state[key],status:()=>!game.state[key]?"Off":housePower.on(zone as Circuit)?"On":"No supply",change:()=>game.toggle(key)});
     for(const side of ["side","back"]) shared(side==="side"?"Side curtains":"Back curtains","curtain:"+zone+":"+(zone==="L1"?"balcony-":"")+side);
     power("Room supply",zone as Circuit);
   } else if (zone==="auditorium"||zone==="speaker-gallery") {
@@ -74,13 +86,15 @@ export function roomControls() {
       shared("South shades","curtain:conservatory:south");
     }
   }
-  return {zone,items};
+  return {zone,items,supply};
 }
 
 export function homeApp(container:HTMLElement) {
   const card=document.createElement("div");
   card.className="house-app phone-home";
   card.innerHTML=`<h1>Home</h1><p class="home-location"></p>
+    <p class="home-supply" aria-label="Current room power"></p>
+    <label class="home-search-label">Find a control or breaker<input class="home-search" type="search" placeholder="e.g. lights, studio, garden" autocomplete="off" aria-label="Search rooms and breakers"></label>
     <section class="home-cinema" aria-label="Auditorium media" hidden>
       <header>
         <svg viewBox="0 0 56 48" width="52" height="46" aria-hidden="true">
@@ -92,18 +106,51 @@ export function homeApp(container:HTMLElement) {
         <span class="home-output"></span>
       </header>
     </section>
-    <section class="home-switches"></section>`;
+    <section class="home-switches"></section>
+    <p class="home-empty" hidden>No matching controls.</p>
+    <details class="home-power-directory"><summary>House breaker directory</summary><p>Live supply status. Use the physical panel at B to operate other rooms.</p><div class="home-breaker-list"></div></details>`;
   container.append(card);
   const location=card.querySelector<HTMLElement>(".home-location")!;
   const cinema=card.querySelector<HTMLElement>(".home-cinema")!;
   const switches=card.querySelector<HTMLElement>(".home-switches")!;
-  let timer=0,last="",transport:World["Cinema"];
+  const supplyLabel=card.querySelector<HTMLElement>(".home-supply")!;
+  const search=card.querySelector<HTMLInputElement>(".home-search")!;
+  const directory=card.querySelector<HTMLDetailsElement>(".home-power-directory")!;
+  const listing=card.querySelector<HTMLElement>(".home-breaker-list")!;
+  const empty=card.querySelector<HTMLElement>(".home-empty")!;
+  const breakerRows=new Map<Breaker,HTMLElement>();
+  for(const [name,title] of Object.entries(breakerTitles)){
+    const row=document.createElement("div");row.className="home-breaker-row";
+    const label=document.createElement("span"),status=document.createElement("strong");
+    label.textContent=title;row.append(label,status);listing.append(row);breakerRows.set(name as Breaker,row);
+  }
+  const text=(el:HTMLElement,value:string)=>{if(el.textContent!==value)el.textContent=value;};
+  function filter(){
+    const q=search.value;let visible=0;
+    for(const section of switches.querySelectorAll<HTMLElement>(".home-group")){
+      let count=0;
+      for(const button of section.querySelectorAll<HTMLButtonElement>("button")){
+        button.hidden=!matchesHomeSearch(q,button.dataset.device||"",button.dataset.value||"");
+        if(!button.hidden)count++;
+      }
+      section.hidden=count===0;visible+=count;
+    }
+    for(const [key,row] of breakerRows){
+      row.hidden=!matchesHomeSearch(q,breakerTitles[key],key,row.dataset.status||"");
+      if(!row.hidden&&q.trim())visible++;
+    }
+    empty.hidden=!q.trim()||visible>0;
+  }
+  search.addEventListener("input",()=>{if(search.value.trim())directory.open=true;filter();});
+  let timer=0,last="",transport:World["Cinema"],unsubscribe:(()=>void)|undefined;
+  let currentItems=new Map<string,Switch>();
   function release(){
     transport?.releasePhone(cinema);
     transport=undefined;
   }
   function render() {
-    const {zone,items}=roomControls();
+    const {zone,items,supply}=roomControls();
+    currentItems=new Map(items.map(i=>[i.name,i]));
     const atB=zone==="auditorium"||zone==="speaker-gallery";
     const player=atB?(window as World).Cinema:undefined;
     if(transport!==player){
@@ -115,24 +162,31 @@ export function homeApp(container:HTMLElement) {
       }
     }
     cinema.hidden=!player;
-    const snapshot=zone+items.map(item=>item.name).join();
+    const upstream=supply?breakerFeed(supply):null;
+    text(supplyLabel,supply?roomSupplyLabel(breakerTitles[supply],housePower.status(supply),upstream?{title:breakerTitles[upstream],status:housePower.status(upstream)}:undefined):"Room power not available here");
+    supplyLabel.dataset.status=supply?housePower.status(supply):"Unknown";
+    text(location,roomLocationLabel(zone,supply));
+    const snapshot=JSON.stringify([zone,items.map(item=>item.name)]);
     if(snapshot!==last){
       last=snapshot;
       card.scrollTop=0;
-      location.textContent=atB?(zone==="speaker-gallery"?"B  ·  Speaker gallery":"B  ·  Auditorium floor"):
-        zone==="elevator"?"Use the lift panel to select a floor.":zone==="conservatory"?"G · West conservatory":zone==="wellness"?"G · East wellness pavilion":zone==="observatory"?"G · North observatory terrace":zone==="atelier"?"G · South art atelier":zone==="court"?"G · West half-court":zone==="library"?"G · North library":zone==="koi"?"G · West koi garden":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
       switches.replaceChildren();
       function group(title:string,groupItems:Switch[]){
         if(!groupItems.length)return;
-        const heading=document.createElement("h2");
-        heading.textContent=title;
-        switches.append(heading);
+        const section=document.createElement("section");section.className="home-group";
+        const heading=document.createElement("h2");heading.textContent=title;section.append(heading);switches.append(section);
         for(const item of groupItems){
           const button=document.createElement("button");
           button.type="button";
           button.dataset.device=item.name;
-          button.onclick=()=>{item.change();render();};
-          switches.append(button);
+          button.onclick=()=>{
+            // The player may have crossed a room boundary while a timer
+            // was suspended. Never operate a stale room control.
+            const latest=roomControls();
+            if(latest.zone===zone)latest.items.find(i=>i.name===item.name)?.change();
+            render();
+          };
+          section.append(button);
         }
       }
       if(atB){
@@ -142,16 +196,21 @@ export function homeApp(container:HTMLElement) {
       }else group("Room controls",items);
     }
     for(const button of switches.querySelectorAll("button")){
-      const item=items.find(i=>i.name===button.dataset.device)!;
-      const on=item.on();
-      if(button.getAttribute("aria-pressed")===String(on))continue;
-      button.setAttribute("aria-pressed",String(on));
-      button.textContent=item.name==="Screen curtains"?(on?"Close curtains":"Open curtains"):item.name;
-      button.dataset.value=item.name.includes("curtains")?(on?"Open":"Closed"):(on?"On":"Off");
+      const item=currentItems.get(button.dataset.device||"");if(!item)continue;
+      const on=item.on(),pressed=item.pressed?.()??on;
+      const status=item.status?.()??(item.name.includes("curtains")?(on?"Open":"Closed"):(on?"On":"Off"));
+      if(button.getAttribute("aria-pressed")!==String(pressed))button.setAttribute("aria-pressed",String(pressed));
+      text(button,item.name==="Screen curtains"?(on?"Close curtains":"Open curtains"):item.name);
+      if(button.dataset.value!==status)button.dataset.value=status;
     }
+    for(const [key,row] of breakerRows){
+      const status=housePower.status(key);
+      if(row.dataset.status!==status){row.dataset.status=status;text(row.lastElementChild as HTMLElement,status);}
+    }
+    filter();
   }
-  function hide(){clearInterval(timer);release();}
-  function show(){hide();render();timer=window.setInterval(render,750);}
+  function hide(){clearInterval(timer);unsubscribe?.();unsubscribe=undefined;release();}
+  function show(){hide();render();unsubscribe=housePower.listen(render);timer=window.setInterval(render,750);}
   show();
   return {show,hide,destroy:hide};
 }

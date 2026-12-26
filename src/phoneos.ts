@@ -3,6 +3,9 @@
 // iOS layer for the pocket phone: passcode (0201), home screen, app windows, app switcher and apps.
 // Lives inside #phscr (see phone.ts); the lock screen, status bar and Dynamic Island stay as they were.
 import { EASE, EO, EC, SPV } from "./phone-springs";
+import {phoneLocalPoint} from "./phone-projection.ts";
+import {phoneControls} from "./comfort";
+import {phoneInput} from "./phone-input.ts";
 import { instructions, homeApp } from "./phone-house";
 import tvCss from "./tvos.css?inline";
 import { setPhoneVideo } from "./video-render";
@@ -38,15 +41,33 @@ if (sc) (function () {
   const os = E("div"); os.id = "phos";
   os.innerHTML = '<div class="hg" id="pho-hg"><div class="pgs"></div><div class="gd"><div class="dots"></div><div class="dock"></div></div></div>' +
     '<div id="pho-wins"></div><div id="pho-sw"><div class="swr"></div></div>' +
-    '<div id="pho-sb"><span class="tm"></span><div class="r"></div></div><div id="pho-hb"><i></i></div>';
+    '<div id="pho-sb"><span class="tm"></span><div class="r"></div></div><div id="pho-hb" role="button" tabindex="0" aria-label="Unlock or return Home"><i></i></div>';
   sc.append(os);
   const pc = E("div"); pc.id = "phpc";
   sc.insertBefore(pc, os);
   const dim = E("div"); dim.id = "pho-dim"; sc.appendChild(dim);
-  const toast = E("div"); toast.id = "pho-toast"; sc.appendChild(toast);
+  const toast = E("div"); toast.id="pho-toast";toast.setAttribute("role","status");sc.appendChild(toast);
   const hg = $("#pho-hg"), pgs = $(".pgs", os), dock = $(".dock", os), dots = $(".dots", os), wins$ = $("#pho-wins"), sw = $("#pho-sw"), swr = $(".swr", os), hb = $("#pho-hb");
-  { const dv = $("#phdev"), pe = $("#ph"); if (dv && pe) { const sb = E("i", "pho-side"); sb.title = "Side button"; dv.appendChild(sb); sb.addEventListener("click", () => { if (!pe.classList.contains("max")) return; if (sc.classList.contains("os") || sc.classList.contains("pc")) lockPhone(); else { const x = $("#phx"); x && x.click(); } }); } }
+  { const dv = $("#phdev"), pe = $("#ph"); if (dv && pe) { const sb = E("i", "pho-side"); sb.title = "Side button"; sb.setAttribute("role","button");sb.tabIndex=0;sb.setAttribute("aria-label","Lock or close phone");sb.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();sb.click();}}); dv.appendChild(sb); sb.addEventListener("click", () => { if (!pe.classList.contains("max")) return; if (sc.classList.contains("os") || sc.classList.contains("pc")) lockPhone(); else { const x = $("#phx"); x && x.click(); } }); } }
 
+  const device=$("#phdev");
+  const localPoint=(matrix,e)=>phoneLocalPoint(matrix,e.clientX,e.clientY);
+  const reducedMotion=()=>document.documentElement.classList.contains("gentle-motion")||matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function animateUI(el,frames,options){
+    const timing=reducedMotion()?{...options,duration:1,delay:0}:options;
+    try{return el.animate(frames,timing);}
+    catch{return el.animate(frames,{...timing,easing:"ease-out"});}
+  }
+  function focusTarget(el){try{el?.focus({preventScroll:true});}catch{}}
+  function updatePreferences(){
+    const p=phoneInput();
+    sc.style.setProperty("--phone-font-scale",String(p.fontScale));
+    sc.classList.toggle("large-targets",p.largeTargets);
+    sc.classList.toggle("tap-feedback",p.tapFeedback);
+    sc.querySelectorAll("[data-phone-shortcut]").forEach(el=>el.textContent=p.shortcut.slice(3));
+  }
+  updatePreferences();
+  addEventListener("phone:preferences",updatePreferences);
   function fit() {
     const W = os.offsetWidth, H = os.offsetHeight; if (!W) return;
     const k = W / 393; os.style.setProperty("--k", k);
@@ -62,58 +83,85 @@ if (sc) (function () {
     keys += `<button class="pk nofit" data-d="${d}" style="left:${63.5 + col * 95}u;top:${250 + row * 92}u"><b>${d}</b><small>${d === 0 ? "+" : LET[d - 1] || "&nbsp;"}</small></button>`;
   });
   pc.innerHTML = `<div class="col"><div class="pct">Enter Passcode</div><div class="pcd"><i></i><i></i><i></i><i></i></div>${keys}<button class="pcb nofit pce" style="left:101.5u">Emergency</button><button class="pcb nofit pcc" style="left:291.5u">Cancel</button></div>`;
-  let digits = "", locked = true;
+  let digits = "", locked = true, pinTimer=0, pinGeneration=0;
+  pc.inert=true; hg.inert=true; sw.inert=true;
   const pcd = $(".pcd", pc), pcc = $(".pcc", pc);
   function pcDots() { pcd.querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i < digits.length)); pcc.textContent = digits ? "Delete" : "Cancel"; }
   function pcKey(d) {
-    if (digits.length >= 4) return; digits += d; pcDots();
-    if (digits.length === 4) setTimeout(() => {
-      if (digits === PIN) unlock();
-      else { pcd.classList.remove("sh"); void pcd.offsetWidth; pcd.classList.add("sh"); setTimeout(() => { digits = ""; pcDots(); }, 380); }
-    }, 130);
+    if (!sc.classList.contains("pc")||digits.length >= 4||pinTimer) return; digits += d; pcDots();
+    if (digits.length === 4){
+      const generation=pinGeneration, attempt=digits;
+      pinTimer=setTimeout(() => {
+        if(generation!==pinGeneration||!sc.classList.contains("pc"))return;
+        pinTimer=0;
+        if (attempt === PIN) unlock();
+        else { pcd.classList.remove("sh"); void pcd.offsetWidth; pcd.classList.add("sh"); pinTimer=setTimeout(() => { if(generation!==pinGeneration)return;pinTimer=0;digits = "";pcDots(); }, reducedMotion()?1:380); }
+      },130);
+    }
   }
   pc.addEventListener("click", (e) => {
     const k = e.target.closest(".pk"); if (k) return pcKey(k.dataset.d);
-    if (e.target.closest(".pcc")) { if (digits) { digits = digits.slice(0, -1); pcDots(); } else closePc(); }
+    if (e.target.closest(".pcc")) { if (digits) { cancelPin();digits = digits.slice(0, -1); pcDots(); } else closePc(); }
   });
   addEventListener("keydown", (e) => {
-    if (!sc.classList.contains("pc")) { if (e.key === "Escape" && sc.classList.contains("os")) { e.stopImmediatePropagation(); lockPhone(); } return; }
+    if(!ph.classList.contains("on")||ph.classList.contains("off"))return;
+    if (!sc.classList.contains("pc")) {
+      if(e.key==="Escape"){
+        // A dialog/editing field receives Escape first; otherwise dismiss
+        // the topmost phone layer exactly as a desktop window would.
+        if((e.target as Element)?.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])"))return;
+        e.preventDefault();e.stopImmediatePropagation();
+        if(sw.classList.contains("on")){closeSw();homeFx(false,240);}
+        else if(cur&&!busy)closeToHome();
+        else if(sc.classList.contains("os"))lockPhone();
+        else window.PhoneIntro?.close();
+      }
+      return;
+    }
     if (/^\d$/.test(e.key)) { e.stopImmediatePropagation(); e.preventDefault(); pcKey(e.key); }
-    else if (e.key === "Backspace") { e.stopImmediatePropagation(); if (digits) { digits = digits.slice(0, -1); pcDots(); } }
-    else if (e.key === "Escape") { e.stopImmediatePropagation(); closePc(); }
+    else if (e.key === "Backspace") { e.preventDefault();e.stopImmediatePropagation(); if (digits) { cancelPin();digits = digits.slice(0, -1); pcDots(); } }
+    else if (e.key === "Escape") { e.preventDefault();e.stopImmediatePropagation(); closePc(); }
   }, true);
-  function openPc() { if (!locked) return; digits = ""; pcDots(); sc.classList.add("pc"); }
-  function closePc() { sc.classList.remove("pc"); digits = ""; pcDots(); }
+  function cancelPin(){clearTimeout(pinTimer);pinTimer=0;pinGeneration++;}
+  function openPc() { if (!locked||sc.classList.contains("pc")) return; cancelPin();digits = ""; pcDots(); sc.classList.add("pc");pc.inert=false;lk.inert=true;focusTarget(pc.querySelector(".pk")); }
+  function closePc() { cancelPin();sc.classList.remove("pc");digits="";pcDots();pc.inert=true;lk.inert=false;focusTarget(hb); }
   let resumeApp: Animation | undefined;
   function unlock() {
-    locked = false; sc.classList.remove("pc"); sc.classList.add("os"); digits = ""; pcDots();
+    cancelPin();locked = false; sc.classList.remove("pc"); sc.classList.add("os"); digits = ""; pcDots();pc.inert=true;lk.inert=true;hg.inert=!!cur;
     hg.classList.add("on", "in"); setTimeout(() => hg.classList.remove("in"), 650); tick();
     if (cur) {
-      cur.el.classList.remove("hid");
+      cur.el.classList.remove("hid");cur.el.inert=false;
       fit();
-      hook(cur, "show");
+      showApp(cur);
       if (!sc.closest(".gentle-motion") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        resumeApp = cur.el.animate([
+        resumeApp = animateUI(cur.el,[
           { opacity: 0, transform: "translateY(5%) scale(.91)" },
           { opacity: 1, transform: "none" }
         ], { duration: 440, easing: EO });
       }
       homeFx(true, 200);
     }
+    focusTarget(hb);
     window.dispatchEvent(new Event("guide:unlocked"));
   }
   const leaveRoom = () => { try { window.PhoneIntro.close(); } catch (e) {} };
   function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove("on"), 3800); }
   function lockPhone() {
-    resumeApp?.cancel();
-    if (cur) {
-      hook(cur, "hide");
-      cur.el.classList.add("hid");
+    cancelPin();cancelGestures();resumeApp?.cancel();transitionEpoch++;
+    for(const w of wins.values()){
+      hideApp(w);w.el.getAnimations().forEach(a=>a.cancel());w.c.getAnimations().forEach(a=>a.cancel());
+      w.el.classList.add("hid");w.el.inert=true;
     }
+    hg.getAnimations().forEach(a=>a.cancel());hg.inert=true;pc.inert=true;lk.inert=false;
     busy = false;
     sc.classList.remove("os", "pc"); hg.classList.remove("on", "in"); closeSw(true); locked = true; digits = ""; pcDots(); setPage(page, true); hg.style.transform = ""; hg.style.opacity = "";
   }
   new MutationObserver(() => { if (!ph.classList.contains("on") && (!locked || sc.classList.contains("pc"))) lockPhone(); }).observe(ph, { attributes: true, attributeFilter: ["class"] });
+  addEventListener("phone:lowering",lockPhone);
+  document.addEventListener("visibilitychange",()=>{
+    cancelGestures();
+    if(cur&&!locked){if(document.hidden)hideApp(cur);else if(ph.classList.contains("on")&&!ph.classList.contains("off"))showApp(cur);}
+  });
 
   // ---------- status bar ----------
   const sbT = $("#pho-sb .tm"), sbR = $("#pho-sb .r");
@@ -175,23 +223,23 @@ if (sc) (function () {
       pg.t = t; b($(".nsc", pg), push); return pg;
     }
     function push(t, b) {
-      const prev = stack[stack.length - 1], pg = mk(t, b, prev.t); box.appendChild(pg); stack.push(pg);
-      pg.animate([{ transform: "translateX(100%)" }, { transform: "none" }], { duration: 440, easing: EASE });
-      prev.animate([{ transform: "none", filter: "none" }, { transform: "translateX(-30%)", filter: "brightness(.45)" }], { duration: 440, easing: EASE, fill: "forwards" });
-      $(".bk", pg).onclick = pop;
+      const prev=stack[stack.length-1],pg=mk(t,b,prev.t);prev.savedFocus=document.activeElement;prev.inert=true;box.appendChild(pg);stack.push(pg);
+      animateUI(pg,[{ transform: "translateX(100%)" }, { transform: "none" }], { duration: 440, easing: EASE });
+      animateUI(prev,[{ transform: "none", filter: "none" }, { transform: "translateX(-30%)", filter: "brightness(.45)" }], { duration: 440, easing: EASE, fill: "forwards" });
+      $(".bk",pg).onclick=pop;focusTarget($(".bk",pg));
     }
     function pop() {
-      if (stack.length < 2) return; const pg = stack.pop(), prev = stack[stack.length - 1];
-      pg.animate([{ transform: "none" }, { transform: "translateX(100%)" }], { duration: 380, easing: EASE, fill: "forwards" }).onfinish = () => pg.remove();
+      if(stack.length<2)return;const pg=stack.pop(),prev=stack[stack.length-1];pg.inert=true;prev.inert=false;focusTarget(prev.savedFocus);
+      animateUI(pg,[{ transform: "none" }, { transform: "translateX(100%)" }], { duration: 380, easing: EASE, fill: "forwards" }).onfinish = () => pg.remove();
       prev.getAnimations().forEach((a) => a.cancel());
-      prev.animate([{ transform: "translateX(-30%)", filter: "brightness(.45)" }, { transform: "none", filter: "none" }], { duration: 380, easing: EASE });
+      animateUI(prev,[{ transform: "translateX(-30%)", filter: "brightness(.45)" }, { transform: "none", filter: "none" }], { duration: 380, easing: EASE });
     }
     const first = mk(title, build); box.appendChild(first); stack.push(first);
     return { push, pop };
   }
-  const row = (col, ic, lbl, val, go, extra) => `<div class="sr ${ic ? "ic1" : ""}" ${go ? `data-go="${go}"` : ""}>${ic ? `<i class="si" style="background:${col}">${sico(ic)}</i>` : ""}<span>${lbl}</span>${extra || `<em>${val || ""}</em>`}${go ? CH : ""}</div>`;
+  const row = (col, ic, lbl, val, go, extra) => `<div class="sr ${ic ? "ic1" : ""}" ${go ? `data-go="${go}" role="button" tabindex="0"` : ""}>${ic ? `<i class="si" style="background:${col}">${sico(ic)}</i>` : ""}<span>${lbl}</span>${extra || `<em>${val || ""}</em>`}${go ? CH : ""}</div>`;
   const grp = (rows) => `<div class="sg">${rows.join("")}</div>`;
-  const swt = (on) => `<div class="sw ${on ? "on" : ""}"></div>`;
+  const swt = (on) => `<div class="sw ${on ? "on" : ""}" role="switch" tabindex="0" aria-checked="${!!on}"></div>`;
   const WPS = [null, "linear-gradient(160deg,#1d2671,#c33764)", "linear-gradient(160deg,#0f2027,#2c5364)", "linear-gradient(160deg,#42275a,#734b6d)", "linear-gradient(160deg,#f12711,#f5af19)", "radial-gradient(120% 80% at 70% 10%,#7f5af0,#16161a 70%)"];
   const wpEl = $("#phwp");
   let wpi = 0; try { wpi = Number(localStorage.getItem("phos-wp")) || 0; } catch (e) {}
@@ -202,6 +250,13 @@ if (sc) (function () {
   setBr(bright);
 
   function settingsApp(c) {
+    // Menu rows and visual switches are keyboard-operable, while hidden
+    // nested pages are inert so tab order follows the visible page.
+    c.addEventListener("keydown",e=>{
+      const el=e.target.closest("[data-go],.sw");
+      if(el&&(e.key==="Enter"||e.key===" ")){e.preventDefault();el.click();}
+    });
+    function labelSwitches(root){root.querySelectorAll(".sw").forEach(el=>el.setAttribute("aria-label",el.closest(".sr").querySelector("span").textContent));}
     const pages = {
       wifi: (b) => { b.innerHTML = grp([row("", 0, "Wi-Fi", "", 0, swt(1))]) + '<div class="sh">Networks</div>' + grp([row("", 0, "Home", "", 0, "<em>✓</em>"), row("", 0, "Birthday Wi-Fi", "", 0, CH)]); },
       bt: (b) => { b.innerHTML = grp([row("", 0, "Bluetooth", "", 0, swt(1))]) + '<div class="sh">My Devices</div>' + grp([row("", 0, "Living Room TV", "Connected"), row("", 0, "Room Speaker", "Not Connected")]); },
@@ -212,19 +267,20 @@ if (sc) (function () {
       about: (b) => { b.innerHTML = grp([row("", 0, "Name", "Zaina’s iPhone"), row("", 0, "iOS Version", "18.2"), row("", 0, "Model Name", "iPhone 15 Pro"), row("", 0, "Model Number", "MTQA3LL/A"), row("", 0, "Serial Number", "BDAY0201ZNA")]) + grp([row("", 0, "Songs", "2,007"), row("", 0, "Photos", "1,402"), row("", 0, "Capacity", "256 GB"), row("", 0, "Available", "182 GB")]); },
       general: (b) => { b.innerHTML = grp([row("", 0, "About", "", "about"), row("", 0, "Software Update", "", 0), row("", 0, "AirDrop", "Contacts Only"), row("", 0, "Date & Time", "")]); },
       pass: (b) => { b.innerHTML = grp([row("", 0, "Turn Passcode Off", ""), row("", 0, "Change Passcode", "")]) + grp([row("", 0, "Require Passcode", "Immediately")]) + '<div class="msg" style="padding:6u 16u;text-align:left">The passcode for this phone is the day it all began.</div>'; },
+      accessibility: (b) => { phoneControls(b); },
       gen: (b) => { b.innerHTML = '<div class="msg">Nothing to configure here.</div>'; },
     };
-    const T = { wifi: "Wi-Fi", bt: "Bluetooth", battery: "Battery", display: "Display & Brightness", wall: "Wallpaper", snd: "Sounds & Haptics", about: "About", general: "General", pass: "Face ID & Passcode", gen: "Settings", air: "Airplane Mode" };
+    const T = { wifi: "Wi-Fi", bt: "Bluetooth", battery: "Battery", display: "Display & Brightness", wall: "Wallpaper", snd: "Sounds & Haptics", about: "About", general: "General", pass: "Face ID & Passcode", gen: "Settings", air: "Airplane Mode", accessibility:"Accessibility" };
     const nav = Nav(c, "Settings", (b) => {
       b.innerHTML = '<div class="sq"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8e8e93" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Search</div>' +
         '<div class="pf"><div class="av">Z</div><div><b>Zaina</b><small>Apple ID, iCloud+, Media & Purchases</small></div></div>' +
         grp([row("#ff9f0a", "air", "Airplane Mode", "", 0, swt(0)), row("#0a84ff", "wifi", "Wi-Fi", "Home", "wifi"), row("#0a84ff", "bt", "Bluetooth", "On", "bt"), row("#30d158", "cell", "Cellular", "", "gen")]) +
         grp([row("#ff3b30", "bell", "Notifications", "", "gen"), row("#ff2d55", "snd", "Sounds & Haptics", "", "snd"), row("#5e5ce6", "moon", "Focus", "", "gen"), row("#5e5ce6", "st", "Screen Time", "", "gen")]) +
-        grp([row("#8e8e93", "gear", "General", "", "general"), row("#636366", "cc", "Control Center", "", "gen"), row("#0a84ff", "sun", "Display & Brightness", "", "display"), row("#5e5ce6", "home", "Home Screen", "", "gen"), row("#0a84ff", "acc", "Accessibility", "", "gen"), row("#32ade6", "img", "Wallpaper", "", "wall")]) +
+        grp([row("#8e8e93", "gear", "General", "", "general"), row("#636366", "cc", "Control Center", "", "gen"), row("#0a84ff", "sun", "Display & Brightness", "", "display"), row("#5e5ce6", "home", "Home Screen", "", "gen"), row("#0a84ff", "acc", "Accessibility", "", "accessibility"), row("#32ade6", "img", "Wallpaper", "", "wall")]) +
         grp([row("#ff3b30", "lock", "Face ID & Passcode", "", "pass"), row("#30d158", "bat", "Battery", "", "battery"), row("#0a84ff", "hand", "Privacy & Security", "", "gen")]);
-      b.onclick = (e) => { const t = e.target.closest(".sw"); if (t) { t.classList.toggle("on"); return; } const r = e.target.closest("[data-go]"); if (r) go(r.dataset.go); };
+      labelSwitches(b);b.onclick = (e) => { const t=e.target.closest(".sw");if(t){t.setAttribute("aria-checked",String(t.classList.toggle("on")));return;}const r=e.target.closest("[data-go]");if(r)go(r.dataset.go); };
     });
-    function go(k) { nav.push(T[k] || "Settings", (b, p) => { pages[k] ? pages[k](b, p) : pages.gen(b); b.addEventListener("click", (e) => { const t = e.target.closest(".sw"); if (t) { t.classList.toggle("on"); return; } const r = e.target.closest("[data-go]"); if (r) go(r.dataset.go); }); }); }
+    function go(k) { nav.push(T[k] || "Settings", (b, p) => { pages[k] ? pages[k](b,p) : pages.gen(b);labelSwitches(b);b.addEventListener("click",(e)=>{const t=e.target.closest(".sw");if(t){t.setAttribute("aria-checked",String(t.classList.toggle("on")));return;} const r = e.target.closest("[data-go]"); if (r) go(r.dataset.go); }); }); }
   }
 
   function phoneApp(c) {
@@ -734,7 +790,7 @@ if (sc) (function () {
   const PAGES = [["instructions", "home", "calendar", "photos", "camera", "maps", "weather", "clock", "settings", "youtube", "netflix", "shorts", "radio", "calculator", "news", "wikipedia", "markets", "room"], ["space", "timer", "tictactoe", "memory", "twitch", "pets", "jokes"]], DOCK = ["phone", "safari", "messages", "music"];
   const iconEls = {}; let page = 0, pageN = PAGES.length;
   function mkIcon(d) {
-    const b = E("button", "ic nofit"); b.dataset.id = d.id; b.innerHTML = `<div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div><span>${d.n}</span>`;
+    const b = E("button", "ic nofit"); b.dataset.id = d.id;b.setAttribute("aria-label",d.n); b.innerHTML = `<div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div><span>${d.n}</span>`;
     iconEls[d.id] = b; return b;
   }
   function iconInner(d) {
@@ -756,29 +812,52 @@ if (sc) (function () {
   });
   DOCK.forEach((id, i) => { const b = mkIcon(defs[id]); b.style.left = at(GX + i * GP - 11); b.style.top = at(14); $("span", b).style.display = "none"; dock.appendChild(b); });
   lastCal = ""; calTick();
-  function setPage(i, now) { page = i; pgs.style.transition = now ? "none" : "transform .45s " + EASE; pgs.style.transform = `translate3d(${-i * os.offsetWidth}px,0,0)`; dots.querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === i)); }
+  function setPage(i, now) { page = i;[...pgs.children].forEach((p,k)=>p.inert=k!==i); pgs.style.transition = now ? "none" : "transform .45s " + EASE; pgs.style.transform = `translate3d(${-i * os.offsetWidth}px,0,0)`; dots.querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === i)); }
   setPage(0, true);
   new ResizeObserver(() => setPage(page, true)).observe(os);
 
   // ---------- home paging ----------
-  let swiped = false;
+  let swiped = false,pageDrag=null;
   hg.addEventListener("pointerdown", (e) => {
-    const x0 = e.clientX, t0 = performance.now(), W = os.offsetWidth; let dx = 0; swiped = false;
-    const mv = (ev) => { dx = (ev.clientX - x0); if (Math.abs(dx) > 8) swiped = true; if (!swiped) return; let off = dx; if ((page === 0 && dx > 0) || (page === pageN - 1 && dx < 0)) off = dx * 0.35; pgs.style.transition = "none"; pgs.style.transform = `translate3d(${-page * W + off}px,0,0)`; };
-    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); const v = Math.abs(dx) / Math.max(1, performance.now() - t0); let n = page; if (swiped && (Math.abs(dx) > W * 0.2 || v > 0.4)) n = Math.max(0, Math.min(pageN - 1, page + (dx < 0 ? 1 : -1))); setPage(n); setTimeout(() => (swiped = false), 30); };
-    addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+    if(!e.isPrimary||e.button!==0||pageDrag||hg.inert)return;
+    const matrix=device.style.transform,p=localPoint(matrix,e);if(!p)return;
+    pageDrag={id:e.pointerId,matrix,x0:p[0],y0:p[1],dx:0,t0:performance.now()};swiped=false;
+  });
+  addEventListener("pointermove",e=>{
+    const d=pageDrag;if(!d||e.pointerId!==d.id)return;
+    const p=localPoint(d.matrix,e);if(!p)return;d.dx=p[0]-d.x0;
+    if(!swiped){if(Math.abs(d.dx)<12||Math.abs(d.dx)<Math.abs(p[1]-d.y0)*1.3)return;swiped=true;}
+    const W=os.offsetWidth;let off=d.dx*W/393;
+    if((page===0&&off>0)||(page===pageN-1&&off<0))off*=.35;
+    pgs.style.transition="none";pgs.style.transform=`translate3d(${-page*W+off}px,0,0)`;
+  });
+  const endPage=(e,canceled=false)=>{
+    if(!pageDrag||(e&&e.pointerId!==pageDrag.id))return;
+    const d=pageDrag;pageDrag=null;
+    const v=Math.abs(d.dx)/Math.max(1,performance.now()-d.t0);
+    let n=page;
+    if(!canceled&&swiped&&(Math.abs(d.dx)>393*.2||v>.4))n=Math.max(0,Math.min(pageN-1,page+(d.dx<0?1:-1)));
+    setPage(n,canceled);setTimeout(()=>swiped=false,30);
+  };
+  addEventListener("pointerup",e=>endPage(e));
+  addEventListener("pointercancel",e=>endPage(e,true));
+  hg.addEventListener("keydown",e=>{
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+      e.preventDefault();setPage(Math.max(0,Math.min(pageN-1,page+(e.key==="ArrowRight"?1:-1))));
+      focusTarget(pgs.children[page]?.querySelector(".ic"));
+    }
   });
   hg.addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); return; } const b = e.target.closest(".ic"); if (b) b.dataset.id === "room" ? leaveRoom() : launch(b.dataset.id); }, true);
 
   // ---------- windows ----------
-  const wins = new Map(); let cur = null, order = [], busy = false;
+  const wins = new Map(); let cur = null, order = [], busy = false,transitionEpoch=0;
   Object.defineProperty(sc,"visibleApp",{get:()=>locked ? undefined : cur?.d.n});
   function rel(el) { let x = 0, y = 0; for (let n = el; n && n !== os; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } if (el.closest(".pg")) x -= page * os.offsetWidth; return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
   const TINT = (bg) => { const m = (bg.match(/#[0-9a-f]{6}/i) || [])[0]; return m || "#444444"; };
   const OVR = "html,body{height:100%;background:#000!important}#app{display:block!important;position:absolute!important;inset:0;background:radial-gradient(120% 55% at 50% -8%,TINT77,#000 72%)!important}#app::before,#app .ic,#x{display:none!important}.body{opacity:1!important;translate:none!important;transition:none!important;padding:62px 14px 40px!important;position:absolute!important;inset:0;overflow:auto;scrollbar-width:none}.body::-webkit-scrollbar{display:none}";
   function mkWin(d) {
     const el = E("div", "pw nofit"); el.style.background = d.bg; const c = E("div", "pwc"); el.appendChild(c); wins$.appendChild(el);
-    const w = { id: d.id, d, el, c, cl: null };
+    const w = { id: d.id, d, el, c, cl: null, active:true };
     if (d.entry) {
       const f = document.createElement("iframe"); f.title = d.n; f.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
       f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${tvCss}</style><style>${OVR.replace(/TINT/g, TINT(d.bg))}</style></head><body class="app"><div id="app" class="on"><div class="body"></div></div></body></html>`;
@@ -789,58 +868,83 @@ if (sc) (function () {
         if (!body || w.cl) return;
         const ctx = { doc, win, $: g, get: g, getFrom: gf, esc, jget, on: (r, s, a) => r.addEventListener("click", (e) => { const t = e.target.closest(s); if (t) a(t); }), bindSearch: (r, fn) => { const form = gf(r, "form.bar"), inp = gf(form, "input"); form.onsubmit = (e) => { e.preventDefault(); fn(inp.value.trim()); }; } };
         w.cl = sharedTVApp(d.entry, ctx).run(body);
+        if(!w.active||document.hidden)hook(w,"hide");
       };
       c.appendChild(f); fit();
     } else { w.cl = d.run(c, w); }
     wins.set(d.id, w); return w;
   }
   const hook = (w, k) => { const c = w.cl; if (c && typeof c === "object" && c[k]) try { c[k](); } catch (e) {} };
-  function destroy(w) { const c = w.cl; try { typeof c === "function" ? c() : c && c.destroy && c.destroy(); } catch (e) {} w.el.remove(); wins.delete(w.id); order = order.filter((x) => x !== w.id); }
+  function hideApp(w){if(!w.active)return;w.active=false;hook(w,"hide");}
+  function showApp(w){if(w.active||document.hidden)return;w.active=true;hook(w,"show");}
+  // An app transition is stateful work, not an animation promise:
+  // some browsers suspend compositor animations while a tab is occluded,
+  // rotated or restoring. Finish/cancel and a bounded wall-clock fallback
+  // all settle the state exactly once; lock invalidates older callbacks.
+  function finished(a,callback){
+    const epoch=transitionEpoch;let done=false,timer;
+    const settle=()=>{if(done)return;done=true;clearTimeout(timer);if(epoch===transitionEpoch)callback();};
+    let duration=760;
+    try{const end=a?.effect?.getComputedTiming().endTime;if(Number.isFinite(end))duration=Math.max(1,end);}catch{}
+    timer=setTimeout(settle,duration+100);
+    if(a){a.addEventListener("finish",settle,{once:true});a.addEventListener("cancel",settle,{once:true});}
+    else settle();
+  }
+
+  function destroy(w) { hideApp(w);const c = w.cl; try { typeof c === "function" ? c() : c && c.destroy && c.destroy(); } catch (e) {} w.el.remove(); wins.delete(w.id); order = order.filter((x) => x !== w.id); }
   function zoomKf(r) {
     const W = os.offsetWidth, H = os.offsetHeight, p = W / 393, s = r.w / W, ins = (H - W) / 2;
     return { from: { transform: `translate(${r.x}px,${r.y - s * ins}px) scale(${s})`, clipPath: `inset(${ins}px 0px ${ins}px 0px round ${(r.rad || 13.6) * p / s}px)` }, to: { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` } };
   }
-  function homeFx(away, dur) { hg.getAnimations().forEach((a) => a.cancel()); const k = [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.14)", opacity: 0 }]; return hg.animate(away ? k : k.slice().reverse(), { duration: dur || 520, easing: away ? EO : EC, fill: "both" }); }
+  function homeFx(away, dur) { hg.getAnimations().forEach((a) => a.cancel()); const k = [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.14)", opacity: 0 }]; hg.inert=away;return animateUI(hg,away ? k : k.slice().reverse(), { duration: dur || 520, easing: away ? EO : EC, fill: "both" }); }
   function launch(id, fromRect) {
     if (busy || cur) return; const d = defs[id]; if (!d) return;
 
     busy = true; let w = wins.get(id); const fresh = !w; if (!w) w = mkWin(d);
-    order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid"); fit();
+    order = [id, ...order.filter((x) => x !== id)]; cur = w; w.el.classList.remove("hid");w.el.inert=false; fit();
     const r = fromRect || rel($(".ib", iconEls[id])); const kf = zoomKf(r);
-    const a = w.el.animate([kf.from, kf.to], { duration: 620, easing: EO }); w.c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 40, easing: "ease-out", fill: "backwards" });
-    homeFx(true, 620); if (!fresh) hook(w, "show");
-    a.onfinish = () => { busy = false; };
+    const a = animateUI(w.el,[kf.from, kf.to], { duration: 620, easing: EO }); animateUI(w.c,[{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 40, easing: "ease-out", fill: "backwards" });
+    homeFx(true, 620); if (!fresh) showApp(w);
+    finished(a,()=>{busy=false;focusTarget(hb);});
   }
   function closeToHome(from, fast, v, hf) {
-    if (!cur) return; const w = cur; cur = null; busy = true; hook(w, "hide");
+    if (!cur) return; const w = cur; cur = null; busy = true;hideApp(w);w.el.inert=true;
     const iconEl = iconEls[w.id] || iconEls.phone; const r = rel($(".ib", iconEl)), kf = zoomKf(r), D = fast ? 480 : 560, ez = SPV(14, D, Math.min(10, v || 0));
     w.el.getAnimations().forEach((a) => a.cancel()); hg.getAnimations().forEach((a) => a.cancel());
-    const a = w.el.animate([from || kf.to, kf.from], { duration: D, easing: ez, fill: "forwards" });
-    w.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D * 0.38, delay: D * 0.42, easing: "ease-in-out", fill: "forwards" });
-    hg.animate([hf || { transform: "scale(1.14)", opacity: 0 }, { transform: "scale(1.07)", opacity: 1, offset: 0.45 }, { transform: "scale(1)", opacity: 1 }], { duration: D, easing: ez, fill: "both" });
-    a.onfinish = () => { w.el.classList.add("hid"); w.el.getAnimations().forEach((x) => x.cancel()); w.c.getAnimations().forEach((x) => x.cancel()); busy = false; };
+    let a;
+    const settle=()=>{
+      w.el.classList.add("hid");w.el.getAnimations().forEach(x=>x.cancel());w.c.getAnimations().forEach(x=>x.cancel());
+      hg.getAnimations().forEach(x=>x.cancel());hg.style.transform="";hg.style.opacity="";
+      busy=false;hg.inert=false;focusTarget(iconEl);
+    };
+    try{
+      a=animateUI(w.el,[from || kf.to,kf.from],{duration:D,easing:ez,fill:"forwards"});
+      animateUI(w.c,[{opacity:1},{opacity:0}],{duration:D*.38,delay:D*.42,easing:"ease-in-out",fill:"forwards"});
+      animateUI(hg,[hf||{transform:"scale(1.14)",opacity:0},{transform:"scale(1.07)",opacity:1,offset:.45},{transform:"scale(1)",opacity:1}],{duration:D,easing:ez,fill:"both"});
+    }finally{finished(a,settle);}
+
   }
   // ---------- app switcher ----------
   function openSw() {
     swr.innerHTML = ""; const ids = order.filter((x) => wins.has(x));
-    ids.forEach((id) => { const d = defs[id], cd = E("div", "swc"); cd.dataset.id = id; cd.innerHTML = `<div class="t"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div><div class="swcd" style="background:radial-gradient(120% 60% at 50% 0,${TINT(d.bg)}88,#0a0a0c 75%)"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div>`; swr.appendChild(cd); });
-    sw.classList.add("on"); const first = swr.firstElementChild; if (first) swr.scrollLeft = first.offsetLeft - swr.offsetWidth / 2 + first.offsetWidth / 2;
-    [...swr.children].forEach((cd, i) => { if (!i) cd.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 90, easing: "ease-out", fill: "backwards" }); else cd.animate([{ transform: `translateX(${(i * 0.35 + 0.3) * 100}%) scale(.86)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 760, delay: 40 + i * 30, easing: EO, fill: "backwards" }); });
+    ids.forEach((id) => { const d = defs[id], cd = E("div", "swc"); cd.dataset.id = id;cd.tabIndex=0;cd.setAttribute("role","button");cd.setAttribute("aria-label","Open "+d.n); cd.innerHTML = `<div class="t"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div><div class="swcd" style="background:radial-gradient(120% 60% at 50% 0,${TINT(d.bg)}88,#0a0a0c 75%)"><div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div>${d.n}</div>`; swr.appendChild(cd); });
+    sw.classList.add("on");sw.inert=false; const first = swr.firstElementChild; if (first) swr.scrollLeft = first.offsetLeft - swr.offsetWidth / 2 + first.offsetWidth / 2;
+    [...swr.children].forEach((cd, i) => { if (!i) animateUI(cd,[{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 90, easing: "ease-out", fill: "backwards" }); else animateUI(cd,[{ transform: `translateX(${(i * 0.35 + 0.3) * 100}%) scale(.86)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 760, delay: 40 + i * 30, easing: EO, fill: "backwards" }); });
     hg.style.opacity = ""; homeFx(true, 1);
   }
-  function closeSw(now) { sw.classList.remove("on"); if (now) swr.innerHTML = ""; }
+  function closeSw(now) { sw.classList.remove("on");sw.inert=true;if (now) swr.innerHTML = ""; }
   let swDrag = null;
-  swr.addEventListener("pointerdown", (e) => { const cd = e.target.closest(".swc .swcd"); if (!cd) return; swDrag = { el: cd.parentElement, y0: e.clientY, x0: e.clientX, dy: 0, t0: performance.now() }; });
+  swr.addEventListener("pointerdown", (e) => { const cd = e.target.closest(".swc .swcd"); if (!cd||!e.isPrimary||e.button!==0||swDrag)return;const matrix=device.style.transform,p=localPoint(matrix,e);if(!p)return;swDrag={id:e.pointerId,matrix,el:cd.parentElement,y0:p[1],x0:p[0],dy:0,t0:performance.now()}; });
   addEventListener("pointermove", (e) => {
-    if (!swDrag) return; const dy = e.clientY - swDrag.y0, now = performance.now();
-    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(e.clientX - swDrag.x0)) { swDrag.v = (e.clientY - (swDrag.ly ?? e.clientY)) / Math.max(1, now - (swDrag.lt || now)); swDrag.dy = dy; swDrag.el.getAnimations().forEach((a) => a.cancel()); swDrag.el.style.transition = "none"; { const pr = Math.min(1, Math.max(0, -dy / 420)); swDrag.el.style.transform = dy < 0 ? `translateY(${dy}px) scale(${1 - 0.07 * pr})` : `translateY(${dy * 0.18}px)`; swDrag.el.style.opacity = String(1 - 0.4 * pr); } }
-    swDrag.ly = e.clientY; swDrag.lt = now;
+    if (!swDrag||e.pointerId!==swDrag.id)return;const p=localPoint(swDrag.matrix,e);if(!p)return;const dy=p[1]-swDrag.y0,now=performance.now();
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(p[0]-swDrag.x0)) { swDrag.v = (p[1]-(swDrag.ly??p[1])) / Math.max(1, now - (swDrag.lt || now)); swDrag.dy = dy; swDrag.el.getAnimations().forEach((a) => a.cancel()); swDrag.el.style.transition = "none"; { const pr = Math.min(1, Math.max(0, -dy / 420)); swDrag.el.style.transform = dy < 0 ? `translateY(${dy}px) scale(${1 - 0.07 * pr})` : `translateY(${dy * 0.18}px)`; swDrag.el.style.opacity = String(1 - 0.4 * pr); } }
+    swDrag.ly=p[1]; swDrag.lt = now;
   });
   addEventListener("pointerup", (e) => {
-    if (!swDrag) return; const d = swDrag; swDrag = null; const id = d.el.dataset.id, tap = Math.abs(e.clientY - d.y0) < 8 && Math.abs(e.clientX - d.x0) < 8;
-    if (tap) { sw.classList.remove("on"); const p = os.offsetWidth / 393, W = os.offsetWidth; launchFromCard(id, { x: W * (1 - 245 / 393) / 2, y: 128 * p, w: 245 * p, h: 530 * p, rad: 30 }); return; }
+    if (!swDrag||e.pointerId!==swDrag.id)return;const d=swDrag,p=localPoint(d.matrix,e);swDrag=null;const id=d.el.dataset.id,tap=p&&Math.abs(p[1]-d.y0)<8&&Math.abs(p[0]-d.x0)<8;
+    if (tap) { if(busy)return; closeSw(); const p = os.offsetWidth / 393, W = os.offsetWidth; launchFromCard(id, { x: W * (1 - 245 / 393) / 2, y: 128 * p, w: 245 * p, h: 530 * p, rad: 30 }); return; }
     if (d.dy < -90 || (d.v < -0.5 && d.dy < -20)) dismissCard(d.el, d.v);
-    else { const cur = d.el.style.transform || "none", co = d.el.style.opacity || "1"; d.el.style.transform = ""; d.el.style.opacity = ""; d.el.animate([{ transform: cur, opacity: co }, { transform: "none", opacity: 1 }], { duration: 560, easing: EO }); }
+    else { const cur = d.el.style.transform || "none", co = d.el.style.opacity || "1"; d.el.style.transform = ""; d.el.style.opacity = ""; animateUI(d.el,[{ transform: cur, opacity: co }, { transform: "none", opacity: 1 }], { duration: 560, easing: EO }); }
   });
   function dismissCard(el, v) {
     const w = wins.get(el.dataset.id), H = swr.offsetHeight, from = el.style.transform || "none", fo = el.style.opacity || "1", speed = Math.min(3, Math.max(0.8, Math.abs(v || 0)));
@@ -850,21 +954,26 @@ if (sc) (function () {
     el.animate([{ transform: from, opacity: fo }, { transform: `translateY(${-(H + 160)}px) scale(.88)`, opacity: 0 }], { duration: Math.round(Math.min(520, Math.max(300, 460 / speed))), easing: "cubic-bezier(.25,.6,.3,1)", fill: "forwards" });
     sibs.forEach((x, i) => { const dx = pre[i] - x.getBoundingClientRect().left; if (dx) x.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 620, delay: 30, easing: EO }); });
     if (w) destroy(w);
-    if (!sibs.length) { closeSw(); homeFx(false, 520); setTimeout(() => { swr.innerHTML = ""; }, 620); }
+    if (!sibs.length) { closeSw(); homeFx(false, 520); setTimeout(()=>{if(!sw.classList.contains("on"))swr.replaceChildren();},620); }
     setTimeout(() => el.remove(), 560);
   }
+  swr.addEventListener("keydown",e=>{
+    const card=e.target.closest(".swc");if(!card||busy||locked)return;
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();closeSw();const p=os.offsetWidth/393,W=os.offsetWidth;launchFromCard(card.dataset.id,{x:W*(1-245/393)/2,y:128*p,w:245*p,h:530*p,rad:30});}
+    else if(e.key==="Delete"){e.preventDefault();dismissCard(card,0);}
+  });
   function launchFromCard(id, r) {
-    const w = wins.get(id); if (!w) return closeSw(); busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid"); fit(); hook(w, "show");
+    if(busy||locked)return;const w = wins.get(id); if (!w) return closeSw(); busy = true; cur = w; order = [id, ...order.filter((x) => x !== id)]; w.el.classList.remove("hid");w.el.inert=false;fit();showApp(w);
     const W = os.offsetWidth, s = r.w / W, p = W / 393;
     const from = { transform: `translate(${r.x}px,${r.y}px) scale(${s})`, clipPath: `inset(0px 0px 0px 0px round ${30 * p / s}px)` }, to = { transform: "translate(0px,0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${55 * p}px)` };
-    homeFx(true, 1); const a = w.el.animate([from, to], { duration: 620, easing: EO }); a.onfinish = () => { busy = false; };
+    homeFx(true, 1); const a=animateUI(w.el,[from,to],{duration:620,easing:EO});finished(a,()=>{busy=false;focusTarget(hb);});
   }
 
   // ---------- bottom gesture bar: unlock / go home / switcher ----------
   let g = null;
-  hb.addEventListener("pointerdown", (e) => { g = { y0: e.clientY, x0: e.clientX, t0: performance.now(), dy: 0, id: e.pointerId, lastT: performance.now(), lastY: e.clientY, v: 0 }; try { hb.setPointerCapture(e.pointerId); } catch (x) {} if (locked) lk.classList.add("drag"); });
+  hb.addEventListener("pointerdown", (e) => { if(!e.isPrimary||e.button!==0||g)return;const matrix=device.style.transform,p=localPoint(matrix,e);if(!p)return;g={matrix,y0:p[1],x0:p[0],t0:performance.now(),dy:0,id:e.pointerId,lastT:performance.now(),lastY:p[1],v:0}; try { hb.setPointerCapture(e.pointerId); } catch (x) {} if (locked) lk.classList.add("drag"); });
   hb.addEventListener("pointermove", (e) => {
-    if (!g || e.pointerId !== g.id) return; const k = sc.clientWidth / 393 || 1, dy = (g.y0 - e.clientY) / k; g.dy = dy; const now = performance.now(); g.v = (g.lastY - e.clientY) / k / Math.max(1, now - g.lastT); g.lastT = now; g.lastY = e.clientY;
+    if (!g || e.pointerId !== g.id) return; const p=localPoint(g.matrix,e);if(!p)return;const k=sc.clientWidth/393||1,dy=g.y0-p[1];g.dy=dy;g.dx=p[0]-g.x0;const now=performance.now();g.v=(g.lastY-p[1])/Math.max(1,now-g.lastT);g.lastT=now;g.lastY=p[1];
     if (locked) { const t = Math.max(0, dy); lk.style.transform = `translateY(${-t * 0.5 * k}px) scale(${1 - Math.min(0.06, t / 2000)})`; lk.style.opacity = Math.max(0.2, 1 - t / 260); }
     else if (cur && !busy) {
       const W = os.offsetWidth, H = os.offsetHeight, p = W / 393, d = Math.max(0, dy) * p, s = Math.max(0.3, 1 - d / (H * 0.9)); cur.el.getAnimations().forEach((a) => a.cancel());
@@ -872,10 +981,10 @@ if (sc) (function () {
     }
   });
   function endG(e) {
-    if (!g || (e && e.pointerId !== g.id)) return; const d = g; g = null; const tap = Math.abs(d.dy) < 5 && performance.now() - d.t0 < 400;
+    if (!g || (e && e.pointerId !== g.id)) return; const d = g; g = null; const tap=Math.abs(d.dy)<5&&Math.abs(d.dx||0)<8&&performance.now()-d.t0<400;
     if (locked) {
       lk.classList.remove("drag"); lk.classList.add("snap");
-      if (d.dy > 70 || d.v > 0.5 || tap) { lk.style.transform = ""; lk.style.opacity = ""; openPc(); } else { lk.style.transform = ""; lk.style.opacity = ""; }
+      if ((d.dy>70||d.v>.5)&&d.dy>Math.abs(d.dx||0)*1.2||tap) { lk.style.transform = ""; lk.style.opacity = ""; openPc(); } else { lk.style.transform = ""; lk.style.opacity = ""; }
       setTimeout(() => lk.classList.remove("snap"), 450); return;
     }
     if (sw.classList.contains("on")) { if (tap || d.dy > 40) { closeSw(); homeFx(false, 420); } return; }
@@ -888,13 +997,29 @@ if (sc) (function () {
     if (d.v > 0.45 || d.dy > 260) { w.el.style.transform = ""; w.el.style.clipPath = ""; const hf = { transform: hg.style.transform || "scale(1.14)", opacity: hg.style.opacity || "0" }; hg.style.transform = ""; hg.style.opacity = ""; cur = w; closeToHome(from, true, Math.max(0, d.v) * 1000 / (H / p) * 1.4, hf); }
     else if (d.dy > 90) {
       // hold -> app switcher: shrink the app into the centre card position
-      w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; busy = true; cur = null; hook(w, "hide");
+      w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; busy = true; cur = null;hideApp(w);w.el.inert=true;
       const sc2 = 245 / 393, to = { transform: `translate(${W * (1 - sc2) / 2}px,${128 * p}px) scale(${sc2})`, clipPath: `inset(0px round ${30 * p / sc2}px)` };
-      const a = w.el.animate([from, to], { duration: 460, easing: EC, fill: "forwards" }); order = [w.id, ...order.filter((x) => x !== w.id)]; openSw();
-      a.onfinish = () => { w.el.classList.add("hid"); w.el.getAnimations().forEach((x) => x.cancel()); busy = false; };
+      const a=animateUI(w.el,[from,to],{duration:460,easing:EC,fill:"forwards"}); order = [w.id, ...order.filter((x) => x !== w.id)]; openSw();
+      finished(a,()=>{w.el.classList.add("hid");w.el.getAnimations().forEach(x=>x.cancel());busy=false;});
     } else { w.el.style.transform = ""; w.el.style.clipPath = ""; hg.style.transform = ""; hg.style.opacity = ""; homeFx(true, 1); }
   }
-  hb.addEventListener("pointerup", endG); hb.addEventListener("pointercancel", endG);
+  function cancelGestures(){
+    endPage(undefined,true);
+    if(swDrag){swDrag.el.style.transform="";swDrag.el.style.opacity="";swDrag.el.style.transition="";swDrag=null;}
+    if(g){g=null;lk.classList.remove("drag","snap");lk.style.transform="";lk.style.opacity="";
+      if(cur){cur.el.style.transform="";cur.el.style.clipPath="";hg.style.transform="";hg.style.opacity="";}}
+  }
+  hb.addEventListener("pointerup",endG);
+  hb.addEventListener("pointercancel",cancelGestures);
+  hb.addEventListener("lostpointercapture",cancelGestures);
+  swr.addEventListener("pointercancel",cancelGestures);
+  addEventListener("resize",cancelGestures);
+  window.visualViewport?.addEventListener("resize",cancelGestures);
+  addEventListener("blur",cancelGestures);
+  hb.addEventListener("keydown",e=>{
+    if(e.key!=="Enter"&&e.key!==" ")return;e.preventDefault();e.stopPropagation();
+    if(locked)openPc();else if(sw.classList.contains("on")){closeSw();homeFx(false,240);}else if(cur&&!busy)closeToHome();
+  });
   // swiping up on the home screen (no app open) does nothing, like iOS; tapping the indicator in the switcher goes home
   fit(); tick();
 })();

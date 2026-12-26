@@ -1,0 +1,24 @@
+// Local input preferences; never part of party state or a saved game position.
+export const PHONE_INPUT_KEY="birthday-phone-input-v1";
+export const PHONE_SHORTCUTS=["KeyP","KeyO","KeyI","KeyU","KeyY"] as const;
+export type PhoneShortcut=typeof PHONE_SHORTCUTS[number];
+export type PhoneInput={shortcut:PhoneShortcut;fontScale:number;tapFeedback:boolean;largeTargets:boolean;locationIndicator:boolean};
+export const DEFAULT_PHONE_INPUT:PhoneInput={shortcut:"KeyP",fontScale:1,tapFeedback:false,largeTargets:false,locationIndicator:false};
+export function normalizePhoneInput(value:unknown):PhoneInput{
+  const v=value&&typeof value==="object"?value as Partial<PhoneInput>:{};
+  return {
+    shortcut:PHONE_SHORTCUTS.includes(v.shortcut as PhoneShortcut)?v.shortcut!:DEFAULT_PHONE_INPUT.shortcut,
+    fontScale:typeof v.fontScale==="number"&&Number.isFinite(v.fontScale)?Math.min(1.35,Math.max(1,v.fontScale)):1,
+    tapFeedback:v.tapFeedback===true,
+    largeTargets:v.largeTargets===true,
+    locationIndicator:v.locationIndicator===true,
+  };
+}
+export function phoneInput():PhoneInput{
+  try{return normalizePhoneInput(JSON.parse(localStorage.getItem(PHONE_INPUT_KEY)||"null"));}
+  catch{return {...DEFAULT_PHONE_INPUT};}
+}
+export function savePhoneInput(input:PhoneInput){
+  try{localStorage.setItem(PHONE_INPUT_KEY,JSON.stringify(normalizePhoneInput(input)));}catch{}
+}
+export function phoneShortcutLabel(){return phoneInput().shortcut.slice(3);}
