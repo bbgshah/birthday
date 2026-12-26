@@ -12,7 +12,7 @@ import { buildUnder } from "./under";
 import { createKit } from "./kit";
 import { buildLevels } from "./levels";
 import { buildScreen } from "./screen";
-import { Batch, pm } from "./prop";
+import { Batch, pm,releaseStaticGeometryCaches } from "./prop";
 import { buildSeats } from "./seats";
 import {
   AUDITORIUM, AUDITORIUM_DOOR, GALLERY, GALLERY_Z, PIANO, TIER_Y, WALL, type Point, type SeatSpot,
@@ -129,7 +129,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
       const visiting=zone==="speaker-gallery";
       if(!loading&&!gallery&&(visiting||zone==="auditorium"&&p.y<3&&p.z<a.z1+4&&Math.abs(p.x-access)<4)){
         loading=true;
-        void import("./speaker-gallery").then(module=>{gallery=module.buildGallery(parent,serviceInteract);})
+        void import("./speaker-gallery").then(module=>{gallery=module.buildGallery(parent,serviceInteract);releaseStaticGeometryCaches();})
           .catch(error=>{console.warn("Gallery load failed",error);setTimeout(()=>{loading=false;},5000);});
       }
       // The enclosed gallery has no line of sight to seats or studio equipment.

@@ -1,7 +1,7 @@
 import { legacyCeiling } from "./power";
 import { createMotion } from "../motion";
 import * as THREE from "three";
-import { Batch, rboxG } from "../auditorium/prop";
+import { Batch, rboxG,releaseStaticGeometryCaches } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
 import {
   inLegacyRoom, legacyWalkable, ORIGINAL_DOOR, ORIGINAL_LANDING,
@@ -201,6 +201,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     loading = true;
     void import("./legacy-room/interior").then(({ buildLegacyRoom }) => {
       content = buildLegacyRoom(materials, interactInside, curtains, sit);
+      releaseStaticGeometryCaches();
       if (occupied) attachRoom();
     }).catch(error => {
       console.error("L1 could not load. Retrying shortly.", error);

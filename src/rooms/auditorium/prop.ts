@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
 import { AUDITORIUM } from "./layout";
-import { roundedBoxGeometry } from "./kit";
+import { roundedBoxGeometry,roundedGeometryCacheStats,releaseRoundedGeometryCache } from "./kit";
+import { GeometryCache,geometryByteSize } from "../geometry-cache.ts";
 import { scaleMasonryUV } from "../masonry-uv";
 import { harpTexture, leatherSurface, woodSurface } from "./tex";
 
@@ -10,17 +11,23 @@ export type V3 = [number, number, number];
 export const OX = AUDITORIUM.x, OZ = AUDITORIUM.z;
 
 // ---- Geometry cache: identical shapes share one buffer until they are merged. ----
-const cache = new Map<string, THREE.BufferGeometry>();
+const cache = new GeometryCache<THREE.BufferGeometry>(1024*1024,256);
+export function geometryCacheStats(){
+  return {primitive:cache.stats(),rounded:roundedGeometryCacheStats()};
+}
+export function releaseStaticGeometryCaches(){
+  return {primitive:cache.clear(),rounded:releaseRoundedGeometryCache()};
+}
 function geo(key: string, make: () => THREE.BufferGeometry) {
   let g = cache.get(key);
-  if (!g) cache.set(key, (g = make()));
+  if (!g) cache.set(key,(g=make()),geometryByteSize(g));
   return g;
 }
 export const boxG = (w: number, h: number, d: number) => geo(`b${w}|${h}|${d}`, () => new THREE.BoxGeometry(w, h, d));
 export const cylG = (rt: number, rb: number, h: number, s = 16) => geo(`c${rt}|${rb}|${h}|${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s));
 // Fully rounded cuboid, shared with the architectural kit so furniture catches highlights like L1's soft-edge geometry.
 export const rboxG = (w: number, h: number, d: number, r = .02) =>
-  geo(`r${w}|${h}|${d}|${r}`, () => roundedBoxGeometry(w, h, d, r));
+  roundedBoxGeometry(w,h,d,r);
 
 export function mergeGeometries(list: THREE.BufferGeometry[]) {
   let vc = 0, ic = 0;

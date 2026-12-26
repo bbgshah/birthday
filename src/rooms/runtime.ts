@@ -6,6 +6,7 @@ import { travelScale, stick } from "./walking";
 import { seatedYaw, isLookDrag } from "./seated-look";
 import { gamingChair } from "./mansion/gaming-chair";
 import { buildWorkstation } from "./mansion/workstation";
+import { releaseStaticGeometryCaches } from "./auditorium/prop";
 // Migrated from the original standalone experience; type coverage can be added incrementally.
 import * as THREE from "three";
 import { AU } from "../audio";
@@ -741,6 +742,9 @@ function tvStep(now) {
 window.TVC = tv;
 var black=$("#black"),hint=$("#hint");resize();
 batchRoomGeometry(scene, [...home.groups, PHN.root, ...deviceRooms.roots], [dk, tg, bd]);
+// Merged meshes own their new buffers. Retain no one-shot primitive
+// references from the initial static build; live meshes keep their own.
+releaseStaticGeometryCaches();RBC={};GC={};
 installFixtureLighting(...home.groups);
 var [setBedroomProbeStrength]=await Promise.all([installLightProbes(scene,home.groups),whenBakedReflectionsReady()]);
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);

@@ -1,5 +1,6 @@
 import { broadloom } from "./finishes";
 import { silverSteel } from "./silver";
+import { GeometryCache,geometryByteSize } from "../geometry-cache.ts";
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
@@ -7,7 +8,9 @@ import { fabricTexture, leatherSurface, woodSurface } from "./tex";
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
-const roundedBoxes = new Map<string, THREE.BufferGeometry>();
+const roundedBoxes = new GeometryCache<THREE.BufferGeometry>(2*1024*1024,256);
+export const roundedGeometryCacheStats=()=>roundedBoxes.stats();
+export const releaseRoundedGeometryCache=()=>roundedBoxes.clear();
 export function roundedBoxGeometry(w: number, h: number, d: number, radius = .04) {
   const r = Math.min(radius, w * .49, h * .49, d * .49);
   const key = [w, h, d, r].map(v => v.toFixed(4)).join("|");
@@ -40,7 +43,7 @@ export function roundedBoxGeometry(w: number, h: number, d: number, radius = .04
   }
   positions.needsUpdate = normals.needsUpdate = uv.needsUpdate = true;
   geometry.computeBoundingBox(); geometry.computeBoundingSphere();
-  roundedBoxes.set(key, geometry);
+  roundedBoxes.set(key,geometry,geometryByteSize(geometry));
   return geometry;
 }
 
