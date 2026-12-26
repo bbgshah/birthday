@@ -1,5 +1,5 @@
 import { createMotion } from "../motion";
-import { cinemaDoorKey } from "../door-hold.ts";
+import { cinemaDoorKey, readyDoorTarget } from "../door-hold.ts";
 import { sharedSwitch } from "../../party-state";
 import * as THREE from "three";
 
@@ -13,6 +13,7 @@ type Spec = {
   floor?: number;
   name: string;
   near?: (player: Point) => boolean; // opens on approach; without it the door is toggled by tapping
+  ready?: () => boolean; // lazy rooms stay sealed until their geometry is attached
   keepOpen?: (player: Point) => boolean; // a tapped door stays open while someone stands in the doorway
 };
 
@@ -61,7 +62,7 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
         hold = s.near(player) || (window as any).partyNearDoor?.(s.near, s.floor) ? .42 : Math.max(0, hold - Math.min(dt, .05));
         goal = hold > 0 ? 1 : 0;
       }
-      const next = move(goal, dt);
+      const next = move(readyDoorTarget(goal,s.ready?.() !== false), dt);
       if (next === progress) return;
       progress = next;
       place();

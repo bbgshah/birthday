@@ -306,7 +306,8 @@ export function buildGallery(parent:T.Group,interact:Interact) {
   root.userData.galleryLighting=bake?"file":"fallback";
   parent.add(root);
   const silver=new T.MeshBasicMaterial({color:0xbcc6cb,combine:T.MixOperation,reflectivity:.045});
-  root.userData.setReflectionMode=bindPlantReflections([plateSteel,metal,hardware,silver]);
+  const reflections=bindPlantReflections([plateSteel,metal,hardware,silver]);
+  root.userData.setReflectionMode=reflections.setMode;
   buildPowerPanel(root,interact,{silver});
   const instruments=buildSwitchgear(root,interact);
 
@@ -373,6 +374,7 @@ export function buildGallery(parent:T.Group,interact:Interact) {
   return (visible: boolean) => {
     root.visible = visible;
     if (!visible) return;
+    reflections.refresh();
     if(first){
       let scene:T.Object3D=root;
       while(scene.parent)scene=scene.parent;

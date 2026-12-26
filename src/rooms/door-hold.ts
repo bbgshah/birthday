@@ -6,3 +6,8 @@ export function manualDoorTarget(requested:boolean,localCrossing:boolean,remoteC
 export function cinemaDoorKey(x:number,z:number,floor:number){
   return "door:cinema:"+x+":"+z+":"+floor;
 }
+
+// A lazy room remains sealed without changing the user's requested state.
+export function readyDoorTarget(goal: number, ready: boolean) {
+  return ready ? goal : 0;
+}

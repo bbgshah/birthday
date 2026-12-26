@@ -7,6 +7,7 @@ import { ssao } from "three/addons/tsl/display/SSAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { createRenderBacklog, isAppleTouchDevice } from "../video-render";
 import { displayToneProfile } from "../graphics-settings";
+import { setTextureAnisotropy } from "./texture-filtering.ts";
 import { hdrEligibility, isExtendedHdrCanvas } from "../hdr-capabilities.ts";
 
 type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean };
@@ -152,9 +153,7 @@ export function applyTextureFiltering(scene: Object3D, renderer: WebGPURenderer,
     }
   }
   for (const texture of textures) {
-    if (texture.anisotropy === level) continue;
-    texture.anisotropy = level;
-    texture.needsUpdate = true;
+    setTextureAnisotropy(texture, level);
   }
 }
 

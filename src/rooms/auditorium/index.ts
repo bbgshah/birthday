@@ -54,9 +54,9 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
   for(const [l,r] of [[xFrom,access-.84],[access+.84,xTo]])
     box(r-l,H,WALL,(l+r)/2,H/2,serviceZ,m.wall);
   box(1.68,H-2.4,WALL,access,(H+2.4)/2,serviceZ,m.wall);
-  const service=serviceSlider(kit,{x:access,z:serviceZ,height:2.4,width:1.68,axis:"x",leaves:2,
-    name:"Speaker gallery",keepOpen:p=>Math.abs(p.x-access)<.84&&Math.abs(p.z-serviceZ)<.7});
   let gallery:((visible:boolean)=>void)|undefined;
+  const service=serviceSlider(kit,{x:access,z:serviceZ,height:2.4,width:1.68,axis:"x",leaves:2,
+    name:"Speaker gallery",ready:()=>!!gallery,keepOpen:p=>Math.abs(p.x-access)<.84&&Math.abs(p.z-serviceZ)<.7});
   const galleryGate=new GalleryLoadGate();
   function warmGallery(p:Point,zone:string){
     if(gallery||!shouldPreloadGallery(zone,p,access)||!galleryGate.begin(performance.now()))return;
@@ -146,7 +146,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
     populate() { populateAuditorium(contents); wing.populate(cinema); },
     update(camera: THREE.Camera, zone: string) {
       const p=camera.position;
-      const visiting=zone==="speaker-gallery";
+      const visiting=!!gallery && zone==="speaker-gallery";
       warmGallery(p,zone);
       // The enclosed gallery has no line of sight to seats or studio equipment.
       westClosure.visible = contents.visible = controlLevel.visible = !visiting;
