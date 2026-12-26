@@ -20,7 +20,7 @@ export function chooseEstateProbe(
   previous: EstateProbe, eyeY: number, x: number, z: number, zone: string | null,
   core: {x1:number;x2:number;z1:number;z2:number}, upper: number,
 ): EstateProbe {
-  if(zone==="observatory")return "garden";
+  if(zone==="observatory"||zone==="court")return "garden";
   if(zone==="atelier")return "atelier";
   if(previous==="atelier"&&zone==="grounds"&&x>=ATELIER.x1-.55&&x<=ATELIER.x2+.55&&z>=ATELIER.z1-.55&&z<=ATELIER.z2+.55)return "atelier";
   if(zone==="wellness")return "wellness";

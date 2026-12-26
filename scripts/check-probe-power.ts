@@ -71,6 +71,24 @@ export async function checkProbePower() {
     throw Error("Atelier probe circuit isolation failed: "+JSON.stringify(atelierResults));
   housePower.set("atelier",true);
   scene.remove(atelierRoot);
+  // The western-most court lamp lies outside the old probe volume.
+  const courtRoot=new THREE.Group(),courtTile=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),
+    new THREE.MeshStandardMaterial({color:0xe9e9e9,roughness:1}));
+  courtTile.position.set(-16.2,.025,16.35);courtTile.rotation.x=-Math.PI/2;courtRoot.add(courtTile);scene.add(courtRoot);
+  installFixtureLighting(courtRoot);
+  renderer.setSize(240,240,false);
+  const courtCamera=new THREE.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,20);
+  courtCamera.position.set(-16.2,7,16.35);courtCamera.up.set(0,0,-1);courtCamera.lookAt(-16.2,0,16.35);
+  const courtResults:number[]=[];
+  for(const [grounds,court,master] of [[true,true,true],[false,true,true],[true,false,true],[true,true,false]]){
+    housePower.set("master",master);housePower.set("grounds",grounds);housePower.set("court",court);
+    renderer.render(scene,courtCamera);
+    const pixel=new Uint8Array(4);gl.readPixels(120,120,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+    courtResults.push(pixel[1]);
+  }
+  if(courtResults[0]<8||courtResults[1]<8||courtResults[2]>=5||courtResults[3]>=5)
+    throw Error("Court probe circuit isolation failed: "+JSON.stringify(courtResults));
+  housePower.set("court",true);scene.remove(courtRoot);
   // Exercise the real cinema screen probe, changing the sample after the
   // renderer is already compiled. A standalone shader can pass while the
   // ambient-light pipeline incorrectly retains its initial uniform value.
@@ -169,5 +187,5 @@ export async function checkProbePower() {
   const [front,back,night]=foliagePixels;
   if(back[0][1]<front[0][1]+12||JSON.stringify(back[1])!==JSON.stringify(front[1])||JSON.stringify(night)!==JSON.stringify(front))
     throw Error("Leaf backscatter failed to update or contaminated other materials: "+JSON.stringify(foliagePixels));
-  return {results,atelierResults,screenPixels,spatial,fallbackPixels,cleared,foliagePixels,backend:canvas.dataset.renderer};
+  return {results,atelierResults,courtResults,screenPixels,spatial,fallbackPixels,cleared,foliagePixels,backend:canvas.dataset.renderer};
 }

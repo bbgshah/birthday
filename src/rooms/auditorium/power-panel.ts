@@ -20,7 +20,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const feeders = [
     ["auditorium", "HALL LIGHTS"], ["cinemaAV", "SCREEN + AUDIO"], ["powerRoom", "PANEL ROOM"],
     ["studio", "STUDIO SUPPLY"], ["studioCeiling", "STUDIO ROOM"], ["studioStrip", "RACK WASH"],
-    ["foyerCove", "FOYER COVE"], ["conservatory", "CONSERVATORY"], ["wellness","WELLNESS"], ["observatory","OBSERVATORY"], ["atelier","ART ATELIER"],
+    ["foyerCove", "FOYER COVE"], ["conservatory", "CONSERVATORY"], ["wellness","WELLNESS"], ["observatory","OBSERVATORY"], ["atelier","ART ATELIER"], ["court","WEST COURT"],
   ] as const;
   const bankX = x - 1.6;
   const bank = new Batch();
