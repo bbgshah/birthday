@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {CityWorld} from "./world.ts";
+import {clearCityGate} from "./gate-route.ts";
 import {openRoomRenderer} from "../rooms/renderer.ts";
 import {createCityWeather} from "./weather.ts";
 import {weatherPresets} from "./weather-state.ts";
@@ -69,7 +70,7 @@ async function toggleMap(){if(!ready)return;if(!mapPanel.hidden){mapPanel.hidden
 mapToggle.onclick=()=>void toggleMap();el("map-close").onclick=()=>void toggleMap();
 place.onchange=()=>{const p=points[Number(place.value)];if(p)void moveTo(p[1],p[2])};
 mapCanvas.onclick=e=>{if(!overview||!world.manifest)return;const rect=mapCanvas.getBoundingClientRect(),{k,ox,oz}=mapTransform();void moveTo(((e.clientX-rect.left)*mapCanvas.width/rect.width-ox)/k,((e.clientY-rect.top)*mapCanvas.height/rect.height-oz)/k)};
-ret.onclick=e=>{if(Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)>22){e.preventDefault();void moveTo(cityStart.x,cityStart.z)}};
+ret.onclick=e=>{if(Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)>22){e.preventDefault();void moveTo(cityStart.x,cityStart.z)}else clearCityGate()};
 el("view-toggle").onclick=()=>{pitch=0;yaw=CITY_SITE.theta+Math.PI/2};
 el("view-toggle").textContent="Reset view";
 function clear(){keys.clear();joy={x:0,z:0};fast=false;lastLook=null;const thumb=el("walk-stick").firstElementChild as HTMLElement;thumb.style.transform=""}
@@ -111,7 +112,7 @@ function frame(now:number){
   if(walking&&!teleporting&&mapPanel.hidden){const f=Number(keys.has("w")||keys.has("arrowup"))-Number(keys.has("s")||keys.has("arrowdown"))-joy.z,r=Number(keys.has("d")||keys.has("arrowright"))-Number(keys.has("a")||keys.has("arrowleft"))+joy.x;
     if(f||r){const s=(fast||keys.has("shift")?6:2.5)*dt/Math.max(1,Math.hypot(f,r)),before={...pos};
       pos=moveWithCollision(pos,(-Math.sin(yaw)*f+Math.cos(yaw)*r)*s,(-Math.cos(yaw)*f-Math.sin(yaw)*r)*s,(x,z)=>world.walkable(x,z));
-      if(!returning&&cityGateReturn(before,pos)){returning=true;location.assign(estateURL.href);return;}
+      if(!returning&&cityGateReturn(before,pos)){returning=true;clearCityGate();location.assign(estateURL.href);return;}
     }
   }
   if(!teleporting)world.update(pos.x,pos.z);world.animate(now/1000);updateCamera(dt);weather?.update(now,dt,camera,reduced,quality==="Detail"&&!mobile&&!reduced);

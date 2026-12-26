@@ -6,12 +6,13 @@ import {createWeatherDaylight,readWeather} from "./weather-state.ts";
 import {applyCityAtmosphere} from "./weather.ts";
 import {refreshCityGlass} from "./sky.ts";
 import {easeWetness} from "../rooms/mansion/wet-model.ts";
+import {markCityGate} from "./gate-route.ts";
 import {loadGraphics} from "../graphics-settings.ts";
 import type { Interact } from "../rooms/mansion/kit";
 export function enterCityFromMansion(){
   if(typeof location==="undefined")return;
   const target=new URL(import.meta.env.BASE_URL+"nyc.html",location.origin);
-  target.searchParams.set("from","estate");location.assign(target.href);
+  target.searchParams.set("from","estate");markCityGate();location.assign(target.href);
 }
 export function mountCityExterior(root:THREE.Group,interact:Interact):{update(camera:THREE.Camera):void;dispose():void}{
   // Offline collision/light-bake tools must not allocate a DOM or read the map.
