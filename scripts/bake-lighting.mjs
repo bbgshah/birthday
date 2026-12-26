@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { createServer } from "vite";
+import { optimizeReflectionPng } from "./png-optimize.mjs";
 
 const chrome = process.env.BIRTHDAY_CHROME || "chromium";
 const configuredTimeout=Number(process.env.BIRTHDAY_BAKE_TIMEOUT_MS);
@@ -79,16 +80,16 @@ try {
   timeout = setTimeout(() => fail(new Error("Lighting and reflection bake timed out")), bakeTimeout);
   const baked = await completed;
   const probes = gzipSync(Buffer.from(baked.probes, "base64"), { level: 9 });
-  const reflections = Buffer.from(baked.reflections.compact, "base64");
+  const reflections = optimizeReflectionPng(Buffer.from(baked.reflections.compact, "base64"));
   await writeFile("src/assets/mansion-lighting.bin", probes);
   await writeFile("src/assets/mansion-reflections.png", reflections);
   for(const [room,data] of Object.entries(baked.reflections.compactRows)){
-    await writeFile(`src/assets/mansion-reflections-${room}-compact.png`,Buffer.from(data,"base64"));
+    await writeFile(`src/assets/mansion-reflections-${room}-compact.png`,optimizeReflectionPng(Buffer.from(data,"base64")));
   }
   for(const [room,data] of Object.entries(baked.reflections.high)) {
-    await writeFile(`src/assets/mansion-reflections-${room}-hd.png`,Buffer.from(data,"base64"));
+    await writeFile(`src/assets/mansion-reflections-${room}-hd.png`,optimizeReflectionPng(Buffer.from(data,"base64")));
   }
-  await writeFile("src/assets/gallery-reflection.png", Buffer.from(baked.plant,"base64"));
+  await writeFile("src/assets/gallery-reflection.png", optimizeReflectionPng(Buffer.from(baked.plant,"base64")));
   console.log(`Baked ${probes.length} bytes of directional probes and ${reflections.length} bytes of reflection captures`);
 } finally {
   clearTimeout(timeout);
