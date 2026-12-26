@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { boxG, cylG, rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
+import { wettableSurface } from "./wet-surfaces";
 import { hingedDoor } from "./architecture";
 import { buildCurtain, curtainControl } from "./curtains";
 import { bakeFixture } from "./light-fixtures";
@@ -24,7 +25,7 @@ export function buildConservatory(root: THREE.Group, kit: Kit, interact: Interac
   for(const x of [B.x1,B.x2])box(.15,.024,depth,[x,.025,B.z],m.stone);
   for(const z of [B.z1,B.z2])box(width,.024,.15,[B.x,.025,z],m.stone);
   // Flush, uninterrupted path from the already-existing west garden door.
-  box(2.62,.048,3.25,[2.76,-.011,DOOR.z],m.stone,.025);
+  box(2.62,.048,3.25,[2.76,-.011,DOOR.z],wettableSurface(m.stone),.025);
   for(const z of [DOOR.z-1.48,DOOR.z+1.48])box(2.62,.025,.08,[2.76,.019,z],m.trim,.01);
 
   // Continuous glass walls with mullions, compression rails and plinths.

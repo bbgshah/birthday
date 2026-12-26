@@ -5,6 +5,8 @@ import { rng } from "../auditorium/tex";
 import { CORE,UPPER } from "./layout";
 import { CONSERVATORY } from "./conservatory-layout.ts";
 import { WELLNESS } from "./wellness-layout.ts";
+import { wetSurfaceController } from "./wet-surfaces";
+import { easeWetness } from "./wet-model.ts";
 import { easeRain,rainBudget,rainSheltered,rainyDayStrength,type RainShelter } from "./rain-model.ts";
 import type { createDaylight } from "./daylight";
 
@@ -20,13 +22,14 @@ const SHELTERS:RainShelter[]=[
 // players enable rain in Home. The particles follow the visible estate
 // only, are kept out of enclosed volumes, and use live graphics budgets.
 export function createEstateWeather(root:THREE.Scene){
-  let raining=false,amount=0,mesh:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>|undefined;
+  let raining=false,amount=0,wetness=0,mesh:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>|undefined;
   let adjusted:(Day&{rain:number})|undefined;
   const mobile=isMobileScreen(navigator),capacity=rainBudget(mobile,"ultra"),random=rng(7291),drops:Drop[]=[];
   const dummy=new THREE.Object3D(),direction=new THREE.Vector3(1,-12,.4).normalize();
   const tilt=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
   const overcast=new THREE.Color(0x8e9ba8),cloudSun=new THREE.Color(0xdce3ec);
   let last=-Infinity;
+  const updateWet=wetSurfaceController(root);
   sharedSwitch("tap:weather-rain",()=>raining,on=>{raining=on;});
   function respawn(p:Drop,c:THREE.Vector3,initial=false){
     p.x=c.x+(random()-.5)*34;
@@ -48,7 +51,7 @@ export function createEstateWeather(root:THREE.Scene){
     }
   }
   return {
-    step(dt:number){amount=easeRain(amount,raining,dt);},
+    step(dt:number){amount=easeRain(amount,raining,dt);wetness=easeWetness(wetness,raining,dt);},
     daylight(day:Day):Day&{rain?:number}{
       if(amount===0)return day;
       adjusted??={...day,sky:day.sky.clone(),sun:day.sun.clone(),rain:0};
@@ -60,6 +63,7 @@ export function createEstateWeather(root:THREE.Scene){
       return adjusted;
     },
     draw(camera:THREE.Camera,quality:string,visible:boolean,now:number){
+      if(visible)updateWet(wetness);
       if(!visible||amount<.003){if(mesh){mesh.visible=false;mesh.count=0;}last=-Infinity;return;}
       if(!mesh)create(camera);
       const rain=mesh!;rain.visible=true;

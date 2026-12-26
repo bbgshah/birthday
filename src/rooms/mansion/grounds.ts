@@ -4,6 +4,7 @@ import { paint, rng } from "../auditorium/tex";
 import { LIFT } from "./basement";
 import { GROUNDS } from "./layout";
 import type { Kit,Interact } from "./kit";
+import { wettableSurface } from "./wet-surfaces";
 import { generateGroundMaps, groundMapSize, lawnMacroTint } from "./ground-surface.ts";
 import { isMobileScreen } from "../../video-render";
 import { buildGardenTrees, gardenTreeFinishes } from "./garden-trees";
@@ -11,6 +12,7 @@ import { buildGardenFountain } from "./garden-fountain";
 
 export function buildGrounds(kit:Kit, root:THREE.Group,interact:Interact) {
   const {batch,block,materials:m,column}=kit;
+  const pavers=wettableSurface(m.stone);
   const random = rng(291);
   const size=groundMapSize(isMobileScreen(navigator));
   function groundMaps(kind:"turf"|"aggregate",sx:number,sy:number){
@@ -25,7 +27,7 @@ export function buildGrounds(kit:Kit, root:THREE.Group,interact:Interact) {
   }
   const turf=groundMaps("turf",32,23),aggregate=groundMaps("aggregate",1,1);
   const grass = new THREE.MeshStandardMaterial({ map:turf.color,roughnessMap:turf.linear,bumpMap:turf.linear,bumpScale:.011,roughness:.98,vertexColors:true });
-  const granite = new THREE.MeshStandardMaterial({ map:aggregate.color,roughnessMap:aggregate.linear,bumpMap:aggregate.linear,bumpScale:.011,roughness:.91 });
+  const granite = new THREE.MeshStandardMaterial({ map:aggregate.color,roughnessMap:aggregate.linear,bumpMap:aggregate.linear,bumpScale:.011,roughness:.91,envMap:m.stone.envMap,envMapIntensity:.24,userData:{estateReflection:"floor",weatherSurface:"aggregate"} });
   const treeFinishes=gardenTreeFinishes(isMobileScreen(navigator));
   const {foliage}=treeFinishes;
   const petals = [0xc98177, 0xb77e91, 0xe5c3a3].map(color => new THREE.MeshStandardMaterial({ color, roughness: .8 }));
@@ -59,16 +61,16 @@ export function buildGrounds(kit:Kit, root:THREE.Group,interact:Interact) {
   const driveUV=drive.getAttribute("uv");
   for(let i=0;i<driveUV.count;i++)driveUV.setXY(i,driveUV.getX(i)*26.2/1.2,driveUV.getY(i)*26.2/1.2);
   batch.add(drive, granite, [18, -.023, 30], [-Math.PI / 2, 0, 0]);
-  batch.add(rboxG(6.5, .045, 3.6, .02), m.stone, [18, -.025, 21]);
-  batch.add(rboxG(3.2, .045, 2.1, .02), m.stone, [14, -.024, -10.99]);
+  batch.add(rboxG(6.5, .045, 3.6, .02), pavers, [18, -.025, 21]);
+  batch.add(rboxG(3.2, .045, 2.1, .02), pavers, [14, -.024, -10.99]);
   const pad=rboxG(5,.045,3.7,.02).clone(),padUV=pad.getAttribute("uv");
   for(let i=0;i<padUV.count;i++)padUV.setXY(i,padUV.getX(i)*5/1.2,padUV.getY(i)*3.7/1.2);
   batch.add(pad,granite,[33.4,-.024,5.5]);pad.dispose();
 
   // Stone paths join the veranda and rear garden.
-  batch.add(rboxG(2.5, .046, 9.6, .02), m.stone, [14, -.024, -15.7]);
-  batch.add(rboxG(4.0, .046, 2.5, .02), m.stone, [16, -.024, -20.55]);
-  batch.add(rboxG(2.85, .047, 8.9, .02), m.stone, [18, -.024, -24.95]);
+  batch.add(rboxG(2.5, .046, 9.6, .02), pavers, [14, -.024, -15.7]);
+  batch.add(rboxG(4.0, .046, 2.5, .02), pavers, [16, -.024, -20.55]);
+  batch.add(rboxG(2.85, .047, 8.9, .02), pavers, [18, -.024, -24.95]);
   const setTreeDetail=buildGardenTrees(batch,block,random,treeFinishes,root);
   const shrub = new THREE.IcosahedronGeometry(1, 2);
   const bloom = new THREE.OctahedronGeometry(1);

@@ -1,3 +1,4 @@
+import { wettableSurface } from "./wet-surfaces";
 import * as THREE from "three";
 import { boxG,cylG,rboxG } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
@@ -19,7 +20,7 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
   const floor=new THREE.PlaneGeometry(width,depth),uv=floor.getAttribute("uv");
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*width/28,uv.getY(i)*depth/30);
   batch.add(floor,m.marble,[B.x,.028,B.z],[-Math.PI/2,0,0]);
-  box(PATH.width,.055,PATH.depth,[PATH.x,-.012,PATH.z],m.stone,.035);
+  box(PATH.width,.055,PATH.depth,[PATH.x,-.012,PATH.z],wettableSurface(m.stone),.035);
   for(const x of [PATH.x-PATH.width/2+.05,PATH.x+PATH.width/2-.05])
     box(.08,.023,PATH.depth,[x,.02,PATH.z],m.trim,.01);
 

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Batch,boxG,cylG,rboxG } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
+import { wettableSurface } from "./wet-surfaces";
 import { sharedSwitch } from "../../party-state";
 import { celestialSample } from "./celestial.ts";
 import { bakeFixture } from "./light-fixtures";
@@ -14,15 +15,16 @@ import { OBSERVATORY as B,OBSERVATORY_ENTRY as ENTRY,OBSERVATORY_PATH as PATH,OB
 export function buildObservatory(root:THREE.Group,kit:Kit,interact:Interact,sit?:(spot:Seating)=>void){
   const {batch,box,block,materials:m}=kit;
   const w=B.x2-B.x1,d=B.z2-B.z1;
+  const paving=wettableSurface(m.stone),border=wettableSurface(m.trim);
   const inside=(p:Point)=>Math.abs(p.y-EYE)<.6&&within(B,p.x,p.z);
   // Raised-looking, flush honed stone paving with real joints and a
   // continuous path meeting the existing rear garden walk at x=14.
   box(w+.20,.062,d+.20,[B.x,-.020,B.z],m.limestone);
   const nx=7,nz=10,sx=w/nx,sz=d/nz;
   for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){
-    box(sx-.014,.034,sz-.014,[B.x1+(ix+.5)*sx,.023,B.z1+(iz+.5)*sz],(ix+iz)%7===0?m.trim:m.stone,.009);
+    box(sx-.014,.034,sz-.014,[B.x1+(ix+.5)*sx,.023,B.z1+(iz+.5)*sz],(ix+iz)%7===0?border:paving,.009);
   }
-  box(PATH.width,.048,PATH.depth,[PATH.x,-.011,PATH.z],m.stone,.018);
+  box(PATH.width,.048,PATH.depth,[PATH.x,-.011,PATH.z],paving,.018);
   for(const side of [-1,1])box(PATH.width,.025,.065,[PATH.x,.014,PATH.z+side*(PATH.depth/2-.09)],m.trim,.01);
   const plaque=paint(512,112,(c,w,h)=>{
     c.fillStyle="#20262f";c.fillRect(0,0,w,h);c.strokeStyle="#bca278";c.lineWidth=3;c.strokeRect(6,6,w-12,h-12);
