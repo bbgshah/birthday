@@ -1,0 +1,17 @@
+# Manhattan lighting and surfaces
+
+Review base `bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6` already contains the sidecar runtime. This branch keeps its data, qualification, batching, roofs, collision and streaming untouched. Review the two optional shared sky arguments in `a4111ba` and the city wiring in `297440f` separately. Apply the full series in order on a temporary integration branch. Recheck the diff against current main and resolve any wiring overlap with the world owner before integration. Deployment is outside this change.
+
+## Operation
+
+Enter through the game and Mansion as usual. The city Sky button cycles through local time, clear, overcast, rain, night, night rain, partly cloudy, after rain, sunrise, sunset and a 24-minute day. The profile persists in the tab. Adjust `weatherPresets` in `src/nyc/weather-state.ts`. Optional fields are `hour` (0 to <24), `cycleMinutes` (at least 1), `cloudCover` (0–1) and `afterRain`. The fixed clock uses June 21 EDT. Local mode computes Manhattan solar time from UTC. Cloud positions drift with runtime. The separate Mansion interior keeps its existing civil-clock lighting and only reads the selected profile.
+
+- `solar.ts` approximates declination and equation of time, with east +X and south +Z. Transitions follow the shorter arc over 2.8 seconds. Wetting takes 3.8 seconds and drying takes 24. The after-rain preset holds a damp surface.
+- `weather.ts` connects the existing Rayleigh/Mie sky, two cloud layers, approximate moon and stars, direct sun, ground bounce, haze and exposure. The shadow map is 1024² on unreduced desktop after startup release. Moving the viewer or light updates it. Mobile and reduced tiers skip it. The original instanced precipitation budget remains 680/300 desktop and 210/120 mobile.
+- `pavement.ts` uses one original 128² RGBA field with mips (~85 KiB) per world. Macro stains and low spots modify albedo, normal and roughness in existing opaque draws. The probe is sky-only. It cannot show a passing object or an opposing building. Probe changes are discrete while lighting and material parameters ease. No additional reflection camera or screen-space pass.
+- Existing packaged CC0 inputs are listed under `public/nyc-data/{textures,sky}/credits.json`. Stone cuts, metalwork, soffit, window treatments, inferred occupancy, tree grates and drainage are original visual interpretations. Grates require containment on the walk and share the existing street triangle budget. Census points sometimes overlap asphalt. No tree was relocated. The portico is part of the street preview. Only the original Mansion glass is transparent. Ordinary city windows approximate depth on opaque geometry.
+- The scene remains susceptible to repeated modules, simplified distant masses, light leaks and shadow range limits. The browser has no measured room interiors, dynamic global illumination or full weather simulation.
+
+## Checks
+
+Run `npm ci`, `npm test`, `npm run build` with Node 24. The focused tests are in `tests/nyc-solar.test.mjs`. For interactive review, use `npm run dev`, enter the game normally and walk through the gate. Compare Detail and Performance on Charles Street. Observe `NYC.stats()` for backend, detail and sidecar residency, submitted draws and triangles. Check rain to clear, night and the dynamic cycle, then walk back through the gate. Validate first paint, sustained frame time, input latency, memory and restore on physical devices before release.
