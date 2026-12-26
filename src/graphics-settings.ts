@@ -1,3 +1,4 @@
+import {calibratedExposure} from "./rooms/display-photometry.ts";
 export const GRAPHICS_KEY = "birthday-gfx5";
 export type Reflections = "off" | "baked" | "high";
 
@@ -32,7 +33,7 @@ export function wantsSunShadows(q: keyof typeof GRAPHICS_PRESETS, mobile: boolea
 // Fixed, calibrated exposure keeps cinema scenes stable rather than
 // allowing auto-exposure pumping. HDR retains the established calibration.
 export function displayToneProfile(hdr: boolean) {
-  return hdr ? {curve:"extended-filmic",exposure:.7} as const : {curve:"agx",exposure:.9} as const;
+  return hdr ? {curve:"extended-filmic",exposure:calibratedExposure(true)} as const : {curve:"agx",exposure:calibratedExposure(false)} as const;
 }
 
 export function loadGraphics(mobile: boolean) {

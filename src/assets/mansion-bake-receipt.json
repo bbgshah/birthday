@@ -717,6 +717,11 @@
       "sha256": "6b6326eab41d79cd6347d1fb2595ece93d56618dc3b38be19f574e71e8aa2262"
     },
     {
+      "path": "src/rooms/display-photometry.ts",
+      "bytes": 2970,
+      "sha256": "adacfaadf49c343956d78bfdb4d9197a1ccc924f0c5c22795f0128d201cd9d80"
+    },
+    {
       "path": "src/rooms/door-hold.ts",
       "bytes": 1578,
       "sha256": "9d8f08b4b1f38b615291d6154195d88e04f940c243332c416206cdd4bf381c3a"
@@ -1453,8 +1458,8 @@
     },
     {
       "path": "src/rooms/renderer.ts",
-      "bytes": 15889,
-      "sha256": "fdaab9211b9a71aee65c4a89886b5190543d97675d2466c3e7bb952fe5f9cb63"
+      "bytes": 17600,
+      "sha256": "f5a30ac5a555376c585fb84f6ffd37d71a2f5f7f7f0d60a8d50dcdf0f012d616"
     },
     {
       "path": "src/rooms/resolution.ts",
@@ -1876,6 +1881,18 @@
       "path": "src/rooms/mansion/reflections.ts",
       "priorBakeInputSha256": "779bee34dc502b6e96a9ab855c64741b9cc320ca6995a12fe3d942d564a76981",
       "reason": "Preserve gallery-local material ownership during room reflection recovery; no capture positions or authored material surfaces in bake change. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
+    },
+    {
+      "path": "src/rooms/display-photometry.ts",
+      "priorBakeInputSha256": null,
+      "reason": "Runtime display exposure and bloom high-pass calibration only; bake scripts use their own plain renderer, and no geometry, authored material, fixture/source intensity, probe or capture generation changed. All 37 generated asset sizes and SHA-256 hashes remain identical. Actual isolated Chromium WebGL2 SDR synthetic card test passed desktop and mobile-scale; shadows 3/16/62, mobile extreme halo 52.79 vs original stock 249.50 mean ring codes, EV restore exact. No physical mobile or native HDR verification claimed.",
+      "sha256": "adacfaadf49c343956d78bfdb4d9197a1ccc924f0c5c22795f0128d201cd9d80"
+    },
+    {
+      "path": "src/rooms/renderer.ts",
+      "priorBakeInputSha256": "fdaab9211b9a71aee65c4a89886b5190543d97675d2466c3e7bb952fe5f9cb63",
+      "reason": "Runtime display exposure and bloom high-pass calibration only; bake scripts use their own plain renderer, and no geometry, authored material, fixture/source intensity, probe or capture generation changed. All 37 generated asset sizes and SHA-256 hashes remain identical. Actual isolated Chromium WebGL2 SDR synthetic card test passed desktop and mobile-scale; shadows 3/16/62, mobile extreme halo 52.79 vs original stock 249.50 mean ring codes, EV restore exact. No physical mobile or native HDR verification claimed.",
+      "sha256": "f5a30ac5a555376c585fb84f6ffd37d71a2f5f7f7f0d60a8d50dcdf0f012d616"
     }
   ]
 }

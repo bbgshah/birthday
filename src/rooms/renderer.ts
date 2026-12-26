@@ -1,11 +1,12 @@
 import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
 import type { Camera, Object3D, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
-import { Fn, dot, mat3, pass, vec3, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mix, mrt, normalView, output, renderOutput, rtt, agxToneMapping } from "three/tsl";
+import { Fn, dot, mat3, pass, vec3, vec4, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mix, mrt, normalView, output, renderOutput, rtt, agxToneMapping } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { ssao } from "three/addons/tsl/display/SSAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { createRenderBacklog, isAppleTouchDevice, isMobileScreen } from "../video-render";
+import {DISPLAY_PHOTOMETRY as PHOTO,shadowReferenceMultiplier,roomBloomProfile} from "./display-photometry.ts";
 import { displayToneProfile } from "../graphics-settings";
 import { setTextureAnisotropy } from "./texture-filtering.ts";
 import { hdrEligibility, isExtendedHdrCanvas } from "../hdr-capabilities.ts";
@@ -15,8 +16,10 @@ type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean };
 
 function roomToneMapping(hdr: boolean, p3: boolean) {
   const toneMapping = Fn(([color, exposure]: [Node<"vec3">, Node<"float">]) => {
-    const linear = color.mul(exposure).max(0);
-    const luminance = vec3(.2126,.7152,.0722);
+    const bounded=color.max(0).min(PHOTO.maxLinear);
+    const gain=exposure.clamp(0,PHOTO.maxExposure);
+    const linear = bounded.mul(gain).min(PHOTO.maxLinear);
+    const luminance = vec3(...PHOTO.luma);
     const filmicCurve = (v: Node<"vec3">) => v.mul(v.mul(2.51).add(.03))
       .div(v.mul(v.mul(2.43).add(.59)).add(.14)).clamp(0,1);
     // HDR retains its established extended shoulder. SDR uses AgX's
@@ -24,9 +27,9 @@ function roomToneMapping(hdr: boolean, p3: boolean) {
     // keeps low-luminance cinema scenes and powered-off displays dark.
     const filmic = filmicCurve(linear);
     const highlights = dot(linear,luminance).sub(1.7).max(0);
-    const reference = filmicCurve(color.mul(.7).max(0));
-    const agx = agxToneMapping(color.max(0),exposure) as Node<"vec3">;
-    const weight = smoothstep(.035,.25,dot(color.max(0),luminance));
+    const reference = filmicCurve(linear.mul(shadowReferenceMultiplier));
+    const agx = agxToneMapping(bounded,gain) as Node<"vec3">;
+    const weight = smoothstep(PHOTO.shadowStart,PHOTO.shadowEnd,dot(linear,luminance).div(PHOTO.sdrExposure));
     const blended = mix(reference,agx,weight);
     // Restore a touch of material color in the midtones while letting
     // brilliant highlights retain the filmic desaturation.
@@ -230,8 +233,23 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
   main.renderTarget.samples = samples;
   if (advanced) main.setMRT(mrt({ output, normal: normalView }));
   // A soft knee confines the halo to luminous fixtures and bright reflections.
-  const highlights = bloom(main.getTextureNode(), .13, .35, 1.8);
-  highlights.smoothWidth.value = .45;
+  const initialBloom=roomBloomProfile(renderer.toneMappingExposure);
+  const highlights = bloom(main.getTextureNode(), mobile?PHOTO.bloomMobileStrength:PHOTO.bloomStrength,PHOTO.bloomRadius,initialBloom.threshold);
+  highlights.smoothWidth.value = initialBloom.knee;
+  // Softly bound only the halo source's luminance. Keep the original
+  // brilliant pixels intact and preserve RGB ratios in the existing
+  // low-resolution high-pass, without an extra texture or render pass.
+  const haloHighPass=Fn(([input,threshold,smoothWidth]:[Node<"vec4">,Node<"float">,Node<"float">])=>{
+    const rgb=input.rgb.max(0).min(PHOTO.maxLinear).toVar();
+    const level=dot(rgb,vec3(...PHOTO.luma)).toVar();
+    const mask=smoothstep(threshold,threshold.add(smoothWidth),level);
+    const start=threshold.mul(mobile?PHOTO.bloomMobileShoulder:PHOTO.bloomShoulder).toVar();
+    const over=level.sub(start).max(0).toVar();
+    const limited=start.add(over.div(over.div(start).add(1)));
+    const scale=limited.div(level.max(.000001)).min(1);
+    return vec4(rgb.mul(mask).mul(scale),input.a.mul(mask));
+  });
+  highlights.highPassFn=({input,threshold,smoothWidth})=>haloHighPass(input,threshold,smoothWidth);
   highlights.setResolutionScale(mobile ? .25 : .5);
   // Opposed depth taps cancel the slope of a flat surface. Reject large
   // discontinuities so distant walls do not halo silhouettes in the foreground.
@@ -273,8 +291,18 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
   const display = advanced ? rtt(renderOutput(composition)) : undefined;
   const pipeline = new RenderPipeline(renderer, display ? fxaa(display) : composition);
   pipeline.outputColorTransform = !display;
+  let bloomExposure=renderer.toneMappingExposure;
   return {
-    render: () => pipeline.render(),
+    render(){
+      const exposure=renderer.toneMappingExposure;
+      if(bloomExposure!==exposure){
+        bloomExposure=exposure;
+        const profile=roomBloomProfile(exposure);
+        highlights.threshold.value=profile.threshold;
+        highlights.smoothWidth.value=profile.knee;
+      }
+      pipeline.render();
+    },
     dispose() {
       pipeline.dispose();
       display?.dispose();
