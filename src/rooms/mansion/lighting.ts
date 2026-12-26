@@ -3,6 +3,7 @@ import { AmbientLightNode, DirectionalLightNode, EnvironmentNode, MeshPhysicalNo
 import { materialEmissive, materialOpacity, min, normalView, normalWorld, positionViewDirection, positionWorld, smoothstep, vec3 } from "three/tsl";
 import { CORE } from "./layout";
 import { bakedSupply, legacyView } from "./power";
+import { GRAZING_EXPONENT } from "./glazing-profile.ts";
 
 const low = vec3(CORE.x1, -.28, CORE.z1);
 const high = vec3(CORE.x2, 8.85, CORE.z2);
@@ -80,7 +81,8 @@ export function installFixtureLighting(...roots: Group[]) {
     if (!target.emissiveNode && standard.emissive.getHex() !== 0) target.emissiveNode = materialEmissive.mul(bakedSupply);
     if (source.userData.glazing) {
       const grazing = normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus();
-      target.opacityNode = materialOpacity.add(grazing.pow(2.2).mul(.29)).min(.98);
+      const limit=Number(source.userData.glazingGrazing ?? .98);
+      target.opacityNode = materialOpacity.add(grazing.pow(GRAZING_EXPONENT).mul(materialOpacity.oneMinus().sub(1-limit))).min(limit);
     }
     converted.set(source, target);
     return target;

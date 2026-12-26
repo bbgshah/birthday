@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { Batch, boxG, cylG, rboxG, type V3 } from "../auditorium/prop";
 import { paint, rng, woodSurface, linenSurface } from "../auditorium/tex";
 import { generateMarbleMaps, marbleTextureSizes } from "./marble-surface.ts";
+import { GLAZING, type GlazingKind } from "./glazing-profile.ts";
 import { isMobileScreen } from "../../video-render";
 import type { Bounds, Point } from "./layout";
 
@@ -35,6 +36,11 @@ export function finishes() {
   const stone=counters.color, tile=tiles.color;
   const fabric=linenSurface(), wood=woodSurface();
   const material = (color: number, roughness = .72, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const glazingMaterial=(kind:GlazingKind)=>{
+    const {grazing,...profile}=GLAZING[kind];
+    return new THREE.MeshPhysicalMaterial({...profile,metalness:0,transparent:true,forceSinglePass:true,side:THREE.DoubleSide,
+      userData:{glazing:kind,glazingGrazing:grazing}});
+  };
   const palette = {
     plaster: material(0xe6dacc), limestone: material(0xd4a17d), trim: material(0xfff3dc),
     marble: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tile, roughness: .24, clearcoat: .55, clearcoatRoughness: .25 }),
@@ -46,17 +52,9 @@ export function finishes() {
     // Milky satin silver for door joints and handles.
     hardware: new THREE.MeshPhysicalMaterial({ color: 0xe6e7e8, roughness: .26, metalness: .72, clearcoat: 1, clearcoatRoughness: .12 }),
     linen: Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xfff1dc, map: fabric.color, roughness: .88 }), { userData: { fabric: 1 } }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0xb4d5d2, metalness: .12, roughness: .15, clearcoat: .7, transparent: true, opacity: .21, depthWrite: false, side: THREE.DoubleSide }),
-    visionGlass: new THREE.MeshPhysicalMaterial({
-      color: 0x94a8bc, roughness: .16, metalness: .23, clearcoat: .8, clearcoatRoughness: .1,
-      transparent: true, opacity: .53, depthWrite: true, forceSinglePass: true, side: THREE.DoubleSide,
-      userData: { glazing: true },
-    }),
-    privacyGlass: new THREE.MeshPhysicalMaterial({
-      color: 0xa1a7aa, roughness: .46, metalness: .11, clearcoat: .42, clearcoatRoughness: .25,
-      transparent: true, opacity: .91, depthWrite: true, forceSinglePass: true, side: THREE.DoubleSide,
-      userData: { glazing: true },
-    }),
+    glass: glazingMaterial("clear"),
+    visionGlass: glazingMaterial("vision"),
+    privacyGlass: glazingMaterial("privacy"),
     glow: new THREE.MeshBasicMaterial({ color: 0xe7b982 }),
   };
   // Linear-data maps give the finish highlights texture without additional lights.
