@@ -1,5 +1,6 @@
 import { isAppleTouchDevice } from "./video-render";
 import { createBowPreview } from './bow-preview';
+import { hdrEligibility, hdrStatusText, type HdrStatus } from "./hdr-capabilities.ts";
 
 const panel = document.querySelector<HTMLElement>('#av-setup')!;
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => panel.querySelector<T>(selector)!;
@@ -85,23 +86,47 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
   image.src = bowUrl;
   const select = $<HTMLSelectElement>('#selH');
   const logo = $<HTMLImageElement>('#hdr-logo');
-  const hdrDisplay = !isAppleTouchDevice(navigator) && navigator.gpu && matchMedia('(dynamic-range: high)').matches;
+  const range=matchMedia("(dynamic-range: high)");
+  const initialStatus=()=>hdrEligibility({highDynamicRange:range.matches,hasWebGPU:!!navigator.gpu,appleProtected:isAppleTouchDevice(navigator)});
+  let hdrStatus: HdrStatus=initialStatus();
+  let displayActive=false;
+  const cap=$("#cap");
+  const showHdrStatus=(next: HdrStatus)=>{
+    hdrStatus=next;
+    cap.dataset.hdrStatus=next;
+    cap.textContent=hdrStatusText(next);
+  };
+  select.setAttribute("aria-describedby","cap");
+  showHdrStatus(hdrStatus);
   let audio = '';
   let display: DisplayFormat | undefined;
   let preview: ReturnType<typeof createBowPreview> | undefined;
   const audioStep = () => {
+    displayActive=false;
     preview?.pause();
     show('s3');
     brand(audio && audio !== 'stereo' ? audio : undefined);
     nextButton(audio ? displayStep : undefined);
   };
+  const openPreview=()=>{
+    preview ??= createBowPreview(canvas,image,showHdrStatus);
+    if(display)preview.setMode(DISPLAY_MODES[display]);
+    preview.resume();
+  };
   const displayStep = () => {
+    displayActive=true;
     brand();
     show('s4');
-    preview ??= createBowPreview(canvas, image);
-    preview.resume();
+    openPreview();
     nextButton(display ? finish : undefined);
   };
+  const rangeChanged=()=>{
+    preview?.dispose();
+    preview=undefined;
+    showHdrStatus(initialStatus());
+    if(displayActive)openPreview();
+  };
+  range.addEventListener("change",rangeChanged);
   setupAudio(format => {
     audio = format;
     brand(audio === 'stereo' ? undefined : audio);
@@ -127,6 +152,7 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
       nextButton();
       const bow = preview.element();
       preview.dispose();
+      range.removeEventListener("change",rangeChanged);
       const loading = showLoading(bow);
       panel.hidden = true;
       resolve({ st: { a: { k: audio }, d: { k: display } }, loading });
@@ -141,7 +167,7 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
       $('#hsub').textContent = select.selectedOptions[0].text;
       logo.hidden = standard;
       if (!standard) logo.src = import.meta.env.BASE_URL + `img/ui/${format === 'dv' ? 'dvision' : 'hdr10'}.png`;
-      $('#cap').textContent = standard || hdrDisplay ? '' : 'The game will use SDR on this device.';
+      showHdrStatus(hdrStatus);
       preview?.setMode(DISPLAY_MODES[format]);
       nextButton(finish);
     };

@@ -1,6 +1,7 @@
 /// <reference types="@webgpu/types" />
 
 import { isAppleTouchDevice } from "./video-render";
+import { hdrEligibility, isExtendedHdrCanvas, type HdrStatus } from "./hdr-capabilities.ts";
 
 const shader = /* wgsl */ `
 struct Preview { time: f32, mode: f32, extended: f32 };
@@ -43,7 +44,7 @@ fn sampleBow(q: vec2f) -> vec4f {
 }
 `;
 
-export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElement, onHdrStatus: (status: HdrStatus)=>void = ()=>{}) {
   let device: GPUDevice | undefined;
   let frame = 0;
   let mode = 0;
@@ -51,28 +52,59 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
   let redraw: (() => void) | undefined;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let disposed = false;
+  let context: GPUCanvasContext | undefined;
+  const eligibility=hdrEligibility({
+    highDynamicRange:matchMedia("(dynamic-range: high)").matches,
+    hasWebGPU:!!navigator.gpu,
+    appleProtected:isAppleTouchDevice(navigator),
+  });
+  let status=eligibility;
+  let statusTimeout=0;
+  const report=(next: HdrStatus) => {
+    if(disposed)return;
+    status=next;
+    if(next!=="checking")window.clearTimeout(statusTimeout);
+    onHdrStatus(next);
+  };
+  report(eligibility);
+  if(eligibility==="checking")statusTimeout=window.setTimeout(()=>report("unverified"),3500);
 
   async function start() {
     const adapter = await navigator.gpu?.requestAdapter();
-    if (!adapter || disposed) return;
+    if (!adapter || disposed) {
+      if(!adapter && eligibility==="checking")report("unverified");
+      return;
+    }
     const gpu = await adapter.requestDevice();
     if (disposed) { gpu.destroy(); return; }
     device = gpu;
 
-    const context = canvas.getContext('webgpu');
+    context = canvas.getContext('webgpu') ?? undefined;
     if (!context) throw new Error('Missing WebGPU canvas context');
     let extended = false;
-    if (matchMedia('(dynamic-range: high)').matches) {
+    if (eligibility==="checking") {
+      // Match the game's default sRGB extended canvas. P3 is a separate
+      // gamut preference, not an HDR requirement. Configure errors can
+      // also arrive asynchronously through the GPU validation scope.
+      let configured=false;
       try {
-        context.configure({
-          device: gpu, format: 'rgba16float', colorSpace: 'display-p3',
-          alphaMode: 'opaque', toneMapping: { mode: 'extended' },
-        });
-        extended = context.getConfiguration?.()?.toneMapping?.mode === 'extended';
-      } catch { /* use the standard canvas format if extended range is unavailable */ }
+        gpu.pushErrorScope("validation");
+        try {
+          context.configure({
+            device:gpu,format:"rgba16float",colorSpace:"srgb",
+            alphaMode:"opaque",toneMapping:{mode:"extended"},
+          });
+          configured=isExtendedHdrCanvas(context.getConfiguration?.());
+        } finally {
+          const validation=await gpu.popErrorScope();
+          extended=configured&&!validation;
+        }
+      } catch { extended=false; }
+      if(!extended)report("canvas-sdr");
     }
-    const format = extended ? 'rgba16float' : navigator.gpu.getPreferredCanvasFormat();
-    if (!extended) context.configure({ device: gpu, format, alphaMode: 'opaque' });
+    if(disposed)return;
+    const format = extended ? "rgba16float" : navigator.gpu.getPreferredCanvasFormat();
+    if (!extended) context.configure({ device: gpu, format, alphaMode: "opaque" });
 
     const module = gpu.createShaderModule({ code: shader });
     const pipeline = await gpu.createRenderPipelineAsync({
@@ -133,6 +165,8 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
     if (!device) return;
     image.hidden = true;
     canvas.hidden = false;
+    // Only confirm HDR after the preview pipeline has drawn successfully.
+    if(extended)report("ready");
     void gpu.lost.then(fallback);
   }
 
@@ -142,7 +176,10 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
     if (!disposed) {
       canvas.hidden = true;
       image.hidden = false;
+      if(eligibility==="checking"&&status!=="canvas-sdr")report("unverified");
     }
+    try{context?.unconfigure();}catch{/* device may already be lost */}
+    context=undefined;
     device?.destroy();
     device = undefined;
   }
@@ -172,6 +209,7 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
     },
     dispose() {
       disposed = true;
+      window.clearTimeout(statusTimeout);
       reduced.removeEventListener('change', refresh);
       fallback();
     },

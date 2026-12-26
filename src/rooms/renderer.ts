@@ -7,6 +7,7 @@ import { ssao } from "three/addons/tsl/display/SSAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { createRenderBacklog, isAppleTouchDevice } from "../video-render";
 import { displayToneProfile } from "../graphics-settings";
+import { hdrEligibility, isExtendedHdrCanvas } from "../hdr-capabilities.ts";
 
 type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean };
 
@@ -46,8 +47,10 @@ function roomToneMapping(hdr: boolean, p3: boolean) {
 async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   const apple = isAppleTouchDevice(navigator);
   const forceWebGL = Boolean(display.forceWebGL) || !navigator.gpu;
-  const canHDR = Boolean(!apple && !forceWebGL && navigator.gpu && display.mode &&
-    matchMedia("(dynamic-range: high)").matches);
+  const canHDR=Boolean(!forceWebGL && display.mode && hdrEligibility({
+    highDynamicRange:matchMedia("(dynamic-range: high)").matches,
+    hasWebGPU:!!navigator.gpu,appleProtected:apple,
+  })==="checking");
   // Keep the recovery renderer lean after an iOS GPU reset.
   const smoothEdges = !apple || (!forceWebGL && !!navigator.gpu);
   const renderer = new WebGPURenderer({
@@ -81,7 +84,7 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
       } catch { /* use the renderer's default gamut */ }
     }
     const configured = context.getConfiguration?.();
-    hdr = canHDR && configured?.format === "rgba16float" && configured.toneMapping?.mode === "extended";
+    hdr = canHDR && isExtendedHdrCanvas(configured);
   }
   canvas.dataset.dynamicRange = hdr ? "hdr" : "sdr";
   renderer.outputColorSpace = LinearSRGBColorSpace;
