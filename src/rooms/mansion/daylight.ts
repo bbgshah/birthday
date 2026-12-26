@@ -1,4 +1,5 @@
 import { Color, MathUtils } from "three";
+import { celestialSample } from "./celestial.ts";
 
 // Civil-clock palette. Local device time is sampled once per second.
 const stops = [
@@ -13,7 +14,7 @@ const stops = [
 ].map(stop => ({ ...stop, sky: new Color(stop.sky), sun: new Color(stop.sun) }));
 
 export function createDaylight() {
-  const sample = { sky: new Color(), sun: new Color(), strength: 0, angle: 0 };
+  const sample = { sky: new Color(), sun: new Color(), strength: 0, angle: 0, celestial:celestialSample(new Date()) };
   let next = -Infinity;
   return (now: number, date?: Date) => {
     if (now < next) return sample;
@@ -27,6 +28,7 @@ export function createDaylight() {
     sample.sun.copy(a.sun).lerp(b.sun, t);
     sample.strength = MathUtils.lerp(a.strength, b.strength, t);
     sample.angle = Math.PI * MathUtils.clamp((hour - 6) / 13, 0, 1);
+    sample.celestial=celestialSample(date);
     return sample;
   };
 }

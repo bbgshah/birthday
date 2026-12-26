@@ -1,6 +1,7 @@
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MathUtils, RepeatWrapping, Vector3, type Scene } from "three";
-import { mix, positionLocal, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
+import { Fn, If, float, mix, positionLocal, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
 import { rng } from "./auditorium/tex";
+import { moonAlbedo, type celestialSample } from "./mansion/celestial.ts";
 
 // Periodic octave noise and pinpoints share a single mipmapped texture.
 // The sky stays fixed under camera translation, including in reflection captures.
@@ -19,6 +20,7 @@ function skyMap() {
   }
   for (let i=0;i<data.length;i+=4) {
     data[i+1]=random()<.002 ? 70+185*random() : 0;
+    data[i+2]=data[i+1] ? Math.round(255*random()) : 0;
     data[i+3]=255;
   }
   const map = new DataTexture(data,n,n);
@@ -31,11 +33,19 @@ function skyMap() {
 
 export function installSky(scene: Scene) {
   const map=skyMap(), horizon=uniform(new Color()), sun=uniform(new Color());
+  const lunarMap=new DataTexture(moonAlbedo(),128,128);
+  lunarMap.magFilter=LinearFilter;
+  lunarMap.minFilter=LinearMipmapLinearFilter;
+  lunarMap.generateMipmaps=lunarMap.needsUpdate=true;
+  const sunVisible=uniform(1),moonVisible=uniform(0),moonIlluminated=uniform(0);
+  const moon=uniform(new Vector3()),moonRight=uniform(new Vector3()),moonUp=uniform(new Vector3()),moonLight=uniform(new Vector3());
   const light=uniform(new Vector3()), strength=uniform(0), drift=uniform(0);
   const ray=positionLocal.normalize();
   const elevation=ray.y.max(0);
   const day=smoothstep(.035,.95,strength);
-  const blue=mix(vec3(.035,.064,.15),vec3(.17,.45,.91),day);
+  const moonFill=moonIlluminated.mul(moonVisible);
+  const nightBlue=vec3(.004,.009,.026).add(vec3(.009,.016,.027).mul(moonFill));
+  const blue=mix(nightBlue,vec3(.17,.45,.91),day);
   const alignment=ray.dot(light).clamp(0,1);
   // Forward scattering warms the haze around the sun without tinting the whole sky.
   const twilight=day.mul(strength.oneMinus().clamp(0,1)).mul(2).clamp(0,1);
@@ -50,20 +60,52 @@ export function installSky(scene: Scene) {
   const slope=density.sub(sunward).mul(4).add(.5).clamp(0,1);
   const shape=smoothstep(.39,.67,density);
   const veil=shape.mul(smoothstep(.01,.23,elevation));
-  const shaded=mix(vec3(.028,.044,.075),vec3(.31,.40,.54),day);
-  const lit=mix(vec3(.085,.12,.22),sun.mul(.95),day);
+  const nightCloud=moonFill.mul(.72).add(.28);
+  const shaded=mix(vec3(.027,.042,.069).mul(nightCloud),vec3(.31,.40,.54),day);
+  const lit=mix(vec3(.075,.11,.19).mul(nightCloud),sun.mul(.95),day);
   const silver=alignment.pow(16).mul(shape.oneMinus()).mul(day).mul(.45);
   const cloudColor=mix(shaded,lit,slope).add(sun.mul(silver));
   const clouds=mix(air,cloudColor,veil.mul(.88));
-  const stars=texture(map,ray.xz.div(elevation.add(1)).mul(3)).g
-    .mul(day.oneMinus()).mul(veil.oneMinus()).mul(smoothstep(.02,.32,elevation));
+  const starSample=texture(map,ray.xz.div(elevation.add(1)).mul(3));
+  const stars=mix(vec3(.74,.85,1),vec3(1,.89,.72),starSample.b)
+    .mul(starSample.g.pow(1.4).mul(1.25)).mul(day.oneMinus()).mul(veil.oneMinus()).mul(smoothstep(.02,.32,elevation));
+  // Project the moving moon into its own tangent frame. The normal of a
+  // sphere at each point gives a clean waxing/waning terminator. Its disc
+  // is slightly enlarged for legibility at small browser resolutions.
+  const nightSky=Fn(()=>{
+    const result=clouds.add(stars).toVar();
+    // The branch is uniform across the screen, so the additional texture
+    // lookup and projection are skipped whenever the moon is below the horizon.
+    If(moonVisible.greaterThan(.001),()=>{
+      const moonAlignment=ray.dot(moon).clamp(0,1);
+      const lunarUV=vec2(ray.dot(moonRight),ray.dot(moonUp)).div(.009);
+      const lunarRadius=lunarUV.dot(lunarUV);
+      const lunarDisc=smoothstep(.88,1.08,lunarRadius).oneMinus().mul(smoothstep(.9995,.99995,moonAlignment));
+      const lunarNormal=vec3(lunarUV,float(1).sub(lunarRadius).max(0).sqrt());
+      const phase=lunarNormal.dot(moonLight).max(0).pow(.8);
+      const regolith=texture(lunarMap,lunarUV.mul(.5).add(.5)).r;
+      const moonColor=vec3(.9,.93,1).mul(regolith.mul(phase).mul(2.25).add(.014));
+      const moonVisibility=moonVisible.mul(day.mul(.78).oneMinus()).mul(veil.oneMinus());
+      const lunarHalo=moonAlignment.pow(1250).mul(moonIlluminated).mul(moonVisibility).mul(day.oneMinus()).mul(.035);
+      result.assign(mix(result,moonColor,lunarDisc.mul(moonVisibility)).add(vec3(.75,.84,1).mul(lunarHalo)));
+    });
+    return result;
+  })();
   const glow=alignment.pow(18).mul(.13).add(alignment.pow(180).mul(.18)).add(alignment.pow(550).mul(.65));
   const disk=smoothstep(.99991,.99998,alignment).mul(5);
-  scene.backgroundNode=clouds.add(stars).add(sun.mul(glow.add(disk)).mul(strength).mul(veil.mul(.85).oneMinus()));
-  return (sample:{sky:Color;sun:Color;strength:number;angle:number}, now:number) => {
+  scene.backgroundNode=nightSky.add(sun.mul(glow.add(disk)).mul(strength).mul(sunVisible).mul(veil.mul(.85).oneMinus()));
+  return (sample:{sky:Color;sun:Color;strength:number;angle:number;celestial:ReturnType<typeof celestialSample>}, now:number) => {
     horizon.value.copy(sample.sky);
     sun.value.copy(sample.sun);
     strength.value=sample.strength;
+    const c=sample.celestial;
+    sunVisible.value=c.sunVisible;
+    moonVisible.value=c.moonVisible;
+    moonIlluminated.value=c.illuminated;
+    moon.value.fromArray(c.direction);
+    moonRight.value.fromArray(c.right);
+    moonUp.value.fromArray(c.up);
+    moonLight.value.fromArray(c.light);
     light.value.set(35*Math.cos(sample.angle),8+34*Math.sin(sample.angle),26).normalize();
     drift.value=(now*.000002)%1;
   };
