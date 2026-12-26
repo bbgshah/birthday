@@ -53,17 +53,33 @@ export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
         focus=undefined;
         light.castShadow = next;
         meshes ??= collect();
-        estate.updateMatrixWorld(true);
-        const worldBounds = new Box3();
+        // Disabling shadows is also the graphics-recovery fast path.
+        // It needs neither transforms nor vertex bounds. For enable,
+        // refresh only actual caster candidates and scan shared geometry
+        // once (fresh each enable, so dynamic geometry cannot go stale).
+        if(next)estate.updateMatrixWorld(true);
+        const worldBounds = new Box3(), bounded=new Set<Mesh["geometry"]>();
+        const materials = new Set<MeshStandardMaterial>();
         for (const {mesh,casts} of meshes) {
-          mesh.geometry.computeBoundingBox();
-          const bounds = mesh.geometry.boundingBox;
-          if (bounds) worldBounds.copy(bounds).applyMatrix4(mesh.matrixWorld);
-          // A flat lawn receives shadows but never needs to cast one.
-          mesh.castShadow = next && casts && (!bounds || worldBounds.max.y - worldBounds.min.y > .08);
-          mesh.receiveShadow = next;
-          for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.needsUpdate = true;
+          let castsShadow=false;
+          if(next&&casts){
+            const geometry=mesh.geometry;
+            if(!bounded.has(geometry)){
+              geometry.computeBoundingBox();
+              bounded.add(geometry);
+            }
+            const bounds=geometry.boundingBox;
+            if(bounds)worldBounds.copy(bounds).applyMatrix4(mesh.matrixWorld);
+            // A flat lawn receives shadows but never needs to cast one.
+            castsShadow=!bounds||worldBounds.max.y-worldBounds.min.y>.08;
+          }
+          mesh.castShadow=castsShadow;
+          mesh.receiveShadow=next;
+          for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])materials.add(material as MeshStandardMaterial);
         }
+        // Material dirtying is per unique material, not per mesh. All
+        // shadow flags are already updated before renderer submission.
+        for(const material of materials)material.needsUpdate=true;
         refreshGate.reset();
       }
       if (enabled && refresh) refreshGate.reset();

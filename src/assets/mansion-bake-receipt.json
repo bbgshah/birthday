@@ -1518,8 +1518,8 @@
     },
     {
       "path": "src/rooms/mansion/sun-shadows.ts",
-      "bytes": 4546,
-      "sha256": "134a0772607b987b333023e9e0346552bab4aa584de1bebe8005a475d42486d0"
+      "bytes": 5371,
+      "sha256": "f75e21b5a7dc537f4ed2ac51b4ec97aa9374e8824f4f11b120fbdd6c12259b8d"
     },
     {
       "path": "src/rooms/mansion/terrace-layout.ts",
@@ -2470,6 +2470,12 @@
       "priorBakeInputSha256": "cd5d9544b8fe662eab9224b67f4e6ad2922b16b112c59c304be46aba1c5b4ff8",
       "sha256": "f87decd86712a6b7cebc3c4fbf0258a33501c24dffc209a3d9b60e600cbf8fd5",
       "reason": "Remove duplicate legacy local-space sliding door caption; actual world-space AU.door call unchanged and now handles the caption centrally. Motion target, geometry/materials, pose, collision and offline capture unchanged; live entry gate prevents caption DOM during bake."
+    },
+    {
+      "path": "src/rooms/mansion/sun-shadows.ts",
+      "priorBakeInputSha256": "134a0772607b987b333023e9e0346552bab4aa584de1bebe8005a475d42486d0",
+      "sha256": "f75e21b5a7dc537f4ed2ac51b4ec97aa9374e8824f4f11b120fbdd6c12259b8d",
+      "reason": "Runtime-only shadow enable/disable CPU preparation; exact cast/receive rules and filter settings preserved. Skip disable matrix/bounds work and deduplicate fresh caster bounds/material invalidation per toggle. No geometry, material appearance, bake or asset change."
     }
   ]
 }
