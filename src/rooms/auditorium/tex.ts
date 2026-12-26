@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { finishMapSizes, generateWoodMaps, generateLinenMaps } from "./surface-detail.ts";
+import { isMobileScreen } from "../../video-render";
 
 // Small procedural textures drawn on canvases: no image assets, each generated once and shared.
 export function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void, srgb = true) {
@@ -41,26 +43,31 @@ export function leatherTexture() {
   }, false), 5, 5);
 }
 
-// Broad, gently curved grain survives across narrow trim and camera angles.
-export function woodTexture() {
-  return paint(512, 512, (c, w, h) => {
-    const random = rng(734);
-    const image = c.createImageData(w, h);
-    for (let y = 0; y < h; y++) {
-      const t = y / h;
-      for (let x = 0; x < w; x++) {
-        const u = x / w + .023 * Math.sin(t * 6.28) + .013 * Math.sin(t * 14 + x / w * 5);
-        const fibres = 5 * Math.sin(740 * u + Math.sin(34 * u) * 8) + 3 * Math.sin(1230 * u) + (random() - .5) * 9;
-        const v = 218 + fibres + 8 * Math.sin(u * 24 + t) + 4 * Math.sin(u * 53 - t * 2) + 2 * Math.sin(u * 93);
-        const i = (y * w + x) * 4;
-        image.data[i] = v;
-        image.data[i + 1] = v - 8;
-        image.data[i + 2] = v - 19;
-        image.data[i + 3] = 255;
-      }
-    }
-    c.putImageData(image, 0, 0);
-  });
+// Shared allocations: the estate, cinema and props use the same wood pair.
+function mappedFinish(size:number, data:ReturnType<typeof generateWoodMaps>) {
+  const texture=(pixels:Uint8ClampedArray,srgb:boolean)=>repeat(paint(size,size,(c,w,h)=>{
+    const image=c.createImageData(w,h);
+    image.data.set(pixels);
+    c.putImageData(image,0,0);
+  },srgb),1,1);
+  return {color:texture(data.pixels,true),linear:texture(data.linear,false)};
+}
+let wood:ReturnType<typeof mappedFinish>|undefined,linen:ReturnType<typeof mappedFinish>|undefined;
+export function woodSurface() {
+  if(!wood){
+    const size=finishMapSizes(isMobileScreen(navigator)).wood;
+    wood=mappedFinish(size,generateWoodMaps(size));
+  }
+  return wood;
+}
+export function woodTexture() { return woodSurface().color; }
+export function linenSurface() {
+  if(!linen){
+    const size=finishMapSizes(isMobileScreen(navigator)).linen;
+    linen=mappedFinish(size,generateLinenMaps(size));
+    for(const map of [linen.color,linen.linear])map.repeat.set(3,3);
+  }
+  return linen;
 }
 
 export function harpTexture() {

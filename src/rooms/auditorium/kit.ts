@@ -3,7 +3,7 @@ import { silverSteel } from "./silver";
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
-import { fabricTexture, leatherTexture, woodTexture } from "./tex";
+import { fabricTexture, leatherTexture, woodSurface } from "./tex";
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
@@ -88,13 +88,17 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
   }
   for (const surface of [mats.wood, mats.leather]) surface.userData.cinemaReflection = "satin";
   mats.panel.userData.cinemaReflection = "glass";
-  const timber = woodTexture();
-  mats.wood.map = mats.wall.map = mats.backdrop.map = timber;
+  const timber = woodSurface();
+  mats.wood.map = mats.wall.map = mats.backdrop.map = timber.color;
+  mats.backdrop.bumpMap = mats.backdrop.roughnessMap = timber.linear;
+  mats.backdrop.bumpScale = .006;
+  mats.backdrop.roughness = Math.min(1,mats.backdrop.roughness/.84);
   mats.carpet.map = mats.deck.map = broadloom();
   for (const finish of [mats.wood, mats.wall, mats.ceiling, mats.base, mats.controlFloor]) {
-    finish.map = timber;
-    finish.bumpMap = timber;
-    finish.bumpScale = .009;
+    finish.map = timber.color;
+    finish.bumpMap = finish.roughnessMap = timber.linear;
+    finish.bumpScale = .006;
+    finish.roughness = Math.min(1,finish.roughness/.84);
   }
   mats.deck.bumpMap = mats.carpet.bumpMap = fabricTexture();
   mats.deck.bumpScale = mats.carpet.bumpScale = .024;

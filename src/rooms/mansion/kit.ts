@@ -3,7 +3,7 @@ import { bakedReflection } from "./baked-reflections";
 import { silverSteel } from "../auditorium/silver";
 import * as THREE from "three";
 import { Batch, boxG, cylG, rboxG, type V3 } from "../auditorium/prop";
-import { paint, rng, woodTexture } from "../auditorium/tex";
+import { paint, rng, woodSurface, linenSurface } from "../auditorium/tex";
 import { generateMarbleMaps, marbleTextureSizes } from "./marble-surface.ts";
 import { isMobileScreen } from "../../video-render";
 import type { Bounds, Point } from "./layout";
@@ -33,24 +33,19 @@ export function finishes() {
   const counters=marbleTextures(sizes.stone,1);
   for(const map of [counters.color,counters.relief])map.repeat.set(1,1);
   const stone=counters.color, tile=tiles.color;
-  const fabric = paint(128, 128, (c, w, h) => {
-    c.fillStyle = "#ddd4c7"; c.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 3) { c.fillStyle = "rgba(71,61,52,.16)"; c.fillRect(x, 0, 1, h); }
-    for (let y = 0; y < h; y += 3) { c.fillStyle = "rgba(255,255,255,.4)"; c.fillRect(0, y, w, 1); }
-  });
-  const wood = woodTexture();
+  const fabric=linenSurface(), wood=woodSurface();
   const material = (color: number, roughness = .72, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const palette = {
     plaster: material(0xe6dacc), limestone: material(0xd4a17d), trim: material(0xfff3dc),
     marble: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tile, roughness: .24, clearcoat: .55, clearcoatRoughness: .25 }),
     stone: new THREE.MeshStandardMaterial({ color: 0xfffbf0, map: stone, roughness: .4 }),
-    walnut: new THREE.MeshPhysicalMaterial({ color: 0x80543a, map: wood, roughness: .44, clearcoat: .33 }),
+    walnut: new THREE.MeshPhysicalMaterial({ color: 0x80543a, map: wood.color, roughness: .44, clearcoat: .33 }),
     brass: material(0xcb9a59, .29, .72), iron: material(0x232529, .34, .52), steel: silverSteel(),
     // Keep some baked diffuse light on the polished finish where the reflection is dark.
     polishedSteel: material(0xdfe4ee, .19, .82),
     // Milky satin silver for door joints and handles.
     hardware: new THREE.MeshPhysicalMaterial({ color: 0xe6e7e8, roughness: .26, metalness: .72, clearcoat: 1, clearcoatRoughness: .12 }),
-    linen: Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xfff1dc, map: fabric, roughness: .88 }), { userData: { fabric: 1 } }),
+    linen: Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xfff1dc, map: fabric.color, roughness: .88 }), { userData: { fabric: 1 } }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xb4d5d2, metalness: .12, roughness: .15, clearcoat: .7, transparent: true, opacity: .21, depthWrite: false, side: THREE.DoubleSide }),
     visionGlass: new THREE.MeshPhysicalMaterial({
       color: 0x94a8bc, roughness: .16, metalness: .23, clearcoat: .8, clearcoatRoughness: .1,
@@ -82,8 +77,8 @@ export function finishes() {
   palette.marble.bumpScale = .002;
   palette.stone.roughnessMap = palette.stone.bumpMap = counters.relief;
   palette.stone.bumpScale = .003;
-  palette.walnut.roughnessMap = grain(22, (x, y) => 196 + 38 * Math.sin(.65 * x + .25 * Math.sin(y * .18)));
-  palette.linen.roughnessMap = grain(23, (x, y) => 212 + 20 * ((x % 3 === 0 || y % 3 === 0) ? 1 : 0));
+  palette.walnut.roughnessMap = wood.linear;
+  palette.linen.roughnessMap = fabric.linear;
   palette.steel.roughnessMap = grain(24, (_x, y) => 177 + 57 * ((y % 5) / 5));
   // Fine relief catches low-angle light without displacing the collision mesh.
   const lime = grain(78, (x,y) => 136 + Math.sin(.55*x + Math.sin(y*.36))*4);
@@ -94,9 +89,9 @@ export function finishes() {
     surface.bumpScale = .014;
   }
   palette.walnut.bumpMap = palette.walnut.roughnessMap;
-  palette.walnut.bumpScale = .012;
+  palette.walnut.bumpScale = .007;
   palette.linen.bumpMap = palette.linen.roughnessMap;
-  palette.linen.bumpScale = .019;
+  palette.linen.bumpScale = .007;
   palette.linen.sheen = .46;
   palette.linen.sheenColor.setHex(0xd2bda1);
   palette.linen.sheenRoughness = .86;
