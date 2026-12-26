@@ -279,3 +279,18 @@
 #epg:not([data-p="home"]) .rw small { font-size: clamp(8.5px, 1.7cqw, 11px); line-height: 1.25; }
 #epg:not([data-p="home"]) .gp { margin-bottom: 5px; }
 #epg:not([data-p="home"]) .sg button { font-size: clamp(9px, 1.8cqw, 12px); padding: 5px 4px; }
+
+/* Live readback stays inside the native Graphics page, not the game HUD. */
+#echo .graphics-live-status {
+  grid-column: 1 / -1;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 10px;
+  background: rgba(255,255,255,.055);
+  padding: 8px 10px;
+  color: #e8e8ef;
+  font-size: clamp(10px,2cqw,13px);
+  line-height: 1.4;
+}
+#echo .graphics-live-status strong { color: #fff; }
+#echo .graphics-live-status p { margin: 3px 0; font-variant-numeric: tabular-nums; }
+#echo .graphics-live-status small { display:block;color:#c7c7d2;font-size:clamp(9px,1.8cqw,12px);margin-top:5px; }

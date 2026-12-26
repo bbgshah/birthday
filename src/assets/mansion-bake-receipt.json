@@ -1663,8 +1663,8 @@
     },
     {
       "path": "src/rooms/runtime.ts",
-      "bytes": 93012,
-      "sha256": "5e92797f5ab5959ff6ff817fce94a09307305a81eecff2d4988404b2c37de5f1"
+      "bytes": 93808,
+      "sha256": "b9bfea08e1f8474f52c1e59e00abf91e2d3081c0eaadf449fdf0360cfd1bc956"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -2344,6 +2344,12 @@
       "previousSha256": "cfd79677eda9cd647291b74e096ead7d19d6eae48ace92b7e6f1dfeb3f141029",
       "sha256": "134a0772607b987b333023e9e0346552bab4aa584de1bebe8005a475d42486d0",
       "reason": "Runtime-only cached shadow invalidation bounds for existing detached room motion, actual native Three projection equivalence and unchanged geometry/material/fixture/capture. All59 baked output hashes exact."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "previousSha256": "5e92797f5ab5959ff6ff817fce94a09307305a81eecff2d4988404b2c37de5f1",
+      "sha256": "b9bfea08e1f8474f52c1e59e00abf91e2d3081c0eaadf449fdf0360cfd1bc956",
+      "reason": "Runtime-only requested vs observed graphics status and idempotent live settings controls; unchanged geometry/fixtures/captures and exact59 baked output hashes."
     }
   ]
 }
