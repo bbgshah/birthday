@@ -9,6 +9,7 @@ import type {WebGPURenderer} from "three/webgpu";
 import {CITY_SITE,cityStart,cityGateReturn} from "./site.ts";
 import {createMansionPreview} from "./property.ts";
 import {getOverview,type MapOverview} from "./data.ts";
+import {CityStartupDetail,type CityQuality} from "./startup-detail.ts";
 import {distanceToSegment,moveWithCollision,pixelRatioFor} from "./model.ts";
 const el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 let canvas=el<HTMLCanvasElement>("city-canvas");
@@ -17,7 +18,8 @@ const mobile=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
 document.body.classList.toggle("touch",mobile);
 let effects:ReturnType<typeof roomEffects>|undefined;
 let renderer:WebGPURenderer,world:CityWorld,output:Awaited<ReturnType<typeof openRoomRenderer>>["output"];
-let quality:"Auto"|"Detail"|"Performance"="Auto",reduced=false,slowFrames=0,autoUpgradePending=true;
+let quality:CityQuality="Auto",reduced=false,slowFrames=0;
+const startupDetail=new CityStartupDetail();
 let pos={...cityStart},returning=false,yaw=CITY_SITE.theta+Math.PI/2,pitch=0,ready=false,walking=false,teleporting=false,preview:THREE.Group|null=null;
 if(new URLSearchParams(location.search).get("from")==="estate")yaw=CITY_SITE.theta+Math.PI;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(66,1,.11,5500);
@@ -37,13 +39,14 @@ for(let i=0;i<points.length;i++){const o=document.createElement("option");o.valu
 const estateURL=new URL(import.meta.env.BASE_URL,location.origin);estateURL.searchParams.set("from","nyc");ret.href=estateURL.href;
 function resize(){if(!renderer)return;const w=innerWidth,h=innerHeight;renderer.setPixelRatio(pixelRatioFor(w,h,devicePixelRatio,mobile,reduced?.65:1));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 function setStatus(s:string){status.textContent=s}
+function applyDetailPolicy(){const p=startupDetail.policy(quality,reduced);world?.setDetailPolicy(p.low,p.realism,p.near)}
 function qualityMode(low:boolean){
-  reduced=low;world?.setDetailPolicy(low,quality!=="Performance");resize();
+  reduced=low;applyDetailPolicy();resize();
   el("quality-toggle").textContent="Quality: "+quality+(quality==="Auto"&&low?" (low)":"");
 }
 el("quality-toggle").onclick=()=>{
   quality=quality==="Auto"?"Detail":quality==="Detail"?"Performance":"Auto";
-  slowFrames=0;autoUpgradePending=false;qualityMode(quality==="Performance");
+  slowFrames=0;qualityMode(quality==="Performance");
 };
 function updateCamera(dt:number){const y=world.height(pos.x,pos.z);if(y!==null){const target=y+1.67;camera.position.y+=Math.min(1,dt*12)*(target-camera.position.y)}camera.position.x=pos.x;camera.position.z=pos.z;camera.rotation.set(pitch,yaw,0)}
 function look(dx:number,dy:number){yaw-=dx*.0032;pitch=Math.max(-1.35,Math.min(1.35,pitch-dy*.0032))}
@@ -120,10 +123,10 @@ function frame(now:number){
   if(ready&&!preview&&Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)<700){try{preview=createMansionPreview();world.root.add(preview)}catch(e){console.warn("Mansion preview unavailable",e);preview=new THREE.Group()}}
   if(preview){preview.visible=Math.hypot(pos.x-cityStart.x,pos.z-cityStart.z)<1200;if(preview.visible&&weather&&now>=nextHUD)refreshCityGlass(preview,weather.profile,weather.day)}
   if(output.lost||output.backlog.failed){setStatus("Graphics device was interrupted. Reload to restore WebGPU or WebGL 2.");el("reload-city").hidden=false;el("city-start").hidden=false;start.disabled=true;return}
-  // Present the established lighter geometry before compiling close PBR shaders.
-  // Upgrade the same resident world only after two successful submitted frames
-  // and a clear backend queue; manual quality selection still takes priority.
-  if(autoUpgradePending&&quality==="Auto"&&!reduced&&output.drawMetrics.read().drawSerial>=2&&output.backlog.ready&&fallbackReady()){autoUpgradePending=false;world.setDetailPolicy(false,true)}
+  // Present collision-safe base geometry before compiling either close-detail
+  // mesh tier. Apply the active quality only after submitted frames and a clear
+  // queue; manual selection and Auto fallback still take priority.
+  if(startupDetail.tryRelease(output.drawMetrics.read().drawSerial,()=>output.backlog.ready&&fallbackReady()))applyDetailPolicy();
   const active=keys.size>0||Math.hypot(joy.x,joy.z)>.02||lastLook!==null||document.pointerLockElement===canvas;
   const drawEvery=active?(reduced?1000/30:1000/60):(reduced?1000/12:1000/20);
   if(output.backlog.ready&&now-lastDraw>=drawEvery&&fallbackReady()){lastDraw=now;output.drawMetrics.draw(()=>{if(effects)effects.draw(quality==="Detail"&&!mobile&&!reduced,output.native);else renderer.render(scene,camera)},()=>canvas.dataset.postEffects??"off");output.backlog.submitted(now);markFallbackFrame();}
@@ -137,7 +140,7 @@ async function boot(){try{
   if(opened.canvas!==canvas){canvas.replaceWith(opened.canvas);canvas=opened.canvas}
   output=opened.output;renderer=output.renderer;renderer.shadowMap.enabled=true;sun.shadow.autoUpdate=false;effects=roomEffects(renderer,scene,camera,mobile);window.addEventListener("pagehide",e=>{if(!e.persisted)effects?.dispose()});bindCanvas();resize();window.addEventListener("resize",resize);
   world=new CityWorld(scene,mobile);weather=createCityWeather(scene,world.materials,sun,hemi,mobile);weatherLabel();camera.position.set(pos.x,CITY_SITE.y+1.67,pos.z);
-  world.setDetailPolicy(reduced,quality==="Detail");await world.initialize();await world.waitAt(pos.x,pos.z);ready=true;last=performance.now();requestAnimationFrame(frame);document.body.dataset.cityReady="true";start.disabled=false;start.textContent="Start walking";setStatus("Actual Manhattan geometry loaded");
+  applyDetailPolicy();await world.initialize();await world.waitAt(pos.x,pos.z);ready=true;last=performance.now();requestAnimationFrame(frame);document.body.dataset.cityReady="true";start.disabled=false;start.textContent="Start walking";setStatus("Actual Manhattan geometry loaded");
   Object.defineProperty(window,"NYC",{value:Object.freeze({stats:()=>({...world.status(),position:{...pos},backend:output.native?"webgpu":"webgl2",drawSerial:output.drawMetrics.read().drawSerial,drawCalls:output.drawMetrics.read().drawCalls,triangles:output.drawMetrics.read().triangles,mansionPreview:!!preview?.parent,quality,reduced,weather:weather?.profile,sky:scene.userData.urbanSkyKey,skyPhoto:scene.userData.urbanSkyPhoto,skyHDR:scene.userData.urbanSkyHDR,skyEnvironment:scene.userData.urbanSkyEnvironment,postEffects:canvas.dataset.postEffects??"off"})})});
 }catch(e){setStatus(e instanceof Error?e.message:"Could not initialize the city.");start.textContent="Map unavailable";el("reload-city").hidden=false}}
 void boot();

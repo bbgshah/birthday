@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {SkylineResidency} from "./skyline.ts";
 import { getManifest,getTile,evictTile } from "./data.ts";
 import { buildTileGeometry,disposeGroup } from "./mesh.ts";
 import {buildFacadeDetail} from "./facade-detail.ts";
@@ -37,7 +38,9 @@ export class CityWorld {
   private disposed=false;
   private lowDetail=false;
   private realismDetail=false;
+  private nearDetailsEnabled=true;
   private skyline:THREE.InstancedMesh|null=null;
+  private skylineResidency:SkylineResidency|null=null;
   readonly property;
   private water:THREE.Mesh|null=null;
   error="";
@@ -64,21 +67,12 @@ export class CityWorld {
     for(const rows of Object.values(m.skyline))for(let j=0;j<rows.length;j++){
       mesh.setColorAt(i++,new THREE.Color(colors[i%colors.length]));
     }
-    this.skyline=mesh;this.root.add(mesh);this.updateSkyline();
-  }
-  private updateSkyline(){
-    if(!this.manifest||!this.skyline)return;
-    const obj=new THREE.Object3D();let i=0;
-    for(const [id,rows] of Object.entries(this.manifest.skyline))for(const [x,z,w,d,h,base] of rows){
-      obj.position.set(x/10,(base+h/2)/10,z/10);
-      if(this.entries.has(id))obj.scale.set(0,0,0);else obj.scale.set(w/10,h/10,d/10);
-      obj.updateMatrix();this.skyline.setMatrixAt(i++,obj.matrix)
-    }
-    this.skyline.instanceMatrix.needsUpdate=true;
+    this.skyline=mesh;this.root.add(mesh);
+    this.skylineResidency=new SkylineResidency(mesh,m.skyline,new Set(this.entries.keys()));
   }
   private remove(id:string){
     const e=this.entries.get(id);if(!e)return;
-    disposeGroup(e.mesh);this.entries.delete(id);this.tiles.delete(id);evictTile(id);this.updateSkyline()
+    disposeGroup(e.mesh);this.entries.delete(id);this.tiles.delete(id);evictTile(id);this.skylineResidency?.setLoaded(id,false)
   }
   private baseTrees(e:Entry,visible:boolean){
     for(const child of e.mesh.children)if(child.name==="Surveyed street tree trunks"||child.name==="Original approximated tree crowns")child.visible=visible;
@@ -94,7 +88,7 @@ export class CityWorld {
       const d=Math.hypot(Math.max(0,-fx,fx-TILE),Math.max(0,-fz,fz-TILE));
       return {id,e,focus:{x:fx,z:fz},d};
     }).sort((a,b)=>a.d-b.d);
-    const wanted=this.lowDetail?[]:active.filter(v=>v.d<85).slice(0,this.mobile?1:2);
+    const wanted=this.lowDetail||!this.nearDetailsEnabled?[]:active.filter(v=>v.d<85).slice(0,this.mobile?1:2);
     for(const {e} of active)if(!wanted.some(v=>v.e===e))this.removeDetail(e);
     for(const {e,focus} of wanted){
       const grid=this.realismDetail?26:64,key=Math.floor(focus.x/grid)+","+Math.floor(focus.z/grid)+","+this.realismDetail;
@@ -128,10 +122,10 @@ export class CityWorld {
       this.load(id);
     }
   }
-  setDetailPolicy(low:boolean,realism:boolean){
-    const detailed=realism&&!low;
-    if(this.lowDetail===low&&this.realismDetail===detailed)return;
-    this.lowDetail=low;this.realismDetail=detailed;
+  setDetailPolicy(low:boolean,realism:boolean,near=true){
+    const detailed=realism&&!low&&near;
+    if(this.lowDetail===low&&this.realismDetail===detailed&&this.nearDetailsEnabled===near)return;
+    this.lowDetail=low;this.realismDetail=detailed;this.nearDetailsEnabled=near;
     if(detailed)prepareRealismMaterials(this.materials);
     this.update(this.position.x,this.position.z,true);
   }
@@ -145,7 +139,7 @@ export class CityWorld {
       const mesh=buildTileGeometry(tile,this.materials,this.mobile);
       const o=tileOrigin(id);mesh.position.set(o.x,0,o.z);
       this.root.add(mesh);this.entries.set(id,{tile,mesh,collision:collisionGrid(tile)});this.tiles.set(id,tile);
-      this.updateSkyline();this.failed.delete(id);this.error="";
+      this.skylineResidency?.setLoaded(id,true);this.failed.delete(id);this.error="";
     }catch(e){
       this.error=e instanceof Error?e.message:"Could not prepare city chunk.";
       this.failed.set(id,performance.now()+3500);evictTile(id);
