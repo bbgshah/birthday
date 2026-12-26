@@ -1,3 +1,4 @@
+import {trackBatch,retireBatch} from "./retire.ts";
 import * as THREE from "three";
 import type { CityMaterials } from "./materials.ts";
 import {roofPatchFor} from "./roof-patches.ts";
@@ -163,8 +164,13 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean){
     trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
     trunks.computeBoundingSphere();crowns.computeBoundingSphere();trunks.name="Surveyed street tree trunks";crowns.name="Original approximated tree crowns";g.add(trunks,crowns);
   }
+  for(const o of g.children)if((o as THREE.Mesh).isMesh)trackBatch(o as THREE.Mesh);
   return g;
 }
 export function disposeGroup(group:THREE.Group){
-  group.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh)mesh.geometry.dispose()});group.removeFromParent();
+  // Retiring a rendered batch may detach it. Finish traversal first.
+  const meshes:THREE.Mesh[]=[];
+  group.traverse(o=>{if((o as THREE.Mesh).isMesh)meshes.push(o as THREE.Mesh)});
+  group.removeFromParent();
+  for(const mesh of meshes)retireBatch(mesh);
 }
