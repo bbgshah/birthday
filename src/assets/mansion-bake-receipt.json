@@ -742,6 +742,11 @@
       "sha256": "87163ee822e2d59b0d82c9b684d903509c90bc45688382f0143bc8f7c17ca391"
     },
     {
+      "path": "src/rooms/handset-shader-hints.ts",
+      "bytes": 4004,
+      "sha256": "bc68b3f6f6726c7b5004540a7ee8b5b590ad9d0ec7be28b9a7d3fc262b44d305"
+    },
+    {
       "path": "src/rooms/index.ts",
       "bytes": 1906,
       "sha256": "291a96baf3ed1776289402e568827544471495fdceefddfbab1189bf4af9e9e3"
@@ -750,6 +755,11 @@
       "path": "src/rooms/interaction-grid.ts",
       "bytes": 2466,
       "sha256": "9530734f262cc851fc9a5aa4946871d86dab52a25ed0d2fed40ae410458c04ff"
+    },
+    {
+      "path": "src/rooms/interaction-warmup.ts",
+      "bytes": 3404,
+      "sha256": "b3d634cae0ce298eba587a42da47a8c6d9b9ad3d8b8172c54e5d3c7bca0532f6"
     },
     {
       "path": "src/rooms/lazy-room.ts",
@@ -1573,8 +1583,8 @@
     },
     {
       "path": "src/rooms/runtime.ts",
-      "bytes": 90565,
-      "sha256": "a85b58b4f3674f1161cef47b4ee11e51ec051ed24082367aeb2a0e2909e477cf"
+      "bytes": 93248,
+      "sha256": "bc8dd0aa1df608bd538117e4b3010f388a3054ebf10d334bbf775cfd75362a93"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -1588,8 +1598,8 @@
     },
     {
       "path": "src/rooms/shader-warmup.ts",
-      "bytes": 1465,
-      "sha256": "71b94f0dc28e6497604b7978be2a6b66346ddcb97dba502f46bbda44fa03b59b"
+      "bytes": 1773,
+      "sha256": "0cceaa321370d65724d0072893dcff71136dfca2b2c2c003ed1100fca9a7ca98"
     },
     {
       "path": "src/rooms/sky.ts",
@@ -2227,6 +2237,30 @@
       "priorBakeInputSha256": "049c13b873b87c97bd8152a7fe8fbf500fb7f521bc9295945045c9899ebf2d29",
       "reason": "Runtime-only handset pointer gesture, keyboard focus and local privacy adaptation; no scene geometry, capture, material, fixture, probe renderer, or authored bake data changes. Native handset retains read-only public game/media mirroring, private local screen data is filtered. All 53 campus generated output hashes and byte counts remain identical. Actual isolated narrow Chromium handset edge/privacy fixture passed nine checks on prior identical phone logic; focused regression checks rerun against campus.",
       "sha256": "f82195cdc5aa9ff29db8ef386e45465919b5b6db53ae3338b011064b49a21a0c"
+    },
+    {
+      "path": "src/rooms/handset-shader-hints.ts",
+      "priorBakeInputSha256": null,
+      "sha256": "bc68b3f6f6726c7b5004540a7ee8b5b590ad9d0ec7be28b9a7d3fc262b44d305",
+      "reason": "Runtime-only bounded optional native desktop handset shader preparation. No geometry, authored material, visibility of capture scenes, lighting fixture, source intensity, probe or capture generation changed. Native direct-render idle hints limited to existing tiny meshes and detached framing camera; no mobile/WebGL/HDR effects or hidden-room precompile. Single-flight and cancellation/recovery tested in focused pure fixtures; native hardware latency savings not measured. All 53 generated outputs retain identical size/hash."
+    },
+    {
+      "path": "src/rooms/interaction-warmup.ts",
+      "priorBakeInputSha256": null,
+      "sha256": "b3d634cae0ce298eba587a42da47a8c6d9b9ad3d8b8172c54e5d3c7bca0532f6",
+      "reason": "Runtime-only bounded optional native desktop handset shader preparation. No geometry, authored material, visibility of capture scenes, lighting fixture, source intensity, probe or capture generation changed. Native direct-render idle hints limited to existing tiny meshes and detached framing camera; no mobile/WebGL/HDR effects or hidden-room precompile. Single-flight and cancellation/recovery tested in focused pure fixtures; native hardware latency savings not measured. All 53 generated outputs retain identical size/hash."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "priorBakeInputSha256": "a85b58b4f3674f1161cef47b4ee11e51ec051ed24082367aeb2a0e2909e477cf",
+      "sha256": "bc8dd0aa1df608bd538117e4b3010f388a3054ebf10d334bbf775cfd75362a93",
+      "reason": "Runtime-only bounded optional native desktop handset shader preparation. No geometry, authored material, visibility of capture scenes, lighting fixture, source intensity, probe or capture generation changed. Native direct-render idle hints limited to existing tiny meshes and detached framing camera; no mobile/WebGL/HDR effects or hidden-room precompile. Single-flight and cancellation/recovery tested in focused pure fixtures; native hardware latency savings not measured. All 53 generated outputs retain identical size/hash. HDR native path also explicitly excluded: only direct SDR desktop hints can run."
+    },
+    {
+      "path": "src/rooms/shader-warmup.ts",
+      "priorBakeInputSha256": "71b94f0dc28e6497604b7978be2a6b66346ddcb97dba502f46bbda44fa03b59b",
+      "sha256": "0cceaa321370d65724d0072893dcff71136dfca2b2c2c003ed1100fca9a7ca98",
+      "reason": "Runtime-only bounded optional native desktop handset shader preparation. No geometry, authored material, visibility of capture scenes, lighting fixture, source intensity, probe or capture generation changed. Native direct-render idle hints limited to existing tiny meshes and detached framing camera; no mobile/WebGL/HDR effects or hidden-room precompile. Single-flight and cancellation/recovery tested in focused pure fixtures; native hardware latency savings not measured. All 53 generated outputs retain identical size/hash."
     }
   ]
 }

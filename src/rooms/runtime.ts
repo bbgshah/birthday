@@ -52,6 +52,8 @@ import { createPhotoMode } from "./photo-mode";
 import { attachmentScale, estimateAttachmentBytes, rendererMemoryEstimate } from "./render-budget";
 import { createRendererRecovery } from "./renderer-recovery";
 import { createShaderWarmup } from "./shader-warmup";
+import {createInteractionWarmup} from "./interaction-warmup.ts";
+import {handsetShaderHints,handsetHintCamera} from "./handset-shader-hints.ts";
 import { createInteractionGrid, reachableHit } from "./interaction-grid";
 import { batchRoomGeometry } from "./scene-batching";
 export let startWakeUp;
@@ -693,11 +695,23 @@ watchView(stage,runtimeSignal,function(){
 });
 var roomDrawDue=createRoomDrawGate(), frameMeter=createFrameMeter(), wasLegacy=false, roomHadPower=false;
 var previousFrameStats=frameMeter.stats;
+let interactionWarmup,lastWarmInput=performance.now();
+function handsetWarmEligible(zone){
+  const stats=frameMeter.stats,limit=Number(G.fps)||60,expected=Math.min(60,limit);
+  return output.native&&!output.hdr&&!output.apple&&!mobileVideoBudget&&!output.lost&&!postEffectsEnabled()&&
+    !warmStartingView.active(renderer)&&!document.hidden&&awake&&!sitting&&!tw&&!echoOpen&&!studioFocus&&!cupBusy&&!window.WINFULL&&!photoMode?.active&&
+    !PHN.held&&!window.PhoneIntro?.active()&&!PHN.root.visible&&!gesture.drag()&&Math.hypot(pvx,pvz)<.025&&
+    !Object.values(keys).some(Boolean)&&performance.now()-lastWarmInput>=950&&!tv.hasVideo()&&!hasPhoneVideo()&&
+    !home.cinema.visible&&houseZone(camera.position.x,camera.position.z)===zone&&
+    output.backlog.pending<=1&&stats.fps>=Math.min(45,expected*.9)&&stats.worstMs<=Math.max(38,1600/expected)&&
+    stats.queueMs<=42&&stats.simulationMs+stats.submissionMs<=11;
+}
 function releaseMovement(){
   keys={};gesture.cancel();mdx=mdy=pvx=pvz=0;
   if(!studioFocus&&!tw&&!echoOpen)roll=0;
 }
 document.addEventListener("visibilitychange",function(){
+  interactionWarmup?.pause();lastWarmInput=performance.now();
   releaseMovement();
   last=performance.now();
   frameMeter.reset();
@@ -853,6 +867,14 @@ roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zon
   syncHub(now);
   syncTV(now);
   if(!videoBudget)syncAccent(now);
+  if(interactionWarmup?.running){
+    // Optional preparation must never turn a healthy room draw into a
+    // renderer recovery, even if a host's idle scheduler is unavailable.
+    try{
+      if(PHN.held||PHN.root.visible||window.PhoneIntro?.active())interactionWarmup.stop("phone already used");
+      else interactionWarmup.observe(now,zone??"",true);
+    }catch{interactionWarmup.stop("optional idle prepare failed");}
+  }
 }catch(error){
   output.lost=true;
   output.reason="draw-failed";
@@ -872,7 +894,7 @@ if(!canDraw)syncTV(now);
 graphicsDiagnostics:()=>({...rendererMemoryEstimate(renderer.info.memory,attachmentBytes),...frameMeter.stats,annexVisibility:home.annexVisibility(),
   drawSerial:renderer.info.render.calls,drawCalls:renderer.info.render.drawCalls,triangles:renderer.info.render.triangles,
   backend:output.native?"webgpu":"webgl2",gpuFrameMs:output.gpuTiming.gpuFrameMs,gpuPending:output.backlog.pending,
-  transparency:transparentCoverage.stats,...recovery.stats}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
+  transparency:transparentCoverage.stats,interactionWarmup:interactionWarmup?.stats()??null,...recovery.stats}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
 function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"}
 var deviceRooms=mountDeviceRooms({desk:dk,tv:tg,hub:bd});
 for(var deviceRoot of deviceRooms.roots)deviceRoot.traverse(function(o){if(o.userData.f)o.userData.roomDevice=true});
@@ -967,12 +989,28 @@ const recovery=createRendererRecovery({
   },
 });
 function recoverRenderer(){
+  interactionWarmup?.stop("renderer recovery");
   if(output.reason==="memory-pressure")compatibilityEffects=true;
   void recovery.request(output.reason);
 }
-runtimeSignal.addEventListener("abort",()=>{releaseEffects();void output.retire()},{once:true});
+runtimeSignal.addEventListener("abort",()=>{interactionWarmup?.stop("runtime aborted");releaseEffects();void output.retire()},{once:true});
 
 attachEffects();
+if(output.native&&!output.hdr&&!output.apple&&!mobileVideoBudget&&typeof requestIdleCallback==="function"&&typeof cancelIdleCallback==="function"){
+  const warmOwner=renderer,hints=handsetShaderHints(PHN.root);
+  if(hints.length)interactionWarmup=createInteractionWarmup(hints,{
+    now:()=>performance.now(),request:cb=>requestIdleCallback(cb),cancel:id=>cancelIdleCallback(id),
+    eligible:zone=>renderer===warmOwner&&handsetWarmEligible(zone),
+    compile:async hint=>{
+      if(renderer!==warmOwner||output.lost||runtimeSignal.aborted)return false;
+      const warmCamera=handsetHintCamera(hint,camera,PHN.root);
+      if(!warmCamera)return false;
+      await warmOwner.compileAsync(hint.mesh,warmCamera,scene);
+      return renderer===warmOwner&&!output.lost&&!runtimeSignal.aborted;
+    }
+  });
+  for(const event of ["pointerdown","pointermove","keydown"])window.addEventListener(event,()=>{lastWarmInput=performance.now();},{capture:true,passive:true,signal:runtimeSignal});
+}
 applyAniso();applyDetail();applySunShadows(true);fpsEl.style.display=G.meter?"block":"none";
 photoMode=createPhotoMode({
   signal:runtimeSignal,camera:()=>camera,floor:()=>home.physicalFloor,
