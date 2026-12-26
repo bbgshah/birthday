@@ -37,6 +37,7 @@ function loadHDR(key:Key,a:Asset){
   a.hdrLoading=true;
   void import("three/addons/loaders/HDRLoader.js").then(({HDRLoader})=>{
     new HDRLoader().load(import.meta.env.BASE_URL+"nyc-data/sky/"+key+".hdr",t=>{
+      if(assets.get(key)!==a){t.dispose();return}
       t.mapping=THREE.EquirectangularReflectionMapping;a.hdr=t;
     },undefined,()=>{});
   }).catch(()=>{});
@@ -44,14 +45,19 @@ function loadHDR(key:Key,a:Asset){
 function asset(key:Key):Asset{
   const old=assets.get(key);
   if(old){loadHDR(key,old);return old;}
-  const a:Asset={photo:null,cube:typeof document==="undefined"?null:fallback(key),hdr:null,hdrLoading:false};
+  const a:Asset={photo:null,cube:null,hdr:null,hdrLoading:false};
   assets.set(key,a);
   if(typeof document==="undefined")return a;
   new THREE.TextureLoader().load(import.meta.env.BASE_URL+"nyc-data/sky/"+key+".jpg",t=>{
-    t.colorSpace=THREE.SRGBColorSpace;t.mapping=THREE.EquirectangularReflectionMapping;a.photo=t;
+    t.colorSpace=THREE.SRGBColorSpace;t.mapping=THREE.EquirectangularReflectionMapping;if(assets.get(key)!==a){t.dispose();return}
+    a.photo=t;
     a.cube=toCube(t.image as HTMLImageElement);
-  },undefined,()=>{});
+  },undefined,()=>{if(assets.get(key)===a)a.cube=fallback(key)});
   loadHDR(key,a);return a;
+}
+export function releaseProbes(){
+  for(const a of assets.values()){a.cube?.dispose();a.hdr?.dispose();a.photo?.dispose()}
+  assets.clear();
 }
 export function urbanEnvironment(profile:WeatherProfile,day:WeatherDay){
   const a=asset(skyKey(profile,day));return graphicsNative()&&a.hdr?a.hdr:a.cube;
@@ -69,7 +75,7 @@ export function installUrbanSky(scene:THREE.Scene){
 // Only explicitly exposed architectural glazing is redirected away from old
 // estate probes. Indoor partitions and privacy glass retain their own maps.
 const glassCache=new WeakMap<THREE.Object3D,THREE.MeshStandardMaterial[]>();
-export function refreshCityGlass(root:THREE.Object3D,profile:WeatherProfile,day:WeatherDay,enabled=true){
+export function refreshCityGlass(root:THREE.Object3D,profile:WeatherProfile,day:WeatherDay,enabled=true,direction?:THREE.Vector3){
   let materials=glassCache.get(root);
   if(!materials){const set=new Set<THREE.MeshStandardMaterial>();root.traverse(o=>{
     const mesh=o as THREE.Mesh;if(!mesh.isMesh)return;
@@ -80,7 +86,9 @@ export function refreshCityGlass(root:THREE.Object3D,profile:WeatherProfile,day:
   const env=enabled?urbanEnvironment(profile,day):null;
   for(const m of materials){
     if(m.envMap!==env){m.envMap=env;m.needsUpdate=true}
-    m.envMapIntensity=profile.time==="night"||day.celestial.sunVisible<.12?.18:.44;
+    if(direction&&profile.time!=="night"&&profile.condition==="clear")m.envMapRotation.setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(clearSkySunDirection(),direction));
+    else m.envMapRotation.set(0,0,0);
+    m.envMapIntensity=.13+.50*Math.min(1,day.strength);
   }
 }
 

@@ -1,3 +1,4 @@
+import {paving,glazing,buildingSkin} from "./pavement.ts";
 import * as THREE from "three";
 import {createTreeDetailMaterials} from "./tree-detail.ts";
 type Painter=(ctx:CanvasRenderingContext2D,w:number,h:number)=>void;
@@ -119,12 +120,12 @@ function imageAsset(path:string):Promise<HTMLImageElement>{
 function cc0Texture(i:HTMLImageElement,color:boolean){
   const t=new THREE.Texture(i);t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;return t;
 }
-async function applySurfaceMaterial(mat:THREE.MeshStandardMaterial,asset:string){
+async function applySurfaceMaterial(mat:THREE.MeshStandardMaterial|ReturnType<ReturnType<typeof paving>>,asset:string){
   try{const [diff,nor,rough]=await Promise.all([imageAsset(asset+"_diff"),imageAsset(asset+"_nor_gl"),imageAsset(asset+"_rough")]);
     if(mat.userData.cityDisposed)return;mat.map?.dispose();mat.map=cc0Texture(diff,true);mat.normalMap=cc0Texture(nor,false);mat.roughnessMap=cc0Texture(rough,false);mat.normalScale.set(.75,.75);mat.userData.cc0Source=asset;mat.needsUpdate=true;
   }catch{/* Authored local procedural fallback remains. */}
 }
-async function applyBrickMaterial(mat:THREE.MeshStandardMaterial,asset:string,variant:number){
+async function applyBrickMaterial(mat:ReturnType<typeof buildingSkin>,asset:string,variant:number){
   try{const [diff,nor,rough]=await Promise.all([imageAsset(asset+"_diff"),imageAsset(asset+"_nor_gl"),imageAsset(asset+"_rough")]);
     if(mat.userData.cityDisposed)return;mat.map?.dispose();mat.map=facade("brick",variant,diff);mat.normalMap=brickDataMap(nor,variant,"normal");mat.roughnessMap=brickDataMap(rough,variant,"roughness");mat.normalScale.set(.65,.65);mat.userData.cc0Source=asset;mat.needsUpdate=true;
   }catch{/* Authored local procedural fallback remains. */}
@@ -141,6 +142,31 @@ function surface(color:string,seed:number,lines=false){
     if(lines){ctx.strokeStyle="#333c4150";ctx.lineWidth=2;ctx.strokeRect(0,0,w,h);ctx.strokeRect(w/2,0,w/2,h)}
   });
 }
+function masonry(color:string,seed:number){
+  return texture(256,256,(ctx,w,h)=>{
+    const rng=random(seed);
+    ctx.fillStyle=color;ctx.fillRect(0,0,w,h);
+    grain(ctx,w,h,seed,17000,.08);
+    if(seed===429){
+      for(let i=0;i<190;i++){
+        ctx.fillStyle=i%3?"#27160f2a":"#cc9a692b";
+        ctx.fillRect(w*rng(),h*rng(),.25+rng(),15+112*rng());
+      }
+      return;
+    }
+    if(seed!==424)return;
+    // Staggered cut-stone joints and faint runoff below each bed.
+    for(let row=0;row<4;row++){
+      const y=row*64;
+      for(let x=(row%2)*64-128;x<w;x+=128){
+        ctx.fillStyle="rgba(45,37,29,"+rng()*.11+")";ctx.fillRect(x,y,128,64);
+        ctx.fillStyle="#413a3255";ctx.fillRect(x,y,128,1.4);ctx.fillRect(x,y,1.5,64);
+        ctx.fillStyle="#fffae147";ctx.fillRect(x+1.5,y+1.5,126,1);
+        for(let j=0;j<12;j++){ctx.fillStyle="#352c2112";ctx.fillRect(x+rng()*10,y,1+rng()*3,rng()*32)}
+      }
+    }
+  });
+}
 function waterTexture(){
   return texture(256,256,(ctx,w,h)=>{
     ctx.fillStyle="#468694";ctx.fillRect(0,0,w,h);const rng=random(219);
@@ -148,19 +174,20 @@ function waterTexture(){
   });
 }
 export function createCityMaterials(){
+  const pavement=paving();
   const standard=(map:THREE.Texture,color=0xffffff,roughness=.83,metalness=0,vertexColors=false)=>new THREE.MeshStandardMaterial({map,color,roughness,metalness,vertexColors,side:THREE.DoubleSide});
   const facadeMaterial=(kind:"brick"|"stone"|"glass",variant:number)=>{
     const map=facade(kind,variant),relief=facadeRelief(kind,variant);
-    const mat=standard(map,0xffffff,kind==="glass"?.43:.83,kind==="glass"?.13:0,true);
+    const mat=buildingSkin(map,kind==="glass");
     mat.bumpMap=relief;mat.bumpScale=kind==="glass"?.035:.075;mat.emissiveMap=facadeLights(kind,variant);mat.emissive.setHex(0xffffff);mat.emissiveIntensity=0;return mat;
   };
   const closeStandard=(color:number,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,vertexColors:true,side:THREE.DoubleSide});
-  const solid=(color:string,seed:number)=>standard(surface(color,seed),0xffffff,.86,0,true);
+  const solid=(color:string,seed:number)=>standard(masonry(color,seed),0xffffff,.86,0,true);
   const m={
     ...createTreeDetailMaterials(),
     closeBrick:solid("#9a6652",422),closeBrick2:solid("#9b7661",423),closeStone:solid("#b6aea0",424),
-    closeTrim:solid("#c7bfb0",425),closeMetal:closeStandard(0x454746,.43,.35),
-    closeGlass:closeStandard(0xc5d1d6,.22,.13),closeLit:closeStandard(0xd3d7d5,.24,.12),
+    closeTrim:solid("#c7bfb0",425),closeMetal:closeStandard(0x514e47,.31,.68),
+    closeGlass:glazing(false),closeLit:glazing(true),
     closeRecess:closeStandard(0x383532,.95),closeWood:solid("#70513d",429),
     brick:facadeMaterial("brick",0),brick2:facadeMaterial("brick",1),
     stone:facadeMaterial("stone",0),stone2:facadeMaterial("stone",1),
@@ -168,9 +195,9 @@ export function createCityMaterials(){
     roof:standard(surface("#73746e",42),0xffffff,.88,0,true),
     ground:standard(surface("#a5a39b",135),0xffffff,.95),
     park:standard(surface("#527c42",29),0xffffff,.95),
-    road:standard(surface("#3b4146",83),0xffffff,.96),
-    walkway:standard(surface("#b5b3a7",239,true),0xffffff,.92),
-    driveway:standard(surface("#a4a69b",245,true),0xffffff,.91),
+    road:pavement(surface("#3b4146",83),true),
+    walkway:pavement(surface("#b5b3a7",239,true)),
+    driveway:pavement(surface("#a4a69b",245,true)),
     contact:new THREE.MeshBasicMaterial({color:0x41382e,transparent:true,opacity:.72,vertexColors:true,depthWrite:false,side:THREE.DoubleSide}),
     stripe:new THREE.MeshStandardMaterial({color:0xece6ce,roughness:.9,side:THREE.DoubleSide}),
     streetLampGlow:new THREE.MeshBasicMaterial({color:0xffd8a2,visible:false}),
@@ -180,7 +207,7 @@ export function createCityMaterials(){
     darkTrim:new THREE.MeshStandardMaterial({color:0x414a4f,roughness:.57,metalness:.12}),
     curb:new THREE.MeshStandardMaterial({color:0xb9b7a9,roughness:.9,side:THREE.DoubleSide}),
     bridge:new THREE.MeshStandardMaterial({color:0x66717a,roughness:.64,side:THREE.DoubleSide}),
-    railing:new THREE.MeshStandardMaterial({color:0x4d5d65,roughness:.57,metalness:.25,side:THREE.DoubleSide}),
+    railing:new THREE.MeshStandardMaterial({color:0x505558,roughness:.36,metalness:.69,side:THREE.DoubleSide}),
     trunk:new THREE.MeshStandardMaterial({color:0x665645,roughness:1}),
     foliage:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,vertexColors:false}),
     far:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,vertexColors:false}),
