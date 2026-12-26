@@ -1,4 +1,5 @@
 import { partyChat } from "./party-chat";
+import { playheadAt } from "./playback-clock.ts";
 import { capturePhone } from "./phone-view";
 import { changes, applySharedBatch, receiveAction } from "./party-state";
 import { validPartyPacket, sendPartyPacket } from "./party-wire.ts";
@@ -147,9 +148,9 @@ const cinema = () => (window as any).Cinema as {
 const snapshot = (): Cine => {
   const c = cinema()!, transmitting = c.transmitting();
   return { ...group, round, waiting, transmitting, drive: hosting ? c.drive() : undefined,
-    paused: c.video.paused, t: c.video.currentTime, at: Date.now() };
+    paused: c.video.paused, t: c.video.currentTime, at: performance.now() };
 };
-const target = (s: Cine) => s.t + (s.paused || s.waiting ? 0 : (Date.now() - s.at) / 1000);
+const target = (s: Cine) => playheadAt(s,performance.now());
 
 const preload=guestPreload(), guard=playbackGuard();
 function apply() {
@@ -538,7 +539,7 @@ function wire(c: DataConnection) {
     else if (m.k === 'cine') {
       if (!m.s || typeof m.s.paused !== "boolean" || !Number.isFinite(m.s.t)) return;
       if (hosting && (m.s.drive || cinema()?.drive())) return;
-      m.s.at = Date.now(); last = m.s; apply();
+      last = {...m.s,at:performance.now()}; apply();
     }
     if (hosting) send(m, c);
   });
