@@ -261,7 +261,7 @@ export function buildGreenhouse(outside:THREE.Group,outer:Kit,interact:Interact,
     const powered=housePower.on("greenhouse"),watering=powered&&irrigation,target=powered&&ventilate?1:0;
     const key=String(powered)+String(irrigation)+String(ventilate);if(key!==latch){latch=key;sync();}
     const next=ventMove(target,dt);
-    if(next!==lastVent){lastVent=next;for(const vent of vents)vent.rotation.x=ventilationAngle(next,angle);markEstateSunCasterMoved();}
+    if(next!==lastVent){lastVent=next;for(const vent of vents)vent.rotation.x=ventilationAngle(next,angle);markEstateSunCasterMoved("greenhouse");}
     if(!watering||!inside(player)){if(spray){spray.visible=false;spray.count=0;}return;}
     if(!spray){
       spray=new THREE.InstancedMesh(new THREE.CylinderGeometry(.0035,.0045,.075,4),

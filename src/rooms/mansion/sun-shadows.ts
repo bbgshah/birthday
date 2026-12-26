@@ -2,8 +2,10 @@ import { Box3, type DirectionalLight, type Group, type Mesh, type MeshStandardMa
 import { shadowRefreshGate } from "./shadow-refresh.ts";
 import { DEFAULT_SHADOW_FOCUS,estateShadowFocus,sameShadowFocus,shadowFocusBias,type ShadowFocus } from "./shadow-focus.ts";
 
-let casterRevision=0;
-export function markEstateSunCasterMoved(){casterRevision++;}
+import {createSunCasterRevisions,type CasterScope} from "./shadow-casters.ts";
+
+const casterRevisions=createSunCasterRevisions();
+export function markEstateSunCasterMoved(scope?:CasterScope){casterRevisions.moved(scope);}
 
 // Keep the shadow map tied to the estate rather than the camera. The sun
 // moves with the civil clock, so static architectural shadows can be cached.
@@ -22,6 +24,7 @@ export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
   light.shadow.autoUpdate = false;
 
   let enabled = false,focus:ShadowFocus|undefined;
+  let relevantRevision=0;
   const refreshGate=shadowRefreshGate();
   let meshes: {mesh:Mesh;casts:boolean}[] | undefined;
   function collect() {
@@ -83,7 +86,14 @@ export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
       return focus!;
     },
     update(visible: boolean, angle: number) {
-      if(enabled&&refreshGate.shouldRefresh(visible,angle,casterRevision,performance.now()))light.shadow.needsUpdate=true;
+      if(!enabled)return;
+      // Preserve a monotonic token so a region leaving the light frustum
+      // cannot itself trigger an extra capture. A focus/projection change
+      // already resets the refresh gate and captures the new map.
+      if(visible)relevantRevision=Math.max(relevantRevision,casterRevisions.relevant({
+        center:light.target.position,light:light.position,radius:focus?.radius??DEFAULT_SHADOW_FOCUS.radius
+      }));
+      if(refreshGate.shouldRefresh(visible,angle,relevantRevision,performance.now()))light.shadow.needsUpdate=true;
     },
   };
 }

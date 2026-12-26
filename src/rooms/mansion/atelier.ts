@@ -185,6 +185,6 @@ export function buildAtelier(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
     if(!housePower.on("atelier"))return;
     const angle=Math.PI/2*motion(turned?1:0,dt);
     if(angle===lastAngle)return;
-    lastAngle=angle;moving.rotation.y=angle;markEstateSunCasterMoved();
+    lastAngle=angle;moving.rotation.y=angle;markEstateSunCasterMoved("atelier");
   };
 }

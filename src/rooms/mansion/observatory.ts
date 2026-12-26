@@ -155,7 +155,7 @@ export function buildObservatory(root:THREE.Group,kit:Kit,interact:Interact,sit?
     if(now-previous<1000)return;
     previous=now;
     direction.fromArray(telescopeDirection(target,new Date(),housePower.on("observatory"),tracking));
-    if(lastDirection.angleTo(direction)>.004){lastDirection.copy(direction);markEstateSunCasterMoved();}
+    if(lastDirection.angleTo(direction)>.004){lastDirection.copy(direction);markEstateSunCasterMoved("observatory");}
     tube.quaternion.setFromUnitVectors(axis,direction);
   };
   housePower.listen(()=>{previous=-Infinity;panel.refresh();});

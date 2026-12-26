@@ -90,7 +90,7 @@ export function buildScreening(root:THREE.Group,kit:Kit,interact:Interact,sit?:(
  box(ENTRY.width+ENTRY.travel+.12,.075,.145,[ENTRY.x-ENTRY.travel/2,ENTRY.height+.047,B.z2-T-.025],m.iron,.016);
  box(ENTRY.width+.04,.011,.105,[ENTRY.x,.012,B.z2-T-.025],m.hardware,.006);
  const motion=createMotion(0,1.05,1.16);let requested=false,progress=0,previous:Point|undefined,lastSound=0;
- const apply=(value:number)=>{progress=value;leafRoot.position.x=screeningDoorX(value);markEstateSunCasterMoved();};
+ const apply=(value:number)=>{progress=value;leafRoot.position.x=screeningDoorX(value);markEstateSunCasterMoved("screening");};
  sharedMotion("door:screening",()=>requested,v=>{requested=v;},motion.phase,value=>{if(!validMotionPhase(value))return false;if(motion.sync(value))apply(motion.phase().position);return true;});
  block(ENTRY.x,B.z2-.10,ENTRY.width,.22,0,ENTRY.height,()=>screeningDoorClear(progress));
  interact([ENTRY.width,ENTRY.height,.46],{x:ENTRY.x,y:1.24,z:ENTRY.z},"Private screening entrance",2.9,
