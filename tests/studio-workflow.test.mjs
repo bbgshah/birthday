@@ -19,6 +19,12 @@ test("speaker routing uses actual crossed amplifiers, PCM bank/lane and selected
  assert.equal(b.steps.at(-1)?.lane,2);
  const off=traceSpeaker(normal.slice(0,3),2,{...state,testTone:1});
  assert.equal(off.reason,"AV processor calibration tone");assert.equal(off.complete,true);
+ const selected=traceSpeaker(normal.slice(0,3),2,{...state,testTone:4});
+ assert.equal(selected.complete,true);assert.match(selected.reason,/C selected$/);
+ const notSelected=traceSpeaker(normal.slice(0,3),2,{...state,testTone:2});
+ assert.equal(notSelected.complete,true);assert.match(notSelected.reason,/L selected; C not selected$/);
+ const selectedCross=traceSpeaker(crossed,2,{...state,testTone:32});
+ assert.equal(selectedCross.complete,true);assert.ok(!selectedCross.reason.includes("not selected"));
  const noSource=traceSpeaker(normal.slice(0,3),2,state);
  assert.equal(noSource.complete,false);assert.equal(noSource.rendererChannel,2);
  assert.match(noSource.reason,/Nothing patched/);

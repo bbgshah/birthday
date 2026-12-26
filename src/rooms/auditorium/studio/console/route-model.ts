@@ -25,7 +25,17 @@ export function traceSpeaker(cables:readonly RouteCable[],speaker:number,state:R
   if(device==="io"&&pa>=1&&pa<=CHANNEL_COUNT){target="io.b"+Math.floor((pa-1)/BANK_WIDTH);lane=(pa-1)%BANK_WIDTH;continue;}
   if(device==="avp"&&bank>=0&&bank<3){
    trace.rendererChannel=bank*BANK_WIDTH+lane;
-   if(state.testTone){trace.complete=true;trace.reason="AV processor calibration tone";return trace;}
+   if(state.testTone){
+    trace.complete=true;
+    // A fixed calibration selection feeds exactly one renderer lane. A
+    // physical speaker may be cross-patched to another lane: the graph is
+    // still routable, but that lane is not currently selected for the tone.
+    const selected=state.testTone-2;
+    trace.reason=state.testTone===1?"AV processor calibration tone":
+      "AV processor calibration tone · "+channelLabel(selected)+" selected"+
+      (selected===trace.rendererChannel?"":"; "+channelLabel(trace.rendererChannel)+" not selected");
+    return trace;
+   }
    if(state.avpInput===6){target="avp.b"+bank;continue;}
    const named=["h1","h2","h3","h4","coax","opt"];
    if(state.avpInput===7){trace.reason="AVP stereo line inputs (object render)";return trace;}

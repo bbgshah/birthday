@@ -453,13 +453,13 @@
     },
     {
       "path": "src/rooms/auditorium/studio/console/route-model.ts",
-      "bytes": 3720,
-      "sha256": "2d546ba6902ed538b3414a4ec583aacd2bc369711b10b5b7782390cb38c28fad"
+      "bytes": 4199,
+      "sha256": "22dbbed5ab233fee61a5aa3a3455591e4d605d425d34adeece7b6fc7d7fe1e45"
     },
     {
       "path": "src/rooms/auditorium/studio/console/routing.ts",
-      "bytes": 9447,
-      "sha256": "a14e69428bde70f470dfadf85119d5cb1810fd4e562a26d637332f11d6bf14fd"
+      "bytes": 9612,
+      "sha256": "aae3c227633bcea760150bd2805a54094ec1baf521e8563129caf41c12889336"
     },
     {
       "path": "src/rooms/auditorium/studio/console/snapshot.ts",
@@ -2450,6 +2450,20 @@
       "priorBakeInputSha256": "3459ec9be453d6d5f5731de1e5d4b79c637dcbc42db103dd4237a27610d14671",
       "sha256": "71a26cb69754828fcaef5cc25dabeee805ef69db586f06b6543e45c7d5b45e4d",
       "reason": "Statement-only callback removes accidental inline Return diagnostic from runtime bakedSupply TSL. Actual offline GLSL and WGSL emitted shader tokens identical after whitespace/comment normalization. No change to authored fixture, power semantics, bakedTransportOwner or bake output."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/route-model.ts",
+      "previousSha256": "2d546ba6902ed538b3414a4ec583aacd2bc369711b10b5b7782390cb38c28fad",
+      "sha256": "22dbbed5ab233fee61a5aa3a3455591e4d605d425d34adeece7b6fc7d7fe1e45",
+      "matchingReceiptSha256": "d27ebad545c63d62405503bb54f776804f6874b17034581b51397a7c75dc60ce",
+      "reason": "Read-only local rack routing labels for fixed calibration selection and master request/local readiness. Real native paired old/new desktop and Android-UA console initial constructors verified exact 1280\u00d7716 and 640\u00d7358 boot snapshot pixel hashes, initial meter/feed pixels, one upload, hidden routing DOM and no AudioContext. No geometry, material or fixture changes; all baked outputs and selective reflection provenance unchanged; no new bake claimed."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/routing.ts",
+      "previousSha256": "a14e69428bde70f470dfadf85119d5cb1810fd4e562a26d637332f11d6bf14fd",
+      "sha256": "aae3c227633bcea760150bd2805a54094ec1baf521e8563129caf41c12889336",
+      "matchingReceiptSha256": "d27ebad545c63d62405503bb54f776804f6874b17034581b51397a7c75dc60ce",
+      "reason": "Read-only local rack routing labels for fixed calibration selection and master request/local readiness. Real native paired old/new desktop and Android-UA console initial constructors verified exact 1280\u00d7716 and 640\u00d7358 boot snapshot pixel hashes, initial meter/feed pixels, one upload, hidden routing DOM and no AudioContext. No geometry, material or fixture changes; all baked outputs and selective reflection provenance unchanged; no new bake claimed."
     }
   ]
 }

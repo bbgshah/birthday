@@ -8,6 +8,7 @@ import type {RackWorkspace} from "./workspace.ts";
 
 const statusText:Record<DeviceReadiness,string>={"always-on":"Passive / local","off":"Off","waiting-context":"Audio context standby","no-supply":"Upstream supply off","starting":"Starting","ready":"Ready","degraded":"Reduced DSP capability"};
 function readiness(e:Engine,d:Dev){
+ if(d.def.id==="pow")return d.st.main===1?"ready":"off";
  return deviceReadiness(d.def.stage,d.st.pwr===1,Boolean(e.ctx&&e.ctx.state==="running"),Boolean(e.mains[d.def.stage]),
     !d.def.ready||d.def.ready(d,e),d.def.id==="avp"&&typeof d.n.workState==="string"&&d.n.workState.includes("unavailable"));
 }
@@ -63,7 +64,7 @@ export function routingPanel(e:Engine,movie:ReturnType<typeof createCinemaPlayer
  disconnect.onclick=()=>{if(inspect.checked)return;const b=byPort.get(to.value),c=b?.cables[0];if(c){e.unplug(c);refresh(true);setText(message,"Disconnected "+b.label);}};
  edit.append(el("h3","Patch editor"),inspectLabel,from,to,connect,disconnect,message);
  const reset=el("button","Restore default workspace");reset.onclick=()=>{workspace.reset();resetWorkspace();panel.scrollTop=0;inspect.checked=true;selectChannel(0,false);check();};
- panel.append(title,diagnostics,el("h3","Rack readiness"),ready,el("h3","Inspect a physical speaker"),label,channels,summary,path,edit,reset);
+ panel.append(title,diagnostics,el("h3","Rack readiness · this device"),ready,el("h3","Inspect a physical speaker"),label,channels,summary,path,edit,reset);
  let selected=workspace.get().channel,signature="",last=-Infinity;
  const readyRows=e.devs.map(d=>{const row=el("div"),name=el("strong",d.def.name),status=el("span");row.append(name,status);ready.append(row);return {d,row,status};});
  const readings:{node:HTMLElement;port:Port;lane:number}[]=[];
@@ -98,6 +99,7 @@ export function routingPanel(e:Engine,movie:ReturnType<typeof createCinemaPlayer
   const selection=avp.def.ctls.find(c=>c.id==="in");
   const inputName=selection?.k==="select"?selection.opts[avp.st.in]:"Unknown input";
   const lines=[
+    "Requested power and patch are shared; context, DSP and signal measurements are local.",
     "Virtual speaker layout "+LAYOUT+" / "+CHANNEL_COUNT+" independent feeds",
     ctx?"Browser AudioContext "+ctx.sampleRate+" Hz · "+ctx.state+" · destination "+ctx.destination.channelCount+" ch (max "+ctx.destination.maxChannelCount+")":"Audio context has not started",
     "AVP input "+inputName+" · "+(avp.st.mu?"Muted":"Programme enabled"),
