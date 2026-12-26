@@ -1,83 +1,70 @@
 // Only a small raster of the game phone crosses the connection. Never accept peer DOM or input.
+import {drawPhoneSnapshot,drawLockedSnapshot,sanitizedPhoneCopy,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT} from "./phone-snapshot";
 let css="", busy=false, previous="", refreshed=0;
 let surface:HTMLCanvasElement|undefined;
-let exportBlocked=false;
+let exportBlocked=false,failedExports=0;
 function styles() {
   if (css) return css;
   for (const sheet of document.styleSheets) {
     try {
       for (const rule of sheet.cssRules) {
-        if (rule instanceof CSSStyleRule && rule.selectorText.includes("#ph")) css+=rule.cssText;
+        if (rule instanceof CSSStyleRule && (/#ph|\.(?:pw|pwc|pgs|pg|gr|gd|dock|ib|ic|swc|swcd|swr|pho-)/.test(rule.selectorText))) css+=rule.cssText;
       }
     } catch { /* A cross-origin stylesheet is not part of the game phone. */ }
   }
   return css.replace(/url\([^)]*\)/gi,"none")+
-    "*{box-sizing:border-box;transition:none!important;animation:none!important}#phscr{--p:1px;font-family:Arial,sans-serif;color:white}";
+    "*{box-sizing:border-box;transition:none!important;animation:none!important}#ph{position:relative!important;display:block!important;inset:0!important;width:393px!important;height:846px!important}#phdev{visibility:visible!important;transform:none!important;width:393px!important;height:846px!important}#phscr{--p:1px!important;--k:1!important;width:393px!important;height:846px!important;font-family:Arial,sans-serif;color:white}";
 }
 
-// Avoid copying the DOM of minimized phone apps on every multiplayer frame.
-function cloneVisible(node:Element):Node {
-  if (node.id!=="phos" && node.id!=="pho-wins" && !node.querySelector("#pho-wins")) return node.cloneNode(true);
-  const copy=node.cloneNode(false);
-  for (const child of node.childNodes) {
-    if (child instanceof Element && child.matches(".pw.hid")) continue;
-    copy.appendChild(child instanceof Element ? cloneVisible(child) : child.cloneNode(true));
-  }
-  return copy;
-}
-
-function screenSVG(screen:HTMLElement) {
-  const copy=screen.cloneNode(false) as HTMLElement;
-  // Skip hidden app trees, particularly the large home grid and inactive windows.
-  for (const child of screen.children) {
-    if (child.id==="phos" && !screen.classList.contains("os")) continue;
-    if (child.id==="phpc" && !screen.classList.contains("pc")) continue;
-    copy.append(cloneVisible(child));
-  }
-  copy.querySelectorAll("script,style,link,object,embed,iframe,video,audio,canvas,img,input,textarea,select,[contenteditable],.pw.hid").forEach(el=>el.remove());
-  // Do not expose passcode entry or keypad feedback.
-  copy.querySelectorAll("#phpc .on,.pk").forEach(el=>el.remove());
+export function screenSVG(screen:HTMLElement) {
+  const copy=sanitizedPhoneCopy(screen);
   const body=new XMLSerializer().serializeToString(copy);
   return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="144" height="310" viewBox="0 0 393 846">'+
     '<foreignObject width="393" height="846"><div xmlns="http://www.w3.org/1999/xhtml" style="width:393px;height:846px">'+
-    '<style><![CDATA['+styles()+']]></style>'+body+'</div></foreignObject></svg>');
+    '<style><![CDATA['+styles()+']]></style><div id="ph" class="on"><div id="phdev">'+body+'</div></div></div></foreignObject></svg>');
 }
 
 export async function capturePhone(send:(frame:string)=>void) {
   const screen=document.querySelector<HTMLElement>("#ph.on #phscr");
   if (!screen || busy || document.hidden) return;
   busy=true;
+  const mode=()=>screen.classList.contains("pc")?"pin":screen.classList.contains("os")?"os":"lock";
+  const initialMode=mode();
   try {
     if (!surface) {
       surface=document.createElement("canvas");
-      surface.width=144; surface.height=310;
+      surface.width=SNAPSHOT_WIDTH; surface.height=SNAPSHOT_HEIGHT;
     }
     const canvas=surface;
     const ctx=canvas.getContext("2d");
     if (!ctx) return;
     let frame="";
-    if (!exportBlocked) try {
+    if (!exportBlocked&&!screen.classList.contains("pc")) try {
       const image=new Image();
       image.src=screenSVG(screen);
       await image.decode();
-      ctx.clearRect(0,0,144,310);
+      ctx.clearRect(0,0,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT);
       ctx.drawImage(image,0,0);
       frame=canvas.toDataURL("image/jpeg",.65);
+      failedExports=0;
     } catch (error) {
-      exportBlocked=error instanceof DOMException && error.name==="SecurityError";
-      canvas.width=144;
+      failedExports++;
+      exportBlocked=failedExports>=2||error instanceof DOMException&&error.name==="SecurityError";
+      canvas.width=SNAPSHOT_WIDTH;
     }
-    if (!frame) {
-      // WebKit can disallow exporting a foreignObject. Keep the visible app and time.
-      ctx.fillStyle="#602238";ctx.fillRect(0,0,144,310);
-      ctx.textAlign="center";ctx.fillStyle="white";ctx.font="22px sans-serif";
-      ctx.fillText(document.querySelector("#phtime")?.textContent??"",72,70,130);
-      ctx.font="14px sans-serif";
-      ctx.fillText((screen as HTMLElement & {visibleApp?:string}).visibleApp || (screen.classList.contains("os")?"Home":"Locked"),72,155,130);
-      frame=canvas.toDataURL("image/jpeg",.65);
+    if (!screen.closest("#ph.on")||document.hidden||mode()!==initialMode)return;
+    if (!frame.startsWith("data:image/jpeg;base64,")) {
+      // Native canvas drawing is exportable on WebKit without foreignObject
+      // or external resources. If a browser forbids even that, skip the frame.
+      try { drawPhoneSnapshot(screen,ctx); }
+      catch {
+        canvas.width=SNAPSHOT_WIDTH;
+        try{drawLockedSnapshot(screen,ctx);}catch{return;}
+      }
+      try { frame=canvas.toDataURL("image/jpeg",.65); } catch { return; }
     }
-    if (!screen.closest("#ph.on") || frame.length>24000) return;
+    if (!screen.closest("#ph.on")||document.hidden||mode()!==initialMode||!frame.startsWith("data:image/jpeg;base64,")||frame.length>24000)return;
     const now=performance.now();
     if (frame===previous && now-refreshed<2500) return;
     send(frame);
