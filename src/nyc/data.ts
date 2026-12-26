@@ -1,5 +1,6 @@
 import type { Manifest, Tile } from "./model.ts";
 import { GRID,TILE } from "./model.ts";
+import {prepareRoofPatches} from "./roof-patches.ts";
 const BASE=()=>import.meta.env.BASE_URL+"nyc-data/";
 export async function decompressData(bytes:ArrayBuffer):Promise<unknown>{
   if(typeof DecompressionStream!=="function")throw new Error("This browser needs built-in gzip decoding.");
@@ -39,9 +40,10 @@ const tilePromises=new Map<string,Promise<Tile>>();
 export function getTile(m:Manifest,id:string):Promise<Tile>{
   let p=tilePromises.get(id);
   if(!p){
-    p=bytesFor(m,id).then(decompressData).then(v=>{
-      const t=v as Tile;
+    p=bytesFor(m,id).then(async bytes=>{
+      const t=await decompressData(bytes) as Tile;
       if(t.v!==1||t.id!==id||t.grid.length!==(TILE/GRID+1)**2||!Array.isArray(t.b)||!Array.isArray(t.coast)||!Array.isArray(t.roads))throw Error("Invalid city chunk.");
+      await prepareRoofPatches(t,bytes,m);
       return t
     }).catch(e=>{tilePromises.delete(id);throw e});
     tilePromises.set(id,p)
