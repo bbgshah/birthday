@@ -1,5 +1,6 @@
 import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
+import { manualDoorTarget } from "../door-hold.ts";
 import { LIFT } from "./basement";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
@@ -167,10 +168,9 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
   interact(alongX ? [width, 2.35, .4] : [.4, 2.35, width], { x, y: floor + 1.15, z }, label, 3,
     p => Math.abs(p.y - floor - EYE) < .48, () => { open = !open; });
   return (p: Point, dt: number) => {
-    const crossing = Math.abs(p.x - x) < (alongX ? width / 2 : .65) &&
-      Math.abs(p.z - z) < (alongX ? .65 : width / 2) &&
-      Math.abs(p.y - floor - EYE) < .5;
-    const target = open || (crossing && angle > 1.42) ? 1 : 0;
+    const crossing=(point:Point)=>Math.abs(point.x-x)<(alongX?width/2:.65)&&Math.abs(point.z-z)<(alongX?.65:width/2)&&Math.abs(point.y-floor-EYE)<.5;
+    const remote=angle>1.42&&Boolean((window as any).partyNearEstateDoor?.(crossing));
+    const target=manualDoorTarget(open,crossing(p),remote,angle>1.42);
     const next = 1.65 * swing(target, dt);
     if(next===angle)return;
     angle=next;

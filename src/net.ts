@@ -51,6 +51,10 @@ const conns = new Set<DataConnection>();
 const disconnectors = new WeakMap<DataConnection,()=>void>();
 const positions = new Map<string,Pose>();
 const doorPoint=new THREE.Vector3();
+(window as any).partyNearEstateDoor=(near:(p:Pose)=>boolean)=>{
+  for(const p of positions.values())if(near(p))return true;
+  return false;
+};
 (window as any).partyNearDoor = (near:(p:THREE.Vector3)=>boolean, floor=TIER_Y) => {
   if (!positions.size) return false;
   for (const p of positions.values()) {

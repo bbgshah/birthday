@@ -1,4 +1,6 @@
 import { createMotion } from "../motion";
+import { manualDoorTarget } from "../door-hold.ts";
+import { sharedSwitch } from "../../party-state";
 import * as THREE from "three";
 import { Batch, rboxG } from "../auditorium/prop";
 import { EYE, type Point } from "./layout";
@@ -32,13 +34,11 @@ export function slidingGlassDoor(root: THREE.Group, { batch, box, block, materia
   block(x, z, width, .24, 0, height, () => progress > .97);
   interact([width, height, .45], { x, y: 1.32, z }, label, 2.85,
     p => Math.abs(p.y - EYE) < .55 && Math.abs(p.z - z) < 2.65, () => { target = !target; });
-  ((window as any).SyncShared ??= {})[`door:${label}:${x}:${z}`] = {
-    get: () => ({ open: target }),
-    set: (v: { open: boolean }) => { target = v.open; },
-  };
-  return (p: Point, dt: number) => {
-    const crossing = Math.abs(p.x - x) < half && Math.abs(p.z - z) < .6 && Math.abs(p.y - EYE) < .55;
-    const goal = target || (crossing && progress > .97) ? 1 : 0;
+  sharedSwitch(`door:${label}:${x}:${z}`,()=>target,value=>{target=value;});
+  const crossing=(p:Point)=>Math.abs(p.x-x)<half&&Math.abs(p.z-z)<.6&&Math.abs(p.y-EYE)<.55;
+  return (p:Point,dt:number)=>{
+    const remote=progress>.97&&Boolean((window as any).partyNearEstateDoor?.(crossing));
+    const goal=manualDoorTarget(target,crossing(p),remote,progress>.97);
     const next = move(goal, dt);
     if (next === progress) return;
     progress = next;

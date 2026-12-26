@@ -1,4 +1,6 @@
 import { createMotion } from "../motion";
+import { cinemaDoorKey } from "../door-hold.ts";
+import { sharedSwitch } from "../../party-state";
 import * as THREE from "three";
 
 import { roundedBoxGeometry, type Kit } from "./kit";
@@ -38,6 +40,7 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
   });
   const move = createMotion(0, .72, .96);
   let progress = 0, hold = 0, wanted = false;
+  if(!s.near)sharedSwitch(cinemaDoorKey(s.x,s.z,s.floor??0),()=>wanted,value=>{wanted=value;});
   const place = () => leaves.forEach((leaf, i) => {
     const centre = flat ? s.z : s.x;
     const along = s.leaves === 2 ? centre + (i ? 1 : -1) * (w / 2 + progress * w) : centre + (s.slide ?? 1) * progress * w;
@@ -49,7 +52,11 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
     open: () => progress,
     toggle() { wanted = !wanted; },
     update(player: Point, dt: number) {
-      let goal = wanted || s.keepOpen?.(player) ? 1 : 0;
+      const crossing=(p:Point)=>p.y>.5&&p.y<3.2&&Boolean(s.keepOpen?.(p));
+      const remote=Boolean(s.keepOpen&&(window as any).partyNearDoor?.(crossing,s.floor??0));
+      // The original local keep-open behavior also opens on approach.
+      // Mirror it for remote visitors rather than only holding a moving leaf.
+      let goal=Number(wanted||crossing(player)||remote);
       if (s.near) {
         hold = s.near(player) || (window as any).partyNearDoor?.(s.near, s.floor) ? .42 : Math.max(0, hold - Math.min(dt, .05));
         goal = hold > 0 ? 1 : 0;
