@@ -1,7 +1,15 @@
 import { CubeTexture, SRGBColorSpace } from "three";
 import { isMobileScreen } from "../../video-render";
 import { ReflectionRetry } from "./reflection-retry.ts";
-import compactUrl from "../../assets/mansion-reflections.png?url";
+import compactEstate from "../../assets/mansion-reflections-estate-compact.png?url";
+import compactUpper from "../../assets/mansion-reflections-upper-compact.png?url";
+import compactCinema from "../../assets/mansion-reflections-cinema-compact.png?url";
+import compactStudio from "../../assets/mansion-reflections-studio-compact.png?url";
+import compactGarden from "../../assets/mansion-reflections-garden-compact.png?url";
+import compactConservatory from "../../assets/mansion-reflections-conservatory-compact.png?url";
+import compactWellness from "../../assets/mansion-reflections-wellness-compact.png?url";
+import compactAtelier from "../../assets/mansion-reflections-atelier-compact.png?url";
+import compactLibrary from "../../assets/mansion-reflections-library-compact.png?url";
 import { REFLECTION_ROOMS, detailParent, isDetailedProbe, type CompactReflectionRoom, type ReflectionRoom } from "./reflection-probes.ts";
 import hdEstate from "../../assets/mansion-reflections-estate-hd.png?url";
 import hdUpper from "../../assets/mansion-reflections-upper-hd.png?url";
@@ -22,8 +30,12 @@ import hdObservatory from "../../assets/mansion-reflections-observatory-hd.png?u
 export type { ReflectionRoom } from "./reflection-probes.ts";
 
 let maps: Partial<Record<ReflectionRoom, CubeTexture>> | undefined;
-let atlasReady: Promise<void> | undefined;
-const compactRetry=new ReflectionRetry();
+const compactReady=new Map<CompactReflectionRoom,Promise<void>>();
+const compactRetries=new Map<CompactReflectionRoom,ReflectionRetry>();
+const compactUrls:Record<CompactReflectionRoom,string>={
+ estate:compactEstate,upper:compactUpper,cinema:compactCinema,studio:compactStudio,garden:compactGarden,
+ conservatory:compactConservatory,wellness:compactWellness,atelier:compactAtelier,library:compactLibrary,
+};
 const retries=new Map<ReflectionRoom,ReflectionRetry>();
 const highUrls:Record<ReflectionRoom,string> = {
   estate:hdEstate,
@@ -75,30 +87,34 @@ async function decode(url:string) {
   }
 }
 
-function requestCompact() {
-  if(!compactRetry.begin(performance.now()))return;
-  atlasReady=decode(compactUrl).then(image=>{
+function requestCompact(room:CompactReflectionRoom) {
+  const map=maps![room]!;
+  // An independently recovered HD capture needs no compact network retry.
+  if(map.userData.reflectionResolution>=128)return;
+  let retry=compactRetries.get(room);
+  if(!retry){retry=new ReflectionRetry();compactRetries.set(room,retry);}
+  if(!retry.begin(performance.now()))return;
+  const task=decode(compactUrls[room]).then(image=>{
     const size=image.naturalWidth/6;
-    if(!Number.isInteger(size)||size<1||image.naturalHeight!==size*REFLECTION_ROOMS.length)throw Error("Invalid reflection atlas");
-    REFLECTION_ROOMS.forEach((name,row)=>{
-      const map=maps![name]!;
-      // An HD row may already have recovered while the atlas was offline.
-      if(map.userData.reflectionResolution<=size)setRow(map,image,size,row);
-    });
-    compactRetry.finish(true,performance.now());
-    window.dispatchEvent(new Event("reflection:detail-ready"));
+    if(size!==128||image.naturalHeight!==size)throw Error("Invalid compact room reflection");
+    if(map.userData.reflectionResolution<=size){setRow(map,image,size,0);window.dispatchEvent(new Event("reflection:detail-ready"));}
+    retry.finish(true,performance.now());
   }).catch(error=>{
-    compactRetry.finish(false,performance.now());
-    console.warn("Keeping existing mansion reflections while the compact atlas is unavailable",error);
+    retry.finish(false,performance.now());
+    console.warn("Keeping existing reflection while compact room is unavailable",room,error);
   });
+  compactReady.set(room,task);
 }
 
 export function whenBakedReflectionsReady() {
+  // Only the rooms requested by the current assembly may delay startup.
+  // The combined atlas remains a bake/verification artifact, not a
+  // mandatory live download.
   bakedReflection("estate");
-  return atlasReady!;
+  return Promise.all(compactReady.values()).then(()=>{});
 }
 
-export function bakedReflection(environment: ReflectionRoom): CubeTexture {
+export function bakedReflection(environment: ReflectionRoom, request=true): CubeTexture {
   if (!maps) {
     const face = document.createElement("canvas");
     face.width = face.height = 1;
@@ -115,27 +131,29 @@ export function bakedReflection(environment: ReflectionRoom): CubeTexture {
     };
     maps = Object.fromEntries(REFLECTION_ROOMS.map(name=>[name,blank(name)])) as Record<CompactReflectionRoom,CubeTexture>;
   }
-  requestCompact();
   // Until a desktop detail row has actually decoded, use the parent
   // texture itself. No duplicate canvas, GPU upload or PMREM is needed.
   const map = maps[environment];
-  if (map) return map;
-  if (isDetailedProbe(environment)) return bakedReflection(detailParent(environment));
+  if(map){
+    if(request&&!isDetailedProbe(environment))requestCompact(environment);
+    return map;
+  }
+  if (isDetailedProbe(environment)) return bakedReflection(detailParent(environment),request);
   throw Error("Unknown reflection probe: "+environment);
 }
 
-// Start from the small atlas on every device. Only visit the HD row on
-// desktop with High reflections, after the compact map is ready.
+// Compact rows load independently. An explicitly requested desktop HD row
+// may recover before a slow or failed compact request; never downgrade it.
 export function requestHighReflection(environment: ReflectionRoom) {
-  if (isMobileScreen(navigator)) return;
+  if (isMobileScreen(navigator)||maps?.[environment]?.userData.reflectionResolution===256) return;
   let retry=retries.get(environment);
   if(!retry){retry=new ReflectionRetry();retries.set(environment,retry);}
   if(!retry.begin(performance.now()))return;
   bakedReflection(environment);
-  void atlasReady!.then(()=>decode(highUrls[environment])).then(image=>{
+  void decode(highUrls[environment]).then(image=>{
     const size=image.naturalWidth/6;
     if(!Number.isInteger(size)||image.naturalHeight!==size||size!==256)throw Error("Invalid HD reflection row");
-    const map = isDetailedProbe(environment) ? new CubeTexture() : bakedReflection(environment);
+    const map = isDetailedProbe(environment) ? new CubeTexture() : bakedReflection(environment,false);
     map.colorSpace = SRGBColorSpace;
     map.userData.probe = environment;
     setRow(map,image,size,0);

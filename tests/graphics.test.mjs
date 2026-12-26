@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BoxGeometry, DirectionalLight, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Vector3 } from "three";
 import { createEstateSunShadows } from "../src/rooms/mansion/sun-shadows.ts";
-import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS, detailParent, chooseDetailedEstateProbe, chooseEstateProbe } from "../src/rooms/mansion/reflection-probes.ts";
+import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS, detailParent, chooseDetailedEstateProbe, chooseEstateProbe, shouldSwitchReflection } from "../src/rooms/mansion/reflection-probes.ts";
 import { staticCubemapCameras } from "../scripts/bake-cube-camera.ts";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -131,6 +131,11 @@ test("compact reflection atlas and desktop HD rows cover every probe", () => {
   const face = png.readUInt32BE(16)/6;
   assert.equal(face,128);
   assert.equal(png.readUInt32BE(20),REFLECTION_ROOMS.length*face);
+  for(const room of REFLECTION_ROOMS){
+    const compact=readFileSync(new URL(`../src/assets/mansion-reflections-${room}-compact.png`,import.meta.url));
+    assert.equal(compact.readUInt32BE(16),face*6,room);
+    assert.equal(compact.readUInt32BE(20),face,room);
+  }
   for(const room of [...REFLECTION_ROOMS,...DETAILED_REFLECTION_ROOMS]){
     const hd=readFileSync(new URL(`../src/assets/mansion-reflections-${room}-hd.png`,import.meta.url));
     assert.equal(hd.readUInt32BE(16),6*256);
@@ -277,4 +282,13 @@ test("fine landscape geometry follows desktop High/Ultra presets",()=>{
     assert.equal(wantsFineTreeDetail(q,false),q==="high"||q==="ultra");
     assert.equal(wantsFineTreeDetail(q,true),false);
   }
+});
+
+
+test("a pending room reflection does not replace a valid previous capture",()=>{
+ assert.equal(shouldSwitchReflection(128,1),false);
+ assert.equal(shouldSwitchReflection(256,1),false);
+ assert.equal(shouldSwitchReflection(1,1),true);
+ assert.equal(shouldSwitchReflection(256,128),true);
+ assert.equal(shouldSwitchReflection(128,256),true);
 });

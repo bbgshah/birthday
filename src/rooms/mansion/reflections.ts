@@ -1,6 +1,6 @@
 import { setDisplayReflectionMode } from "./display-glass";
 import { bakedReflection, requestHighReflection } from "./baked-reflections";
-import { chooseEstateProbe, chooseDetailedEstateProbe, type EstateProbe, type ReflectionRoom } from "./reflection-probes.ts";
+import { chooseEstateProbe, chooseDetailedEstateProbe, shouldSwitchReflection, type EstateProbe, type ReflectionRoom } from "./reflection-probes.ts";
 import { CONTROL_ROOMS, TIER_Y } from "../auditorium/layout";
 import { cinemaLocal } from "./basement";
 import * as THREE from "three";
@@ -53,7 +53,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       if (!Object.hasOwn(finishes, kind)) continue;
       let base = baseFinishes.get(material);
       if (!base) {
-        base = { map: material.envMap ?? bakedReflection(capture), intensity: material.envMapIntensity, roughness: material.roughness };
+        base = { map: material.envMap ?? bakedReflection(capture,zone==="estate"), intensity: material.envMapIntensity, roughness: material.roughness };
         baseFinishes.set(material, base);
       }
       materials.set(material, { material, kind, zone, ...base });
@@ -134,12 +134,19 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       boxReflection=undefined;
     },
     update(eyeY: number, x: number, z: number, zone: string | null, dayStrength=1) {
+      // The screen/AV glass keeps its stable neutral cube during exterior
+      // startup. A basement-bound lift warms the hall/studio compact maps
+      // before the landing opens, and an existing basement save loads them
+      // from its first view.
+      if(zone==="auditorium"||zone==="speaker-gallery"||zone==="elevator"&&eyeY< -1){
+        bakedReflection("cinema");bakedReflection("studio");
+      }
       activeEstate=chooseEstateProbe(activeEstate,eyeY,x,z,zone,CORE,UPPER);
       const next=chooseDetailedEstateProbe(activeMap,activeEstate,x,z,zone,CORE,mode==="high"&&!mobile);
       activeMap=next;
       const target=bakedReflection(activeMap);
       // A detail row may resolve while the player stays still in the room.
-      if(target!==activeTexture){
+      if(target!==activeTexture&&shouldSwitchReflection(activeTexture.userData.reflectionResolution,target.userData.reflectionResolution)){
         activeTexture=target;
         for(const {material} of floorMaterials)if(material.envMap)material.envMap=target;
         if(mode==="high"&&!mobile)boxReflection?.setProbe(target,reflectionProxy(target.userData.probe as ReflectionRoom|undefined));

@@ -857,6 +857,8 @@ return {
     AU.init();
     AU.amb(1);
     resumeRoom(state?.resume||{});
+    // Start the restored room’s compact reflection request during warm-up, not after the first view.
+    roomReflections.update(camera.position.y,camera.position.x,camera.position.z,houseZone(camera.position.x,camera.position.z),daySample(performance.now()).strength);
     // WebGL compiles on first draw. Never force hidden rooms into the render list.
     if(output.native&&!mobileVideoBudget){
       home.view(camera,houseZone(camera.position.x,camera.position.z),daySample(performance.now()));

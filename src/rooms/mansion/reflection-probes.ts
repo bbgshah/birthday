@@ -60,3 +60,10 @@ export function chooseDetailedEstateProbe(
   if (x > east + (previous === "east-ground" ? -.35 : .35)) return "east-ground";
   return base;
 }
+
+
+// While a newly visited room's row is decoding, keep the last valid image
+// rather than flashing a neutral cubemap at the doorway.
+export function shouldSwitchReflection(currentResolution:number,targetResolution:number){
+  return targetResolution>1||currentResolution<=1;
+}

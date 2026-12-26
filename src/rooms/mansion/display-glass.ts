@@ -14,7 +14,7 @@ export function setDisplayReflectionMode(mode: Reflections) {
 // Use the room's reflection capture as a thin optical layer over the emitted image.
 export function displayGlass(options: MeshBasicMaterialParameters, room: ReflectionRoom, circuit: Circuit, strength: number) {
   const material = new MeshBasicNodeMaterial({ ...options, toneMapped: false });
-  const reflection = cubeTexture(bakedReflection(room)).rgb;
+  const reflection = cubeTexture(bakedReflection(room,false)).rgb;
   const facing = normalView.dot(positionViewDirection).abs();
   const grazing = facing.oneMinus().pow(2);
   const peak = smoothstep(.30, .92, reflection.dot(vec3(.2126,.7152,.0722)));

@@ -82,6 +82,9 @@ try {
   const reflections = Buffer.from(baked.reflections.compact, "base64");
   await writeFile("src/assets/mansion-lighting.bin", probes);
   await writeFile("src/assets/mansion-reflections.png", reflections);
+  for(const [room,data] of Object.entries(baked.reflections.compactRows)){
+    await writeFile(`src/assets/mansion-reflections-${room}-compact.png`,Buffer.from(data,"base64"));
+  }
   for(const [room,data] of Object.entries(baked.reflections.high)) {
     await writeFile(`src/assets/mansion-reflections-${room}-hd.png`,Buffer.from(data,"base64"));
   }

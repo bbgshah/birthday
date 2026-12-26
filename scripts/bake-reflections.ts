@@ -138,5 +138,15 @@ export function bakeReflections() {
   dome.material.dispose();
   renderer.dispose();
   THREE.ColorManagement.enabled=previousColorManagement;
-  return {compact:atlas.toDataURL("image/png").split(",")[1],high};
+  // The combined atlas remains useful for visual inspection and bake
+  // verification. Each row is also encoded independently for live lazy
+  // loading; draw the exact atlas pixels without resampling a face.
+  const compactRows:Record<string,string>={};
+  for(const [i,name] of REFLECTION_ROOMS.entries()){
+    const row=document.createElement("canvas");
+    row.width=COMPACT*6;row.height=COMPACT;
+    row.getContext("2d")!.drawImage(atlas,0,i*COMPACT,row.width,row.height,0,0,row.width,row.height);
+    compactRows[name]=row.toDataURL("image/png").split(",")[1];
+  }
+  return {compact:atlas.toDataURL("image/png").split(",")[1],compactRows,high};
 }

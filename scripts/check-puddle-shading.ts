@@ -8,7 +8,7 @@ import {bakedReflection,whenBakedReflectionsReady} from "../src/rooms/mansion/ba
 export async function checkPuddleShading(){
  const W=520,H=340,canvas=document.createElement("canvas");document.body.append(canvas);
  const {output}=await openRoomRenderer(canvas,{forceWebGL:true}),renderer=output.renderer;renderer.setSize(W,H,false);
- await whenBakedReflectionsReady();
+ bakedReflection("garden");await whenBakedReflectionsReady();
  const scene=new THREE.Scene(),root=new THREE.Group();scene.add(root);scene.background=new THREE.Color(0x546675);
  const c=document.createElement("canvas");c.width=c.height=128;const ctx=c.getContext("2d")!;
  ctx.fillStyle="#9d9384";ctx.fillRect(0,0,128,128);let seed=123;

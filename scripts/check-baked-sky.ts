@@ -3,7 +3,7 @@ import {bakedSkyColor} from "../src/rooms/mansion/baked-sky";
 import {skyField} from "../src/rooms/mansion/sky-scattering";
 
 export async function checkBakedSky(){
- await whenBakedReflectionsReady();
+ bakedReflection("garden");await whenBakedReflectionsReady();
  const field=skyField();
  const encode=(c:number)=>{const v=Math.max(0,Math.min(1,c));return Math.round(255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055));};
  function match(){

@@ -42,7 +42,7 @@ export async function checkBoxReflection(){
 
  // Exercise the real quality and probe controller with the actual baked
  // atlas. An unloaded detail row must keep its parent's original direction.
- await whenBakedReflectionsReady();
+ bakedReflection("atelier");bakedReflection("garden");await whenBakedReflectionsReady();
  const estate=new THREE.Group(),mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({metalness:.6,roughness:.22,envMap:bakedReflection("estate"),userData:{estateReflection:"floor"}}));estate.add(mesh);
  installFixtureLighting(estate);
  const m=mesh.material as unknown as MeshStandardNodeMaterial,controller=createRoomReflections(estate,new THREE.Group(),new THREE.Group());
