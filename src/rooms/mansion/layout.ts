@@ -5,6 +5,7 @@ import { WELLNESS,WELLNESS_ROOM } from "./wellness-layout.ts";
 import { OBSERVATORY,OBSERVATORY_ROOM } from "./observatory-layout.ts";
 import { ATELIER,ATELIER_ROOM } from "./atelier-layout.ts";
 import { COURT,COURT_ROOM } from "./court-layout.ts";
+import { LIBRARY,LIBRARY_ROOM } from "./library-layout.ts";
 import { gardenSuite } from "./rooms/garden-suite";
 import { silkSuite } from "./rooms/silk-suite";
 import { westGuest } from "./rooms/west-guest";
@@ -39,7 +40,7 @@ export const frontEdge = (x: number) => ROTUNDA.front - .055 * (x - STAIR.x) ** 
 
 export const SUITES = [gardenSuite, silkSuite, westGuest, eastGuest] as const;
 type Suite = typeof SUITES[number];
-export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM;
+export type EstateZone = Suite["id"] | "foyer" | "gallery" | "grounds" | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM;
 export type Point = { x: number; y: number; z: number };
 
 export function within(b: Bounds, x: number, z: number, margin = 0) {
@@ -71,6 +72,7 @@ export function estateFloor(x: number, z: number, previous: number) {
 }
 
 export function estateZone(x: number, z: number, floor: number): EstateZone | null {
+  if(floor<1 && within(LIBRARY,x,z))return LIBRARY_ROOM;
   if(floor<1 && within(COURT,x,z))return COURT_ROOM;
   if(floor<1 && within(ATELIER,x,z))return ATELIER_ROOM;
   if(floor<1 && within(OBSERVATORY,x,z))return OBSERVATORY_ROOM;

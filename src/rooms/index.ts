@@ -7,5 +7,6 @@ import { WELLNESS_ROOM } from "./mansion/wellness-layout.ts";
 import { OBSERVATORY_ROOM } from "./mansion/observatory-layout.ts";
 import { ATELIER_ROOM } from "./mansion/atelier-layout.ts";
 import { COURT_ROOM } from "./mansion/court-layout.ts";
-export { CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM,ATELIER_ROOM,COURT_ROOM };
-export const WORLD_ROOMS = [...ROOM_IDS,SERVICE_ROOM,CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM,ATELIER_ROOM,COURT_ROOM] as const;
+import { LIBRARY_ROOM } from "./mansion/library-layout.ts";
+export { CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM,ATELIER_ROOM,COURT_ROOM,LIBRARY_ROOM };
+export const WORLD_ROOMS = [...ROOM_IDS,SERVICE_ROOM,CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM,ATELIER_ROOM,COURT_ROOM,LIBRARY_ROOM] as const;

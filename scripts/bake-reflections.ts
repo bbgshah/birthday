@@ -105,7 +105,7 @@ export function bakeReflections() {
       ambient.intensity=1.55;
       key.intensity=1.4;
       key.position.set(35,37,26);
-      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||row===7&&light.userData.atelier===true||outdoorDetail&&light.userData.observatory===true;
+      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||row===7&&light.userData.atelier===true||names[row]==="library"&&light.userData.library===true||outdoorDetail&&light.userData.observatory===true;
     }
     if(detail&&!outdoorDetail){
       scene.background.setHex(0x9faecc);

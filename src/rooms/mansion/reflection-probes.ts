@@ -1,8 +1,9 @@
 import { CONSERVATORY } from "./conservatory-layout.ts";
 import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
+import {LIBRARY} from "./library-layout.ts";
 
-export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier"] as const;
+export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library"] as const;
 export type CompactReflectionRoom = typeof REFLECTION_ROOMS[number];
 export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground","observatory"] as const;
 export type DetailedReflectionRoom = typeof DETAILED_REFLECTION_ROOMS[number];
@@ -14,13 +15,15 @@ export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" 
 export function isDetailedProbe(probe: ReflectionRoom): probe is DetailedReflectionRoom {
   return (DETAILED_REFLECTION_ROOMS as readonly ReflectionRoom[]).includes(probe);
 }
-export type EstateProbe = "estate" | "upper" | "garden" | "conservatory" | "wellness" | "atelier";
+export type EstateProbe = "estate" | "upper" | "garden" | "conservatory" | "wellness" | "atelier" | "library";
 
 export function chooseEstateProbe(
   previous: EstateProbe, eyeY: number, x: number, z: number, zone: string | null,
   core: {x1:number;x2:number;z1:number;z2:number}, upper: number,
 ): EstateProbe {
   if(zone==="observatory"||zone==="court")return "garden";
+  if(zone==="library")return "library";
+  if(previous==="library"&&zone==="grounds"&&x>=LIBRARY.x1-.55&&x<=LIBRARY.x2+.55&&z>=LIBRARY.z1-.55&&z<=LIBRARY.z2+.55)return "library";
   if(zone==="atelier")return "atelier";
   if(previous==="atelier"&&zone==="grounds"&&x>=ATELIER.x1-.55&&x<=ATELIER.x2+.55&&z>=ATELIER.z1-.55&&z<=ATELIER.z2+.55)return "atelier";
   if(zone==="wellness")return "wellness";

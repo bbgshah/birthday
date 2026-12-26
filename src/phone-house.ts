@@ -12,6 +12,7 @@ export function instructions(container:HTMLElement) {
     <h2>North observatory</h2><p>Follow the rear veranda path west to the open-air observatory terrace. Tap a lounger or sky-view seat, or switch telescope moon tracking and terrace lights from Home. Toggle estate rain in Home from the grounds or observatory.</p>
     <h2>South art atelier</h2><p>Follow the paved path east from the circular arrival drive. Tap the silver sculpture to turn it, the entry switch to control gallery power, or use Home. Four benches offer views of the original abstract art.</p>
     <h2>West half-court</h2><p>Follow the path beside the west entrance to the outdoor basketball court. Watch the release meter and tap the ball in the green zone. Tap the scoreboard to reset, or use Home for floodlights and rain.</p>
+    <h2>North library</h2><p>Follow the rear garden path east to the reading pavilion. Tap a chair or sit at the draughts table; choose a piece and a green square. Captures are mandatory and repeated jumps stay with the same piece. Use Home for lights.</p>
     <h2>Lift</h2><p>1 goes upstairs, G to the main floor and B to the cinema. For L1, use 0201 on the rear keypad at G. Tap the door to enter or leave.</p>
     <h2>Cinema</h2><p>At B, open Home for media anywhere, even backstage. Use Appliances for curtains. Server files load in Preview. Tap Transmit to play in the hall. Drive waits for everyone to buffer 10 seconds.</p>
     <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Follow the end wall to the metal landing and descend to 01 SCREEN for the cabinets or 00 LOOMS for the wiring. Open Movement on a studio PC for live positions, levels and test sounds.</p>
@@ -117,7 +118,7 @@ export function homeApp(container:HTMLElement) {
       last=snapshot;
       card.scrollTop=0;
       location.textContent=atB?(zone==="speaker-gallery"?"B  ·  Speaker gallery":"B  ·  Auditorium floor"):
-        zone==="elevator"?"Use the lift panel to select a floor.":zone==="conservatory"?"G · West conservatory":zone==="wellness"?"G · East wellness pavilion":zone==="observatory"?"G · North observatory terrace":zone==="atelier"?"G · South art atelier":zone==="court"?"G · West half-court":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
+        zone==="elevator"?"Use the lift panel to select a floor.":zone==="conservatory"?"G · West conservatory":zone==="wellness"?"G · East wellness pavilion":zone==="observatory"?"G · North observatory terrace":zone==="atelier"?"G · South art atelier":zone==="court"?"G · West half-court":zone==="library"?"G · North library":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
       switches.replaceChildren();
       function group(title:string,groupItems:Switch[]){
         if(!groupItems.length)return;

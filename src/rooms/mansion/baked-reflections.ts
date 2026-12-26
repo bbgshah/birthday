@@ -11,6 +11,7 @@ import hdGarden from "../../assets/mansion-reflections-garden-hd.png?url";
 import hdConservatory from "../../assets/mansion-reflections-conservatory-hd.png?url";
 import hdWellness from "../../assets/mansion-reflections-wellness-hd.png?url";
 import hdAtelier from "../../assets/mansion-reflections-atelier-hd.png?url";
+import hdLibrary from "../../assets/mansion-reflections-library-hd.png?url";
 import hdSuiteL2 from "../../assets/mansion-reflections-suite-l2-hd.png?url";
 import hdSuiteL3 from "../../assets/mansion-reflections-suite-l3-hd.png?url";
 import hdSuiteL4 from "../../assets/mansion-reflections-suite-l4-hd.png?url";
@@ -33,6 +34,7 @@ const highUrls:Record<ReflectionRoom,string> = {
   conservatory:hdConservatory,
   wellness:hdWellness,
   atelier:hdAtelier,
+  library:hdLibrary,
   "suite-l2":hdSuiteL2,
   "suite-l3":hdSuiteL3,
   "suite-l4":hdSuiteL4,

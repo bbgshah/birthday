@@ -3,12 +3,13 @@ import { WELLNESS } from "./wellness-layout.ts";
 import { OBSERVATORY } from "./observatory-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
 import { COURT } from "./court-layout.ts";
+import { LIBRARY } from "./library-layout.ts";
 import { CORE_BOUNDS as CORE } from "./core-bounds.ts";
 
 export type ShadowFocus={group:string;x:number;z:number;radius:number};
 export const DEFAULT_SHADOW_FOCUS:ShadowFocus={group:"wide",x:18,z:2,radius:56};
 const GRID=8;
-const annexes={conservatory:CONSERVATORY,wellness:WELLNESS,observatory:OBSERVATORY,atelier:ATELIER,court:COURT} as const;
+const annexes={conservatory:CONSERVATORY,wellness:WELLNESS,observatory:OBSERVATORY,atelier:ATELIER,court:COURT,library:LIBRARY} as const;
 type Bounds={x1:number;x2:number;z1:number;z2:number};
 const inside=(b:Bounds,x:number,z:number,margin:number)=>x>=b.x1-margin&&x<=b.x2+margin&&z>=b.z1-margin&&z<=b.z2+margin;
 function region(group:string):Bounds|undefined{

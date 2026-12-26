@@ -6,6 +6,7 @@ import { CORE,UPPER } from "./layout";
 import { CONSERVATORY } from "./conservatory-layout.ts";
 import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
+import {LIBRARY} from "./library-layout.ts";
 import { wetSurfaceController } from "./wet-surfaces";
 import { easeWetness } from "./wet-model.ts";
 import {setPuddleWetness} from "./puddle-shading";
@@ -19,6 +20,7 @@ const SHELTERS:RainShelter[]=[
   {...CONSERVATORY,roof:CONSERVATORY.ridge},
   {...WELLNESS,roof:WELLNESS.height},
   {...ATELIER,roof:ATELIER.height+.12},
+  {...LIBRARY,roof:LIBRARY.height+.12},
 ];
 
 // Default dry: no instance buffers, materials or per-drop work exist until

@@ -20,7 +20,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const feeders = [
     ["auditorium", "HALL LIGHTS"], ["cinemaAV", "SCREEN + AUDIO"], ["powerRoom", "PANEL ROOM"],
     ["studio", "STUDIO SUPPLY"], ["studioCeiling", "STUDIO ROOM"], ["studioStrip", "RACK WASH"],
-    ["foyerCove", "FOYER COVE"], ["conservatory", "CONSERVATORY"], ["wellness","WELLNESS"], ["observatory","OBSERVATORY"], ["atelier","ART ATELIER"], ["court","WEST COURT"],
+    ["foyerCove", "FOYER COVE"], ["conservatory", "CONSERVATORY"], ["wellness","WELLNESS"], ["observatory","OBSERVATORY"], ["atelier","ART ATELIER"], ["court","WEST COURT"], ["library","NORTH LIBRARY"],
   ] as const;
   const bankX = x - 1.6;
   const bank = new Batch();
@@ -32,7 +32,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
   const master = { x: bankX, y: y + .63, z: wireZ };
   const points = new Map<Breaker, { x:number; y:number; z:number }>([["master",master]]);
   for (const [i,[breaker]] of feeders.entries()) {
-    points.set(breaker,{ x:bankX + (.50 - i % 3 * .50), y:y + .21 - Math.floor(i / 3) * .39, z:wireZ });
+    points.set(breaker,{ x:bankX + (.50 - i % 3 * .50), y:y + .21 - Math.floor(i / 3) * .30, z:wireZ });
   }
   function lug(x: number,y: number) {
     bank.add(rboxG(.046,.041,.035,.006),terminal,[x,y,wireZ]);
@@ -74,7 +74,7 @@ export function buildPowerPanel(root: Group, interact: Interact, kit: { silver: 
       p => p.y < 3 && p.z < z, () => housePower.toggle(breaker));
   }
 
-  const mainBus = y+.355, studioBus = y-.072;
+  const mainBus = y+.355, studioBus = y+.034;
   bank.add(rboxG(.56,.24,.115,.026),kit.silver,[master.x,master.y,z-.014]);
   wire("master",[[master.x,master.y-.11],[master.x,mainBus]]);
   wire("master",[[bankX-.62,mainBus],[bankX+.68,mainBus]]);

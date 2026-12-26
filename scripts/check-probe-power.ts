@@ -89,6 +89,30 @@ export async function checkProbePower() {
   if(courtResults[0]<8||courtResults[1]<8||courtResults[2]>=5||courtResults[3]>=5)
     throw Error("Court probe circuit isolation failed: "+JSON.stringify(courtResults));
   housePower.set("court",true);scene.remove(courtRoot);
+  // Library and rear-walk fixture fields meet at the path but must
+  // remain electrically independent, including the old grounds bollards.
+  const libraryPoints=[[26,-29],[19.57,-26]],libraryRoot=new THREE.Group();scene.add(libraryRoot);
+  for(const [x,z] of libraryPoints){
+    const tile=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.0),new THREE.MeshStandardMaterial({color:0xe9e9e9,roughness:1}));
+    tile.position.set(x,.025,z);tile.rotation.x=-Math.PI/2;libraryRoot.add(tile);
+  }
+  installFixtureLighting(libraryRoot);
+  renderer.setSize(400,220,false);
+  const libCenter=22.785,libZ=-27.5,libraryCamera=new THREE.OrthographicCamera(-5,5,2.75,-2.75,.01,20);
+  libraryCamera.position.set(libCenter,8,libZ);libraryCamera.up.set(0,0,-1);libraryCamera.lookAt(libCenter,0,libZ);
+  const libraryResults:number[][]=[];
+  for(const [grounds,library,master] of [[true,true,true],[false,true,true],[true,false,true],[true,true,false]]){
+    housePower.set("master",master);housePower.set("grounds",grounds);housePower.set("library",library);
+    renderer.render(scene,libraryCamera);
+    libraryResults.push(libraryPoints.map(([x,z])=>{
+      const pixel=new Uint8Array(4);
+      gl.readPixels(Math.floor((x-libCenter+5)/10*400),Math.floor((libZ-z+2.75)/5.5*220),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      return pixel[1];
+    }));
+  }
+  if(!lit(libraryResults[0],0)||libraryResults[1][0]<=8||libraryResults[1][1]>=5||libraryResults[2][0]>=5||libraryResults[2][1]<=8||!dark(libraryResults[3]))
+    throw Error("Library probe circuit isolation failed: "+JSON.stringify(libraryResults));
+  housePower.set("library",true);scene.remove(libraryRoot);
   // Exercise the real cinema screen probe, changing the sample after the
   // renderer is already compiled. A standalone shader can pass while the
   // ambient-light pipeline incorrectly retains its initial uniform value.
@@ -132,9 +156,10 @@ export async function checkProbePower() {
     return image;
   }
   async function waitFor(predicate:()=>boolean){
-    const deadline=performance.now()+6000;
+    // Software WebGL may still be retiring the additional multi-circuit renders.
+    const deadline=performance.now()+15000;
     while(!predicate()&&performance.now()<deadline)await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
-    if(!predicate())throw Error("Screen sample did not settle");
+    if(!predicate())throw Error("Screen sample did not settle: "+JSON.stringify(screenBands.map(b=>b.value.toArray())));
   }
   function spatialPixels(){
     renderer.render(scene,wide);
@@ -187,5 +212,5 @@ export async function checkProbePower() {
   const [front,back,night]=foliagePixels;
   if(back[0][1]<front[0][1]+12||JSON.stringify(back[1])!==JSON.stringify(front[1])||JSON.stringify(night)!==JSON.stringify(front))
     throw Error("Leaf backscatter failed to update or contaminated other materials: "+JSON.stringify(foliagePixels));
-  return {results,atelierResults,courtResults,screenPixels,spatial,fallbackPixels,cleared,foliagePixels,backend:canvas.dataset.renderer};
+  return {results,atelierResults,courtResults,libraryResults,screenPixels,spatial,fallbackPixels,cleared,foliagePixels,backend:canvas.dataset.renderer};
 }

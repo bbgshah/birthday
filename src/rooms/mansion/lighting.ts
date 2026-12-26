@@ -4,6 +4,7 @@ import { materialColor, materialEmissive, materialOpacity, min, normalView, norm
 import { CORE } from "./layout";
 import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
+import {LIBRARY} from "./library-layout.ts";
 import { bakedSupply, legacyView } from "./power";
 import { GRAZING_EXPONENT } from "./glazing-profile.ts";
 import { LEAF_BACKSCATTER,leafDaylightStrength } from "./leaf-light-model.ts";
@@ -20,7 +21,10 @@ const wellnessIndoors=smoothstep(-.16,.18,min(wellnessEdge.x,min(wellnessEdge.y,
 const atelierLow=vec3(ATELIER.x1,-.1,ATELIER.z1),atelierHigh=vec3(ATELIER.x2,ATELIER.height+.14,ATELIER.z2);
 const atelierEdge=min(positionWorld.sub(atelierLow),atelierHigh.sub(positionWorld));
 const atelierIndoors=smoothstep(-.16,.18,min(atelierEdge.x,min(atelierEdge.y,atelierEdge.z)));
-const indoors=mansionIndoors.max(wellnessIndoors).max(atelierIndoors);
+const libraryLow=vec3(LIBRARY.x1,-.1,LIBRARY.z1),libraryHigh=vec3(LIBRARY.x2,LIBRARY.height+.14,LIBRARY.z2);
+const libraryEdge=min(positionWorld.sub(libraryLow),libraryHigh.sub(positionWorld));
+const libraryIndoors=smoothstep(-.16,.18,min(libraryEdge.x,min(libraryEdge.y,libraryEdge.z)));
+const indoors=mansionIndoors.max(wellnessIndoors).max(atelierIndoors).max(libraryIndoors);
 const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyView).oneMinus());
 // Direct interior sunlight is only enabled while the shadow-casting Ultra
 // pipeline is active; mobile, recovery and indoor unshadowed devices retain
@@ -73,7 +77,7 @@ class EstateSkyLightNode extends AmbientLightNode {
     const interior = wallLight.mul(.66).clamp(.06,.82).mul(mansionIndoors).mul(upper);
     // The detached pavilion has privacy sides and a narrow central skylight.
     // Keep diffuse sky fill on mobile; only the shadowed Ultra path admits sun.
-    const wellnessFill=normalWorld.y.max(0).mul(.34).add(.28).mul(wellnessIndoors.max(atelierIndoors.mul(1.08)));
+    const wellnessFill=normalWorld.y.max(0).mul(.34).add(.28).mul(wellnessIndoors.max(atelierIndoors.mul(1.08)).max(libraryIndoors.mul(.96)));
     const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors).mul(.58);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
