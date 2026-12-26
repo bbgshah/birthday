@@ -1,12 +1,13 @@
 import type { VDesc } from "./types";
 import { rr, txt } from "./gfx.ts";
+import { createCanvasPool } from "../../device-canvas-pool.ts";
 
 // Preserve indices 0–3 in saved rack and multiplayer state.
 const crops = [["4:3",4/3],["16:9",16/9],["21:9",21/9],["2.39:1",2.39]] as const;
 export const pictureSizes = ["Fit","Fill","Stretch","Native",...crops.map(([label])=>label)];
 
 type C = CanvasRenderingContext2D;
-const rasters = new WeakMap<C, HTMLCanvasElement>();
+const rasters = createCanvasPool(()=>document.createElement("canvas"),2*1024*1024,2);
 
 // Test patterns for the pattern generator (kind: 0 bars, 1 grid, 2 ramp, 3 white, 4 focus, 5 moving ball).
 export function drawPattern(c: C, w: number, h: number, kind: number, t: number) {
@@ -50,11 +51,11 @@ export function paintVideo(c: C, W: number, H: number, v: VDesc | null) {
   // A generated source may temporarily lose its backing canvas. Keep the
   // previous frame and let the room and audio updates continue.
   try { v.render?.(); } catch { return false; }
-  c.setTransform(1, 0, 0, 1, 0, 0); c.filter = "none";
-  c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
   const el = v.el as unknown as { videoWidth?: number; width?: number; height?: number; videoHeight?: number; readyState?: number };
   const sw = el.videoWidth || el.width || v.w, sh = el.videoHeight || el.height || v.h;
-  if (sw && sh && !(el.readyState !== undefined && el.readyState < 2)) {
+  if (!Number.isFinite(sw)||!Number.isFinite(sh)||sw<=0||sh<=0||(el.readyState!==undefined&&el.readyState<2))return false;
+  c.setTransform(1,0,0,1,0,0);c.filter="none";
+  {
     const sa = sw / sh, da = W / H;
     let dx = 0, dy = 0, dw = W, dh = H, sx = 0, sy = 0, sW = sw, sH = sh;
     if (v.fit === 0 || v.fit === 1 || v.fit >= 4) {
@@ -67,18 +68,36 @@ export function paintVideo(c: C, W: number, H: number, v: VDesc | null) {
     } else if (v.fit === 3) { const k = H / 1080; dw = Math.min(W, sw * k); dh = Math.min(H, sh * k); dx = (W - dw) / 2; dy = (H - dh) / 2; }
     const neutral = Math.abs(v.br - 1) < .005 && Math.abs(v.ct - 1) < .005 && Math.abs(v.sat - 1) < .005;
     if (!neutral && "filter" in c) c.filter = `brightness(${v.br.toFixed(2)}) contrast(${v.ct.toFixed(2)}) saturate(${v.sat.toFixed(2)})`;
+    // Commit only a successfully drawn image. "copy" replaces its pixels
+    // (including transparent still-image pixels); add the black letterbox
+    // behind it afterwards. A failed decoder draw never clears the old frame.
+    const clipped=!!c.canvas&&(c.canvas.width!==W||c.canvas.height!==H);
+    const previousComposite=c.globalCompositeOperation;
+    if(clipped){c.save();c.beginPath();c.rect(0,0,W,H);c.clip();}
     try {
+      c.globalCompositeOperation="copy";
+      let rendered=false;
       if (v.rasterHeight && v.rasterHeight < dh) {
-        let raster = rasters.get(c);
-        if (!raster) { raster = document.createElement("canvas"); rasters.set(c, raster); }
-        const height = v.rasterHeight, width = Math.max(1, Math.round(height * dw / dh));
-        if (raster.width !== width || raster.height !== height) { raster.width = width; raster.height = height; }
-        const pixels = raster.getContext("2d")!;
-        pixels.drawImage(v.el, sx, sy, sW, sH, 0, 0, width, height);
-        c.drawImage(raster, dx, dy, dw, dh);
-      } else c.drawImage(v.el, sx, sy, sW, sH, dx, dy, dw, dh);
-    } catch { /* frame not ready */ }
-    c.filter = "none";
+        const height=Math.max(1,Math.round(v.rasterHeight)),width=Math.max(1,Math.round(height*dw/dh));
+        rendered=rasters.withCanvas(width,height,raster=>{
+          const pixels=raster.getContext("2d")!;
+          pixels.setTransform(1,0,0,1,0,0);
+          pixels.globalCompositeOperation="copy";
+          pixels.drawImage(v.el,sx,sy,sW,sH,0,0,width,height);
+          c.drawImage(raster,dx,dy,dw,dh);
+          return true;
+        })===true;
+      }
+      if(!rendered)c.drawImage(v.el,sx,sy,sW,sH,dx,dy,dw,dh);
+      c.filter="none";
+      c.globalCompositeOperation="destination-over";
+      c.fillStyle="#000";c.fillRect(0,0,W,H);
+    } catch { return false; }
+    finally {
+      if(clipped)c.restore();
+      c.globalCompositeOperation=previousComposite||"source-over";
+      c.filter="none";
+    }
   }
   if (v.osd.length) {
     const fs = Math.round(H * .05), bw = Math.round(H * .42);

@@ -9,6 +9,7 @@ export function createMeterDisplay(e: Engine, canvas: HTMLCanvasElement) {
   let next = 0, last = -Infinity;
   return function draw() {
     let loudest = -90;
+    ctx.setTransform(canvas.width/960,0,0,canvas.height/540,0,0);
     ctx.fillStyle = "#091420";
     ctx.fillRect(0, 0, 960, 540);
     ctx.font = "bold 24px monospace";
@@ -18,15 +19,22 @@ export function createMeterDisplay(e: Engine, canvas: HTMLCanvasElement) {
     speakers.forEach((port, i) => {
       const bank = Math.floor(i / BANK_WIDTH);
       const x = 26 + 235 * bank, y = 62 + 25 * (i % BANK_WIDTH);
-      const rms = e.lvl(port), pk = e.pk(port);
-      loudest = Math.max(loudest, rms);
+      const sample=e.meter(port),rms=sample.rms,pk=sample.peak;
+      const measured=sample.state==="signal"||sample.state==="silent";
+      if(measured)loudest=Math.max(loudest,rms);
       ctx.fillStyle = "#dfebfa";
       ctx.fillText(port.def.name.split(" ")[1], x, y + 13);
-      ctx.fillText(pk < -89 ? "—" : pk.toFixed(1), x + 160, y + 13);
+      ctx.fillText(!measured?"—":sample.clip?"CLIP":pk<-89?"−∞":pk.toFixed(1),x+160,y+13);
       ctx.fillStyle = "#223448";
       ctx.fillRect(x + 58, y + 1, 94, 13);
-      ctx.fillStyle = pk > -1 ? "#ff695a" : "#57e0b3";
-      ctx.fillRect(x + 58, y + 1, Math.min(94, Math.max(0, rms + 72) * 94 / 72), 13);
+      if(measured){
+        ctx.fillStyle=sample.clip?"#ff695a":"#57e0b3";
+        ctx.fillRect(x+58,y+1,Math.min(94,Math.max(0,rms+72)*94/72),13);
+        if(sample.hold>-72){
+          ctx.fillStyle="#ffd381";
+          ctx.fillRect(x+58+Math.min(92,Math.max(0,sample.hold+72)*94/72),y+1,2,13);
+        }
+      }
     });
     const now = performance.now();
     if (now - last >= 60) {
@@ -44,6 +52,6 @@ export function createMeterDisplay(e: Engine, canvas: HTMLCanvasElement) {
     }
     ctx.stroke();
     ctx.fillStyle = "#a9bbd0";
-    ctx.fillText("MAX RMS HISTORY  /  PEAK READINGS IN dBFS", 26, 529);
+    ctx.fillText("MAX RMS HISTORY  /  PEAK HOLD · CLIP · dBFS", 26, 529);
   };
 }

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {bakeFixture} from "../../mansion/light-fixtures";
+import {bakeFixture,bakeLineEmitter} from "../../mansion/light-fixtures";
 import {housePower} from "../../mansion/power";
 import {Batch,boxG,cylG} from "../prop";
 import {studioLightPlan,studioBouncePlan,fixtureAim,type StudioCircuit} from "./light-layout.ts";
@@ -40,6 +40,10 @@ export function buildStudioLighting(group:THREE.Group,width:number,depth:number)
     light.position.set(p.x,p.y,p.z).addScaledVector(axis,.018);
     light.target.position.set(t.x,t.y,t.z);
     light.name="Studio baked "+kind;
+    if(kind!=="downlight"){
+      const line=new THREE.Vector3(1,0,0).applyEuler(new THREE.Euler(pitch,yaw,0,"YXZ"));
+      bakeLineEmitter(light,length-.055,line.toArray());
+    }
     group.add(light,light.target);
   }
   // The directional probe format has no second surface bounce for these

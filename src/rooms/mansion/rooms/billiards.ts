@@ -1,5 +1,5 @@
 import { partyAction } from "../../../party-state";
-import { roll, clock } from "./ball-motion";
+import { roll, clock,BILLIARD_POCKETS,BILLIARD_POCKET_RADIUS } from "./ball-motion";
 import * as THREE from "three";
 import type { Interact, Kit } from "../kit";
 
@@ -18,20 +18,28 @@ export function buildBilliards(root: THREE.Group, { box, block, materials: m }: 
     for(const end of [-1,1]) box(.21,.58,.21,[x+side*.58,.29,z+end*1.07],m.walnut,.034);
   }
   block(x,z,1.65,2.85,0,.95);
+  // Six dark pocket mouths, aligned to the same swept capture locations
+  // used by the fixed-step ball model. Ball disappearance occurs at the mouth.
+  const mouth=new THREE.CircleGeometry(BILLIARD_POCKET_RADIUS,24),rim=new THREE.TorusGeometry(BILLIARD_POCKET_RADIUS+.006,.009,8,24);
+  const dark=new THREE.MeshStandardMaterial({color:0x0b1210,roughness:.88});
+  for(const p of BILLIARD_POCKETS){
+    const disk=new THREE.Mesh(mouth,dark);disk.rotation.x=-Math.PI/2;disk.position.set(x+p.x,.864,z+p.z);root.add(disk);
+    const ring=new THREE.Mesh(rim,m.iron);ring.rotation.x=-Math.PI/2;ring.position.set(x+p.x,.868,z+p.z);root.add(ring);
+  }
   const sphere=new THREE.SphereGeometry(.035,24,16);
   const cue=new THREE.Mesh(sphere,m.stone);
   const colours=[0xdec747,0x852338,0x20427a];
   const balls=Array.from({length:6},(_,i)=>{
     const mesh=new THREE.Mesh(sphere,new THREE.MeshStandardMaterial({color:colours[i%3],roughness:.36}));
     root.add(mesh);
-    return {mesh,vx:0,vz:0};
+    return {mesh,vx:0,vz:0,pocketed:false};
   });
   root.add(cue);
-  balls.unshift({mesh:cue,vx:0,vz:0});
+  balls.unshift({mesh:cue,vx:0,vz:0,pocketed:false});
   function reset(){
     cue.position.set(x,.894,z+.92);
     balls.slice(1).forEach(({mesh},i)=>mesh.position.set(x+((i<1?0:i<3?i-1.5:i-4)*.072),.894,z-.51-(i<1?0:i<3?1:2)*.063));
-    balls.forEach(ball=>{ball.vx=0;ball.vz=0});
+    balls.forEach(ball=>{ball.vx=0;ball.vz=0;ball.pocketed=false;ball.mesh.visible=true});
   }
   reset();
   const advance = clock(dt => roll(balls,x,z,dt));

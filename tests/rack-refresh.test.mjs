@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mobileRackUploadBudget,RoundRobinRefresh } from "../src/rooms/auditorium/studio/rack-refresh.ts";
+import { mobileRackUploadBudget,rackUploadBudget,RoundRobinRefresh } from "../src/rooms/auditorium/studio/rack-refresh.ts";
 
 test("state changes never bypass the mobile canvas upload cap",()=>{
  assert.equal(mobileRackUploadBudget(),3);
@@ -22,4 +22,11 @@ test("invisible or already-current plates do not consume the upload budget",()=>
  const fresh=[];
  assert.equal(cursor.run(20,1,n=>{fresh.push(n);return true;}),1);
  assert.deepEqual(fresh,[15]);
+});
+
+test("desktop dirty refresh also drains visible work in a bounded fair queue",()=>{
+ assert.equal(rackUploadBudget(false),6);assert.equal(rackUploadBudget(false,1),5);
+ const rr=new RoundRobinRefresh(),seen=new Set();
+ for(let i=0;i<12;i++)assert.equal(rr.run(60,rackUploadBudget(false,1),n=>{seen.add(n);return true;}),5);
+ assert.equal(seen.size,60);
 });

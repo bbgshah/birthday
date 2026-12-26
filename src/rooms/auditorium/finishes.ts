@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { DECK_Y, PIANO, SEATS } from "./layout";
+import { DECK_Y,PIANO,SEATS } from "./layout";
+import {trafficRunnerBounds} from "./hall-detail-model.ts";
 import type { Kit } from "./kit";
 import { paint, rng } from "./tex";
 import {generateCarpetMaps,carpetMapSize} from "./carpet-surface.ts";
@@ -19,8 +20,13 @@ export function broadloom() {
   carpetMaps.set(size,finish);return finish;
 }
 
-export function floorDetails({parent,box,mats:m}: Kit) {
+export function floorDetails({parent,box,slab,mats:m}: Kit) {
   const {x,z} = PIANO;
+  // A restrained commercial traffic runner behind the chair row. Shared
+  // metre-scale weave and tint family, a 2 mm visual edge, no new floor
+  // collision or lighting layer.
+  const traffic=m.deck.clone();traffic.color.multiplyScalar(.84);traffic.emissive.multiplyScalar(.84);
+  slab(trafficRunnerBounds(),DECK_Y+.002,traffic);
   // Bound wool rug under the grand, with concentric woven borders.
   const wool = m.carpet.clone();
   wool.color.setHex(0x712e28);

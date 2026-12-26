@@ -2,7 +2,7 @@
 import {drawPhoneSnapshot,drawLockedSnapshot,sanitizedPhoneCopy,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT} from "./phone-snapshot";
 import { validPhoneFrame } from "./phone-frame.ts";
 import { boundedPhoneDecode } from "./phone-decode.ts";
-let css="", busy=false, previous="", refreshed=0;
+let css="", busy=false, previous="", refreshed=0, previousSession: number|string|undefined;
 let surface:HTMLCanvasElement|undefined;
 let exportBlocked=false,failedExports=0;
 function styles() {
@@ -37,7 +37,7 @@ function encodePhone(canvas:HTMLCanvasElement){
   return "";
 }
 
-export async function capturePhone(send:(frame:string)=>void) {
+export async function capturePhone(send:(frame:string)=>void,session?:number|string) {
   const screen=document.querySelector<HTMLElement>("#ph.on #phscr");
   if (!screen || busy || document.hidden) return;
   busy=true;
@@ -84,9 +84,10 @@ export async function capturePhone(send:(frame:string)=>void) {
     }
     if (!current()||!frame)return;
     const now=performance.now();
-    if (frame===previous && now-refreshed<2500) return;
+    if (session===previousSession && frame===previous && now-refreshed<2500) return;
     send(frame);
     previous=frame;
+    previousSession=session;
     refreshed=now;
   } finally { busy=false; }
 }

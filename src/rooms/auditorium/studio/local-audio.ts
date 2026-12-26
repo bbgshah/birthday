@@ -1,4 +1,5 @@
 import type { Engine } from "./engine";
+import {mediaDecodeMessage} from "./audio-reliability.ts";
 
 // Local tracks stay on this device and feed the same rack outputs as the media server.
 export function createLocalAudio(e: Engine) {
@@ -57,10 +58,10 @@ export function createLocalAudio(e: Engine) {
       });
       if (attempt === request) cancelPending = undefined;
       if (!playable || attempt !== request) {
+        const code=element.error?.code;
         release(element, url);
         if (attempt === request) {
-          const format = flac ? "FLAC" : mp3 ? "MP3" : "audio file";
-          report(`This ${format} could not be decoded.`);
+          report(mediaDecodeMessage(code,"audio"));
         }
         return;
       }
@@ -86,7 +87,7 @@ export function createLocalAudio(e: Engine) {
       element.addEventListener("error", () => {
         if (current?.element !== element) return;
         e.set(server, "play", 0);
-        report("This audio file could not play.");
+        report(mediaDecodeMessage(element.error?.code,"audio"));
       });
       e.set(server, "pwr", 1);
       return element;

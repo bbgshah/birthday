@@ -5,6 +5,8 @@ import { DEFS } from "./devices";
 import { DEFAULT_HALL_VOLUME, Spatial } from "./spatial";
 import { S } from "./devices/shared";
 import { rmsPk } from "./util";
+import {audioLatencyReport} from "./audio-reliability.ts";
+import {nextMeterSample,meterReading,type MeterSample} from "./console/meter-model.ts";
 
 const KEY = "birthday-studio1";
 const PATCH_VERSION = 8;
@@ -13,8 +15,9 @@ const HALL_LEVEL_VERSION = 2;
 export class Port {
   node!: GainNode;
   cables: Cable[] = [];
-  an: AnalyserNode[] | null = null;
-  lv: { rms: number; pk: number; t: number }[] = [];
+  an: (AnalyserNode|undefined)[] = [];
+  splitter?:ChannelSplitterNode;
+  lv: MeterSample[] = [];
   constructor(public dev: Dev, public def: PortDef) {}
   get key() { return `${this.dev.def.id}.${this.def.id}`; }
   get label() { return `${this.dev.def.model} · ${this.def.name}`; }
@@ -84,7 +87,10 @@ export class Engine {
       return this.ctx;
     }
     const AC = window.AudioContext || (window as any).webkitAudioContext;
-    const c = this.ctx = new AC({ latencyHint: "interactive", sampleRate: 48_000 });
+    let c:AudioContext;
+    try{c=new AC({latencyHint:"interactive",sampleRate:48_000});}
+    catch{c=new AC({latencyHint:"interactive"});}
+    this.ctx=c;
     this.sink = c.createGain(); this.sink.gain.value = 0; this.sink.connect(c.destination);
     this.sp = new Spatial(c);
     for (const d of this.devs) for (const p of d.ports) {
@@ -96,6 +102,10 @@ export class Engine {
     this.refresh();
     if (c.state !== "running") void c.resume().catch(() => {});
     return c;
+  }
+  latency(){
+    const c=this.ctx;
+    return c?audioLatencyReport(c.sampleRate,c.baseLatency,c.outputLatency):undefined;
   }
   private wire(cb: Cable) { if (this.ctx && cb.mode !== "none") cb.a.node.connect(cb.b.node); }
 
@@ -175,22 +185,33 @@ export class Engine {
   }
 
   lvl(port: Port, ch = 0): number {
-    const p = this.meterSource(port);
-    if (!this.ctx || !Number.isInteger(ch) || ch < 0 || ch >= (p.def.ch ?? 1)) return -90;
-    if (!p.an) {
-      if (this.meterBudget <= 0) return -90;
-      this.meterBudget -= p.def.ch ?? 1;
-      const n = p.def.ch ?? 1, mk = () => { const a = this.ctx!.createAnalyser(); a.fftSize = 1024; a.connect(this.sink); return a; };
-      if (n > 1) { const s = this.ctx.createChannelSplitter(n); p.node.connect(s); p.an = []; for (let i = 0; i < n; i++) { const a = mk(); s.connect(a, i); p.an.push(a); } }
-      else { const a = mk(); p.node.connect(a); p.an = [a]; }
+    const p=this.meterSource(port);
+    if(!this.ctx||!Number.isInteger(ch)||ch<0||ch>=(p.def.ch??1))return -90;
+    if(!p.an[ch]){
+      // Allocate only the requested lane. A 14-channel trunk must not
+      // exceed the remaining per-frame metering allocation budget.
+      if(this.meterBudget<=0)return -90;
+      this.meterBudget--;
+      const n=p.def.ch??1,a=this.ctx.createAnalyser();a.fftSize=1024;a.connect(this.sink);
+      if(n>1){
+        if(!p.splitter){p.splitter=this.ctx.createChannelSplitter(n);p.node.connect(p.splitter);}
+        p.splitter.connect(a,ch);
+      }else p.node.connect(a);
+      p.an[ch]=a;
     }
-    const a = p.an[ch];
-    if (!a) return -90;
-    const t = performance.now(), l = p.lv[ch] ||= { rms: -90, pk: -90, t: 0 };
-    if (t - l.t >= 75) { l.t = t; [l.rms, l.pk] = rmsPk(a); }
-    return l.rms;
+    const t=performance.now(),previous=p.lv[ch];
+    if(!previous||t-previous.t>=75){
+      const [rms,pk]=rmsPk(p.an[ch]!);
+      p.lv[ch]=nextMeterSample(previous,rms,pk,t);
+    }
+    return p.lv[ch].rms;
   }
   pk(p: Port, ch = 0) { this.lvl(p, ch); return this.meterSource(p).lv[ch]?.pk ?? -90; }
+  meter(port:Port,ch=0){
+    const p=this.meterSource(port),active=this.ctx?.state==="running"&&this.pwr(p.dev);
+    if(active)this.lvl(port,ch);
+    return meterReading(p.lv[ch],active,performance.now());
+  }
 
   set(d: Dev, id: string, v: number) {
     if (!Object.hasOwn(d.st, id) || !Number.isFinite(v)) return;

@@ -16,3 +16,14 @@ export function boxReflectionWeight(point:V3,roughness:number,box:Box){
  const edge=Math.min(...point.map((x,i)=>Math.min(x-box.min[i],box.max[i]-x)));
  return smooth(BOX_REFLECTION.edgeOut,BOX_REFLECTION.edgeIn,edge)*(1-smooth(BOX_REFLECTION.glossy,BOX_REFLECTION.matte,roughness))*box.strength;
 }
+
+// World-oriented bounds for a rotated local room. Evaluate all corners so
+// a 90° cinema transform (local X -> negative world Z) cannot reverse axes.
+export function transformedReflectionBounds(min:V3,max:V3,transform:(point:V3)=>V3){
+ const low:[number,number,number]=[Infinity,Infinity,Infinity],high:[number,number,number]=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<8;i++){
+  const p=transform([i&1?max[0]:min[0],i&2?max[1]:min[1],i&4?max[2]:min[2]]);
+  for(let k=0;k<3;k++){low[k]=Math.min(low[k],p[k]);high[k]=Math.max(high[k],p[k]);}
+ }
+ return {min:low,max:high};
+}

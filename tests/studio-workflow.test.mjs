@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createRackWorkspace,sanitizeWorkspace} from "../src/rooms/auditorium/studio/console/workspace.ts";
+import {traceSpeaker,channelLabel,deviceReadiness} from "../src/rooms/auditorium/studio/console/route-model.ts";
+import {nextMeterSample,meterReading} from "../src/rooms/auditorium/studio/console/meter-model.ts";
+const cable=(from,to,mode="ok")=>({from,to,mode});
+const normal=[cable("pa.o3","spk.s3"),cable("io.o3","pa.i3"),cable("avp.p0","io.b0"),
+ cable("dcp.ho","avp.h1"),cable("vmx.oa","dcp.h1"),cable("ms.hdmi","vmx.i1")];
+const state={avpInput:0,testTone:0,matrixA:0,matrixB:0,dcpInput:0};
+test("speaker routing uses actual crossed amplifiers, PCM bank/lane and selected source",()=>{
+ const a=traceSpeaker(normal,2,state);
+ assert.equal(a.rendererChannel,2);assert.equal(channelLabel(a.rendererChannel),"C");
+ assert.equal(a.complete,true);assert.equal(a.reason,"Source ms.hdmi");
+ assert.equal(a.steps.find(s=>s.port==="io.b0")?.lane,2);
+ assert.equal(a.steps.find(s=>s.port==="ms.hdmi")?.lane,-1);
+ const crossed=[cable("pa.o9","spk.s3"),cable("io.o17","pa.i9"),cable("avp.p2","io.b1"),cable("stems.b2","avp.b2")];
+ const b=traceSpeaker(crossed,2,{...state,avpInput:6});
+ assert.equal(b.rendererChannel,30);assert.equal(b.complete,true);assert.equal(b.reason,"Source stems.b2");
+ assert.equal(b.steps.at(-1)?.lane,2);
+ const off=traceSpeaker(normal.slice(0,3),2,{...state,testTone:1});
+ assert.equal(off.reason,"AV processor calibration tone");assert.equal(off.complete,true);
+ const noSource=traceSpeaker(normal.slice(0,3),2,state);
+ assert.equal(noSource.complete,false);assert.equal(noSource.rendererChannel,2);
+ assert.match(noSource.reason,/Nothing patched/);
+ const bad=traceSpeaker([cable("pa.o3","spk.s3","none")],2,state);
+ assert.equal(bad.complete,false);assert.match(bad.reason,/Incompatible signal/);
+ assert.equal(traceSpeaker(normal,42,state).reason,"Unknown speaker");
+});
+test("device readiness distinguishes upstream supply, pending context, protect relay and degradation",()=>{
+ assert.equal(deviceReadiness(0,false,false,false,false),"always-on");
+ assert.equal(deviceReadiness(2,false,true,true,true),"off");
+ assert.equal(deviceReadiness(2,true,true,false,true),"no-supply");
+ assert.equal(deviceReadiness(2,true,false,true,true),"waiting-context");
+ assert.equal(deviceReadiness(3,true,true,true,false),"starting");
+ assert.equal(deviceReadiness(2,true,true,true,true,true),"degraded");
+ assert.equal(deviceReadiness(3,true,true,true,true),"ready");
+});
+test("peak hold and clipping markers reflect sampled signal, not missing or stale analyzer lanes",()=>{
+ assert.equal(meterReading(undefined,true,0).state,"unmeasured");
+ const a=nextMeterSample(undefined,-10,1,0);
+ assert.equal(meterReading(a,true,200).clip,true);
+ const b=nextMeterSample(a,-40,-35,1000);
+ assert.ok(b.hold<1&&b.hold>-.3);
+ const c=nextMeterSample(b,-70,-60,1100);
+ assert.ok(c.hold<b.hold&&c.hold>b.hold-1.3);
+ assert.equal(meterReading(c,false,1100).state,"inactive");
+ assert.equal(meterReading(c,true,1700).state,"stale");
+ assert.equal(meterReading(c,true,1100).state,"signal");
+ assert.equal(meterReading(nextMeterSample(c,-120,-120,1200),true,1200).state,"silent");
+});
+test("local monitor workspaces persist separately, reject arbitrary keys and reset UI only",()=>{
+ const records=new Map(),storage={getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,v),removeItem:k=>records.delete(k)};
+ const dev=["mx","ms","pa"],apps=["overview","routing","rack"];
+ const audio=createRackWorkspace(false,dev,apps,storage),video=createRackWorkspace(true,dev,apps,storage);
+ audio.update({device:"pa",rackDevice:"ms",channel:22,inspectOnly:false});
+ audio.window("routing",{large:true,scroll:600,x:32,y:25});
+ video.update({device:"ms",matrix:"ob",channel:3});
+ assert.equal(createRackWorkspace(false,dev,apps,storage).get().channel,22);
+ assert.equal(createRackWorkspace(false,dev,apps,storage).get().rackDevice,"ms");
+ assert.equal(createRackWorkspace(true,dev,apps,storage).get().channel,3);
+ const clean=sanitizeWorkspace({device:"fake",channel:900,inspectOnly:true,windows:{evil:{large:true},routing:{large:true,x:Infinity,y:100,scroll:-4}}},false,dev,apps);
+ assert.equal(clean.device,"mx");assert.equal(clean.channel,0);assert.equal(clean.windows.evil,undefined);assert.equal(clean.windows.routing.x,undefined);
+ audio.reset();assert.equal(audio.get().device,"mx");assert.equal(audio.get().inspectOnly,true);assert.equal(video.get().channel,3);
+ assert.equal(records.size,1);
+});

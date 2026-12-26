@@ -4,7 +4,7 @@ import { merge } from "./gallery-kit";
 
 // Store the overhead strip and the dark floor return in local vertex colours.
 // Moving parts retain their moulded shading without lights or a frame callback.
-function shade(g:BufferGeometry, tint:number, gloss=.16){
+export function shade(g:BufferGeometry, tint:number, gloss=.16){
   const n=g.getAttribute("normal"), c=new Color(tint);
   const rgb=new BufferAttribute(new Float32Array(3*n.count),3);
   for(let i=0;i<n.count;i++){
@@ -39,6 +39,15 @@ export function rocker(){
   return merge(pieces);
 }
 
+// A raised two-sided diffused lens with moulded highlights; per-instance
+// colour still follows exactly the existing phase and lamp-test state.
+export function pilotLens(){
+  return merge([
+    shade(new CylinderGeometry(.027,.031,.032,12).rotateX(Math.PI/2),0xffffff,.11),
+    shade(new CylinderGeometry(.021,.025,.008,12).rotateX(Math.PI/2).translate(0,0,.018),0xffffff,.28),
+    shade(new CylinderGeometry(.021,.025,.008,12).rotateX(Math.PI/2).translate(0,0,-.018),0xffffff,.28),
+  ]);
+}
 export function mainDisconnect(parent:Group){
   const steel=0xb4c2ce, rubber=0x151c24, red=0xc72413;
   const fixed=[shade(mould(.603,.625,.053,.024).translate(0,0,.002),0x39444f),

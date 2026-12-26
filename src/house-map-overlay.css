@@ -1,0 +1,3 @@
+#house-route-guidance,#house-interaction-hint{position:fixed;z-index:22;left:50%;transform:translateX(-50%);background:#172a3deb;border:1px solid #7095ab;border-radius:12px;max-width:min(88vw,460px);padding:10px 15px;color:#fff;font:600 14px/1.4 system-ui;text-align:center;pointer-events:none}
+#house-route-guidance{top:calc(128px + env(safe-area-inset-top,0px))}#house-interaction-hint{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+#house-route-guidance[hidden],#house-interaction-hint[hidden]{display:none}

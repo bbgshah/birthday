@@ -6,7 +6,7 @@ import { cinemaWorld } from "./basement";
 import { bakeFixture } from "./light-fixtures";
 import { housePower } from "./power";
 import { emptyScreenSample,screenColorSample,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT } from "./screen-color-sample.ts";
-import {boundedScreenBitmap} from "./screen-bitmap.ts";
+import {ScreenBitmapGate,SCREEN_BITMAP_DEADLINE} from "./screen-bitmap.ts";
 
 // The picture on the curved screen lights the hall. Two paths share the same spatial sample:
 //  - baked: a "screen" probe volume (scripts/bake-lighting.mjs) tinted by the live colour;
@@ -91,12 +91,14 @@ const uniforms=[screenTint,...screenBands];
 let source: CanvasImageSource | null = null;
 let revision=0,directFallback=false;
 let running = false, dirty = false, last = 0, lastSample = -Infinity;
-let sampling = false;
+let sampling = false,frameRequest=0;
+let exportAbort:AbortController|undefined;
+const bitmapGate=new ScreenBitmapGate();
 function setTargets(sample:ReturnType<typeof screenColorSample>){
   [sample.average,...sample.bands].forEach((rgb,i)=>targets[i].setRGB(...rgb));
 }
 function wake(){
-  if(!running){running=true;last=performance.now();requestAnimationFrame(tick);}
+  if(!running&&!document.hidden){running=true;last=performance.now();frameRequest=requestAnimationFrame(tick);}
 }
 function remaining(){
   return uniforms.reduce((delta,current,i)=>{
@@ -106,13 +108,15 @@ function remaining(){
 }
 async function sample() {
   const from = source,token=revision;
-  if(!from)return;
+  if(!from||document.hidden)return;
   sampling=true;
-  const current=()=>from===source&&token===revision;
+  const controller=new AbortController();
+  exportAbort=controller;
+  const current=()=>from===source&&token===revision&&!controller.signal.aborted&&!document.hidden;
   try{
     if(!directFallback){
       try{
-        const small=await boundedScreenBitmap(createImageBitmap(from,{resizeWidth:SCREEN_SAMPLE_WIDTH,resizeHeight:SCREEN_SAMPLE_HEIGHT,resizeQuality:"low"}));
+        const small=await bitmapGate.export(()=>createImageBitmap(from,{resizeWidth:SCREEN_SAMPLE_WIDTH,resizeHeight:SCREEN_SAMPLE_HEIGHT,resizeQuality:"low"}),SCREEN_BITMAP_DEADLINE,controller.signal);
         try{if(!current())return;pixels.drawImage(small,0,0,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT);}
         finally{small.close();}
       }catch{
@@ -134,10 +138,12 @@ async function sample() {
     }
   }finally{
     sampling=false;
+    if(exportAbort===controller)exportAbort=undefined;
     if(dirty||remaining()>.001)wake();
   }
 }
 function tick(now:number){
+  if(document.hidden){running=false;return;}
   const dt=Math.min(.1,(now-last)/1000||.016);
   last=now;
   const interval=directFallback?250:100;
@@ -150,10 +156,22 @@ function tick(now:number){
     running=false;
     return;
   }
-  requestAnimationFrame(tick);
+  frameRequest=requestAnimationFrame(tick);
 }
+document.addEventListener("visibilitychange",()=>{
+  revision++;
+  exportAbort?.abort();
+  if(document.hidden){
+    cancelAnimationFrame(frameRequest);
+    running=false;
+  }else{
+    dirty=!!source;
+    lastSample=-Infinity;
+    if(dirty||remaining()>.001)wake();
+  }
+});
 export function watchScreen(next:CanvasImageSource|null){
-  if(next!==source){source=next;revision++;directFallback=false;lastSample=-Infinity;}
+  if(next!==source){exportAbort?.abort();source=next;revision++;directFallback=false;lastSample=-Infinity;}
   dirty=!!next;
   if(!next){setTargets(emptyScreenSample());if(remaining()<=.001)spatialActive.value=0;}
   // Clearing a still picture must also fade it out, even if the sampling

@@ -1,0 +1,56 @@
+import * as THREE from "three";
+import {Batch} from "../src/rooms/auditorium/prop";
+import {buildKit,finishes,type Block,type Interact,type Seating} from "../src/rooms/mansion/kit";
+import {buildScreening} from "../src/rooms/mansion/screening";
+import {SCREENING,SCREENING_ENTRY,SCREENING_SEATS,screeningCanvasSize} from "../src/rooms/mansion/screening-layout.ts";
+import {isMobileScreen} from "../src/video-render";
+import {housePower} from "../src/rooms/mansion/power";
+import {openRoomRenderer} from "../src/rooms/renderer";
+import {installFixtureLighting} from "../src/rooms/mansion/lighting";
+import {installLightProbes} from "../src/rooms/mansion/light-probes";
+import {createRoomReflections} from "../src/rooms/mansion/reflections";
+import {whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
+
+export async function checkScreeningPavilion(){
+ const scene=new THREE.Scene(),root=new THREE.Group();scene.add(root);scene.background=new THREE.Color(0x141722);
+ const batch=new Batch(),blocks:Block[]=[],controls=new Map<string,Parameters<Interact>[]>(),seated:Seating[]=[];
+ const interact:Interact=(...args)=>{const label=args[2],list=controls.get(label)??[];list.push(args);controls.set(label,list);};
+ const host=window as unknown as {Cinema?:unknown},old=host.Cinema,sentinel={privateTest:true};host.Cinema=sentinel;
+ const room=buildScreening(root,buildKit(batch,finishes(),blocks),interact,spot=>seated.push(spot));batch.flush(root,"Screening pavilion test");
+ const click=(label:string)=>{const item=controls.get(label)?.[0];if(!item)throw Error("Missing interaction "+label);item[5]();};
+ const door=blocks.find(b=>b.open);if(!door||door.open!())throw Error("Entrance must begin sealed");
+ click("Private screening entrance");
+ const approach={x:SCREENING_ENTRY.x,y:1.6,z:SCREENING_ENTRY.z+.8};for(let i=0;i<40;i++)room.step(approach,.05);
+ if(!door.open!())throw Error("Native door did not clear its collision");
+ for(const item of controls.get("Sit in private screening")??[])item[5]();
+ if(seated.length!==SCREENING_SEATS.length)throw Error("Native seats missing");
+ const camera=new THREE.PerspectiveCamera(67,720/420,.03,60);camera.position.set(1.02,1.65,18.22);camera.lookAt(-3.28,1.7,SCREENING.z);
+ room.step(camera.position,.016);housePower.set("master",true);housePower.set("screening",true);
+ const original=HTMLInputElement.prototype.click;
+ HTMLInputElement.prototype.click=function(){if(this.type!=="file")original.call(this);};
+ try{click("Open local screening media");}finally{HTMLInputElement.prototype.click=original;}
+ const input=document.querySelector<HTMLInputElement>('input[aria-label="Open private screening media"]');if(!input)throw Error("Local file control missing");
+ const source=document.createElement("canvas");source.width=source.height=64;const c=source.getContext("2d")!;c.fillStyle="#d36a34";c.fillRect(0,0,64,64);
+ const blob=await new Promise<Blob>((resolve,reject)=>source.toBlob(b=>b?resolve(b):reject(Error("Local test image")),"image/png"));
+ const transfer=new DataTransfer();transfer.items.add(new File([blob],"local-test.png",{type:"image/png"}));input.files=transfer.files;input.dispatchEvent(new Event("change"));
+ const mesh=root.getObjectByName("Private local screening screen") as THREE.Mesh,material=mesh?.material as THREE.MeshBasicMaterial;
+ const until=async(ready:()=>boolean)=>{const end=performance.now()+16000;while(!ready()&&performance.now()<end){room.update(camera);await new Promise(r=>setTimeout(r,35));}if(!ready())throw Error("Local screen did not update");};
+ await until(()=>Boolean(material.map));
+ const canvas=material.map!.image as HTMLCanvasElement,budget=screeningCanvasSize(isMobileScreen(navigator));
+ if(canvas.width!==budget.w||canvas.height!==budget.h)throw Error("Texture exceeds device budget");
+ const pixels=canvas.getContext("2d")!;
+ const corner=pixels.getImageData(1,1,1,1).data,center=pixels.getImageData(canvas.width/2,canvas.height/2,1,1).data;
+ if(corner[0]!==0||center[0]<180||center[1]<50)throw Error("Local image fit/black background incorrect");
+ housePower.set("screening",false);room.update(camera);if(!material.map)throw Error("House light switch turned off local playback");
+ housePower.set("master",false);room.update(camera);if(material.map)throw Error("Master-off failed to release local texture");
+ housePower.set("master",true);housePower.set("screening",true);await until(()=>Boolean(material.map));
+ if(host.Cinema!==sentinel)throw Error("Private screening modified auditorium media state");
+ const outputCanvas=document.createElement("canvas");document.body.append(outputCanvas);
+ const {output}=await openRoomRenderer(outputCanvas,{forceWebGL:true}),renderer=output.renderer;renderer.setSize(720,420,false);
+ installFixtureLighting(root);await installLightProbes(scene,[root]);const reflections=createRoomReflections(root,new THREE.Group(),new THREE.Group());reflections.setMode("baked");
+ reflections.update(camera.position.y,camera.position.x,camera.position.z,"screening");await whenBakedReflectionsReady();renderer.render(scene,camera);
+ const screenshot=outputCanvas.toDataURL("image/png");
+ room.step(approach,.016);if(material.map)throw Error("Leaving room did not release screen texture");
+ click("Clear local screening media");input.remove();host.Cinema=old;
+ return {seats:seated.length,doorCleared:true,texture:[budget.w,budget.h],center:[...center],privateState:true,screenshot};
+}

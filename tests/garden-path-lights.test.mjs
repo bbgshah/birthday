@@ -27,5 +27,6 @@ test("new observatory approach fixtures have actual baked ground illumination",a
   return x>=0&&x<w&&y>=0&&y<h&&z>=0&&z<d?24*(data[start+4*(x+w*(y+h*z))+3]/255)**2:0;
  }
  for(const x of [4.75,8.5,11.7])assert.ok(energy([x,.02,OBSERVATORY_PATH.z])>.17,x);
- assert.equal(energy([8.5,.02,-29.6]),0);
+ // The former north lawn sample is now inside the lit greenhouse.
+ assert.equal(energy([8.5,.02,-33.8]),0);
 });

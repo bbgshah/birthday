@@ -146,7 +146,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
   return {
     cinema, serviceOpen:()=>gallery ? service.open() : 0, galleryOpen: galleryDoor.open,
     populate() { populateAuditorium(contents); wing.populate(cinema); },
-    update(camera: THREE.Camera, zone: string) {
+    update(camera: THREE.Camera, zone: string,liftOpening?:number) {
       const p=camera.position;
       const visiting=!!gallery && zone==="speaker-gallery";
       warmGallery(p,zone);
@@ -160,7 +160,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
       studioCamera.position.y -= TIER_Y;
       studioCamera.quaternion.copy(camera.quaternion);
       studioCamera.updateMatrixWorld(true);
-      wing.update(studioCamera, zone, camera);
+      wing.update(studioCamera, zone, camera,gallery ? service.open():0,liftOpening);
     },
     door: {
       update(player: Point, dt: number,zone:string) { warmGallery(player,zone);service.update(player,dt); galleryDoor.update(player,dt); wing.door.update({ ...player, y: player.y - TIER_Y }, dt); },

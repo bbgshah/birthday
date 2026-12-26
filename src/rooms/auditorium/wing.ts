@@ -43,7 +43,7 @@ export function buildWing(parent: THREE.Group, { interact }: { interact: Interac
   let studio: ReturnType<typeof buildStudio> | null = null;
 
   return {
-    update(camera: THREE.Camera, zone: string, listener: THREE.Camera) { studio?.update(camera, zone, listener); },
+    update(camera: THREE.Camera, zone: string, listener: THREE.Camera,galleryOpening=0,liftOpening?:number) { studio?.update(camera, zone, listener,galleryOpening,sliders[0].open(),liftOpening); },
     populate(os: ReturnType<typeof createCinemaPlayer>) { studio = buildStudio(studioGroup, { interact, os }); },
     door: {
       update(player: Point, dt: number) { for (const s of sliders) s.update(player, dt); },

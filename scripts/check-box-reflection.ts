@@ -57,10 +57,11 @@ export async function checkBoxReflection(){
  controller.setMode("baked");
  if(env()!==null)throw Error("Baked quality retains the extra shader");
  controller.setMode("high");controller.update(1.65,42.5,28.5,"atelier",1.1);
- if(env()!==n||influence()!==1)throw Error("Re-enabled high reflection did not restore its proxy");
+ const restored=env();
+ if(!(restored instanceof BoxReflectionNode)||restored.influence.value!==1||restored.value.userData.probe!=="atelier")throw Error("Re-enabled high reflection did not restore its proxy");
  controller.dispose();
  if(env()!==null)throw Error("Renderer disposal retains a projected environment");
- for(const key of ["conservatory","wellness","atelier","library","suite-l2","suite-l3","suite-l4","suite-l5"] as const){
+ for(const key of ["conservatory","wellness","atelier","library","suite-l2","suite-l3","suite-l4","suite-l5","cinema","studio"] as const){
   const p=reflectionProxy(key)!;
   if(p.capture!==REFLECTION_CAPTURE_POINTS[key]||p.capture.some((v,i)=>v<=p.min[i]||v>=p.max[i]))throw Error("Invalid proxy or capture "+key);
  }

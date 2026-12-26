@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {paint} from "../auditorium/tex";
 import {isMobileScreen} from "../../video-render";
+import {createWaterImpacts} from "./water-impacts";
 import {waterNormalPixels,waterNormalSize,waterCausticPixels,rippleAdvance} from "./water-normals.ts";
 
 let normals:THREE.CanvasTexture|undefined,caustics:THREE.CanvasTexture|undefined;
@@ -35,6 +36,13 @@ export function waterSurface(name:string,envMap:THREE.Texture|null,color:number,
   return {material,step(dt:number,moving:boolean){rippleAdvance(normal.offset,dt,moving);tint.offset.copy(normal.offset);}};
 }
 
+export function causticFloor(color:number,repeat:[number,number]){
+  const map=sharedCaustics().clone();map.repeat.set(...repeat);
+  // Ponds retain their real opaque floor. The modulation is reflected
+  // daylight, not fake emission or a new live lamp.
+  const material=new THREE.MeshStandardMaterial({color,map,roughness:.79});
+  return {material,step(dt:number,running:boolean){rippleAdvance(map.offset,dt,running);}};
+}
 export function waterJets(root:THREE.Group,curves:THREE.QuadraticBezierCurve3[],envMap:THREE.Texture|null,name:string,dropName:string){
   const group=new THREE.Group();group.name=name;root.add(group);
   const material=new THREE.MeshPhysicalMaterial({color:0xc2e8e5,ior:1.333,roughness:.12,transparent:true,opacity:.65,
@@ -45,11 +53,12 @@ export function waterJets(root:THREE.Group,curves:THREE.QuadraticBezierCurve3[],
     new THREE.MeshBasicMaterial({color:0xcdebe8,transparent:true,opacity:.68,depthWrite:false}),curves.length*perJet);
   drops.name=dropName;drops.count=0;drops.frustumCulled=false;drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);group.add(drops);
   const drop=new THREE.Object3D(),at=new THREE.Vector3();
-  let phase=0;
+  let phase=0,impact:ReturnType<typeof createWaterImpacts>|undefined;
+  const mobile=isMobileScreen(navigator),impactPoints=curves.map(c=>c.getPoint(1));
   return {
     group,drops,
     setActive(active:boolean){if(group.visible!==active)group.visible=active;},
-    step(dt:number){
+    step(dt:number,observer?:{x:number;y:number;z:number}){
       if(!group.visible||!(dt>0)||!Number.isFinite(dt))return;
       phase=(phase+Math.min(dt,.1)*.85)%1;
       for(let j=0;j<curves.length;j++)for(let i=0;i<perJet;i++){
@@ -59,6 +68,8 @@ export function waterJets(root:THREE.Group,curves:THREE.QuadraticBezierCurve3[],
         drops.setMatrixAt(j*perJet+i,drop.matrix);
       }
       drops.count=curves.length*perJet;drops.instanceMatrix.needsUpdate=true;
+      if(!impact)impact=createWaterImpacts(group,impactPoints,name,mobile);
+      impact.step(dt,observer);
     },
   };
 }

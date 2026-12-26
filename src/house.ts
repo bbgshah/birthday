@@ -1,3 +1,8 @@
+import {SCREENING,SCREENING_ENTRY,SCREENING_ROOM} from "./rooms/mansion/screening-layout.ts";
+import {MUSIC,MUSIC_ENTRY,MUSIC_ROOM} from "./rooms/mansion/music-layout.ts";
+import {GREENHOUSE,GREENHOUSE_ROOM,GREENHOUSE_ENTRY} from "./rooms/mansion/greenhouse-layout.ts";
+import {sweepGround,findStandingExit} from "./rooms/navigation-model.ts";
+import {CHESS,CHESS_ENTRY,CHESS_ROOM} from "./rooms/mansion/chess-layout.ts";
 import {KOI,KOI_ENTRY,KOI_ROOM} from "./rooms/mansion/koi-layout.ts";
 import * as THREE from "three";
 import { SERVICE_ROOM, CONSERVATORY_ROOM, WELLNESS_ROOM, OBSERVATORY_ROOM, ATELIER_ROOM, COURT_ROOM, LIBRARY_ROOM, type RoomId } from "./rooms";
@@ -130,7 +135,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       localCamera.position.set(local.x, local.y, local.z);
       localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
       localCamera.updateMatrixWorld(true);
-      aud.update(localCamera, atB ? "auditorium" : zone ?? SERVICE_ROOM);
+      aud.update(localCamera, atB ? "auditorium" : zone ?? SERVICE_ROOM,atB?lift.frontFraction:undefined);
     } else {
       aud.update(camera, zone ?? "");
     }
@@ -205,9 +210,14 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     },
     setOccupied: archive.setOccupied,
     get rearVisible() { return lift.rearFraction > 0; },
+    get liftDestination() { return lift.destinationFloor; },
     get legacyReady() { return archive.ready; },
     bedroomLighting: archive.bedroomLighting,
-    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM) {
+    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM) {
+      if(id===SCREENING_ROOM)return {id,...SCREENING,floor:0,entrance:{x:SCREENING_ENTRY.x,y:0,z:SCREENING_ENTRY.z}};
+      if(id===MUSIC_ROOM)return {id,...MUSIC,floor:0,entrance:{x:MUSIC_ENTRY.x,y:0,z:MUSIC_ENTRY.z}};
+      if(id===CHESS_ROOM)return {id,...CHESS,floor:0,entrance:{x:CHESS_ENTRY.x,y:0,z:CHESS_ENTRY.z}};
+      if(id===GREENHOUSE_ROOM)return {id,...GREENHOUSE,floor:0,entrance:{x:GREENHOUSE_ENTRY.x,y:0,z:GREENHOUSE_ENTRY.z}};
       if(id===KOI_ROOM)return {id,...KOI,floor:0,entrance:{x:KOI_ENTRY.x,y:0,z:KOI_ENTRY.z}};
       if(id===LIBRARY_ROOM)return {id,...LIBRARY,floor:0,entrance:{x:LIBRARY_ENTRY.x,y:0,z:LIBRARY_ENTRY.z}};
       if(id===COURT_ROOM)return {id,...COURT,floor:0,entrance:{x:COURT_ENTRY.x,y:0,z:COURT_ENTRY.z}};
@@ -220,14 +230,17 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       const room = SUITES.find(s => s.id === id);
       return room && { ...room, floor: UPPER };
     },
+    safeStandingSpot(preferred:{x:number;z:number},entry:Point,floor:number) {
+      const previous={x:entry.x,z:entry.z,y:floor+EYE};
+      return findStandingExit(preferred,entry,candidate=>walkable(candidate.x,candidate.z,previous));
+    },
+    get physicalFloor(){return activeFloor;},
     move(p: Point, oldX: number, oldZ: number) {
-      const previous = { x: oldX, y: p.y, z: oldZ };
-      if (!walkable(p.x, p.z, previous)) {
-        if (!walkable(p.x, oldZ, previous)) p.x = oldX;
-        if (!walkable(p.x, p.z, previous)) p.z = oldZ;
-      }
-      if(visitingService||cinemaSurface(oldX,oldZ,p.y-EYE)){
-        const q=cinemaLocal(p);
+      const feet=activeFloor;
+      const next=sweepGround({x:oldX,z:oldZ},p,(x,z,from)=>walkable(x,z,{...from,y:feet+EYE}));
+      p.x=next.x;p.z=next.z;
+      if(visitingService||cinemaSurface(oldX,oldZ,feet)){
+        const q=cinemaLocal({...p,y:feet+EYE});
         if(Math.abs(q.x-access)<.84&&q.y<2.5&&Math.abs(q.z-AUDITORIUM.z1)<1)visitingService=q.z<AUDITORIUM.z1;
         if(visitingService)return;
       }
@@ -237,7 +250,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     step(p: Point, dt: number) {
       lift.step(dt);
       liftFloor = lift.height;
-      if (!visitingService && within(LIFT, p.x, p.z)) p.y = liftFloor + EYE;
+      if (!visitingService && within(LIFT, p.x, p.z)) {activeFloor=liftFloor;p.y=liftFloor+EYE;}
       archive.step(p, dt, wingAccess);
       aud.door.update(cinemaLocal(p), dt,houseZone(p.x,p.z)??"");
       mansion.step(p, dt);

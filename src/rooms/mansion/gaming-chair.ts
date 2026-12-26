@@ -1,5 +1,7 @@
 import { leatherSurface, linenSurface } from "../auditorium/tex";
 import * as THREE from "three";
+import {isMobileScreen} from "../../video-render";
+import {mattePolymer} from "./material-finishes.ts";
 import {Batch,cylG,rboxG} from "../auditorium/prop";
 
 let template:THREE.Group | undefined;
@@ -11,7 +13,9 @@ export function gamingChair() {
     bumpMap:upholstery.linear,roughnessMap:upholstery.linear,bumpScale:.0024});
   const insert=new THREE.MeshStandardMaterial({color:0x111318,roughness:.88,
     bumpMap:weave.linear,roughnessMap:weave.linear,bumpScale:.0022});
-  const shell=new THREE.MeshStandardMaterial({color:0x050607,roughness:.27,metalness:.48});
+  const shell=mattePolymer(0x141518);
+  const seamThread=new THREE.MeshStandardMaterial({color:0x4b4d51,roughness:.82});
+  const mobile=isMobileScreen(navigator);
   const trim=new THREE.MeshStandardMaterial({color:0x303338,metalness:.7,roughness:.35});
   frame.add(cylG(.026,.034,.34),trim,[0,.25,0]);
   frame.add(cylG(.05,.06,.14),shell,[0,.16,0]);
@@ -48,7 +52,14 @@ export function gamingChair() {
     wing.computeVertexNormals();
     back.add(wing,leather,[0,0,0]);
     const seam=path.map(({x,y,z},i)=>new THREE.Vector3(side*x*.86,y,z-.086*(.23+.77*Math.sin(Math.PI*i/32)**.35)));
-    back.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seam),36,.002,5),trim,[0,0,0]);
+    back.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seam),36,.002,5),seamThread,[0,0,0]);
+    // Seam stitches alternate across the leather piping, not reflective metal.
+    const seamCurve=new THREE.CatmullRomCurve3(seam);
+    const stitches=mobile?24:48;
+    for(let i=1;i<stitches;i++){
+      const t=i/stitches,p=seamCurve.getPoint(t),q=seamCurve.getPoint(t+.24/stitches);
+      back.rod([p.x-.0025,p.y,p.z-.001],[q.x+.0025,q.y,q.z-.001],.00085,seamThread,4);
+    }
     frame.add(padding,leather,[side*.217,.51,0],[.095,0,side*.25],[.061,.069,.246]);
     frame.add(rboxG(.038,.25,.065,.015),shell,[side*.274,.56,0]);
     frame.add(rboxG(.078,.044,.254,.021),leather,[side*.27,.69,-.012]);

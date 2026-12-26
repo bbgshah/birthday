@@ -339,6 +339,7 @@ function shut() {
   window.removeEventListener("keyup", ku, true);
   root.classList.add("off");
   closeWins();
+  window.dispatchEvent(new Event("room:computer-closed"));
 }
 
 window.addEventListener("room:computer", () => {

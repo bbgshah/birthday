@@ -33,11 +33,12 @@ function tread(s: Surf, r1: number, r2: number, y: number, p0: number, p1: numbe
   }
 }
 // Vertical wall on the arc of radius r.
-function wall(s: Surf, r: number, y0: number, y1: number, p0: number, p1: number) {
+function wall(s: Surf, r: number, y0: number, y1: number, p0: number, p1: number, inward=false) {
   const n = slices(p0, p1);
   for (let i = 0; i < n; i++) {
     const a = p0 + ((p1 - p0) * i) / n, b = p0 + ((p1 - p0) * (i + 1)) / n;
-    s.quad(P(r, a, y0), P(r, b, y0), P(r, b, y1), P(r, a, y1));
+    if(inward)s.quad(P(r,a,y0),P(r,a,y1),P(r,b,y1),P(r,b,y0));
+    else s.quad(P(r, a, y0), P(r, b, y0), P(r, b, y1), P(r, a, y1));
   }
 }
 // Vertical plate along the radius at angle phi.
@@ -92,6 +93,17 @@ export function buildUnder(kit: Kit) {
       box(.018,T-.32,.018,seam.x,T/2,seam.z,m.brass).rotation.y = angle;
     }
   }
+  // A restrained curved wood plinth below the existing lining. The dark
+  // toe reveal and finished slat root sit over the same authored wall;
+  // nothing is added to the stairs' walking surfaces or doorway.
+  const plinth=new Surf(),toe=new Surf();
+  const plinthRadius=rDoor-.102;
+  wall(plinth,plinthRadius,.032,.102,-E,E,true);
+  tread(plinth,plinthRadius,rDoor-.009,.102,-E,E);
+  wall(toe,rDoor-.091,.001,.032,-E,E,true);
+  for(const sign of [-1,1])radial(plinth,sign*E,plinthRadius,rDoor-.009,.032,.102);
+  add(plinth.geometry(),m.wood,0,0,0);
+  add(toe.geometry(),m.base,0,0,0);
   // Closed curved wall and end plates under the screen.
   const w = new Surf();
   wall(w, rDoor, 0, T, -E, E);

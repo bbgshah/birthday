@@ -1,12 +1,16 @@
 import { housePower } from "./power";
 import * as THREE from "three";
-import { rboxG } from "../auditorium/prop";
+import { cylG,rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
 import type { Kit } from "./kit";
 import { CORE,GROUNDS } from "./layout";
 import { lawnCell,lawnDetailAllowed } from "./ground-surface.ts";
 import { isMobileScreen } from "../../video-render";
+import { OBSERVATORY_PATH } from "./observatory-layout.ts";
+import { ATELIER_PATH } from "./atelier-layout.ts";
+import {gardenWeather,windBend,butterflyPose,seasonalFlowerTint} from "./outdoor-model.ts";
 import { GARDEN_BOLLARDS } from "./garden-path-lights.ts";
+import {waterShore} from "./water-impacts";
 import { waterSurface } from "./water-surface";
 
 const LOD_DISTANCE = 30;
@@ -51,7 +55,8 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     }
     turf.count=i;turf.instanceMatrix.needsUpdate=true;if(turf.instanceColor)turf.instanceColor.needsUpdate=true;
   }
-  const beds: { x: number; z: number; near: THREE.InstancedMesh; far: THREE.InstancedMesh }[] = [];
+  type PlantPose={x:number;z:number;scale:number;yaw:number};
+  const beds: { x: number; z: number; near: THREE.InstancedMesh; far: THREE.InstancedMesh;poses:PlantPose[];moving:boolean }[] = [];
   const grassMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: .94, emissive: 0x162412, emissiveIntensity: .18,userData:{weatherSurface:"foliage"} });
 
   // Bent leaves have a solid silhouette and use four triangles each.
@@ -86,19 +91,22 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   const place = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number,
     width: number, height: number, yaw: number, tint: number) => {
     dummy.position.set(x, y, z);
-    dummy.rotation.y = yaw;
+    dummy.rotation.set(0,yaw,0);
     dummy.scale.set(width, height, width);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
     mesh.setColorAt(i, color.setHex(tint));
   };
 
-  const mulch = new THREE.MeshStandardMaterial({ color: 0x564437, roughness: 1, emissive: 0x221b11 });
+  const mulch = new THREE.MeshStandardMaterial({ color: 0x564437, roughness: .98, userData:{weatherSurface:"mulch"} });
+  const soil=new THREE.MeshStandardMaterial({color:0x655444,roughness:1,userData:{weatherSurface:"soil"}});
   function plantBed(x: number, z: number, width: number, depth: number) {
     const near = new THREE.InstancedMesh(closeLeaves, grassMaterial, 40);
     const far = new THREE.InstancedMesh(distantLeaves, grassMaterial, 12);
     near.name = "Ornamental grass";
     far.name = "Ornamental grass at distance";
+    const poses:PlantPose[]=[];
+    near.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const ferns = new THREE.InstancedMesh(fern, fernMaterial, 6);
     const flowers = new THREE.InstancedMesh(flower, flowerMaterial, 24);
     ferns.name = "Garden ferns";
@@ -107,6 +115,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
       const px = x + (random() - .5) * width, pz = z + (random() - .5) * depth;
       const scale = .55 + .78 * random(), yaw = random() * Math.PI * 2;
       const shade = shades[Math.floor(random() * shades.length)];
+      poses.push({x:px,z:pz,scale,yaw});
       place(near, i, px, 0, pz, scale * 1.4, scale, yaw, shade);
       if (i < far.count) place(far, i, px, 0, pz, scale * 1.4, scale, yaw, shade);
       if (i < ferns.count) place(ferns, i, px, 0, pz, 1.45, .95, yaw, 0x427f48);
@@ -116,7 +125,8 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     near.add(ferns, flowers);
     far.visible = false;
     root.add(near, far);
-    beds.push({ x, z, near, far });
+    beds.push({ x, z, near, far,poses,moving:false });
+    batch.add(rboxG(width+.45,.026,depth+.45,.012),soil,[x,-.031,z]);
     batch.add(rboxG(width + .36, .07, depth + .36, .03), mulch, [x, -.009, z]);
   }
   for (const side of [-1, 1]) {
@@ -159,9 +169,15 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   });
   const pools = new THREE.MeshBasicMaterial({ map: glowMap, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, userData:{gardenPathGlow:true} });
 
+  const marker=new THREE.MeshBasicMaterial({color:0x514639});
   const pool = new THREE.PlaneGeometry(1,1);
-  for(const {x,z,range} of GARDEN_BOLLARDS){
+  for(const {x,z,range,path} of GARDEN_BOLLARDS){
     batch.add(pool,pools,[x,.018,z],[-Math.PI/2,0,0],[range,range,1]);
+    // Tiny recessed edge guide beside each existing bollard, no lamp.
+    const mx=path==="rear"?x-Math.sign(x-(z> -20?14:18))*.23:x;
+    const mz=path==="rear"?z:z-Math.sign(z-(path==="atelier"?ATELIER_PATH.z:OBSERVATORY_PATH.z))*.23;
+    batch.add(cylG(.039,.044,.009,12),m.hardware,[mx,.005,mz]);
+    batch.add(cylG(.027,.027,.004,12),marker,[mx,.011,mz]);
   }
 
   // Reflecting basin set back from the veranda path. Ripple normals reuse the
@@ -172,27 +188,70 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   const surface = new THREE.PlaneGeometry(4.45, 2.42);
   batch.add(rboxG(4.8, .37, 2.78, .11), m.stone, [waterX, .17, waterZ]);
   batch.add(surface, reflectingWater.material, [waterX, .37, waterZ], [-Math.PI / 2, 0, 0]);
+  waterShore(root,waterX,.372,waterZ,4.45,2.42);
   for (const side of [-1, 1]) {
     batch.add(rboxG(4.84, .12, .19, .044), m.trim, [waterX, .4, waterZ + side * 1.3]);
     batch.add(rboxG(.19, .12, 2.45, .044), m.trim, [waterX + side * 2.32, .4, waterZ]);
   }
   block(waterX, waterZ, 4.84, 2.8, 0, .7);
 
-  let last = -Infinity;
+  // A handful of low-poly butterfly wings use a single lazy instanced draw.
+  // Their roots come only from existing beds, never walkways; rain and
+  // night hide them completely.
+  let butterflies:THREE.InstancedMesh|undefined;
+  const butterflyCount=mobile?3:7;
+  function updateInsects(camera:THREE.Camera,epoch:number,day:number,rain:number){
+    const near=beds.some(b=>Math.hypot(camera.position.x-b.x,camera.position.z-b.z)<9);
+    if(!near||camera.position.y>6||camera.position.y<-.4||day<.50||rain>.12){
+      if(butterflies){butterflies.visible=false;butterflies.count=0;}return;
+    }
+    if(!butterflies){
+      const wing=new THREE.BufferGeometry();
+      wing.setAttribute("position",new THREE.Float32BufferAttribute([0,0,0,.044,0,-.035,.075,0,-.02,.057,0,.035,.019,0,.048],3));
+      wing.setIndex([0,1,2,0,2,3,0,3,4]);wing.computeVertexNormals();
+      butterflies=new THREE.InstancedMesh(wing,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}),butterflyCount*2);
+      butterflies.name="Garden butterflies";butterflies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);butterflies.frustumCulled=false;root.add(butterflies);
+    }
+    let count=0;
+    for(let i=0;i<beds.length&&count<butterflyCount*2;i++){
+      const b=beds[i];if(Math.hypot(camera.position.x-b.x,camera.position.z-b.z)>9)continue;
+      const q=butterflyPose(b.x,b.z,epoch,i);
+      for(const side of [-1,1]){
+        dummy.position.set(q.x,q.y,q.z);dummy.rotation.set(0,q.yaw,side*q.wing,"YXZ");
+        dummy.scale.set(side,1,1);dummy.updateMatrix();butterflies.setMatrixAt(count,dummy.matrix);
+        butterflies.setColorAt(count++,color.setHex(i%2?0xe8a95f:0xf6d5a0));
+      }
+    }
+    butterflies.count=count;butterflies.visible=count>0;butterflies.instanceMatrix.needsUpdate=true;
+    if(butterflies.instanceColor)butterflies.instanceColor.needsUpdate=true;
+  }
+  let last = -Infinity,season=-1;
   return (camera: THREE.Camera, dayStrength: number) => {
     const now = performance.now();
     if (now - last < 65) return;
     const dt=Number.isFinite(last)?(now-last)/1000:0;
     last = now;
     updateTurf(camera);
+    const epoch=Date.now()/1000,rain=gardenWeather().rain,month=new Date(epoch*1000).getMonth();
+    if(month!==season){season=month;flowerMaterial.color.setRGB(...seasonalFlowerTint(month));}
     for (const bed of beds) {
-      const close = Math.hypot(camera.position.x - bed.x, camera.position.z - bed.z) < LOD_DISTANCE;
-      bed.near.visible = close;
-      bed.far.visible = !close;
+      const distance=Math.hypot(camera.position.x-bed.x,camera.position.z-bed.z),close=distance<LOD_DISTANCE;
+      bed.near.visible=close;bed.far.visible=!close;
+      const moving=distance<(mobile?8:13)&&camera.position.y>-.4&&camera.position.y<6;
+      if(moving||bed.moving){
+        for(let i=0;i<bed.poses.length;i++){
+          const p=bed.poses[i],bend=moving?windBend(p.x,p.z,epoch,rain):{x:0,z:0,tip:0};
+          dummy.position.set(p.x,0,p.z);dummy.rotation.set(bend.x,p.yaw,bend.z,"YXZ");
+          dummy.scale.set(p.scale*1.4,p.scale,p.scale*1.4);dummy.updateMatrix();bed.near.setMatrixAt(i,dummy.matrix);
+        }
+        bed.near.instanceMatrix.needsUpdate=true;bed.moving=moving;
+      }
     }
+    updateInsects(camera,epoch,dayStrength,rain);
     const dusk = 1 - THREE.MathUtils.smoothstep(dayStrength, .13, .65);
     pools.opacity = housePower.on("grounds") ? dusk * .42 : 0;
     pools.visible = pools.opacity > .01;
+    marker.color.setHex(0x514639);if(housePower.on("grounds"))marker.color.lerp(color.setHex(0xd9b587),dusk*.65);
     reflectingWater.step(dt,false);
   };
 }

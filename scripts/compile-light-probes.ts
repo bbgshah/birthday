@@ -1,12 +1,13 @@
+import {musicBakeOccluders} from "../src/rooms/mansion/music-layout.ts";
 import { bakeGallery } from "./bake-gallery";
 import { Color, ColorManagement, MathUtils, Scene, Vector3, Box3, Ray, type Group } from "three";
 import { bollardAngularFalloff } from "../src/rooms/mansion/garden-path-lights.ts";
-import { fixtureFalloff } from "../src/rooms/mansion/fixture-energy";
+import { fixtureFalloff,linearEmitterSamples,spotAngularFalloff,ownedBounceEnergy } from "../src/rooms/mansion/fixture-energy";
 import { createHouse } from "../src/house";
 import { AUDITORIUM, CONTROL_HEIGHT, CONTROL_ROOMS, MEZZANINE, MEZZANINE_THICKNESS, TIER_Y } from "../src/rooms/auditorium/layout";
 import { BASEMENT_Y, cinemaLocal, cinemaWorld } from "../src/rooms/mansion/basement";
 import { CORE, ROTUNDA, STAIR, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
-import { annexAtPoint,annexLightFade,ESTATE_PROBE_SPACING } from "../src/rooms/mansion/annex-lighting.ts";
+import { ANNEX_LIGHTS,annexAtPoint,annexLightFade,annexSupplyBounds,ESTATE_PROBE_SPACING,type AnnexLightRoom } from "../src/rooms/mansion/annex-lighting.ts";
 import { WELLNESS } from "../src/rooms/mansion/wellness-layout.ts";
 import { ATELIER } from "../src/rooms/mansion/atelier-layout.ts";
 import type { Block } from "../src/rooms/mansion/kit";
@@ -27,12 +28,19 @@ const mezzanineSlab = new Box3().setFromPoints([
 
 function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
   const samples = new Float32Array(NX * NY * NZ * 4);
-  const pos = new Vector3(), target = new Vector3(), axis = new Vector3();
+  const pos = new Vector3(),center=new Vector3(),emitterAxis=new Vector3(),target = new Vector3(), axis = new Vector3();
   const sample = new Vector3(), delta = new Vector3(), hit = new Vector3(), ray = new Ray();
-  for (const fixture of fixtures) {
-    fixture.getWorldPosition(pos);
+  for (const {fixture,offset,weight} of fixtures.flatMap(fixture=>linearEmitterSamples(fixture.userData.bakeLineEmitter?.length??0).map(s=>({fixture,...s})))) {
+    fixture.getWorldPosition(center);pos.copy(center);
     const spot = "isSpotLight" in fixture ? fixture : null;
-    if (spot) axis.copy(pos).sub(spot.target.getWorldPosition(target)).normalize();
+    if (spot) axis.copy(center).sub(spot.target.getWorldPosition(target)).normalize();
+    const emitter=fixture.userData.bakeLineEmitter;
+    if(emitter&&offset!==0){
+      emitterAxis.fromArray(emitter.axis);
+      if(fixture.parent)emitterAxis.transformDirection(fixture.parent.matrixWorld);
+      else emitterAxis.normalize();
+      pos.addScaledVector(emitterAxis,offset);
+    }
     const outer = spot ? Math.cos(spot.angle) : 0;
     const inner = spot ? Math.cos(spot.angle * (1 - spot.penumbra)) : 1;
     const upper = layer === "bedroom" ? SUITES.find(room => within(room, pos.x, pos.z)) : undefined;
@@ -41,7 +49,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
     const studio = layer === "studioCeiling" || layer === "studioStrip";
     const estate = !basement && within(CORE, pos.x, pos.z, -.24);
     const annex=annexAtPoint(pos.x,pos.y,pos.z);
-    const power = fixture.intensity;
+    const power = fixture.intensity*weight;
     const radius = fixture.distance;
     const low = (center: number, origin: number) => Math.max(1, Math.floor((center - radius - origin) / STEP));
     const high = (center: number, origin: number, count: number) => Math.min(count - 1, Math.ceil((center + radius - origin) / STEP));
@@ -73,7 +81,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
               mask = .07;
             }
           }
-          const cone = spot ? Math.max(0, Math.min(1, (delta.dot(axis) - outer) / Math.max(.001, inner - outer))) : 1;
+          const cone = spot ? spotAngularFalloff(delta.dot(axis),outer,inner) : 1;
           if (cone <= 0) continue;
           if (nearby.length && mask > .1) {
             ray.origin.copy(pos);
@@ -89,7 +97,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           // Limit the light on the ceiling immediately above the tape.
           const cove = layer === "foyerCove" ? .70 - .49 * Math.max(0, -delta.y) : 1;
           const shield=fixture.userData.gardenPathLight?bollardAngularFalloff(delta.y):1;
-          const focused = power * falloff * cone ** 2 * (3 - 2 * cone) * cove * spill * shield;
+          const focused = power * falloff * cone * cove * spill * shield;
           const direct = focused * mask;
           // Diffuse bounce fills the softer part of the shadow as the direct ray is blocked.
           const bounce = focused * (mask < .5 ? .20 : .12);
@@ -105,7 +113,23 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
   // Gather low-frequency indirect illumination over the surrounding 1.6 m.
   // Keep the directional lobe intact and avoid mixing through the upper slab.
   if (layer === "fixed") {
-    const energy = samples.filter((_, i) => i % 4 === 3);
+    const energy=samples.filter((_,i)=>i%4===3);
+    // The low-frequency bounce must stay on the same electrical region.
+    // Source photons already use each annex's spill mask; without this
+    // ownership check a neighboring room can inherit a second bounce
+    // from a circuit that is switched off on a different breaker.
+    const owners=new Int16Array(NX*NY*NZ);
+    const zones=(Object.keys(ANNEX_LIGHTS) as AnnexLightRoom[]).map(annexSupplyBounds);
+    for(let z=0;z<NZ;z++)for(let y=0;y<NY;y++){
+      const py=ORIGIN.y+(y+.5)*STEP,pz=ORIGIN.z+(z+.5)*STEP;
+      if(py<-.4||py>8.9)continue;
+      for(let x=0;x<NX;x++){
+        const px=ORIGIN.x+(x+.5)*STEP;
+        if(within(CORE,px,pz)){owners[x+NX*(y+NY*z)]=1;continue;}
+        const k=zones.findIndex(b=>px>=b.x1&&px<=b.x2&&pz>=b.z1&&pz<=b.z2&&py>=b.y1&&py<=b.y2);
+        if(k>=0)owners[x+NX*(y+NY*z)]=k+2;
+      }
+    }
     for (let z=2; z<NZ-2; z++) for (let y=2; y<NY-2; y++) {
       const py = ORIGIN.y + (y+.5)*STEP;
       if (py < -.4 || py > 8.9) continue;
@@ -115,11 +139,11 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
         const i=x+NX*(y+NY*z);
         let sum=0;
         for (const stride of [1,NX*NY]) {
-          sum += Math.min(5,energy[i+stride])+Math.min(5,energy[i-stride]);
-          sum += .5*(Math.min(5,energy[i+2*stride])+Math.min(5,energy[i-2*stride]));
+          sum+=ownedBounceEnergy(energy,owners,i,i+stride)+ownedBounceEnergy(energy,owners,i,i-stride);
+          sum+=.5*(ownedBounceEnergy(energy,owners,i,i+2*stride)+ownedBounceEnergy(energy,owners,i,i-2*stride));
         }
-        if ((py-4.1)*(py+STEP-4.1)>0) sum+=Math.min(5,energy[i+NX]);
-        if ((py-4.1)*(py-STEP-4.1)>0) sum+=Math.min(5,energy[i-NX]);
+        if ((py-4.1)*(py+STEP-4.1)>0) sum+=ownedBounceEnergy(energy,owners,i,i+NX);
+        if ((py-4.1)*(py-STEP-4.1)>0) sum+=ownedBounceEnergy(energy,owners,i,i-NX);
         samples[4*i+3] += .022*sum;
       }
     }
@@ -157,7 +181,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
   return { layout: { layer, origin: ORIGIN.toArray().map((n, i) => n + min[i] * STEP), size, step: STEP, colors, bytes: data.length }, data };
 }
 
-function compileProbes(roots: Group[], blocks: Block[]) {
+function compileVolumes(roots: Group[], blocks: Block[], selected: readonly LightLayer[]) {
   // Surfaces thinner than the probe spacing include glass and trim.
   const occluders = blocks.filter(b => !b.open && b.x2 - b.x1 > .4 && b.z2 - b.z1 > .4 &&
     b.top - b.bottom > .38 && b.bottom < 8.7)
@@ -177,6 +201,7 @@ function compileProbes(roots: Group[], blocks: Block[]) {
     const x=a.x+side*3.87;
     occluders.push(new Box3(new Vector3(x-2.13,a.height-.05,a.z1-.1),new Vector3(x+2.13,a.height+.12,a.z2+.1)));
   }
+  for(const b of musicBakeOccluders())occluders.push(new Box3(new Vector3(...b.min),new Vector3(...b.max)));
   const layers = new Map<LightLayer, Fixture[]>();
   for (const root of roots) root.traverse(object => {
     const fixture = object as Fixture;
@@ -186,7 +211,11 @@ function compileProbes(roots: Group[], blocks: Block[]) {
     list.push(fixture);
     layers.set(layer, list);
   });
-  const volumes = LIGHT_LAYERS.map(layer => bakeLayer(layers.get(layer) ?? [], layer, occluders));
+  return selected.map(layer => bakeLayer(layers.get(layer) ?? [], layer, occluders));
+}
+
+function compileProbes(roots: Group[], blocks: Block[]) {
+  const volumes=compileVolumes(roots,blocks,LIGHT_LAYERS);
   const header = new TextEncoder().encode(JSON.stringify(volumes.map(v => v.layout)));
   const gallery = bakeGallery();
   const output = new Uint8Array(gallery.length + volumes.reduce((size, v) => size + v.data.length, header.length + 4));
@@ -205,4 +234,13 @@ export function bakeMansion() {
   ColorManagement.enabled = false;
   const house = createHouse({ root: new Scene(), interact() {} });
   return compileProbes(house.groups, house.bakeOccluders);
+}
+
+/** Selectively compile power layers without recalculating the gallery or
+ * unrelated fixtures. The CLI merges these with the exact existing archive. */
+export function bakeMansionLayers(selected: readonly LightLayer[]) {
+  if(!selected.length||new Set(selected).size!==selected.length||selected.some(layer=>!LIGHT_LAYERS.includes(layer)))throw Error("Invalid light layer selection");
+  ColorManagement.enabled=false;
+  const house=createHouse({root:new Scene(),interact(){}});
+  return compileVolumes(house.groups,house.bakeOccluders,selected);
 }

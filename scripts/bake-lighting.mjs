@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { createServer } from "vite";
+import { writeBakeReceipt } from "./bake-receipt.mjs";
 import { optimizeReflectionPng } from "./png-optimize.mjs";
 
 const chrome = process.env.BIRTHDAY_CHROME || "chromium";
@@ -90,6 +91,8 @@ try {
     await writeFile(`src/assets/mansion-reflections-${room}-hd.png`,optimizeReflectionPng(Buffer.from(data,"base64")));
   }
   await writeFile("src/assets/gallery-reflection.png", optimizeReflectionPng(Buffer.from(baked.plant,"base64")));
+  const receipt=await writeBakeReceipt();
+  console.log(`Verified bake receipt: ${receipt.inputs.length} input files, ${receipt.outputs.length} asset files`);
   console.log(`Baked ${probes.length} bytes of directional probes and ${reflections.length} bytes of reflection captures`);
 } finally {
   clearTimeout(timeout);

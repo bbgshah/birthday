@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, REAR_POINTS } from "./layout";
+import { CORE, LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, REAR_POINTS } from "./layout";
+import {floorAtlasUV} from "./architectural-detail.ts";
 import type { Kit } from "./kit";
 
 type PlanPoint = [number, number];
@@ -15,9 +16,8 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
     const shape = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z)));
     const slab = new THREE.ExtrudeGeometry(shape, { depth: .2, bevelEnabled: false });
     slab.rotateX(-Math.PI / 2);
-    const surface = slab.getAttribute("uv") as THREE.BufferAttribute;
-    for (let i = 0; i < surface.count; i++) surface.setXY(i, surface.getX(i) / 22, surface.getY(i) / 22);
-    batch.add(slab, m.marble, [0, UPPER - .2, 0]);
+    floorAtlasUV(slab,0,0,CORE.x1,CORE.z2);
+    batch.add(slab, m.marble, [0, UPPER - .2, 0]);slab.dispose();
     const soffit = new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, z))));
     batch.add(soffit, m.polishedSteel, [0, UPPER - .201, 0], [Math.PI / 2, 0, 0]);
     soffit.dispose();
@@ -47,11 +47,13 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
   floor([[left, back], [right, back], at(side, 1), at(outer, 1), at(inner, 1), at(inner, -1), at(outer, -1), at(side, -1)]);
   floor([...rim(left, right, frontEdge), [right, 19], [left, 19]]);
   for (const [a, b] of [[11.5, left], [right, 24.5]]) {
-    box(b - a, .2, 20, [(a + b) / 2, UPPER - .1, 9], m.marble);
+    const slab=floorAtlasUV(new THREE.BoxGeometry(b-a,.2,20),(a+b)/2,9,CORE.x1,CORE.z2);
+    batch.add(slab,m.marble,[(a+b)/2,UPPER-.1,9]);slab.dispose();
     box(b - a, .014, 20, [(a + b) / 2, UPPER - .207, 9], m.polishedSteel);
   }
   for (const [a, b] of [[4, 11.5], [24.5, 32]]) {
-    box(b - a, .2, 6.35, [(a + b) / 2, UPPER - .1, 2.175], m.marble);
+    const slab=floorAtlasUV(new THREE.BoxGeometry(b-a,.2,6.35),(a+b)/2,2.175,CORE.x1,CORE.z2);
+    batch.add(slab,m.marble,[(a+b)/2,UPPER-.1,2.175]);slab.dispose();
     box(b - a, .014, 6.35, [(a + b) / 2, UPPER - .207, 2.175], m.polishedSteel);
   }
   const { x1, x2, z1 } = LIFT_WALK;

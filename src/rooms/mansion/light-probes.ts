@@ -5,12 +5,10 @@ import { float, If, normalWorld, positionWorld, texture3D, vec3 } from "three/ts
 import lightingUrl from "../../assets/mansion-lighting.bin?url";
 import { ORIGINAL_ORIGIN } from "./legacy-room/layout";
 import { legacyView, legacyCeiling, bakedSupply, housePower } from "./power";
-import { LIGHT_LAYERS, type LightLayer } from "./light-fixtures";
+import {parseLightProbeData,type Triple,type ProbeVolume as Volume} from "./probe-format.ts";
 import { BAKED_SCREEN_GAIN, createScreenGlow, spatialScreenTint, setAnalyticScreenLight } from "./screen-light";
 
 // Each volume has its own extent so small studio and bedroom layers fit tightly.
-type Triple = [number, number, number];
-type Volume = { layer: LightLayer; origin: Triple; size: Triple; step: number; colors: Triple; bytes: number };
 const RANGE = 24;
 
 // Precompute separate fill and switchable lamp channels once. L1 overlaps
@@ -78,44 +76,46 @@ class ProbeLightNode extends AmbientLightNode {
 }
 ProbeLight.registerNode(ProbeLightNode);
 
-async function loadProbes() {
-  const response = await fetch(lightingUrl);
+async function loadProbes(signal:AbortSignal) {
+  const response = await fetch(lightingUrl,{signal});
   if (!response.ok || !response.body) throw new Error("Mansion probe download failed");
   const data = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  const headerLength = new DataView(data).getUint32(0, true);
-  const volumes = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, headerLength))) as Volume[];
-  let offset = 4 + headerLength;
-  const probes = volumes.map(volume => {
-    if (!LIGHT_LAYERS.includes(volume.layer) ||
-        volume.bytes !== volume.size.reduce((a, b) => a * b, 4) || offset + volume.bytes > data.byteLength) {
-      throw new Error("Invalid mansion probe volume");
-    }
-    const field = new Data3DTexture(new Uint8Array(data, offset, volume.bytes), ...volume.size);
-    offset += volume.bytes;
-    field.minFilter = field.magFilter = LinearFilter;
-    field.needsUpdate = true;
-    return new ProbeLight(field, volume);
+  signal.throwIfAborted();
+  // Parse and validate all layout boundaries before creating a single GPU
+  // texture. A corrupt/duplicate header cannot leave a partial light set.
+  const {volumes,galleryOffset}=parseLightProbeData(data);
+  const probes=volumes.map(({layout,offset})=>{
+    const field=new Data3DTexture(new Uint8Array(data,offset,layout.bytes),...layout.size);
+    field.minFilter=field.magFilter=LinearFilter;field.needsUpdate=true;
+    return new ProbeLight(field,layout);
   });
-  readGalleryBake(data,offset);
+  readGalleryBake(data,galleryOffset);
   return probes;
 }
 
-export async function installLightProbes(scene: Scene, roots: Group[]) {
+export async function installLightProbes(scene: Scene, roots: Group[],external?:AbortSignal) {
   for (const root of roots) root.traverse(object => {
     if (object.userData.bakeLayer) object.visible = false;
   });
   let bedroom: ProbeLight | undefined;
   scene.add(createScreenGlow());
+  const controller=new AbortController(),cancel=()=>controller.abort();
+  external?.addEventListener("abort",cancel,{once:true});if(external?.aborted)cancel();
+  const timer=window.setTimeout(cancel,20000);
   try {
-    const probes = await loadProbes();
+    const probes=await Promise.race([loadProbes(controller.signal),new Promise<never>((_,reject)=>{
+      if(controller.signal.aborted)reject(new DOMException("Lighting load aborted","AbortError"));
+      else controller.signal.addEventListener("abort",()=>reject(new DOMException("Lighting load aborted","AbortError")),{once:true});
+    })]);
     scene.add(...probes);
     setAnalyticScreenLight(!probes.some(light => light.volume.layer === "screen"));
     bedroom = probes.find(light => light.volume.layer === "bedroom");
   } catch (error) {
+    if(external?.aborted)throw error;
     console.warn("Using ambient lighting because the mansion probe data could not load", error);
     const fallback = new AmbientLight(0xffe6cb, housePower.on("master") ? .38 : 0);
     housePower.listen(() => { fallback.intensity = housePower.on("master") ? .38 : 0; });
     scene.add(fallback);
-  }
+  }finally{clearTimeout(timer);external?.removeEventListener("abort",cancel);}
   return (strength: number) => { if (bedroom) bedroom.intensity = strength; };
 }

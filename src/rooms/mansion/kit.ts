@@ -6,6 +6,7 @@ import { Batch, boxG, cylG, rboxG, type V3 } from "../auditorium/prop";
 import { paint, rng, woodSurface, linenSurface } from "../auditorium/tex";
 import { generateMarbleMaps, marbleTextureSizes } from "./marble-surface.ts";
 import { generateMasonryMaps, masonryMapSize, type MasonryKind } from "./masonry-surface.ts";
+import { assertTextureColorSpaces, detailFinish } from "./material-finishes.ts";
 import { GLAZING, type GlazingKind } from "./glazing-profile.ts";
 import { isMobileScreen } from "../../video-render";
 import type { Bounds, Point } from "./layout";
@@ -22,6 +23,7 @@ export function finishes() {
       c.putImageData(image,0,0);
     },srgb);
     const color=texture(maps.pixels,true), relief=texture(maps.linear,false);
+    assertTextureColorSpaces(color,relief);
     for(const map of [color,relief]){
       map.wrapS=map.wrapT=THREE.RepeatWrapping;
       map.repeat.set(8/slabs,8/slabs);
@@ -46,7 +48,9 @@ export function finishes() {
     plaster: material(0xe6dacc), limestone: material(0xd4a17d), trim: material(0xfff3dc),
     marble: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tile, roughness: .24, clearcoat: .55, clearcoatRoughness: .25 }),
     stone: new THREE.MeshStandardMaterial({ color: 0xfffbf0, map: stone, roughness: .4 }),
-    walnut: new THREE.MeshPhysicalMaterial({ color: 0x80543a, map: wood.color, roughness: .44, clearcoat: .33 }),
+    walnut: new THREE.MeshPhysicalMaterial({ color: 0x80543a, map: wood.color, roughness: .53, clearcoat: .48, clearcoatRoughness: .23 }),
+    walnutEnd: detailFinish("endGrain"), brassRecess: detailFinish("brassRecess"), touchSteel: detailFinish("touchSteel"),
+    rubber: material(0x202021,.86,0),
     brass: material(0xcb9a59, .29, .72), iron: material(0x232529, .34, .52), steel: silverSteel(),
     // Keep some baked diffuse light on the polished finish where the reflection is dark.
     polishedSteel: material(0xdfe4ee, .19, .82),
@@ -90,7 +94,8 @@ export function finishes() {
       map.wrapS=map.wrapT=THREE.RepeatWrapping;
       return map;
     };
-    return {color:texture(maps.pixels,true),linear:texture(maps.linear,false)};
+    const result={color:texture(maps.pixels,true),linear:texture(maps.linear,false)};
+    assertTextureColorSpaces(result.color,result.linear);return result;
   }
   for(const kind of ["plaster","limestone"] as const){
     const maps=masonry(kind),surface=palette[kind];
@@ -117,17 +122,22 @@ export function finishes() {
   palette.hardware.roughnessMap = satinGrain;
   palette.marble.clearcoat = .35;
   palette.marble.clearcoatRoughness = .2;
+  assertTextureColorSpaces(wood.color,wood.linear);assertTextureColorSpaces(fabric.color,fabric.linear);
+  // Main traffic zone is honed by use; underlying atlas stays the same.
+  const wornMarble=palette.marble.clone();wornMarble.roughness=.34;wornMarble.clearcoat=.18;wornMarble.clearcoatRoughness=.30;
+  Object.assign(palette.touchSteel,{color:new THREE.Color(0xf8fafc)});
+  palette.walnutEnd.color.setHex(0xb68f70);
   const reflection = bakedReflection("estate");
   const glazing = [palette.glass, palette.visionGlass, palette.privacyGlass];
-  for (const surface of [palette.marble, palette.stone, palette.walnut, palette.brass, palette.steel, palette.polishedSteel, palette.iron, palette.hardware,
+  for (const surface of [palette.marble, wornMarble, palette.stone, palette.walnut, palette.walnutEnd, palette.brass, palette.brassRecess, palette.touchSteel, palette.steel, palette.polishedSteel, palette.iron, palette.hardware,
     palette.plaster, palette.limestone, palette.trim, ...glazing]) {
     surface.envMap = reflection;
     surface.envMapIntensity = glazing.some(glass => glass === surface) ? 1.25 : surface.metalness >= .5 ? 1.05 : .61;
     surface.userData.estateReflection = glazing.some(glass => glass === surface) ? "glass" :
-      surface === palette.marble || surface === palette.stone ? "floor" :
+      surface === palette.marble || surface === wornMarble || surface === palette.stone ? "floor" :
       surface === palette.plaster || surface === palette.limestone || surface === palette.trim ? "wall" : "finish";
   }
-  return palette;
+  return {...palette,wornMarble};
 }
 
 export function circuitGlow(source: THREE.MeshBasicMaterial, circuit: Circuit) {

@@ -34,7 +34,7 @@ Five screen channels and four subs stay fixed. Seventeen wall and sixteen overhe
 
 Behind the screen, five fixed cabinet backs follow the azimuths of the existing screen channels. The rack riser, wall trays, bass branches and mobile service loops are visual routes. Patch state remains on the studio rack.
 
-The studio Movement app and MC-33 panel use the same telemetry as the cabinets. Gallery geometry loads on approach. The mansion bake appends a GAL1 block with static vertex lighting and rail samples for both detail levels. Moving equipment interpolates between adjacent samples. Missing or incompatible data uses fixed shading. Low detail uses segmented leads and simpler drivers. Higher desktop detail uses flexible spline leads. Budgets are targets and have not been benchmarked.
+The studio Movement app and MC-33 panel use the same telemetry as the cabinets. Gallery geometry loads on approach. The mansion bake appends a GAL2 block with static vertex lighting and rail samples for both detail levels. Moving equipment interpolates between adjacent samples. Missing or incompatible data uses fixed shading. Low detail uses segmented leads and simpler drivers. Higher desktop detail uses flexible spline leads. Budgets are targets and have not been benchmarked.
 
 **Timing and peaks** · The WAV worker reads and deinterleaves blocks before playback. All lanes in a block are scheduled at the same absolute context time, with their relative sample positions intact. The worklet reads the browser's planes in place, fills missing samples with silence and uses a memoryless soft knee with a nominal ceiling of 0.89 FS (about −1 dBFS). This is a sample-peak ceiling. The audio driver, video presentation cadence, and browser scheduling contribute device latency.
 

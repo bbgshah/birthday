@@ -1,0 +1,1679 @@
+{
+  "version": 1,
+  "inputs": [
+    {
+      "path": "package-lock.json",
+      "bytes": 44560,
+      "sha256": "f481a4bb6eb48202a49fe7a2458e9a9a1cf44863fe7e914f070cdd89ea451ab6"
+    },
+    {
+      "path": "scripts/bake-cube-camera.ts",
+      "bytes": 983,
+      "sha256": "1e9c7dfd7c53c6a35b7b1e5ae2b4e987021907d4b4252fd1e263e9ec15de40d2"
+    },
+    {
+      "path": "scripts/bake-gallery-reflection.mjs",
+      "bytes": 4798,
+      "sha256": "7a83804cecb5d1216d6df75ccca7118a473dbc3934b1e6eb9c1aad9d0d165e63"
+    },
+    {
+      "path": "scripts/bake-gallery.ts",
+      "bytes": 5513,
+      "sha256": "59566669a1f4d8d7eebdd918ee0ed2fbc0e7584b737c5e8dd9749c1fd233e5f6"
+    },
+    {
+      "path": "scripts/bake-lighting.mjs",
+      "bytes": 5200,
+      "sha256": "d51afd1f8d5e70165fa6cfb1afe8411b536f9cbf69c7e47b2a4c2773794531e1"
+    },
+    {
+      "path": "scripts/bake-plant.ts",
+      "bytes": 1245,
+      "sha256": "6595a5f9be410dc4694ae028ce8f5d345a02173cd3cda5cb28ad7b7f98190081"
+    },
+    {
+      "path": "scripts/bake-probe-layers.mjs",
+      "bytes": 4205,
+      "sha256": "932cf059921b04967e3d194e1acb3de5caf1acfd4712093ad6dceb84d603694c"
+    },
+    {
+      "path": "scripts/bake-receipt.mjs",
+      "bytes": 3866,
+      "sha256": "c5fb4c13003fe0f99842e0e778a671fe5d60cbe1a66ec74f91973cb0ffd5d94d"
+    },
+    {
+      "path": "scripts/bake-reflections.ts",
+      "bytes": 7790,
+      "sha256": "1478049a6bdcd26a66fa2e4ad83ed8bb41f4ddfefb7528acaae519f68d965998"
+    },
+    {
+      "path": "scripts/compile-light-probes.ts",
+      "bytes": 13848,
+      "sha256": "050a7db58c1344849c585c6f8ba2828515862be7510db6517c955914e32f564d"
+    },
+    {
+      "path": "scripts/png-optimize.mjs",
+      "bytes": 5329,
+      "sha256": "7a2ca064c68306d0edc416a44b43c47db44b82935ef23f1fb596f6d7bcee7db5"
+    },
+    {
+      "path": "src/assets/brushed-silver.png",
+      "bytes": 29645,
+      "sha256": "329a4071589323403eeb0fbcafca7a2689741e2b483cd8548254361b5f3f0ffc"
+    },
+    {
+      "path": "src/assets/home-hub.webp",
+      "bytes": 20424,
+      "sha256": "a2fca1a91cb448497508cdb5a48397923d4dde4459f371dc1cae244f3a037d60"
+    },
+    {
+      "path": "src/assets/original-room-rug.png",
+      "bytes": 58553,
+      "sha256": "a1ea28f5c7e7b747741792de1e029d716383b2a08d1f043b67f9dba9c7980698"
+    },
+    {
+      "path": "src/house.ts",
+      "bytes": 14555,
+      "sha256": "d8c6150263397a4fc2e4ae45c63486c606b20ca5dc7d7dff9029ecba3f1c604d"
+    },
+    {
+      "path": "src/rooms/auditorium/architectural-glass.ts",
+      "bytes": 713,
+      "sha256": "4eabcc733956e21191598498435fc0dbf09caa4aed56c6af008f5f79ed89faca"
+    },
+    {
+      "path": "src/rooms/auditorium/architectural-light-layout.ts",
+      "bytes": 2061,
+      "sha256": "6761b07e76dd22c137df3663696dbb20b82749e54ff376f675aa465511a13813"
+    },
+    {
+      "path": "src/rooms/auditorium/architectural-light.ts",
+      "bytes": 1424,
+      "sha256": "2946917a9d6bc661c64daabaa973c78fb7a3373bd17bcf6d5737b4e797c45a02"
+    },
+    {
+      "path": "src/rooms/auditorium/backstage-route.ts",
+      "bytes": 1509,
+      "sha256": "432be8d66370117d4a28bc4d67cf69b22cb8317634f6e4e29cba04de9c4eccca"
+    },
+    {
+      "path": "src/rooms/auditorium/backstage.ts",
+      "bytes": 11769,
+      "sha256": "350ce5f73f9dc72f4a143d10a3a2cfc806f8a5a65bb9fd6ba0dd5e0380954609"
+    },
+    {
+      "path": "src/rooms/auditorium/breaker-bank-layout.ts",
+      "bytes": 1352,
+      "sha256": "3b5ae12136ec8cbfeb77500d91b8be2a60f3b253e9eb1f03466b46dad9ff5a47"
+    },
+    {
+      "path": "src/rooms/auditorium/breaker-hardware.ts",
+      "bytes": 4309,
+      "sha256": "3f663ec1e4600c4b065688ae53143e66e0f58e6e6f2759c2b22538f8d4ce0fcf"
+    },
+    {
+      "path": "src/rooms/auditorium/cable-identification.ts",
+      "bytes": 1247,
+      "sha256": "3f0a2f380c0418b8528706524d83e9192ce5071d5c9cbd8f1a7ddf786bf1d610"
+    },
+    {
+      "path": "src/rooms/auditorium/carpet-surface.ts",
+      "bytes": 2782,
+      "sha256": "fc2ed74f2c8bc74626c48026c08ddf0177338b49df8e07ce20af284db7cea10d"
+    },
+    {
+      "path": "src/rooms/auditorium/contents.ts",
+      "bytes": 1373,
+      "sha256": "e222fc172d6119016adf15b08763b25be5bb80c311e6b81b736fbf16269f7da0"
+    },
+    {
+      "path": "src/rooms/auditorium/control.ts",
+      "bytes": 2064,
+      "sha256": "0117b55a2f6b3a98c7d4d2928216888efe1658d10d4799a6b4a44941c21d3bed"
+    },
+    {
+      "path": "src/rooms/auditorium/cover.ts",
+      "bytes": 2152,
+      "sha256": "888e47b0986655cc63d8d46bcfe5d2eadea47540a294c0faad4498757fc78ad6"
+    },
+    {
+      "path": "src/rooms/auditorium/decor.ts",
+      "bytes": 7041,
+      "sha256": "89d5dfcf3bc6fa798ca57d497afe6c1f921bf2e908acfbdf953526a5aa45234c"
+    },
+    {
+      "path": "src/rooms/auditorium/distribution.ts",
+      "bytes": 11132,
+      "sha256": "e7194fc2e90b0164f9422f6a79260fb46984adcbe52579b38fb1dd219f28534d"
+    },
+    {
+      "path": "src/rooms/auditorium/door.ts",
+      "bytes": 4142,
+      "sha256": "42d9a2f8b10ee0240711e30030016cf2a8235360a7233103294852d979f2abc3"
+    },
+    {
+      "path": "src/rooms/auditorium/drape.ts",
+      "bytes": 3603,
+      "sha256": "8c793ed288730ef9697171014494ef62668492b0f1aa7db33cbcd17b83c24ab3"
+    },
+    {
+      "path": "src/rooms/auditorium/drive/audio-card.ts",
+      "bytes": 1634,
+      "sha256": "9de9a3431771fee32f0f0a16b3d61c93b813262c06972092a0efe70004ae90c6"
+    },
+    {
+      "path": "src/rooms/auditorium/drive/cache.ts",
+      "bytes": 865,
+      "sha256": "316380746ef6088baae129127e01c7284ac73909127b13a78f70035306af44eb"
+    },
+    {
+      "path": "src/rooms/auditorium/drive/library.ts",
+      "bytes": 2516,
+      "sha256": "267cdb434f5c588d9d34406bb7f00d2cd3f75e8ae0e341b681cd5a703218b7f6"
+    },
+    {
+      "path": "src/rooms/auditorium/drive/source.ts",
+      "bytes": 2551,
+      "sha256": "dab7384a248786cde53ee8a3aeaa4d487fe0cad1820ef2dbfd1fbc452a18b9af"
+    },
+    {
+      "path": "src/rooms/auditorium/fence.ts",
+      "bytes": 1627,
+      "sha256": "a88976cd5328d613283c4ecd65635464b1903f71ae82ec487a4b0eb0f6d83a86"
+    },
+    {
+      "path": "src/rooms/auditorium/finishes.ts",
+      "bytes": 3827,
+      "sha256": "1b0f5ee9bf03ed19461517ab9d39bef9a9ce49922493ef57876490fb6f8ea820"
+    },
+    {
+      "path": "src/rooms/auditorium/gallery-kit.ts",
+      "bytes": 12822,
+      "sha256": "573c7b8e9c307584aa3a12b8025667dc32a8f9c7510dd2bb7795130196f02aaa"
+    },
+    {
+      "path": "src/rooms/auditorium/gallery-light.ts",
+      "bytes": 1505,
+      "sha256": "5e17b97cc807065c09f2d11a1b41a8b5c22ec588d82c6136d9290ff030f7e42a"
+    },
+    {
+      "path": "src/rooms/auditorium/gallery-material-model.ts",
+      "bytes": 5534,
+      "sha256": "6bccc737059200e787379e543af6d778f4734208ca581a79cc1be430632c660a"
+    },
+    {
+      "path": "src/rooms/auditorium/gallery-plant-detail.ts",
+      "bytes": 5086,
+      "sha256": "232964f471d4f21f24aed219ef28923b3f38bbfbd665662fb3afb35e819110be"
+    },
+    {
+      "path": "src/rooms/auditorium/gallery-preload.ts",
+      "bytes": 818,
+      "sha256": "43e467c76e28d5fa758ef2c0707a08b3dea57299bfca774df0acee2133db1e69"
+    },
+    {
+      "path": "src/rooms/auditorium/gallery-speaker.ts",
+      "bytes": 7814,
+      "sha256": "bc14b73f3093db2300b20c238dd48ac6d23cbdf8570f3ae51a621255db475c6e"
+    },
+    {
+      "path": "src/rooms/auditorium/gallery-trim.ts",
+      "bytes": 4494,
+      "sha256": "868fa8be2448994b7fbcd4cc0d713a63a31e7c5639dc98272d2ee0044138766f"
+    },
+    {
+      "path": "src/rooms/auditorium/gallery-wiring.ts",
+      "bytes": 4953,
+      "sha256": "24b34b10adf01dfb6704015e57cb8a00e05821d6fc881c9fe755dd5912bd3f56"
+    },
+    {
+      "path": "src/rooms/auditorium/hall-camera-route.ts",
+      "bytes": 1065,
+      "sha256": "766fae2ca1aeb14904639119c586db5877487092114b1ae32250360d1c93b494"
+    },
+    {
+      "path": "src/rooms/auditorium/hall-detail-model.ts",
+      "bytes": 5155,
+      "sha256": "a68365297c6ba99a77be9f48a2c038841b5735c3409c12c88e1577b10591d965"
+    },
+    {
+      "path": "src/rooms/auditorium/hall-grille.ts",
+      "bytes": 1439,
+      "sha256": "611792521f13b1aabb9eb0a40fa462379dce98c8d91973564eb684220a48075f"
+    },
+    {
+      "path": "src/rooms/auditorium/hall-seat-detail.ts",
+      "bytes": 1620,
+      "sha256": "b7198ca86dc8e645f94fcf1d96cbfc8a6e809889268bf110af0da081610d3e56"
+    },
+    {
+      "path": "src/rooms/auditorium/hall-speakers.ts",
+      "bytes": 2644,
+      "sha256": "ec3704ef233d25c287ee0650f127fed34e6aabe415f70e539a6318a5090066ae"
+    },
+    {
+      "path": "src/rooms/auditorium/hall-wayfinding.ts",
+      "bytes": 1729,
+      "sha256": "63f0d9ffc9e36ac92113c1a3e7787583215d2f01051f2ae0c4c61433216b120e"
+    },
+    {
+      "path": "src/rooms/auditorium/index.ts",
+      "bytes": 8179,
+      "sha256": "ce5a01d4190faa95574c2236073a54129953cef4d0b1cc3e590a41d68ae0cd29"
+    },
+    {
+      "path": "src/rooms/auditorium/instrument-hardware.ts",
+      "bytes": 2565,
+      "sha256": "08f4ac8d8d6149e2b58af4ce0da7da71da15e3294b003742c01a87a020e4326a"
+    },
+    {
+      "path": "src/rooms/auditorium/instrument-model.ts",
+      "bytes": 1651,
+      "sha256": "693d0d6477703774907e900835420608ea0fe896bdfa2c0bd2560b2f780c417e"
+    },
+    {
+      "path": "src/rooms/auditorium/kit.ts",
+      "bytes": 9817,
+      "sha256": "47d35524ff694ce0b347f031bd76931392d66ab0bba186cf826eeedf156b22bc"
+    },
+    {
+      "path": "src/rooms/auditorium/layout.ts",
+      "bytes": 13180,
+      "sha256": "cd9c0e7bb36222fe71dece68600c3814b987446eff2eac185ffe40aac0354e78"
+    },
+    {
+      "path": "src/rooms/auditorium/leather-detail.ts",
+      "bytes": 2463,
+      "sha256": "6c81a80306cba49b286427d115a89cf62bb559e485eacf7c1824ce98d4dac6a0"
+    },
+    {
+      "path": "src/rooms/auditorium/levels.ts",
+      "bytes": 3280,
+      "sha256": "e7396e8a283f0b2c2038b168604c7311a212b50b68d342ac64bec9e8517af8f2"
+    },
+    {
+      "path": "src/rooms/auditorium/metal-detail.ts",
+      "bytes": 2077,
+      "sha256": "1e2e025b7233a041b4e3261817cadb52f4cbc47749cff934be9c79f723f6b1a5"
+    },
+    {
+      "path": "src/rooms/auditorium/movie.ts",
+      "bytes": 18651,
+      "sha256": "7ea30efc663ce3369f366157da1b9b7a50650f402367d6a4e8f3222f79c1de60"
+    },
+    {
+      "path": "src/rooms/auditorium/piano-notes.ts",
+      "bytes": 479,
+      "sha256": "7864f7d0e1c756eaad64a2c8097d4d833c0ba587183931a851fa1cb7f7abe79a"
+    },
+    {
+      "path": "src/rooms/auditorium/piano.ts",
+      "bytes": 3673,
+      "sha256": "16ccab32b8c8b4be78ff973da99d8330fdd3913f5092089427254c86cabc28e7"
+    },
+    {
+      "path": "src/rooms/auditorium/plant-reflection.ts",
+      "bytes": 2478,
+      "sha256": "18f2f4b63a1704ff4a735d42313b229f92dc52355f482afb68ae017f7eeb6f74"
+    },
+    {
+      "path": "src/rooms/auditorium/plant-route.ts",
+      "bytes": 1265,
+      "sha256": "c95b6802cf330cf37a0e94fce0a5bd69512f26f5c6e553d72683b7ebb8b189d0"
+    },
+    {
+      "path": "src/rooms/auditorium/plant.ts",
+      "bytes": 9917,
+      "sha256": "17d181d014c96e9877722bbcd91e890a977a49f1cd2a8b21444fa064d1c9e3c8"
+    },
+    {
+      "path": "src/rooms/auditorium/play-piano.ts",
+      "bytes": 9628,
+      "sha256": "398c893b013f5d273f0ae69b8a6b7e943478d0c6aa172b4b4302f273bacd6315"
+    },
+    {
+      "path": "src/rooms/auditorium/power-panel.ts",
+      "bytes": 8999,
+      "sha256": "59bf99e667b38e71b44ae680515a6f61648636a96b58da46093acd1373d926bf"
+    },
+    {
+      "path": "src/rooms/auditorium/prop.ts",
+      "bytes": 7694,
+      "sha256": "f0b24b70a97bf234818fb09a1c712fb255e35abc09274a6bce51a59ba9589907"
+    },
+    {
+      "path": "src/rooms/auditorium/screen.ts",
+      "bytes": 841,
+      "sha256": "a4fc45c0345d830a7c7e99414c8cccbaa7d05b4a51ef1c854b3fd7e788c9dfd6"
+    },
+    {
+      "path": "src/rooms/auditorium/seats.ts",
+      "bytes": 3997,
+      "sha256": "249e859158ad5e76642c5a62c91aa581dbdf79107e6d870f0df6af72a8ef1ae9"
+    },
+    {
+      "path": "src/rooms/auditorium/service-route.ts",
+      "bytes": 2944,
+      "sha256": "7f4b3121204a1030216c61af11a1d86e0b1dc65081420aa5a2c74c87f44174dc"
+    },
+    {
+      "path": "src/rooms/auditorium/silver.ts",
+      "bytes": 1481,
+      "sha256": "500d22db00c3ec2876e8fa27407e0b0f62d343ad617bd2e41ef6a159caf97fe0"
+    },
+    {
+      "path": "src/rooms/auditorium/speaker-gallery.ts",
+      "bytes": 24877,
+      "sha256": "cc58f35559868123e5b8d2f06c154ab8332fb2d3bd0e872824abe7102b8ff528"
+    },
+    {
+      "path": "src/rooms/auditorium/speakers.ts",
+      "bytes": 3781,
+      "sha256": "d2d28f4dfad294d8331d8484ac55f6752938671474cba2932815e6aeb8b2c021"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/acoustics.ts",
+      "bytes": 5348,
+      "sha256": "84fb3a99ff862a39ee47ca98fe8a29a6a4dd291f4707c0c24969dbdd75894298"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/audio-reliability.ts",
+      "bytes": 2125,
+      "sha256": "f495380c1f2ed155288b5a985807f3e90eb13960335e096b0ae85289cd399ef9"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/audio.ts",
+      "bytes": 1127,
+      "sha256": "c7488636eb3eece278a263be4fcd7723020a6c5d97e3ea49d3e517e550bb3b36"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/channels.ts",
+      "bytes": 2036,
+      "sha256": "d25e67b2676aed8183e5ad4befa64ce34604449c89ab76baa8fabb1f40f882d3"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console.ts",
+      "bytes": 12150,
+      "sha256": "6420c1e1d7fdea2bd243ecfaf225bb7d67a0d980585fefaf6347ab734e1049b9"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/desktop.ts",
+      "bytes": 16860,
+      "sha256": "abb144958626ab03c07aeaffcf16f5bae7e02f2f9ff8d3327f5270f2a6af8833"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/equipment.ts",
+      "bytes": 6591,
+      "sha256": "b4e4ed1e62a7c10d15cdc14170144198c261827d6a8f2e5a978d57b51f381cb7"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/meter-model.ts",
+      "bytes": 1168,
+      "sha256": "e16c4b2581c71cd81b75aca93be172425ec45c5a48a206b088b8b5613a322262"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/meters.ts",
+      "bytes": 2241,
+      "sha256": "5cd56f711fa8a3883604e15ff3290d1600509713771710ab64766d9cefa91c5a"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/route-model.ts",
+      "bytes": 3720,
+      "sha256": "2d546ba6902ed538b3414a4ec583aacd2bc369711b10b5b7782390cb38c28fad"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/routing.ts",
+      "bytes": 9447,
+      "sha256": "a14e69428bde70f470dfadf85119d5cb1810fd4e562a26d637332f11d6bf14fd"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/snapshot.ts",
+      "bytes": 3689,
+      "sha256": "d1528b87134ea82d5d3f562724313a667bd212a131f9e3af7be2a61e09bdeb34"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/workspace.ts",
+      "bytes": 2873,
+      "sha256": "665c097f4657547e08a6fbac5c941b75af8e319e2f1f819dfb3406e726c877e5"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/controls.ts",
+      "bytes": 9028,
+      "sha256": "1d91592a59bc186727e0ff5560f847a7125fa63b6480cf03f5764cdd9810340e"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices.ts",
+      "bytes": 778,
+      "sha256": "214983d8482aaa8deed0a7641e9e23181d68685cb08b31468dc734e741f50f1c"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/av-processor.ts",
+      "bytes": 9284,
+      "sha256": "b78402164f7de7b1da14b0c486455be7f06ad3e1d0aed43726715b038421b39c"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/cinema-processor.ts",
+      "bytes": 8878,
+      "sha256": "1dbbb09a511305ba6ade6718f5eaa582a3761adfd1df220889b3deb1b1476a7f"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/graphic-eq.ts",
+      "bytes": 2492,
+      "sha256": "a37d22626f1e68ac27d9922e1c1f280aae994009a21e5fd6ff68be5ee44738f2"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/limiter.ts",
+      "bytes": 1764,
+      "sha256": "44a362dcf63b637675ece6b390f7747dd44ceb586b57d0d1349875f329d48a41"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/meters.ts",
+      "bytes": 4524,
+      "sha256": "cd5586be6fb6e862d1566578d3ee46fa764f1b76e481a5c1848669c02e434de9"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/mixer.ts",
+      "bytes": 7237,
+      "sha256": "816ac5c24e175eea8b3588ef2d880a7a3a6ee3e28f4dd1b26323b9d607e954f8"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/processing.ts",
+      "bytes": 285,
+      "sha256": "3dff0a92158995a24dee77490fe9f4250d7535eadd4ac9bce2e55fed44e398b7"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/shared.ts",
+      "bytes": 3438,
+      "sha256": "b0e2d714ddb67fcd6a468e4575862f116dd41344d1d1809c9c3addda2da78fed"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/sources.ts",
+      "bytes": 10821,
+      "sha256": "332b4aabb9b44dfbfe5aae264f35864f2af5d1768b4e43bc637dacadf709d376"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/speakers.ts",
+      "bytes": 7564,
+      "sha256": "36e56a2de6f8a9aaae8368415d26033dab14ae50caba9987880c9af3ad8ca9ee"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/stagebox.ts",
+      "bytes": 2802,
+      "sha256": "e2c966c1bd39f6ed7815b7734a052786581597aa76be42daf084f385c129f6c5"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/devices/video.ts",
+      "bytes": 4969,
+      "sha256": "5106b99bf3edfe430f435aca051cd75b0ef0bf87b3a0001fcda23c329208f979"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/discrete-worklet.ts",
+      "bytes": 767,
+      "sha256": "2afba5173e1325bd4ca8448d74451ccbe76d8dbe74346dc344c0a39a1f5a3e3e"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/discrete.ts",
+      "bytes": 3640,
+      "sha256": "1ad8fb2d14806332efebf2506f86e3114ce7c59e6f6b4a1abe1bb64d22c46ae4"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/engine.ts",
+      "bytes": 14365,
+      "sha256": "dd3d567d25773c6630a20ec1b548c03a74a18af93e22f3d77ea8d14755e9b85a"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/field.ts",
+      "bytes": 10304,
+      "sha256": "8c81963b709e3868582c66acf574b61e86d966a1ca5c1c44021c63c4eac236e6"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/frame-observer.ts",
+      "bytes": 1338,
+      "sha256": "3b1491ffcdadd1476501119dd446131435b5b3200d12d3e4937f38d08be487cc"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/gfx.ts",
+      "bytes": 5749,
+      "sha256": "f16e8ff82e715dafd8e20faf501c2bd531cbb6d60d73ef62f0549db442a2f7be"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/hall-gain.ts",
+      "bytes": 813,
+      "sha256": "05c0924735042d87594042905e0d11282509c015ef5b18a29084eacc831fcd00"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/hall-room.ts",
+      "bytes": 1390,
+      "sha256": "38a827e6845c0ac8faad75d271eed290b51ed70709380f65dbeed696ca1f7a2f"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/index.ts",
+      "bytes": 8272,
+      "sha256": "efe2c8eb566c83af0406d4f2f0abfd837751b2977f3e4164b60b571cc46e8628"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/light-layout.ts",
+      "bytes": 2366,
+      "sha256": "7351313d7b37de33cb974a5120ae40f9dcce8d7964713bca2fe9cfd7d7bb23a3"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/lighting.ts",
+      "bytes": 3378,
+      "sha256": "5981007bee5d7dc37c036429e9b9feb61e6e98e0bc410eed81b2448af012ca7b"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/listening-zone.ts",
+      "bytes": 2053,
+      "sha256": "5d2dfda721da8b774dff9c8a87a10c15eccb2e3526b87c9293c1ca20c49ee9bc"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/local-audio.ts",
+      "bytes": 3492,
+      "sha256": "66068865946406968ce0726eb69f52de84cb810db08710176753231edae0e30e"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/motion.ts",
+      "bytes": 5911,
+      "sha256": "a18f041c2887482d7e6bb15cd3170ef3bb9abe8b425cf6c8305d381bd2f2f4af"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/movement-display.ts",
+      "bytes": 3486,
+      "sha256": "c4a6a967391e1792adf165c359228800dd5d4487c8d68ae9f49b66ff9ec3f51a"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/object-worklet.ts",
+      "bytes": 9110,
+      "sha256": "34a9265dd7ab3a3bed07e2253dc586c788e546c78aad35d633c692463099b441"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/objects.ts",
+      "bytes": 4115,
+      "sha256": "9b30dcb2195e57c9ef10bb22a9d7d6828608fa77d8146857768116af1cadf8c0"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/panel.ts",
+      "bytes": 5144,
+      "sha256": "b353f8545784443b9d5ea0fe70ad273b10b477301fd1fac855ad4d074a279856"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/patching.ts",
+      "bytes": 686,
+      "sha256": "e86e622f58c7445b644b79cc601efa8dd56640e972b9d7cf3c0703ec6a56b046"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/pcm-worker.ts",
+      "bytes": 817,
+      "sha256": "5c1053a7d1d0e4b1c7cee9d6f400e4482d2dbbf6b22ed92c9f923a0c320ba799"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/pcm.ts",
+      "bytes": 3683,
+      "sha256": "68fe7bbf6006fb74aa76586daf0626cc1ed6e0474758cc2b71b4a4ecf92ed0a9"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/rack-refresh.ts",
+      "bytes": 854,
+      "sha256": "d6b57635c06ee7be53f86ab73aac4e281ef27696e203ec0bed96052b87755987"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/scene.ts",
+      "bytes": 35860,
+      "sha256": "afb1b4b025b9d850c602f95ce884d3b6ea071bcf864bbf826f4520ea6c3d9c5e"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/scopes.ts",
+      "bytes": 2749,
+      "sha256": "218b764bda4c2c2fd8f615920df47a6f0803e5a13a15db3c525e2de7831230ef"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/spatial.ts",
+      "bytes": 11484,
+      "sha256": "3d60a2d15822ca6ee8879bdf12915bd75630d294a4bc9ee32d8b3106c13646a1"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/stem-transport.ts",
+      "bytes": 6482,
+      "sha256": "0f25d5708fb06d547f9d8fe5a4b31a892b96b81065e1281464e875188579e2e1"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/stereo-bed.ts",
+      "bytes": 3309,
+      "sha256": "717895291c7c4bd6b7f93fca46f005b9f0005ef816bfb456ed593e83442a6589"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/types.ts",
+      "bytes": 1900,
+      "sha256": "8139d79e76dcef93ede4f247edaf80dc2ebd54d23760b2b0b6630ea492acfd89"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/util.ts",
+      "bytes": 1466,
+      "sha256": "46fb07c129344d31959f9a6551f5907ba5041fa38298b2f59a74f667c3507c08"
+    },
+    {
+      "path": "src/rooms/auditorium/studio/video.ts",
+      "bytes": 6828,
+      "sha256": "bf73ba8f1f2a3213fa018ef641cab701bf3ce7e031fa15dff4889eca0721882b"
+    },
+    {
+      "path": "src/rooms/auditorium/surface-detail.ts",
+      "bytes": 4513,
+      "sha256": "e554be2ed96ab9e60f0480efa29717e52f3e32a1b0bf5b8770ed2bf919e48186"
+    },
+    {
+      "path": "src/rooms/auditorium/switchgear.ts",
+      "bytes": 16326,
+      "sha256": "5a3d2c0c3d7bee9c813bce94263155ebaef77e80b03b9504f42b15991337f0df"
+    },
+    {
+      "path": "src/rooms/auditorium/tex.ts",
+      "bytes": 3872,
+      "sha256": "d463ef012ccb474436715f5903b21a5dd20a17264afbd119b6e83028a9746b70"
+    },
+    {
+      "path": "src/rooms/auditorium/tray-route.ts",
+      "bytes": 1186,
+      "sha256": "2fd3a262dfe31465682f977decf139a641c30d98ad365139f4385f9a1c8d52f2"
+    },
+    {
+      "path": "src/rooms/auditorium/under.ts",
+      "bytes": 5221,
+      "sha256": "2bccd18ee5bfe5990d03ceadea3f9ec1503f7765cad143cc6ac010b910030074"
+    },
+    {
+      "path": "src/rooms/auditorium/wing.ts",
+      "bytes": 2704,
+      "sha256": "91d2978fff30b20c8b4cf48380b3c7bbc24d4a8401bc05da66e7734d5dae7a34"
+    },
+    {
+      "path": "src/rooms/canvas-mount.ts",
+      "bytes": 751,
+      "sha256": "ab6a7f31b047cbd9990ebc65f62c6dd90b6a8d6dba3be8396351ae2cf7ec5cfa"
+    },
+    {
+      "path": "src/rooms/collision-grid.ts",
+      "bytes": 1997,
+      "sha256": "58da992697ad05476205d567239625b160392725ad2c3b605ff57e996a6becf5"
+    },
+    {
+      "path": "src/rooms/device-canvas-pool.ts",
+      "bytes": 1998,
+      "sha256": "6b6326eab41d79cd6347d1fb2595ece93d56618dc3b38be19f574e71e8aa2262"
+    },
+    {
+      "path": "src/rooms/door-hold.ts",
+      "bytes": 1578,
+      "sha256": "9d8f08b4b1f38b615291d6154195d88e04f940c243332c416206cdd4bf381c3a"
+    },
+    {
+      "path": "src/rooms/geometry-cache.ts",
+      "bytes": 1816,
+      "sha256": "25403abf207726d6c319c3a15a97d25c2b51849d4b55d1d3dc21b09cb0ba45b0"
+    },
+    {
+      "path": "src/rooms/gpu-timing.ts",
+      "bytes": 1651,
+      "sha256": "87163ee822e2d59b0d82c9b684d903509c90bc45688382f0143bc8f7c17ca391"
+    },
+    {
+      "path": "src/rooms/index.ts",
+      "bytes": 1262,
+      "sha256": "ce59b0ba0cb8447b8d522547f32a2dc6ca524e23bb536df276338d8dec056806"
+    },
+    {
+      "path": "src/rooms/interaction-grid.ts",
+      "bytes": 2466,
+      "sha256": "9530734f262cc851fc9a5aa4946871d86dab52a25ed0d2fed40ae410458c04ff"
+    },
+    {
+      "path": "src/rooms/lazy-room.ts",
+      "bytes": 2138,
+      "sha256": "1f017814aca2ebb1fac24b1e6258e43991714290e3c0e59c165b566d1ee0e409"
+    },
+    {
+      "path": "src/rooms/mansion/annex-lighting.ts",
+      "bytes": 2419,
+      "sha256": "a5909131abff255bcb37aa69dec9d6c1b318a4f6c8410b9a08eb35a7eb02f079"
+    },
+    {
+      "path": "src/rooms/mansion/architectural-detail.ts",
+      "bytes": 2741,
+      "sha256": "cff911e392e0c1748af5fb3f0a6de4461427302ca1de7b69c7ddb5ac8340aad3"
+    },
+    {
+      "path": "src/rooms/mansion/architecture.ts",
+      "bytes": 11408,
+      "sha256": "f08734bc4e16e8a154dea4e1c65fe550d45e3e6d7edeb941ffe3407c46700aaa"
+    },
+    {
+      "path": "src/rooms/mansion/archive.ts",
+      "bytes": 13793,
+      "sha256": "4f09879ff8a76617b97ecf62e2c1dd880a741c4c3083e3a0646f344880db425d"
+    },
+    {
+      "path": "src/rooms/mansion/atelier-layout.ts",
+      "bytes": 1139,
+      "sha256": "2e29d688eed4bb247dc545103da881827acdb104322d04ac9a33d8d843ddb121"
+    },
+    {
+      "path": "src/rooms/mansion/atelier-ribbon.ts",
+      "bytes": 994,
+      "sha256": "3bca1dff0dffd9b0f66493651c2241577fb8c0891fde799d9c2d9388cb6cb56b"
+    },
+    {
+      "path": "src/rooms/mansion/atelier.ts",
+      "bytes": 10355,
+      "sha256": "7580df20a9ae906eb65a9a82e5af22d02d72d06144f71232ddecf7f7de72e1cd"
+    },
+    {
+      "path": "src/rooms/mansion/atmosphere-model.ts",
+      "bytes": 813,
+      "sha256": "f0ecee63f454af767c59ac418f3fb1620234a7730c3f5807b2416bec5c33a671"
+    },
+    {
+      "path": "src/rooms/mansion/atmosphere.ts",
+      "bytes": 1006,
+      "sha256": "c828b2fa2830d484a3742c1cffab22fb8866ba71e648b1d89acec3687061dbb3"
+    },
+    {
+      "path": "src/rooms/mansion/baked-reflections.ts",
+      "bytes": 8477,
+      "sha256": "bb5dd7fb2a85a25630dcc6d139612466db06051d042e569f5cd8b3d41330af77"
+    },
+    {
+      "path": "src/rooms/mansion/baked-sky.ts",
+      "bytes": 3714,
+      "sha256": "bdd6a27978472847fa9630fd4b5372b496b588ec36a5fe1a09fb5bf9b5813d82"
+    },
+    {
+      "path": "src/rooms/mansion/balcony.ts",
+      "bytes": 4791,
+      "sha256": "db36c76022f5a2a15ecfb1d423d7a87288665d725ad38cc79319c9b5d372b171"
+    },
+    {
+      "path": "src/rooms/mansion/basement.ts",
+      "bytes": 1073,
+      "sha256": "90b723c591ec3cc8b8b2e202f74eac463870695ffb52bca7b1600c383886f584"
+    },
+    {
+      "path": "src/rooms/mansion/box-reflection-model.ts",
+      "bytes": 1882,
+      "sha256": "ab432b9cae35160f32249004d532267d59940ff17c0f31f7d5b81a67bba283e2"
+    },
+    {
+      "path": "src/rooms/mansion/box-reflection.ts",
+      "bytes": 2579,
+      "sha256": "b3b917df61a4222ca2ecd517abee3c3a7af0a9b3e90853503ffc42d43ca4773a"
+    },
+    {
+      "path": "src/rooms/mansion/celestial.ts",
+      "bytes": 3528,
+      "sha256": "5e9fa9e884870767a365068cb0b67fc9877ef896d63901a1033290656b81d0ee"
+    },
+    {
+      "path": "src/rooms/mansion/chandelier.ts",
+      "bytes": 5200,
+      "sha256": "432be2f05348a30b18beb4fe255de11e4993cb688e1f5a9618a9418d5dcd01cf"
+    },
+    {
+      "path": "src/rooms/mansion/chess-layout.ts",
+      "bytes": 1405,
+      "sha256": "abd6f46e36c31fa40060852b257833743b904d2105b4ddce761775175b586ec6"
+    },
+    {
+      "path": "src/rooms/mansion/chess-lounge.ts",
+      "bytes": 18952,
+      "sha256": "ad8ccaeb1c924f0cdba46591ee5df709b3267b8adb7b16f019db98aa61425058"
+    },
+    {
+      "path": "src/rooms/mansion/chess-pieces.ts",
+      "bytes": 3392,
+      "sha256": "9e0a9c47407b9ed84c0f287f61d418e94b767ae687823351c3c77c6b498c6738"
+    },
+    {
+      "path": "src/rooms/mansion/chess-rules.ts",
+      "bytes": 11552,
+      "sha256": "700cbe4d10a199c75824bded8ac706efdebfb948dbf58f6704bd7eabdc54ed1e"
+    },
+    {
+      "path": "src/rooms/mansion/conservatory-layout.ts",
+      "bytes": 822,
+      "sha256": "a7a26da8643dccf218d61e8b759c61e22989ac72d3993e6bc5b2c43c2aad9a16"
+    },
+    {
+      "path": "src/rooms/mansion/conservatory.ts",
+      "bytes": 9718,
+      "sha256": "59f00ad0a9a097bf65fd7f983f63d818f35436975d8a2b40b6b1359aa1b75355"
+    },
+    {
+      "path": "src/rooms/mansion/contact-shadow-model.ts",
+      "bytes": 1807,
+      "sha256": "e34b2e9b5630ecad615bf3bac44ff47471a40e5b1e50e4a975b4bcd599621fa1"
+    },
+    {
+      "path": "src/rooms/mansion/contact-shadows.ts",
+      "bytes": 1767,
+      "sha256": "be27e2c62b5e29a6456c4324efef77ddb8eca004fa7def8fe0357e650dd659e2"
+    },
+    {
+      "path": "src/rooms/mansion/core-bounds.ts",
+      "bytes": 133,
+      "sha256": "9a3845c9bdff7d083e180ebb317906d27194847b7dd83aa7fc6b5514b2b3bcdd"
+    },
+    {
+      "path": "src/rooms/mansion/court-layout.ts",
+      "bytes": 645,
+      "sha256": "31bf0210fd71974d630af6395b3ae0a9f66c38b223ed5ad6ff25525ce6381346"
+    },
+    {
+      "path": "src/rooms/mansion/court-shot.ts",
+      "bytes": 3609,
+      "sha256": "3b89fd4a24ab4e836059642a160777da3029e9633394d1a790a24b75cc0d9058"
+    },
+    {
+      "path": "src/rooms/mansion/court.ts",
+      "bytes": 9334,
+      "sha256": "3b35c64787c8349079a59a1fb6f125e5de654aac8d02d2d00cfa2d934f04a9ee"
+    },
+    {
+      "path": "src/rooms/mansion/curtains.ts",
+      "bytes": 4861,
+      "sha256": "16b56485c669ac1d394dd02f83cfc889115b08ba8499a9a08f6be377162bb93b"
+    },
+    {
+      "path": "src/rooms/mansion/daylight.ts",
+      "bytes": 1592,
+      "sha256": "7efa28db81acba8815e2ba1718c93995247db03cbc7d8f4c430d141b8231bde8"
+    },
+    {
+      "path": "src/rooms/mansion/detailing.ts",
+      "bytes": 4496,
+      "sha256": "a5c0a707ba3cd39566b045a02539183252a3d9eae62251b483f75740f54a0084"
+    },
+    {
+      "path": "src/rooms/mansion/device-rooms.ts",
+      "bytes": 4087,
+      "sha256": "13ed3677e42866b9dd71bcd8e4c56552f65d735dccba8e6fe90424f1d61afa70"
+    },
+    {
+      "path": "src/rooms/mansion/display-glass.ts",
+      "bytes": 1340,
+      "sha256": "9225fe72e45c4cb4d27cebb9e454f968a76f5dff0555e1988ca426bce1e7b7ef"
+    },
+    {
+      "path": "src/rooms/mansion/draughts.ts",
+      "bytes": 5226,
+      "sha256": "e825def9538b510ab7e88f5305ff2a09bac806c7113754c88a256c02c224f1bc"
+    },
+    {
+      "path": "src/rooms/mansion/elevator.ts",
+      "bytes": 14505,
+      "sha256": "b48937bd636fb06d26eede51bb9b705f72c35cd079bc8507118e885b1be8404d"
+    },
+    {
+      "path": "src/rooms/mansion/environment-audio.ts",
+      "bytes": 4209,
+      "sha256": "b5bfb5ef9b0d07727aa0adb2e48d51354c05660a880ecf32e59e50403536004e"
+    },
+    {
+      "path": "src/rooms/mansion/fixture-energy.ts",
+      "bytes": 1266,
+      "sha256": "1f1da557439472188db343fab38e8c5713e8c6c4c30db40fb93f67a60dd1dca0"
+    },
+    {
+      "path": "src/rooms/mansion/furnishings.ts",
+      "bytes": 10554,
+      "sha256": "fa4ec22e0392800550b24a4bf795038942e2721427dfc70dd14a94f464cd8868"
+    },
+    {
+      "path": "src/rooms/mansion/gaming-chair.ts",
+      "bytes": 4113,
+      "sha256": "a4c99fb87799d5f3c22087daf77ea8de16615bec37167f60ebc3bfa4afc7d833"
+    },
+    {
+      "path": "src/rooms/mansion/garden-details.ts",
+      "bytes": 14148,
+      "sha256": "7855cbb49a92ebad08a0c2ceaa407a5ab84b0a5a42ebb918909d709e06e35df6"
+    },
+    {
+      "path": "src/rooms/mansion/garden-fountain.ts",
+      "bytes": 2255,
+      "sha256": "fdb42060caaef65d0f8e180a7ed231d96e210b7e747518eb4ea83c56d0763680"
+    },
+    {
+      "path": "src/rooms/mansion/garden-path-lights.ts",
+      "bytes": 1275,
+      "sha256": "8ec49161a86009ec6352e8edd92546cf9ca9abd93f960cbbc9e42cb52b51367d"
+    },
+    {
+      "path": "src/rooms/mansion/garden-trees.ts",
+      "bytes": 8715,
+      "sha256": "f775be9bfcf81f35102751817bc529bd242b2636a1dcd68a5d5492310ecf578b"
+    },
+    {
+      "path": "src/rooms/mansion/glass-optics-node.ts",
+      "bytes": 2037,
+      "sha256": "397d14050f2beaf16f5b780c7fbb8f76073567654633fd783c2a9dfd8423d29d"
+    },
+    {
+      "path": "src/rooms/mansion/glass-optics.ts",
+      "bytes": 1281,
+      "sha256": "93a53e523c18aaab9d6df7259573812cd866e03cee056b3ec61582a78301f4ca"
+    },
+    {
+      "path": "src/rooms/mansion/glass-rain-model.ts",
+      "bytes": 2452,
+      "sha256": "4069b730a647df48ed8049da5cfd74e0761d3025ee8933cda41aff75dbe4957b"
+    },
+    {
+      "path": "src/rooms/mansion/glass-rain.ts",
+      "bytes": 2381,
+      "sha256": "cfd97b7e240edb8e569fb18db61f86391b6a54aea5134183aa13ff9d9ee8d6b0"
+    },
+    {
+      "path": "src/rooms/mansion/glazing-profile.ts",
+      "bytes": 949,
+      "sha256": "6f1f3e52d5ccb79f416d72ecb8ca36eff6e4651ecced253dcd4b279f76dd337f"
+    },
+    {
+      "path": "src/rooms/mansion/greenhouse-layout.ts",
+      "bytes": 2302,
+      "sha256": "3573564e2c92bb113da1dc6ade53125eaa8c66d08aface3e8a61ecffea61456d"
+    },
+    {
+      "path": "src/rooms/mansion/greenhouse-model.ts",
+      "bytes": 3841,
+      "sha256": "c4ac3db9b8b3f5c9fb1f5419f2e518d762b2d912b2bd3ef99c5ffea51ed1970f"
+    },
+    {
+      "path": "src/rooms/mansion/greenhouse-plants.ts",
+      "bytes": 8774,
+      "sha256": "2b096153328ededfa0aef28c58199f71c7989c922ae465a9f341f60c013f1078"
+    },
+    {
+      "path": "src/rooms/mansion/greenhouse.ts",
+      "bytes": 17174,
+      "sha256": "83d1b943b4ad34952642b43e8c661fd9d8d81521383ff5ae113ffcd69d1086ee"
+    },
+    {
+      "path": "src/rooms/mansion/ground-surface.ts",
+      "bytes": 6631,
+      "sha256": "d6c8264f8061a7a22eb28f770ad3d23f06ffe3c2c5d4b5d3aa3ccfec058405f7"
+    },
+    {
+      "path": "src/rooms/mansion/grounds.ts",
+      "bytes": 7210,
+      "sha256": "c91aff3ec1daa8ac4a8115ea3a783ea7bc470e69b5c31b75c8c54d0491b84b27"
+    },
+    {
+      "path": "src/rooms/mansion/index.ts",
+      "bytes": 5504,
+      "sha256": "18708f20dbd63b2e1b9bc28b7116c7ffbc5bb2144e1e8992a3bf1292f43fb8fe"
+    },
+    {
+      "path": "src/rooms/mansion/kit.ts",
+      "bytes": 9802,
+      "sha256": "b4460f4782d5ced5e06f02f641b6d80f88d4d2fab0df50590659f05f8352a4f4"
+    },
+    {
+      "path": "src/rooms/mansion/koi-fish.ts",
+      "bytes": 4811,
+      "sha256": "514e89b8b823ab035e161cffb1d01b2d551d9f96d500035425b8407e98cb7147"
+    },
+    {
+      "path": "src/rooms/mansion/koi-garden.ts",
+      "bytes": 10387,
+      "sha256": "1737b7b090f9fe664f7f8f914e5363159b5858c9f89b3109e24550d83366f60c"
+    },
+    {
+      "path": "src/rooms/mansion/koi-layout.ts",
+      "bytes": 769,
+      "sha256": "9c094fcafdaeffb2ee2ab000832d1b332f533113326b036fbeba883c1bc0989f"
+    },
+    {
+      "path": "src/rooms/mansion/koi-motion.ts",
+      "bytes": 1343,
+      "sha256": "985f3923a9356e2dbb47358ad1ffc7d98f44a5cac6c3efdb83487f6c539d19ac"
+    },
+    {
+      "path": "src/rooms/mansion/layout.ts",
+      "bytes": 5317,
+      "sha256": "4028908582083a0da2f9c36267474d4b91ff7eb7375e9449fb98366f1ac03b0a"
+    },
+    {
+      "path": "src/rooms/mansion/leaf-light-model.ts",
+      "bytes": 766,
+      "sha256": "694a26f1d23ebccd1164bc3ab5ef3db03289f9065622750ea590dd4412ed1c4f"
+    },
+    {
+      "path": "src/rooms/mansion/legacy-room/balcony.ts",
+      "bytes": 8080,
+      "sha256": "373754a0b7bb3f3fb2eaf6d166b20fbdb74d29d63c091a3600b8496a9c17f1db"
+    },
+    {
+      "path": "src/rooms/mansion/legacy-room/curtains.ts",
+      "bytes": 1082,
+      "sha256": "8a935fa544957a45f315364b9e8cc6eb7a778fe1efaab2de2f09705041d60902"
+    },
+    {
+      "path": "src/rooms/mansion/legacy-room/interior.ts",
+      "bytes": 11769,
+      "sha256": "05a5b78f62428c349fc2cee29eede0e0b131687acf3b9953ec45724fc73d598c"
+    },
+    {
+      "path": "src/rooms/mansion/legacy-room/layout.ts",
+      "bytes": 1785,
+      "sha256": "61761af6b1a48f1cc744ec4fa00e9cd3908e27c2b06dc278bbee807bee68388f"
+    },
+    {
+      "path": "src/rooms/mansion/library-layout.ts",
+      "bytes": 1120,
+      "sha256": "3de8cf4f0de0d54d936a38640da1cca468afe66e3db93dc2d42d0b8349ccc33c"
+    },
+    {
+      "path": "src/rooms/mansion/library.ts",
+      "bytes": 14672,
+      "sha256": "968c850227db44f55c3120d89fe935bb411992569dc3961b53745644956a2979"
+    },
+    {
+      "path": "src/rooms/mansion/light-fixtures.ts",
+      "bytes": 983,
+      "sha256": "baa14d1c5a21b0c0365fb8b42f7331894dc8ef2181560311d30babc18ab2d49a"
+    },
+    {
+      "path": "src/rooms/mansion/light-probes.ts",
+      "bytes": 6448,
+      "sha256": "3cfaed483c54da1d7f0c10c626a65ff8beeeeeb3e66fff5092de78d2c49d7c3b"
+    },
+    {
+      "path": "src/rooms/mansion/lighting.ts",
+      "bytes": 11525,
+      "sha256": "bdfd23e2491f5c3e600b692707d3b5514dd7f18e5870a1ee9c1d778ac97d7a31"
+    },
+    {
+      "path": "src/rooms/mansion/lotus-pads.ts",
+      "bytes": 4278,
+      "sha256": "7053cef851abdca5837181fb21018bdbac0176240bff194be2b13726fdfbceb3"
+    },
+    {
+      "path": "src/rooms/mansion/marble-surface.ts",
+      "bytes": 4139,
+      "sha256": "ffaf708d6ffb22a3135fa756f46e2cf10f95690248f0e9abfb2d5f39cf938287"
+    },
+    {
+      "path": "src/rooms/mansion/masonry-surface.ts",
+      "bytes": 2783,
+      "sha256": "1f1ed70dbc13710e365d48919d61a783b90c94d0e12e71c055ad5fb8b6f7a73f"
+    },
+    {
+      "path": "src/rooms/mansion/material-finishes.ts",
+      "bytes": 2253,
+      "sha256": "8b89fc1349dafc01d2016a8eb0fec0b0b80362ec3f844a04ebf884976f480de5"
+    },
+    {
+      "path": "src/rooms/mansion/material-model.ts",
+      "bytes": 3804,
+      "sha256": "9ea58760f0c898e993aaf71c1d667331ae46c5c13e4914f870650b3806a4792c"
+    },
+    {
+      "path": "src/rooms/mansion/music-instrument.ts",
+      "bytes": 7489,
+      "sha256": "a2085307f36fd8ca86356257cb08425d7f8c27311af37aed631612f02f140cdd"
+    },
+    {
+      "path": "src/rooms/mansion/music-layout.ts",
+      "bytes": 2521,
+      "sha256": "55fd22f4a0f1a34a8ecd518e85f57815087ded8a38bfb3664f80aa949694b22b"
+    },
+    {
+      "path": "src/rooms/mansion/music-pavilion.ts",
+      "bytes": 11294,
+      "sha256": "88950d34a9d88335dacc774a2c9e3a9c5d29cb2b7267041a9baa1db6215f7e7f"
+    },
+    {
+      "path": "src/rooms/mansion/music-session.ts",
+      "bytes": 11689,
+      "sha256": "3abf2d69e6e0f5710146b5776fd16aefadc16003b936204b1fd18a8c4ede2f46"
+    },
+    {
+      "path": "src/rooms/mansion/observatory-layout.ts",
+      "bytes": 1085,
+      "sha256": "0d5e7825dffaa9e8b2991866e996fee53855e900f54ff1dffff14b342dad29ff"
+    },
+    {
+      "path": "src/rooms/mansion/observatory.ts",
+      "bytes": 8984,
+      "sha256": "85bb062b32a82d79c48dd5566bb428c329b0122d8d277093df32c0b0838a31c0"
+    },
+    {
+      "path": "src/rooms/mansion/outdoor-model.ts",
+      "bytes": 4371,
+      "sha256": "e8019ee6924ca78d7a9124e283db4ba4a67d7a985d48e6cad91d1ea1585a62c7"
+    },
+    {
+      "path": "src/rooms/mansion/power.ts",
+      "bytes": 7232,
+      "sha256": "f0525df4618584731fd2e9ad400e6baf27aeedeb159aed8011f2b14bb1544224"
+    },
+    {
+      "path": "src/rooms/mansion/probe-format.ts",
+      "bytes": 1866,
+      "sha256": "045c46a6fe0ddbff1267ee80d59250b437de5951107ec25c4988bc0fd91f1f57"
+    },
+    {
+      "path": "src/rooms/mansion/puddle-model.ts",
+      "bytes": 1727,
+      "sha256": "69c65160fbb64d4a1c86c2f2bd055c72b504a0c8940c2a7db740389ccca0ea9c"
+    },
+    {
+      "path": "src/rooms/mansion/puddle-shading.ts",
+      "bytes": 1809,
+      "sha256": "b1da566d0607b0e14aebf2128d925cd29f8a53605ebc7594c43868ddd27e545f"
+    },
+    {
+      "path": "src/rooms/mansion/rain-model.ts",
+      "bytes": 815,
+      "sha256": "3997e9389ad77ad1f97611a7ddb5da156be209e7f20ccd56e254df1baaded190"
+    },
+    {
+      "path": "src/rooms/mansion/reflection-capture-layout.ts",
+      "bytes": 3922,
+      "sha256": "dd2d14f9ae2676b7a4945aee4fb34340e2062f83db986acad5c1a0fe9fb66ead"
+    },
+    {
+      "path": "src/rooms/mansion/reflection-exposure.ts",
+      "bytes": 2915,
+      "sha256": "b097b697cf313fadc3482282a4376ac8e4f2a14f14c8dbc3875e9823dc6d337e"
+    },
+    {
+      "path": "src/rooms/mansion/reflection-probes.ts",
+      "bytes": 5880,
+      "sha256": "ffde242fd4cce09de9872be5c6b6c1141370e9c52ccef6c76e5e04627148d70d"
+    },
+    {
+      "path": "src/rooms/mansion/reflection-residency.ts",
+      "bytes": 2240,
+      "sha256": "0b0726e935db16400a009aa076314cef5c891dfae613a6cd26207496940a2244"
+    },
+    {
+      "path": "src/rooms/mansion/reflection-retry.ts",
+      "bytes": 695,
+      "sha256": "3fcadaf5d0ff8ee521bea8cbca84d19f1563e9415b988c5339f6f2d375760297"
+    },
+    {
+      "path": "src/rooms/mansion/reflections.ts",
+      "bytes": 13905,
+      "sha256": "01b89a932562cd3c0aaf58ae439c4ac769d08cdae2674d542e6c273158727917"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/ball-motion.ts",
+      "bytes": 3534,
+      "sha256": "69a0e1429a8aba3785ed4212f8dbbe66192874784d26d1df897edd71ab8f48b3"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/bathroom.ts",
+      "bytes": 2832,
+      "sha256": "f482970e4caa850bd71772b9f4094a2225485c927ab7d198a02697632281595e"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/billiards.ts",
+      "bytes": 2780,
+      "sha256": "8e08076d0e9e2f673b503be48f29f86863f2f5151f7c64909332eb81117bc47a"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/east-guest.ts",
+      "bytes": 210,
+      "sha256": "90e09b4611de5963e2e3ad84cb22ce3106ddffd5467200551b6229019f675ee2"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/garden-suite.ts",
+      "bytes": 204,
+      "sha256": "a183129e5cb3231b66d84e88eafc1a9d96ad75676297111b07db9ddb4d972e94"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/kitchen.ts",
+      "bytes": 2732,
+      "sha256": "40d8c5297356d084af5393b38184bd5493656cd65f192d01995d6b7a0ac4413d"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/silk-suite.ts",
+      "bytes": 202,
+      "sha256": "e48f48de42f6a65f18e13615c7faf93265689a4de2afcdac676561d30050df76"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/table-tennis.ts",
+      "bytes": 1545,
+      "sha256": "b9238141725e2aa7dce3f43eda3d6419f44e1e944e067fd078430d1394017ef3"
+    },
+    {
+      "path": "src/rooms/mansion/rooms/west-guest.ts",
+      "bytes": 208,
+      "sha256": "5ce7e7e60a778f6eb201d866efb8f49bd07ce6ec42b290199723eac0d9199275"
+    },
+    {
+      "path": "src/rooms/mansion/rotunda.ts",
+      "bytes": 3800,
+      "sha256": "baaf80eaaaa832e6ff5e79028f06d21bbd6903202f6fc1a4005a29594f919bd1"
+    },
+    {
+      "path": "src/rooms/mansion/screen-bitmap.ts",
+      "bytes": 2027,
+      "sha256": "1f1ea098cb85bb43cd87e6c0229e6cca5c5fb8fa955f91e86861a05aef56afcf"
+    },
+    {
+      "path": "src/rooms/mansion/screen-color-sample.ts",
+      "bytes": 2047,
+      "sha256": "80b73f9ffb041d274b404b8ddf5d17e3ce2d3f04d65e5d352ff7bc87e5618f28"
+    },
+    {
+      "path": "src/rooms/mansion/screen-light.ts",
+      "bytes": 9146,
+      "sha256": "c8843d79ab87b966a5f431079f7138b3690fda91d54df3c1d074459d1d5a49a6"
+    },
+    {
+      "path": "src/rooms/mansion/screening-layout.ts",
+      "bytes": 3655,
+      "sha256": "bde7d778e88a75f80dd4dfe23e43c4bc4f0480de4752e5b653e43c13eaf46e76"
+    },
+    {
+      "path": "src/rooms/mansion/screening-player.ts",
+      "bytes": 6933,
+      "sha256": "9c8e4d4af2569e918e8d2b6881eb658695f8e2b5e6bb84a7c840143a29787e58"
+    },
+    {
+      "path": "src/rooms/mansion/screening.ts",
+      "bytes": 12529,
+      "sha256": "c5c1d449cb71a9160dc77085383d0401039490209ae3d701767ad37f8e4576eb"
+    },
+    {
+      "path": "src/rooms/mansion/shadow-focus.ts",
+      "bytes": 3179,
+      "sha256": "cdb0afea4a895d08b45b389452ea02d076f1124519b8efe6c4018b45bf49be2a"
+    },
+    {
+      "path": "src/rooms/mansion/shadow-refresh.ts",
+      "bytes": 869,
+      "sha256": "23abc3776aeab3a6e81f2a6e2989e313d1f3bd76643585677d195ba272c8e8e2"
+    },
+    {
+      "path": "src/rooms/mansion/shore-geometry.ts",
+      "bytes": 1444,
+      "sha256": "fd7be2b1c854cfcee46bfa52ffa9f512908f8f1e4371042770e50c5782e98063"
+    },
+    {
+      "path": "src/rooms/mansion/sky-scattering.ts",
+      "bytes": 2899,
+      "sha256": "2575c6a718d12dd763f2f1e41fbc906ca29772e022d633446b788df11a71d8a9"
+    },
+    {
+      "path": "src/rooms/mansion/sliding-door.ts",
+      "bytes": 3555,
+      "sha256": "cd5d9544b8fe662eab9224b67f4e6ad2922b16b112c59c304be46aba1c5b4ff8"
+    },
+    {
+      "path": "src/rooms/mansion/stairs.ts",
+      "bytes": 5690,
+      "sha256": "45bedc9d0f3edd0d37a106a8361cb62c3536ecd7816f9d0ce1ed2a9453637227"
+    },
+    {
+      "path": "src/rooms/mansion/sun-shadows.ts",
+      "bytes": 3941,
+      "sha256": "cfd79677eda9cd647291b74e096ead7d19d6eae48ace92b7e6f1dfeb3f141029"
+    },
+    {
+      "path": "src/rooms/mansion/tray-ceiling.ts",
+      "bytes": 3270,
+      "sha256": "5bea22f1df48fd39cd052b9d94c3420454b03919348ed8dc243aeea92aa4d921"
+    },
+    {
+      "path": "src/rooms/mansion/tree-detail.ts",
+      "bytes": 4359,
+      "sha256": "0753e1f4bf7d90e6f575e088a82f124a2b93213f49ab2a1cc4870610777361b2"
+    },
+    {
+      "path": "src/rooms/mansion/water-impacts.ts",
+      "bytes": 3765,
+      "sha256": "fed0cfe6ce399cbabcf9aaf5c9736c22e08c87c3b6bc418038fd4fe8cdc94268"
+    },
+    {
+      "path": "src/rooms/mansion/water-normals.ts",
+      "bytes": 2902,
+      "sha256": "4110906a873274b8a17b26d9033fc1a088e02aa89c92132e9ac533e53675f163"
+    },
+    {
+      "path": "src/rooms/mansion/water-surface.ts",
+      "bytes": 4365,
+      "sha256": "208936af064c17efe848c98e42f902bf53aec82be7bec5ab9aff2eafc902b549"
+    },
+    {
+      "path": "src/rooms/mansion/weather.ts",
+      "bytes": 6508,
+      "sha256": "05be03195baf57ae623f36d41878cb293dd5b7157cf083e293cc3fd33edd58f8"
+    },
+    {
+      "path": "src/rooms/mansion/wellness-layout.ts",
+      "bytes": 1017,
+      "sha256": "e3bf90429ccebfe1ea2e5d5f316609f8d3273e80652142aa12fdbbd910a96421"
+    },
+    {
+      "path": "src/rooms/mansion/wellness.ts",
+      "bytes": 9364,
+      "sha256": "a88f72e3c1493892d9f6d6243a6c68346626412279dcaca87aab3618ee7d6f12"
+    },
+    {
+      "path": "src/rooms/mansion/wet-model.ts",
+      "bytes": 1464,
+      "sha256": "29e475f562de655fb361fb49c095a91a72df6db6c5112491649f94a599b0e90d"
+    },
+    {
+      "path": "src/rooms/mansion/wet-surfaces.ts",
+      "bytes": 2264,
+      "sha256": "2da62c308da432270501628dfecb0eafbc6f8df390e627118921728decfe97b3"
+    },
+    {
+      "path": "src/rooms/mansion/workstation.ts",
+      "bytes": 3477,
+      "sha256": "5ced034d4998ba39275b9200d50754638cfa68d346467c50a717ac95d1624244"
+    },
+    {
+      "path": "src/rooms/masonry-uv.ts",
+      "bytes": 2379,
+      "sha256": "4725173a7fbed4846b9ac4edd8687d9b5e54347b9b41524d9a5e3f5367d5b76a"
+    },
+    {
+      "path": "src/rooms/motion.ts",
+      "bytes": 3436,
+      "sha256": "b6d9e3b80277d524aec25634ce5d2e195b518cf4ec79d053b8aa9f2f88bf7c21"
+    },
+    {
+      "path": "src/rooms/navigation-model.ts",
+      "bytes": 2194,
+      "sha256": "431a229ca5a3df727e519d9d2a83129dcfef08e5cef147e56700b912ff3b0ac7"
+    },
+    {
+      "path": "src/rooms/pocket.ts",
+      "bytes": 2335,
+      "sha256": "049c13b873b87c97bd8152a7fe8fbf500fb7f521bc9295945045c9899ebf2d29"
+    },
+    {
+      "path": "src/rooms/pointer-gesture.ts",
+      "bytes": 3215,
+      "sha256": "de2a61a175ac8a00c3ddd997ff2814d83a2e6b737e436c4de9fe69ff7cefdab8"
+    },
+    {
+      "path": "src/rooms/render-budget.ts",
+      "bytes": 2466,
+      "sha256": "f7c0bfd0d17c486f8230b696c0c1c35fd2360da5b188b2fa10c2df2362663e14"
+    },
+    {
+      "path": "src/rooms/renderer-recovery.ts",
+      "bytes": 4114,
+      "sha256": "d05fbabfebc0bc8e2c1ea9971f9e18e7dfc3897d09b0da7ce352f422b0d2af37"
+    },
+    {
+      "path": "src/rooms/renderer.ts",
+      "bytes": 15889,
+      "sha256": "fdaab9211b9a71aee65c4a89886b5190543d97675d2466c3e7bb952fe5f9cb63"
+    },
+    {
+      "path": "src/rooms/resolution.ts",
+      "bytes": 4808,
+      "sha256": "d4c9668975381b26cba456457572f665709d9cad7fd5576b3ced26b7d095ac4a"
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "bytes": 87327,
+      "sha256": "39531b5327e2266fe276fda779c99e7b96529bfa16d6401a37a4783612a0cfc6"
+    },
+    {
+      "path": "src/rooms/scene-batching.ts",
+      "bytes": 3581,
+      "sha256": "e44b961b614052182cc29e47975a13a5f7bfa7d020263d2b5ebbf801c6a5f072"
+    },
+    {
+      "path": "src/rooms/seated-look.ts",
+      "bytes": 362,
+      "sha256": "da004cf24d978b6c3062c05ab1a3e7b886c939ab3974c5e616e17809dbdb98b1"
+    },
+    {
+      "path": "src/rooms/shader-warmup.ts",
+      "bytes": 1465,
+      "sha256": "71b94f0dc28e6497604b7978be2a6b66346ddcb97dba502f46bbda44fa03b59b"
+    },
+    {
+      "path": "src/rooms/sky.ts",
+      "bytes": 7838,
+      "sha256": "3b21258ffcac69f75d0475e18c1a1c6c5225f2eef45f44932e3d53d9c8fae6ea"
+    },
+    {
+      "path": "src/rooms/static-material-key.ts",
+      "bytes": 1500,
+      "sha256": "59575f827b7f6c7bfe7508050c97a066a2596b64973a902e367d614bcecf5ace"
+    },
+    {
+      "path": "src/rooms/texture-filtering.ts",
+      "bytes": 1617,
+      "sha256": "398d5d61fd6a612094ad28003723c6be6afac49fe1c65147ad736d6a6369ed6c"
+    },
+    {
+      "path": "src/rooms/transparent-coverage.ts",
+      "bytes": 3638,
+      "sha256": "403051e6217d90eedef487bf6134ff5cde0827d9af1d0e14c9b26d03dcd54223"
+    },
+    {
+      "path": "src/rooms/view-input.ts",
+      "bytes": 910,
+      "sha256": "ab907f1d654bc93161e317835714ae5525a26ebcc0e01db5f86060be7443970d"
+    },
+    {
+      "path": "src/rooms/viewport-transaction.ts",
+      "bytes": 1339,
+      "sha256": "aeb13ee7c7752001f84d85bc65a2b6975d1c09752b64f429f2fcfc99a819c837"
+    },
+    {
+      "path": "src/rooms/walking.ts",
+      "bytes": 346,
+      "sha256": "1327aca5ddc23c3f957b7e428c339f2f7026703a8732a57fe7c0b8f4df820edb"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "src/assets/gallery-reflection.png",
+      "bytes": 105230,
+      "sha256": "f6b000d01813be258c27dce4b6c0f6d81cc1e507973e04c98fa56a72dcb944a2"
+    },
+    {
+      "path": "src/assets/mansion-lighting.bin",
+      "bytes": 1135278,
+      "sha256": "a259ff5ba67896048d1a65bc0086343ff96e10ad7f6827302e9f840e7137c92e"
+    },
+    {
+      "path": "src/assets/mansion-reflections-atelier-compact.png",
+      "bytes": 133261,
+      "sha256": "41315ac6662875bc43f9127fa283c3c25953767211d31cd1476274b4bea85d66"
+    },
+    {
+      "path": "src/assets/mansion-reflections-atelier-hd.png",
+      "bytes": 380703,
+      "sha256": "a7dc35785e76ea3924214a28475f3bacb7440d6b444fc75f9a050e8b462eb0f2"
+    },
+    {
+      "path": "src/assets/mansion-reflections-chess-compact.png",
+      "bytes": 131842,
+      "sha256": "c39df090f156561ed3cc0260f00dab7e2d5590a9a4e37a49b8ca7fbec7f82f7a"
+    },
+    {
+      "path": "src/assets/mansion-reflections-chess-hd.png",
+      "bytes": 383603,
+      "sha256": "01b3a2ea5b50bee20c2d37985f6de40c63cb31d50240d565bbaad0fbc77e8ba3"
+    },
+    {
+      "path": "src/assets/mansion-reflections-cinema-compact.png",
+      "bytes": 63685,
+      "sha256": "e4a19941baa0e1c899a811b26fdc2dd7a43fc8b596e4196f2611edd1cb562d33"
+    },
+    {
+      "path": "src/assets/mansion-reflections-cinema-hd.png",
+      "bytes": 173223,
+      "sha256": "79886f40c470d6a74577fe78c7cc14c95a420ad99a85cdd023230ca091ea8193"
+    },
+    {
+      "path": "src/assets/mansion-reflections-conservatory-compact.png",
+      "bytes": 134434,
+      "sha256": "9f07066586381c3293cb301e4471590d163471b25ed274c08985928ea8499b24"
+    },
+    {
+      "path": "src/assets/mansion-reflections-conservatory-hd.png",
+      "bytes": 379758,
+      "sha256": "714b2aca59157ca423b5b0a4f0f80cc3f0f533b0618387fb4665e9ca213e8941"
+    },
+    {
+      "path": "src/assets/mansion-reflections-east-ground-hd.png",
+      "bytes": 251161,
+      "sha256": "ce65146083104bf9a1f4f71654a3082684c36e7bad4102119c5caf05d731515a"
+    },
+    {
+      "path": "src/assets/mansion-reflections-estate-compact.png",
+      "bytes": 82412,
+      "sha256": "ed24578e269e35fe8bcf253f9d724b2608729feb5ced3e2167c1fcb2bedd3f47"
+    },
+    {
+      "path": "src/assets/mansion-reflections-estate-hd.png",
+      "bytes": 236204,
+      "sha256": "4cad4d470e5bd759081cf174ae83c647f53957c5be8ba1654e4f5a898e9f2d62"
+    },
+    {
+      "path": "src/assets/mansion-reflections-garden-compact.png",
+      "bytes": 140222,
+      "sha256": "b564af11aaa313a8f97a7f2e3fb115beda5e775f181b632509e306e807529bd5"
+    },
+    {
+      "path": "src/assets/mansion-reflections-garden-hd.png",
+      "bytes": 431973,
+      "sha256": "959c702ad6bd218f1e4af062e3bd5d0199b770cde12c78ea84953f84ad13c31e"
+    },
+    {
+      "path": "src/assets/mansion-reflections-greenhouse-compact.png",
+      "bytes": 151642,
+      "sha256": "b602f8b222d0ae7ba1cf9ca1aa828a1831d5fb59cfa80eec628a239543e2ab0c"
+    },
+    {
+      "path": "src/assets/mansion-reflections-greenhouse-hd.png",
+      "bytes": 454331,
+      "sha256": "164daa46b9c0b80b63d7c2226d6588a6eb215806b468ca20104d36fa47a462f4"
+    },
+    {
+      "path": "src/assets/mansion-reflections-koi-hd.png",
+      "bytes": 395168,
+      "sha256": "ecde8b632d308ab9320681ae00e1811bc9f2a4f349e0f718e7f28b538171733c"
+    },
+    {
+      "path": "src/assets/mansion-reflections-library-compact.png",
+      "bytes": 136465,
+      "sha256": "109be251b510557a2c68565558604f33c1f5718b94dc0a56de102a84b2c8ec07"
+    },
+    {
+      "path": "src/assets/mansion-reflections-library-hd.png",
+      "bytes": 396646,
+      "sha256": "c5d2b1f7cc4b70e3a0069ededbd53c319359280279f966a7ce0d47718b7a5cf2"
+    },
+    {
+      "path": "src/assets/mansion-reflections-music-compact.png",
+      "bytes": 73153,
+      "sha256": "b3ff99a2587d2715a2bc8cf4c8272caff1a2d933809392294fcf04a3955a2171"
+    },
+    {
+      "path": "src/assets/mansion-reflections-music-hd.png",
+      "bytes": 212389,
+      "sha256": "764038bbd4484ab0b0acde705e8f0a56e6936975d8bcb0d5dce902fc2954b1ca"
+    },
+    {
+      "path": "src/assets/mansion-reflections-observatory-hd.png",
+      "bytes": 395821,
+      "sha256": "f44d3ee567b002f87ffa0f34040e31bdb55404aa6bb85261300e2e6493d74200"
+    },
+    {
+      "path": "src/assets/mansion-reflections-screening-compact.png",
+      "bytes": 44800,
+      "sha256": "fc380a6b1ff3e33d00a66582e3eef39832a769da5cc6bee5ebb6a9b7bd345ce5"
+    },
+    {
+      "path": "src/assets/mansion-reflections-screening-hd.png",
+      "bytes": 137722,
+      "sha256": "d1146434762ba0e143b34f78d225d2ba8ed1ac92791da3d940429b2b9b7c78e6"
+    },
+    {
+      "path": "src/assets/mansion-reflections-studio-compact.png",
+      "bytes": 79645,
+      "sha256": "fbc0df1e8a1188d2911af9f60f19ab0a36360a1fc7d0d4686c394eea03f4daea"
+    },
+    {
+      "path": "src/assets/mansion-reflections-studio-hd.png",
+      "bytes": 230011,
+      "sha256": "1b393f7b071a02cae6bf9a68be02f75226df988cb93be17bf445591935459b1e"
+    },
+    {
+      "path": "src/assets/mansion-reflections-suite-l2-hd.png",
+      "bytes": 263676,
+      "sha256": "b75fe1e03325321cfddd8bff113d50e310ed844845cfaea3b8fe4eff57f6557e"
+    },
+    {
+      "path": "src/assets/mansion-reflections-suite-l3-hd.png",
+      "bytes": 267453,
+      "sha256": "1d5a28e1604af5cf653751861b4b55e9b014f99b076d0397a0b7df77ca1c4911"
+    },
+    {
+      "path": "src/assets/mansion-reflections-suite-l4-hd.png",
+      "bytes": 256283,
+      "sha256": "eb2dacd20cf7214fb7f9a4d9a36e6aaff2ad26fd3104519eec20287f917b4a90"
+    },
+    {
+      "path": "src/assets/mansion-reflections-suite-l5-hd.png",
+      "bytes": 257402,
+      "sha256": "6acca7c2f479f3ac1555e09850ddddf20075938e6e915e1220314d48dbf36e02"
+    },
+    {
+      "path": "src/assets/mansion-reflections-upper-compact.png",
+      "bytes": 79777,
+      "sha256": "2ce51e0e353d143002bd4b2d476712a077977a90ea7c758047e2583ad96619c1"
+    },
+    {
+      "path": "src/assets/mansion-reflections-upper-hd.png",
+      "bytes": 231327,
+      "sha256": "7a39c5993e0859d9167f6ec6425ef6121eaab885f9481bbb30cd30f04cfb9153"
+    },
+    {
+      "path": "src/assets/mansion-reflections-wellness-compact.png",
+      "bytes": 121322,
+      "sha256": "cac6ba16e09cc8c634c66cef94c64ba0feee72168ef2bd53a6b7ae7b0f8caed7"
+    },
+    {
+      "path": "src/assets/mansion-reflections-wellness-hd.png",
+      "bytes": 358033,
+      "sha256": "2c4ebf7f71878caf2c88fe02260977ddfb9834349ed4f5e6b26a7af30ecaf07d"
+    },
+    {
+      "path": "src/assets/mansion-reflections-west-ground-hd.png",
+      "bytes": 244697,
+      "sha256": "a0d3993be3bc5713cd5aa580af5023a43dd703e6dad82b1a4376a58c32a11427"
+    },
+    {
+      "path": "src/assets/mansion-reflections.png",
+      "bytes": 1369297,
+      "sha256": "78600dca18e25b93147a378306c2ddfaf6788f2b9b1aeac62c631795207efbba"
+    }
+  ],
+  "runtimeOnlyRevalidation": [
+    {
+      "path": "src/rooms/runtime.ts",
+      "priorBakeInputSha256": "ec0f2973e45cf769cf932fbbadedac54693e497f15ac9f86f6f09dd2e19c866e",
+      "reason": "Corrected relative import of interaction-hint.ts in runtime-only entrypoint; no geometry, fixture, probe or capture source changed; all generated asset hashes identical."
+    },
+    {
+      "path": "src/rooms/mansion/music-instrument.ts",
+      "priorBakeInputSha256": "e69dcd84f46927a75c8dd7da69687ddbdaeb77db400db1cb2c99f5d4891c736d",
+      "reason": "Bounded offline WAV render timeout and one-job ownership; procedural audio export only, no static material, geometry or lighting changes."
+    }
+  ]
+}

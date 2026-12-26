@@ -23,6 +23,21 @@ function lattice(seed: number, cells: number) {
   };
 }
 
+// Original floor grid is 3.5–3.75m slabs. Grout is a few mm, not
+// a fat line that doubles in world space when mobile selects fewer texels.
+export function marbleJointProfile(edge:number,span:number,slabMetres=3.5){
+  const halfPixel=slabMetres/(2*span),distance=edge*slabMetres;
+  const lo=Math.max(0,distance-halfPixel),hi=distance+halfPixel;
+  // A 6 mm joint plus 12 mm chamfer. Analytical area at the current mip
+  // footprint keeps a narrow realistic edge visible without aliasing.
+  const integral=(d:number)=>{
+    const grout=.006,bevel=.012;
+    if(d<=grout)return d;
+    if(d>=grout+bevel)return grout+bevel/2;
+    const a=d-grout;return grout+a-a*a/(2*bevel);
+  };
+  return clamp((integral(hi)-integral(lo))/(hi-lo));
+}
 function slab(seed: number) {
   const broad=lattice(seed,4), medium=lattice(seed+31,8), fine=lattice(seed+71,32);
   const micro=lattice(seed+97,128), warp=lattice(seed+123,4), branch=lattice(seed+231,16);
@@ -66,7 +81,7 @@ export function generateMarbleMaps(size: number, slabs = 1, seed = 158) {
     for (let y=0;y<span;y++) for (let x=0;x<span;x++) {
       const u=(x+.5)/span, v=(y+.5)/span;
       const edge=Math.min(u,v,1-u,1-v);
-      const seam=slabs===1?0:(1-smooth(clamp(edge*span/1.35)))*.72;
+      const seam=slabs===1?0:marbleJointProfile(edge,span);
       const i=4*((col*span+x)+(row*span+y)*size);
       sample(u,v,pixels,linear,i,seam);
     }

@@ -1,10 +1,12 @@
-import { mainDisconnect, rocker, rotary } from "./breaker-hardware";
+import { mainDisconnect, rocker, rotary, pilotLens } from "./breaker-hardware";
 import { sharedPanel } from "../../party-state";
-import { Color, LinearFilter, InstancedMesh, Object3D, CylinderGeometry, Mesh, BoxGeometry, TorusGeometry, CanvasTexture, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
+import { Color, LinearFilter, InstancedMesh, Object3D, Mesh, BoxGeometry, TorusGeometry, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
 import type { Interact } from "../mansion/kit";
 import { bays, pumps, returns, rearRacks } from "./plant-route";
 import { housePower, type Breaker } from "../mansion/power";
 import { merge } from "./gallery-kit";
+import { faceAtlas,facePlane,InstrumentHardware } from "./instrument-hardware";
+import { meterReadout,pilotTint,meterModes,pumpHead,pressureNeedleAngle } from "./instrument-model.ts";
 import { meters, dots } from "./studio/objects";
 
 const units: [string, Breaker][] = [
@@ -36,8 +38,8 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   const panel = document.createElement("canvas");
   panel.width = 1024;
   panel.height = 768;
-  const c = panel.getContext("2d")!, map = new CanvasTexture(panel);
-  const display = new MeshBasicMaterial({ map });
+  const c = panel.getContext("2d")!;
+  const display = faceAtlas(panel,true),map=display.map!;
   // One live atlas. Only the visible gallery schedules sampling.
   map.generateMipmaps=false;
   map.minFilter=LinearFilter;
@@ -45,8 +47,8 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   const toggles=new InstancedMesh(rocker(),new MeshBasicMaterial({vertexColors:true}),units.length);
   const selectors=new InstancedMesh(rotary(),new MeshBasicMaterial({vertexColors:true}),units.length);
   const marks=new InstancedMesh(new BoxGeometry(.016,.06,.014),new MeshBasicMaterial({color:0xffd269}),units.length);
-  const pilots=new InstancedMesh(new CylinderGeometry(.027,.032,.037,12).rotateX(Math.PI/2),
-    new MeshBasicMaterial(),units.length*3);
+  const pilots=new InstancedMesh(pilotLens(),
+    new MeshBasicMaterial({vertexColors:true}),units.length*3);
   parent.add(toggles,selectors,marks,pilots);
   const pose=new Object3D(), tint=new Color();
   function sync(){
@@ -57,7 +59,7 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
         pose.rotation.set(0,d<0?Math.PI:0,0);
         pose.updateMatrix();
         pilots.setMatrixAt(i*3+k,pose.matrix);
-        pilots.setColorAt(i*3+k,tint.setHex(housePower.on(key)||testing[i]?[0xff3922,0xffb929,0x358fff][k]:0x252b32));
+        pilots.setColorAt(i*3+k,tint.setHex(pilotTint(housePower.on(key),testing[i],k)));
       }
       pose.position.set(x-d*.35,closed?1.145:.982,z+d*.678);
       pose.rotation.set(d*(closed?-.35:.35),0,0);
@@ -97,28 +99,27 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
       const current=on?(incoming||main?live*1.8:1.1+i%5*.73+(i===0?peak*4:0)) : 0;
       c.save();
       c.translate(i%4*256,Math.floor(i/4)*128);
-      c.fillStyle="#09151b";c.fillRect(0,0,256,128);
-      c.font="bold 17px monospace";
-      c.fillStyle="#dfebe9";c.fillText(name,9,20,235);
+      c.fillStyle="#081217";c.fillRect(0,0,256,128);
+      c.fillStyle="#23323b";c.fillRect(0,0,256,23);
+      c.fillStyle="#e0ebe9";c.font="bold 16px sans-serif";c.fillText(name,9,17,238);
+      c.fillStyle=on||test?"#8ff8c5":"#ffad78";c.font="bold 14px monospace";
+      c.fillText(test?"LAMP TEST":incoming?"LINE IN":housePower.status(key).toUpperCase(),9,40,137);
       for(let k=0;k<3;k++){
-        const x=20+k*31;
-        c.fillStyle="#536068";c.beginPath();c.arc(x,41,11,0,Math.PI*2);c.fill();
+        const x=184+k*25;
+        c.fillStyle="#536068";c.beginPath();c.arc(x,34,8,0,Math.PI*2);c.fill();
         c.fillStyle=on||test?["#ff5346","#ffcd38","#59abff"][k]:"#232c32";
-        c.beginPath();c.arc(x,41,8,0,Math.PI*2);c.fill();
-        if(on||test){c.fillStyle="#fff9";c.fillRect(x-4,36,5,3);}
+        c.beginPath();c.arc(x,34,6,0,Math.PI*2);c.fill();
       }
-      c.fillStyle=on||test?"#8ff8c5":"#ffad78";
-      c.fillText(test?"LAMP TEST":incoming?"L1 L2 L3":housePower.status(key).toUpperCase(),108,47,140);
-      c.font="bold 21px monospace";
-      c.fillText(test?"888.8 V    88.8 A":mode===1?
-        [0,1,2].map(k=>on?(volts+Math.cos(k*2+time)).toFixed(1):"0.0").join(" "):
-        mode===2?(volts*current/1000).toFixed(2)+" kW  "+(on?(50+noise*.04).toFixed(2):"0")+" Hz":
-        volts.toFixed(1)+" V  "+current.toFixed(1)+" A",9,77,236);
-      c.fillStyle="#1b3741";
-      for(let j=0;j<24;j++)c.fillRect(10+j*10,108,1,8);
+      const value=meterReadout(mode,on,Boolean(test),volts,current,time,noise);
+      c.fillStyle="#8fa5ac";c.font="bold 11px sans-serif";c.fillText(value.title,9,54);
+      c.fillStyle=on||test?"#d4fff0":"#aeb8ba";c.font=mode===1&&!test?"bold 20px monospace":"bold 22px monospace";
+      const step=238/value.values.length;
+      for(const [j,text] of value.values.entries())c.fillText(text,9+j*step,77,step-4);
+      c.fillStyle="#29404a";
+      for(let j=0;j<24;j++)c.fillRect(10+j*10,106,1,3);
       for(let k=0;k<3;k++){
         c.strokeStyle=["#f46c5a","#ffce50","#469cff"][k];c.beginPath();
-        for(let x=0;x<=232;x+=4)c.lineTo(10+x,94+(on?10*Math.sin(.057*x+time+k*2.094)+noise*Math.sin(x):0));
+        for(let x=0;x<=232;x+=4)c.lineTo(10+x,93+(on?7*Math.sin(.057*x+time+k*2.094)+noise*Math.sin(x):0));
         c.stroke();
       }
       const level=i===0?Math.sqrt(peak):current/(main||incoming?44:5);
@@ -149,20 +150,48 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   const tags=bays.map(({x,z,face},i)=>{
     const u=i%4*256,v=Math.floor(i/4)*80;
     ink.fillStyle="#182127";ink.fillRect(u,v,256,80);
-    ink.fillStyle="#ffca47";ink.fillRect(u,v,15,80);
-    ink.font="bold 26px monospace";ink.fillText("DB-"+String(i+1).padStart(2,"0")+"   3P+N",u+24,v+31);
-    ink.fillStyle="#f1f2ee";ink.font="bold 20px sans-serif";ink.fillText(units[i][0].toUpperCase(),u+23,v+62,223);
-    return screen(i,.444,.15,face,x-face*.35,1.99,z+face*.501);
+    ink.fillStyle="#ffca47";ink.fillRect(u,v,10,80);
+    ink.fillStyle="#d5a54d";ink.font="bold 24px monospace";ink.fillText("DB-"+String(i+1).padStart(2,"0")+"  /  3P+N",u+18,v+31,230);
+    ink.fillStyle="#f1f2ee";ink.font="bold 20px sans-serif";ink.fillText(units[i][0].toUpperCase(),u+18,v+62,230);
+    return facePlane(i,.49,.15,4,6,256,80).rotateY(face<0?Math.PI:0).translate(x-face*.35,1.99,z+face*.501);
   });
-  parent.add(new Mesh(merge(tags),new MeshBasicMaterial({map:new CanvasTexture(labels)})));
+  parent.add(new Mesh(merge(tags),faceAtlas(labels)));
+  const hardware=new InstrumentHardware();
+  const legends=document.createElement("canvas");legends.width=512;legends.height=256;
+  const legendInk=legends.getContext("2d")!;
+  const captions=["I / ON","O / OFF",...meterModes,"L1","L2","L3","ISOLATOR","LOCK OUT","RUN / STOP","VALVE"];
+  const legendPlanes:PlaneGeometry[]=[];
+  for(const [i,text] of captions.entries()){
+    const x=i%4*128,y=Math.floor(i/4)*64;
+    legendInk.fillStyle="#242b32";legendInk.fillRect(x,y,128,64);
+    legendInk.fillStyle="#ede7d9";legendInk.font="bold 24px sans-serif";legendInk.textAlign="center";
+    legendInk.fillText(text,x+64,y+39,118);
+  }
+  function legend(i:number,w:number,h:number,d:number,x:number,y:number,z:number){
+    legendPlanes.push(facePlane(i,w,h,4,4,128,64).rotateY(d<0?Math.PI:0).translate(x,y,z));
+  }
   function screen(i:number,w:number,h:number,d:number,x:number,y:number,z:number){
-    const g=new PlaneGeometry(w,h),uv=g.getAttribute("uv");
-    for(let k=0;k<uv.count;k++)uv.setXY(k,(i%4+uv.getX(k))/4,1-(Math.floor(i/4)+1-uv.getY(k))/6);
-    return g.rotateY(d<0?Math.PI:0).translate(x,y,z);
+    // Meters on the rear rack are reoriented below, so do not frame the
+    // origin placeholder geometry for that special installation.
+    if(x||y||z)hardware.frame(w,h,x,y,z,d<0?Math.PI:0);
+    return facePlane(i,w,h,4,6,256,128).rotateY(d<0?Math.PI:0).translate(x,y,z);
   }
   const screens=bays.map(({x,z,face:d},i)=>{
     const [name,key]=units[i], u=x-d*.35;
     const near=(p:{y:number,z:number})=>p.y<2.7&&(p.z-z)*d>.5;
+    const ry=d<0?Math.PI:0;
+    for(let k=0;k<3;k++){
+      const px=u+(k-1)*.116;
+      hardware.collar(.037,px,1.861,z+d*.511,ry);
+      legend(5+k,.075,.036,d,px,1.805,z+d*.535);
+    }
+    legend(0,.12,.048,d,u-d*.17,1.145,z+d*.629);
+    legend(1,.12,.048,d,u-d*.17,.982,z+d*.629);
+    legend(8,.235,.052,d,u,.815,z+d*.573);
+    for(let k=0;k<3;k++){
+      const angle=(k-1)*.95;
+      legend(2+k,.111,.043,d,u-Math.sin(angle)*.157,1.326+Math.cos(angle)*.085,z+d*.562);
+    }
     if(i>=2)interact([.63,1.96,.18],{x:x+d*.38,y:1.24,z:z+d*.54},name+" · DIN bank",2.75,near,()=>housePower.toggle(key));
     interact([.62,.52,.24],{x:u,y:1.02,z:z+d*.62},name,2.75,near,()=>housePower.toggle(key));
     interact([.64,.5,.16],{x:u,y:1.55,z:z+d*.53},name+" · meter",2.75,near,()=>meter(i));
@@ -181,6 +210,7 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   rearRacks.forEach((z,j)=>{
     const i=[0,1,2,3,4,5,6,8][j];
     screens.push(screen(i,.81,.41,1,0,0,0).rotateY(Math.PI/2).translate(-36.72,1.86,z));
+    hardware.frame(.81,.41,-36.72,1.86,z,Math.PI/2);
     const near=(p:{y:number,x:number})=>p.y<2.65&&p.x>-36.68;
     interact([.26,1.28,1.76],{x:-36.79,y:.85,z},units[i][0]+" · rear isolator",2.75,near,()=>housePower.toggle(units[i][1]));
     interact([.26,.62,1.2],{x:-36.79,y:1.86,z},"Rear meter "+(j+1),2.75,near,()=>meter(i));
@@ -191,8 +221,15 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   housePower.listen(trip);trip();
   interact([.77,.83,.45],{x:.05,y:1.14,z:-5.69},"TX-01 main breaker",3,
     p=>p.y<2.7&&p.z< -5.7,()=>housePower.toggle("master"));
+  legend(9,.30,.08,-1,.05,.745,-5.62);
+  for(const x of pumps){
+    legend(10,.17,.032,-1,x-.52+.18,1.172,19.399);
+    legend(11,.15,.032,-1,x-.52-.18,1.172,19.399);
+  }
   parent.add(new Mesh(merge(screens),display));
-  const updateWater=waterPlant(parent,interact);
+  parent.add(new Mesh(merge(legendPlanes),faceAtlas(legends)));
+  const updateWater=waterPlant(parent,interact,hardware);
+  hardware.flush(parent);
   let last=-Infinity;
   return (now:number,f:Float32Array,reduce:boolean)=>{
     if(!dirty&&now-last<100)return;
@@ -207,21 +244,28 @@ export function buildSwitchgear(parent: Group, interact: Interact) {
   };
 }
 
-function waterPlant(root:Group,interact:Interact){
+function waterPlant(root:Group,interact:Interact,hardware:InstrumentHardware){
   const canvas=document.createElement("canvas");
   canvas.width=1024; canvas.height=128;
-  const ctx=canvas.getContext("2d")!, map=new CanvasTexture(canvas);
+  const ctx=canvas.getContext("2d")!, display=faceAtlas(canvas,true),map=display.map!;
   const red=new MeshBasicMaterial({color:0xcb4232}), yellow=new MeshBasicMaterial({color:0xffc833});
-  const wheelGeo=merge([new TorusGeometry(.195,.022,8,28),
-    ...[0,1,2].map(i=>new BoxGeometry(.39,.017,.024).rotateZ(i*Math.PI/3))]);
+  const fanMaterial=new MeshBasicMaterial({color:0x667d8c});
+  const wheelGeo=merge([new TorusGeometry(.195,.023,10,32),
+    ...[0,1,2,3].map(i=>new BoxGeometry(.175,.024,.025).translate(.09,0,0).rotateZ(i*Math.PI/2))]);
+  // The rotor now sits behind the open physical fan grille, not deep
+  // inside the motor. Five restrained steel blades rotate around its axis.
+  const fanGeo=merge(Array.from({length:5},(_,i)=>new BoxGeometry(.007,.185,.055)
+    .translate(0,.103,.025).rotateX(i*Math.PI*2/5)));
+  const gaugeNeedles=new InstancedMesh(new BoxGeometry(.005,.065,.004).translate(0,.031,0),new MeshBasicMaterial({color:0xb93530}),pumps.length);
+  gaugeNeedles.name="Plant analogue pressure needles";root.add(gaugeNeedles);
   const motors=pumps.map((x,i)=>{
     const wheel=new Mesh(wheelGeo,red);
-    wheel.position.set(x+.45,1.26,19.34);
+    wheel.name="Isolation handwheel "+(i+1);wheel.position.set(x+.45,1.26,19.34);
     const mark=new Mesh(new BoxGeometry(.051,.041,.046),yellow);
     mark.position.y=.195;
     wheel.add(mark);
-    const rotor=new Mesh(new BoxGeometry(.022,.44,.047),yellow);
-    rotor.position.set(x-.97,.59,19.71);
+    const rotor=new Mesh(fanGeo,fanMaterial);
+    rotor.name="Motor fan "+(i+1);rotor.position.set(x-1.101,.59,19.71);
     root.add(wheel,rotor);
     const state={run:i%2===0,open:true};
     const near=(p:{y:number,z:number})=>p.y<2.7&&p.z<19.4;
@@ -235,19 +279,36 @@ function waterPlant(root:Group,interact:Interact){
     });
     return {state,wheel,rotor,active:false};
   });
-  const panels=pumps.map((x,i)=>{
-    const g=new PlaneGeometry(.71,.36), uv=g.getAttribute("uv");
-    for(let k=0;k<uv.count;k++)uv.setX(k,(i+uv.getX(k))/4);
-    return g.rotateY(Math.PI).translate(x-.52,1.44,19.413);
+  // Paired visible state indicators share the exact pump/valve state and
+  // update only on the existing refreshWater event, never on animation frames.
+  const pumpPilots=new InstancedMesh(pilotLens().scale(.65,.65,.65),new MeshBasicMaterial({vertexColors:true}),pumps.length*2);
+  const pose=new Object3D(),tint=new Color();
+  pumps.forEach((x,i)=>{
+    for(let k=0;k<2;k++){
+      const px=x-.52+(k===0?.18:-.18);
+      hardware.collar(.025,px,1.214,19.413,Math.PI);
+      pose.position.set(px,1.214,19.402);pose.rotation.y=Math.PI;pose.updateMatrix();
+      pumpPilots.setMatrixAt(i*2+k,pose.matrix);
+    }
   });
-  root.add(new Mesh(merge(panels),new MeshBasicMaterial({map})));
+  pumpPilots.instanceMatrix.needsUpdate=true;pumpPilots.computeBoundingSphere();root.add(pumpPilots);
+  const panels=pumps.map((x,i)=>{
+    hardware.frame(.71,.36,x-.52,1.44,19.413,Math.PI);
+    return facePlane(i,.71,.36,4,1,256,128).rotateY(Math.PI).translate(x-.52,1.44,19.413);
+  });
+  root.add(new Mesh(merge(panels),display));
   function refreshWater(){
     const live=housePower.on("powerRoom");
     const count=motors.filter(m=>live&&m.state.run&&m.state.open).length;
-    const head=count?1.8+count*.45:0;
+    const head=pumpHead(count);
     motors.forEach(({state,wheel},i)=>{
       motors[i].active=live&&state.open&&state.run;
       wheel.rotation.z=state.open?0:Math.PI/2;
+      pose.position.set(pumps[i]+.45,1.68,19.385);
+      pose.rotation.set(0,0,pressureNeedleAngle(head));pose.updateMatrix();
+      gaugeNeedles.setMatrixAt(i,pose.matrix);
+      pumpPilots.setColorAt(i*2,tint.setHex(motors[i].active?0x59dfa5:live?0xc95c39:0x252b32));
+      pumpPilots.setColorAt(i*2+1,tint.setHex(live?(state.open?0xe8b64c:0xb46137):0x252b32));
       ctx.save();
       ctx.translate(i*256,0);
       ctx.fillStyle="#10191e";ctx.fillRect(0,0,256,128);
@@ -258,7 +319,8 @@ function waterPlant(root:Group,interact:Interact){
       ctx.fillText("VALVE "+(state.open?"OPEN":"CLOSED"),12,110);
       ctx.restore();
     });
-    map.needsUpdate=true;
+    map.needsUpdate=true;pumpPilots.instanceColor!.needsUpdate=true;
+    gaugeNeedles.instanceMatrix.needsUpdate=true;gaugeNeedles.computeBoundingSphere();
   }
   motors.forEach(({state},i)=>sharedPanel("cabinet:pump"+i,()=>({...state}),v=>{
     if(typeof v.run!=="boolean"||typeof v.open!=="boolean")return;

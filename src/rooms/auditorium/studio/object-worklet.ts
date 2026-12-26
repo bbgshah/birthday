@@ -3,6 +3,7 @@ import {HDMI_CHANNELS as bed} from "./channels.ts";
 import {StereoBed} from "./stereo-bed.ts";
 import {LISTENER} from "../layout.ts";
 import {safeSample} from "./discrete.ts";
+import {audiblePlanes,nativeSignalHold,safeSignal} from "./audio-reliability.ts";
 declare const sampleRate:number;
 declare abstract class AudioWorkletProcessor {readonly port:MessagePort}
 const sr=sampleRate, tau=2*Math.PI;
@@ -14,7 +15,7 @@ const fadeSamples=Math.max(1,Math.round(sr*.004));
 const hasStream=(voice:{source:SoundObject|null;tail:SoundObject|null})=>!!(voice.source||voice.tail);
 const streamSample=(src:SoundObject,index:number)=>{
   const sample=src.stream[index];
-  return Number.isFinite(sample)?sample*objectEnvelope(index,src.stream.length,fadeSamples):0;
+  return safeSignal(sample)*objectEnvelope(index,src.stream.length,fadeSamples);
 };
 class Renderer extends AudioWorkletProcessor {
   frame=new Float32Array(frameSize);
@@ -125,18 +126,38 @@ class Renderer extends AudioWorkletProcessor {
   }
   mix=new Float32Array(42);
   silent=0;
+  sleeping=false;
+  nativeHold=0;nativeBlend=1;
   process(inputs:Float32Array[][],outputs:Float32Array[][]){
-    const input=inputs[0],mix=this.mix;
-    // Once rails and peak holds have settled, sleep through disconnected blocks.
-    if(!input[0]?.length && this.silent>sr*5 && !this.voices.some(hasStream))return true;
-    this.silent=input[0]?.length?0:this.silent+outputs[0][0].length;
+    const input=inputs[0]??[],mix=this.mix,frames=outputs[0]?.[0]?.length??0;
+    if(!frames)return true;
+    const audible=audiblePlanes(input);
+    // AudioWorklet receives connected zero-filled planes even when paused.
+    // Sleep only after enough time for the slowest reduced-motion rail.
+    this.silent=audible?0:this.silent+frames;
+    if(this.silent>sr*10&&!this.voices.some(hasStream)){
+      if(!this.sleeping){this.sleeping=true;this.bed=new StereoBed(sr);this.left.fill(0);this.right.fill(0);}
+      for(const bank of outputs)for(const plane of bank)plane.fill(0);
+      return true;
+    }
+    this.sleeping=false;
+    this.nativeHold=nativeSignalHold(this.nativeHold,frames,sr,audiblePlanes(input,2));
+    const targetNative=this.nativeHold>0?0:1;
     for(let s=0;s<outputs[0][0].length;s++){
       if((this.phase+=this.hz)>=sr){this.phase-=sr;this.tick();}
       mix.fill(0);
       const left=input[0]?.[s]??0,right=input[1]?.[s]??0;
-      const l=Number.isFinite(left)?left:0,r=Number.isFinite(right)?right:0;
-      if(this.enabled)this.bed.render(l,r,mix);
-      else {mix[bed[0]]=l;mix[bed[1]]=r;}
+      const l=safeSignal(left),r=safeSignal(right);
+      // Continuous native programme detection; preserve all direct 7.1
+      // lanes and stop synthesizing duplicate centre/surround content.
+      this.nativeBlend+=(targetNative-this.nativeBlend)*smooth;
+      if(Math.abs(targetNative-this.nativeBlend)<1e-5)this.nativeBlend=targetNative;
+      const blend=this.enabled?this.nativeBlend:0;
+      if(this.enabled){
+        this.bed.render(l,r,mix);
+        if(blend!==1)for(let k=0;k<42;k++)mix[k]*=blend;
+        mix[bed[0]]+=l*(1-blend);mix[bed[1]]+=r*(1-blend);
+      }else{mix[bed[0]]=l;mix[bed[1]]=r;}
       let lastL=0,lastR=0;
       for(let j=0;j<this.levels.length;j++){
         const v=this.voices[j];
@@ -148,7 +169,7 @@ class Renderer extends AudioWorkletProcessor {
           v.ll+=a*a;v.rr+=b*b;v.lr+=a*b;
           const body=j%2===0?this.bed.left:this.bed.right;
           const focus=j%2===0?a:b;
-          sample=.165*body+.105*focus;
+          sample=(.165*body+.105*focus)*blend;
         }
         if(v.tail){
           const t=v.tailLeft/fadeSamples;

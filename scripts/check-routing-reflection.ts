@@ -6,6 +6,9 @@ import {whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections"
 import {buildAuditorium} from "../src/rooms/auditorium";
 import {UPPER} from "../src/rooms/mansion/layout";
 import {openRoomRenderer} from "../src/rooms/renderer";
+import {BoxReflectionNode} from "../src/rooms/mansion/box-reflection";
+import {isMobileScreen} from "../src/video-render";
+import type {MeshStandardNodeMaterial} from "three/webgpu";
 
 export async function checkRoutingReflection(){
  const estate=new THREE.Group(),cinema=new THREE.Group(),lift=new THREE.Group(),studio=new THREE.Group();
@@ -37,6 +40,10 @@ export async function checkRoutingReflection(){
  const pixels=[a,b,c].map(draw);
  function difference(x:Uint8Array,y:Uint8Array){let total=0;for(let i=0;i<x.length;i+=4)for(let k=0;k<3;k++)total+=Math.abs(x[i+k]-y[i+k]);return total/(128*128*3);}
  const differences=[difference(pixels[0],pixels[1]),difference(pixels[1],pixels[2])];if(differences.some(v=>v<.1))throw Error("Rendered regional reflections match: "+differences);
+ controller.setMode("high");
+ const nodes=[b,c].map(p=>(p.material as unknown as MeshStandardNodeMaterial).envNode);
+ if(isMobileScreen(navigator))equal(nodes,[null,null]);
+ else if(!(nodes[0] instanceof BoxReflectionNode&&nodes[1] instanceof BoxReflectionNode&&nodes[0]!==nodes[1]&&nodes[0].value.userData.probe==="cinema"&&nodes[1].value.userData.probe==="studio"))throw Error("Hall and studio have no independent high projection");
  controller.setMode("off");equal(values(),[null,null,null,null]);
  controller.dispose();controller=createRoomReflections(estate,cinema,lift);controller.setMode("baked");equal(values(),["estate","cinema","studio","estate"]);
  const root=new THREE.Group();const hall=buildAuditorium(root,{interact(){},serviceInteract(){},inRoom:()=>true},m.stone,m.visionGlass);hall.populate();
@@ -44,5 +51,5 @@ export async function checkRoutingReflection(){
  const native=createRoomReflections(estate2,root,new THREE.Group());native.setMode("baked");
  const nativeGlass:Record<string,number>={};root.traverse(o=>{const p=o as THREE.Mesh;if(!p.isMesh||Array.isArray(p.material)||!p.material.userData.architecturalGlazing)return;const k=String(probe(p));nativeGlass[k]=(nativeGlass[k]??0)+1;});
  if(!(nativeGlass.cinema>0&&nativeGlass.studio>0)||Object.keys(nativeGlass).some(p=>!["cinema","studio"].includes(p)))throw Error("Native glazing routed incorrectly: "+JSON.stringify(nativeGlass));
- return {resolution,differences,nativeGlass,upperAndLiftVerified:true};
+ return {resolution,differences,nativeGlass,upperAndLiftVerified:true,independentHighProjection:!isMobileScreen(navigator)};
 }

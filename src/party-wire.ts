@@ -1,5 +1,7 @@
 // PeerJS packets are untrusted structured data. Keep malformed packets and
 // stale connection failures from interrupting other players' shared state.
+import {validReadinessFault,validReadinessFaults} from "./party-media-status.ts";
+import {validRevision} from "./party-revisions.ts";
 import { validPhoneFrame } from "./phone-frame.ts";
 import { isDriveMovie } from "./rooms/auditorium/drive/source.ts";
 
@@ -50,13 +52,13 @@ export function validUiPacket(m:unknown) {
 }
 
 export function validPartyPacket(m:unknown,hosting:boolean,peerId:string) {
-  if(!record(m))return false;
+  if(!record(m)||(m.seq!==undefined&&!validRevision(m.seq)))return false;
   switch(m.k){
     case "hello":case "chat":case "phone":
       if(!id(m.id)||(hosting&&m.id!==peerId))return false;
       if(m.k==="hello")return string(m.name,128)&&!!m.name.trim();
       if(m.k==="chat")return string(m.text,400)&&!!m.text.trim();
-      return validPhoneFrame(m.frame);
+      return (m.epoch===undefined||validRevision(m.epoch))&&validPhoneFrame(m.frame);
     case "bye":
       // Only the host announces disconnects. A guest cannot evict another avatar.
       return !hosting&&id(m.id);
@@ -64,7 +66,8 @@ export function validPartyPacket(m:unknown,hosting:boolean,peerId:string) {
       const p=m.p;
       return record(p)&&id(p.id)&&(!hosting||p.id===peerId)&&string(p.n,128)&&
         [p.x,p.y,p.z].every(worldCoordinate)&&worldAngle(p.ry)&&optionalBool(p.phone)&&optionalBool(p.seated)&&
-        (p.activity==null||string(p.activity,64));
+        (p.seat==null||typeof p.seat==="string"&&/^-?\d{1,6}:-?\d{1,6}:-?\d{1,6}$/.test(p.seat)&&p.seated===true)&&
+        (p.activity==null||string(p.activity,64))&&(p.phoneEpoch===undefined||validRevision(p.phoneEpoch));
     }
     case "state":return string(m.key,160)&&m.key.length>0&&validSharedState(m.v);
     case "action":return string(m.key,160)&&m.key.length>0&&finite(m.value);
@@ -75,9 +78,10 @@ export function validPartyPacket(m:unknown,hosting:boolean,peerId:string) {
     case "cine":return record(m.s)&&typeof m.s.paused==="boolean"&&finite(m.s.t)&&m.s.t>=0&&
       (m.s.drive==null||isDriveMovie(m.s.drive))&&optionalBool(m.s.transmitting)&&
       optionalBool(m.s.waiting)&&optionalBool(m.s.demo)&&
-      (m.s.round==null||Number.isSafeInteger(m.s.round)&&m.s.round>=0);
+      (m.s.round==null||Number.isSafeInteger(m.s.round)&&m.s.round>=0)&&
+      (m.s.faults==null||validReadinessFaults(m.s.faults));
     case "buffer":return hosting&&id(m.id)&&Number.isSafeInteger(m.round)&&m.round>=0&&
-      Number.isInteger(m.percent)&&m.percent>=0&&m.percent<=100;
+      Number.isInteger(m.percent)&&m.percent>=0&&m.percent<=100&&(m.fault==null||validReadinessFault(m.fault));
     case "transport":
       if(!hosting)return false;
       if(m.command==="select")return isDriveMovie(m.value);

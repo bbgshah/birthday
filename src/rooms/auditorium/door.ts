@@ -1,6 +1,7 @@
-import { createMotion } from "../motion";
+import {AU} from "../../audio";
+import { createMotion,validMotionPhase } from "../motion";
 import { cinemaDoorKey, readyDoorTarget } from "../door-hold.ts";
-import { sharedSwitch } from "../../party-state";
+import { sharedMotion } from "../../party-state";
 import * as THREE from "three";
 
 import { roundedBoxGeometry, type Kit } from "./kit";
@@ -40,14 +41,21 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
     return leaf;
   });
   const move = createMotion(0, .72, .96);
-  let progress = 0, hold = 0, wanted = false;
-  if(!s.near)sharedSwitch(cinemaDoorKey(s.x,s.z,s.floor??0),()=>wanted,value=>{wanted=value;});
+  let progress = 0, hold = 0, wanted = false,lastSound=0,occupied=false;
   const place = () => leaves.forEach((leaf, i) => {
     const centre = flat ? s.z : s.x;
     const along = s.leaves === 2 ? centre + (i ? 1 : -1) * (w / 2 + progress * w) : centre + (s.slide ?? 1) * progress * w;
     if (flat) leaf.position.set(s.x, 0, along); else leaf.position.set(along, 0, s.z);
   });
   place();
+  if(!s.near)sharedMotion(cinemaDoorKey(s.x,s.z,s.floor??0),()=>wanted,value=>{wanted=value;},move.phase,value=>{
+    if(!validMotionPhase(value))return;
+    // A received timeline may never expose unloaded geometry or close a
+    // crossing occupied slider. Retain the target, defer the phase safely.
+    if(value.position>0&&s.ready?.()===false)return false;
+    if(occupied&&value.position<progress)return false;
+    if(move.sync(value)){progress=move.phase().position;place();}
+  });
   return {
     leaves,
     open: () => progress,
@@ -57,12 +65,18 @@ export function buildSlider({ parent, mats: m }: Kit, s: Spec) {
       const remote=Boolean(s.keepOpen&&(window as any).partyNearDoor?.(crossing,s.floor??0));
       // The original local keep-open behavior also opens on approach.
       // Mirror it for remote visitors rather than only holding a moving leaf.
-      let goal=Number(wanted||crossing(player)||remote);
+      occupied=crossing(player)||remote;
+      let goal=Number(wanted||occupied);
       if (s.near) {
         hold = s.near(player) || (window as any).partyNearDoor?.(s.near, s.floor) ? .42 : Math.max(0, hold - Math.min(dt, .05));
         goal = hold > 0 ? 1 : 0;
       }
-      const next = move(readyDoorTarget(goal,s.ready?.() !== false), dt);
+      const target=readyDoorTarget(goal,s.ready?.() !== false);
+      if(target!==lastSound){
+        lastSound=target;
+        AU.door(parent.localToWorld(new THREE.Vector3(s.x,y0+s.height*.5,s.z)),Boolean(target));
+      }
+      const next = move(target, dt);
       if (next === progress) return;
       progress = next;
       place();

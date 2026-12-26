@@ -5,6 +5,8 @@ import { paintVideo } from "./video";
 import { frontSize } from "./panel";
 import { mountEquipmentControls } from "./console/equipment";
 import { createMeterDisplay } from "./console/meters";
+import {createRackWorkspace} from "./console/workspace.ts";
+import {routingPanel} from "./console/routing";
 import type { createCinemaPlayer } from "../movie";
 import type { Engine } from "./engine";
 import type { Mesh } from "three";
@@ -70,21 +72,29 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   get("[data-power]").onclick = () => { e.ensure(); e.set(main, "main", Number(!main.st.main)); };
   const right = !!monitorFrame;
   let selection: ReturnType<typeof mountEquipmentControls> | undefined;
-  const remembered = { audio: "mx", video: "ms" };
+  const workspace=createRackWorkspace(right,e.devs.filter(d=>d!==main).map(d=>d.def.id),
+    ["overview","motion","media","pcm","rack","routing",...e.devs.map(d=>d.def.id)]);
+  let remembered=workspace.get().device,currentApp="";
+  const routing=routingPanel(e,movie,stems,workspace,()=>{remembered=workspace.get().device;desktop.resetWorkspace();});
 
   function selectDevice() {
     const d = e.dev(select.value);
     if (!d) return;
     if (!select.hidden && videoDevices.has(select.value)===right) {
-      if (right) remembered.video=select.value;
-      else remembered.audio=select.value;
+      remembered=select.value;
     }
     get("[data-matrix-preview]").hidden = d.def.id !== "vmx";
     selection = mountEquipmentControls(e, d, equipment);
   }
-  select.onchange = selectDevice;
+  select.onchange = event=>{selectDevice();if(event.isTrusted&&!select.hidden){
+    if(currentApp==="rack")workspace.update({rackDevice:select.value});
+    else workspace.update({device:select.value});
+  }};
+  matrixPreview.value=workspace.get().matrix;
+  matrixPreview.onchange=event=>{if(event.isTrusted)workspace.update({matrix:matrixPreview.value as "oa"|"ob"});};
   e.subs.add(() => {
     if (!desktop.visible()) return;
+    if(!routing.panel.hidden){routing.refresh(true);return;}
     if(!movement.panel.hidden){movement.draw();return;}
     get("[data-power]").textContent = main.st.main ? "Power off" : "Power on";
     selection?.update();
@@ -117,13 +127,14 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   }
   const drawMeters = right ? () => {} : createMeterDisplay(e, canvas);
 
-  const movement=movementDisplay();
+  const movement=movementDisplay(()=>workspace.get().channel);
   const article=screen.querySelector("article")!;
 
   movement.panel.style.cssText="overflow:auto;min-height:0;padding:12px";
   movement.panel.hidden=true;
   function draw() {
     if (!desktop.visible()) return;
+    if(!routing.panel.hidden){routing.refresh();return;}
     if(!movement.panel.hidden){movement.draw();return;}
     if (!stemPanel.hidden) updateStems();
     const d = e.dev(select.value);
@@ -148,15 +159,22 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       preview.drawImage(video ? feed : canvas, 0, 0, preview.canvas.width, preview.canvas.height);
     }
     else {
-      preview.fillStyle = "#0b1119";
+      preview.fillStyle = "#000000";
       preview.fillRect(0, 0, preview.canvas.width, preview.canvas.height);
     }
     selection?.readings();
   }
 
   function setup(app:string, remote=false) {
-    article.hidden=app==="motion";movement.panel.hidden=!article.hidden;
-    if(article.hidden){movement.draw();return;}
+    currentApp=app;
+    article.hidden=app==="motion"||app==="routing";
+    movement.panel.hidden=app!=="motion";routing.panel.hidden=app!=="routing";
+    if(app==="routing"||app==="motion"){
+      select.hidden=true;get("[data-power]").hidden=true;
+      if(app==="routing")routing.show(!remote||!screen.hidden);
+      else movement.draw();
+      return;
+    }
     const overview=app==="overview", media=app==="media", pcm=app==="pcm";
     const rack=app==="rack";
     get("article").classList.toggle("single",media||pcm);
@@ -172,7 +190,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       if (d === main || (overview && videoDevices.has(d.def.id) !== right)) continue;
       select.add(new Option(d.def.name + " · " + d.def.model, d.def.id));
     }
-    select.value = overview || rack ? (right ? remembered.video : remembered.audio) : media ? "ms" : pcm ? "mx" : app;
+    select.value = overview ? remembered : rack ? workspace.get().rackDevice : media ? "ms" : pcm ? "mx" : app;
     if (!select.value) select.selectedIndex=0;
     if (!remote || !screen.hidden) movie.mount(get("[data-movie]"));
     selectDevice();
@@ -186,10 +204,10 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       upload();
     } catch (err) { console.warn("Could not cache studio desktop", err); }
   }
-  const desktop=studioDesktop(screen,e,right,()=>e.ensure(),setup,leave,freeze,select,matrixPreview);
+  const desktop=studioDesktop(screen,e,right,()=>e.ensure(),setup,leave,freeze,select,matrixPreview,workspace);
 
-  article.after(movement.panel);
-  movement.panel.style.flex="1";
+  article.after(movement.panel,routing.panel);
+  movement.panel.style.flex="1";routing.panel.style.flex="1";
   function open(mesh: Mesh, close: () => void = () => movie.mount()) {
     window.dispatchEvent(new CustomEvent("studio:focus", {
       detail: { mesh, screen, freeze, focus: desktop.focus, close:()=>{desktop.blur();close();} },

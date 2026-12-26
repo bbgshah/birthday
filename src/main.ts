@@ -1,12 +1,13 @@
 import './game.css';
 import './home-hub.css';
 import { ColorManagement } from 'three';
+import type {StartupStage} from "./startup-progress.ts";
 import type { DisplayFormat } from './av-onboarding';
 
 // Existing scene colors were authored as linear values.
 ColorManagement.enabled = false;
 
-export async function startGame(name: string, save: { st: { a: { k: string }; d: { k: DisplayFormat } }; resume: unknown }) {
+export async function startGame(name: string, save: { st: { a: { k: string }; d: { k: DisplayFormat } }; resume: unknown; signal?:AbortSignal; progress?:(stage:StartupStage)=>void }) {
   // Preferences must exist before the room module loads.
   await import('./prefs');
   const [{ startWakeUp }, { startParty }] = await Promise.all([
@@ -15,6 +16,7 @@ export async function startGame(name: string, save: { st: { a: { k: string }; d:
     import('./phone').then(() => import('./phoneos')),
   ]);
 
+  save.signal?.throwIfAborted();save.progress?.("renderer");
   // Load the desktop OS on the first monitor tap, then replay the tap to power it on.
   window.addEventListener('room:computer', () => {
     void import('./windows').then(() => window.dispatchEvent(new CustomEvent('room:computer')));
@@ -23,4 +25,5 @@ export async function startGame(name: string, save: { st: { a: { k: string }; d:
   startParty(name);
   document.querySelector<HTMLElement>('#wake')!.style.display = 'block';
   await startWakeUp({ ...save, mode: Number(save.st.d.k !== 'sdr') });
+  save.signal?.throwIfAborted();save.progress?.("ready");
 }

@@ -1,3 +1,4 @@
+import {confirmGameReset} from "../../game-feedback.ts";
 import * as THREE from "three";
 import {createContactShadows} from "./contact-shadows";
 import { cylG,rboxG } from "../auditorium/prop";
@@ -89,7 +90,7 @@ export function buildCourt(root:THREE.Group,kit:Kit,interact:Interact,sit?:(spot
     const ring=new THREE.Mesh(new THREE.TorusGeometry(BALL_RADIUS,.003,5,36),seam);ring.rotation.set(r[0],r[1],r[2]);ball.add(ring);
   }
   const shot=createCourtShot(ball.position),release=partyAction("west-court-shot",shot.launch),reset=partyAction("west-court-reset",shot.reset);
-  sharedPanel("tap:west-court-score",shot.score,shot.setScore);
+  sharedPanel("tap:west-court-score",shot.score,next=>shot.setScore(next,true),"host");
   interact([.75,.8,.75],{x:SHOT.x,y:SHOT.y,z:SHOT.z},"Shoot basketball · time the green zone",3.6,p=>inside(p)&&!shot.active(),()=>release(courtPower(performance.now())));
 
   // A static score display and live release indicator (transforms only).
@@ -104,7 +105,7 @@ export function buildCourt(root:THREE.Group,kit:Kit,interact:Interact,sit?:(spot
   const bar=new THREE.Mesh(new THREE.BoxGeometry(.029,.068,1.16),m.iron);powerBar.add(bar);
   const sweet=new THREE.Mesh(new THREE.BoxGeometry(.031,.073,.18),new THREE.MeshBasicMaterial({color:0x62b78c}));sweet.position.z=.035;powerBar.add(sweet);
   const needle=new THREE.Mesh(new THREE.BoxGeometry(.042,.098,.035),new THREE.MeshBasicMaterial({color:0xffdb9c}));powerBar.add(needle);
-  interact([.35,.4,1.2],{x:sx-.12,y:1.20,z:sz},"Reset court score",2.5,inside,()=>reset());
+  interact([.35,.4,1.2],{x:sx-.12,y:1.20,z:sz},"Reset court score",2.5,inside,()=>confirmGameReset("court score",()=>reset()));
   const lightSwitchZ=ENTRY.z+1.64;
   box(.17,.70,.17,[ENTRY.x-.14,.36,lightSwitchZ],m.iron,.018);
   box(.22,.14,.22,[ENTRY.x-.14,.78,lightSwitchZ],m.hardware,.025);

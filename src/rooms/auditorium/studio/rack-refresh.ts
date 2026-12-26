@@ -1,9 +1,11 @@
 // Canvas uploads are expensive on mobile GPUs. Count actual texture
 // changes, not merely scanned off-screen panels, and preserve fairness
 // even when a shared state update invalidates the entire rack.
-export function mobileRackUploadBudget(otherUploads=0){
-  return Math.max(0,3-Math.max(0,Math.floor(otherUploads)));
+export function rackUploadBudget(mobile:boolean,otherUploads=0){
+  return Math.max(0,(mobile?3:6)-Math.max(0,Math.floor(otherUploads)));
 }
+export function mobileRackUploadBudget(otherUploads=0){return rackUploadBudget(true,otherUploads);}
+
 export class RoundRobinRefresh {
   private cursor=0;
   run(count:number,budget:number,paint:(index:number)=>boolean){

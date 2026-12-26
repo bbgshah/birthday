@@ -1,21 +1,16 @@
-import { createMotion } from "../motion";
+import { createMotion,curtainDuration } from "../motion";
+import {sharedMotion} from "../../party-state";
 import { markEstateSunCasterMoved } from "./sun-shadows";
 import * as THREE from "three";
 import { Batch, boxG, type V3 } from "../auditorium/prop";
 import type { Finish, Interact } from "./kit";
 import { EYE, UPPER, within, type Point } from "./layout";
 
-export type CurtainControl = { open: boolean };
+export type CurtainControl = { open: boolean; draw:ReturnType<typeof createMotion> };
 
-export function curtainControl(key: string, open = true): CurtainControl {
-  const control = { open };
-  const host = window as Window & { SyncShared?: Record<string, unknown> };
-  (host.SyncShared ??= {})[`curtain:${key}`] = {
-    get: () => ({ open: control.open }),
-    set: (value: { open?: unknown } | null) => {
-      if (typeof value?.open === "boolean") control.open = value.open;
-    },
-  };
+export function curtainControl(key: string, open = true,duration=1.35,closing=duration): CurtainControl {
+  const control = { open,draw:createMotion(Number(open),duration,closing) };
+  sharedMotion("curtain:"+key,()=>control.open,value=>{control.open=value;},control.draw.phase,value=>{control.draw.sync(value);});
   return control;
 }
 
@@ -84,7 +79,7 @@ export function buildCurtain(root: THREE.Group, materials: Finish, interact: Int
   });
 
   const gathered = Math.min(.42, Math.max(.20, span * .13)) / span;
-  const draw = createMotion(control.open ? 1 : 0, 1.35);
+  const draw = control.draw;
   let scale = control.open ? gathered : 1;
   for (const panel of panels) panel.scale.x = scale;
   return (dt: number) => {
@@ -101,14 +96,15 @@ export function suiteCurtains(root: THREE.Group, materials: Finish, interact: In
   const rear = room.z1 < 0;
   const available = (p: Point) => Math.abs(p.y - UPPER - EYE) < .5 && within(room, p.x, p.z);
   const height = 4.08;
+  const trackDuration=(width:number)=>{const span=width/2+.012;return curtainDuration(span-Math.min(.42,Math.max(.20,span*.13)));};
   const build = (track: Omit<Track, "height" | "available">) => buildCurtain(root, materials, interact, { ...track, height, available });
   const side = build({
     center: [west ? room.x1 + .20 : room.x2 - .20, UPPER, (room.z1 + room.z2) / 2],
-    width: room.z2 - room.z1 - .74, alongX: false, label: "Side curtains", control: curtainControl(`${room.id}:side`),
+    width: room.z2 - room.z1 - .74, alongX: false, label: "Side curtains", control: curtainControl(`${room.id}:side`,true,trackDuration(room.z2-room.z1-.74)),
   });
   const back = build({
     center: [(room.x1 + room.x2) / 2, UPPER, rear ? room.z1 + .20 : room.z2 - .20],
-    width: room.x2 - room.x1 - .74, alongX: true, label: "Back curtains", control: curtainControl(`${room.id}:back`),
+    width: room.x2 - room.x1 - .74, alongX: true, label: "Back curtains", control: curtainControl(`${room.id}:back`,true,trackDuration(room.x2-room.x1-.74)),
   });
   return (dt: number) => { side(dt); back(dt); };
 }

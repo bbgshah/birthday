@@ -2,6 +2,7 @@ import { sharedPanel } from "../../../../party-state";
 import { housePower } from "../../../mansion/power";
 import { HEART, LOGO, PIN, USER, wallpaper } from "../../../../windows-common";
 import type { Engine } from "../engine";
+import type {RackWorkspace,WindowLayout} from "./workspace.ts";
 import "../../../../windows.css";
 import "./desktop.css";
 
@@ -13,7 +14,7 @@ const keypad = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}<
 // Keep a single logical canvas across rotations and visits.
 // A monitor owns its session. The rack and media transports outlive its windows.
 export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolean,
-  start: () => void, show: (id: string, remote?:boolean) => void, leave: () => void, freeze: () => void, device:HTMLSelectElement, matrix:HTMLSelectElement) {
+  start: () => void, show: (id: string, remote?:boolean) => void, leave: () => void, freeze: () => void, device:HTMLSelectElement, matrix:HTMLSelectElement,workspace:RackWorkspace) {
   const header = screen.querySelector("header")!, article = screen.querySelector("article")!;
   const title = header.querySelector("strong")!, maximize = header.querySelector<HTMLElement>("[data-max]")!;
   const win = document.createElement("div");
@@ -43,7 +44,8 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
   const sm = q(".sm"), wl = q(".wl"), tasks = q(".tq");
   wl.append(win);
 
-  const running = new Map<string, { task: HTMLElement; large: boolean; scroll: number }>();
+  const running = new Map<string, { task: HTMLElement }&WindowLayout>();
+  let currentLocal=false;
   let current = "", state = "boot", digits = "", busy = false;
   let clock = 0, hideTimer = 0, timers: number[] = [];
   const at = (ms: number, run: () => void) => { timers.push(window.setTimeout(run, ms)); };
@@ -56,41 +58,61 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     q(".ld").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
     q(".td").textContent = now.toLocaleDateString(undefined, { day: "numeric", month: "numeric", year: "numeric" });
   }
-  function minimize() {
+  const activeScroll=()=>win.querySelector<HTMLElement>("article:not([hidden]),:scope > section:not([hidden])")??article;
+  function saveWindow(){
+    const item=running.get(current);if(!item||!currentLocal)return;
+    item.scroll=activeScroll().scrollTop;
+    if(!item.large){
+      item.x=win.style.translate==="none"?parseFloat(win.style.left):undefined;
+      item.y=win.style.translate==="none"?parseFloat(win.style.top):undefined;
+    }
+    workspace.window(current,{large:item.large,scroll:item.scroll,x:item.x,y:item.y});
+  }
+  function minimize(persist=true) {
     if (!current) return;
     const item = running.get(current)!;
-    item.scroll = article.scrollTop;
+    if(persist)saveWindow();
+    item.scroll = activeScroll().scrollTop;
     item.task.setAttribute("aria-pressed", "false");
-    current = "";
+    current = "";currentLocal=false;
     win.classList.remove("in");
     clearTimeout(hideTimer);
     hideTimer = window.setTimeout(() => { if (!current) win.hidden = true; }, 320);
   }
-  function resize(large: boolean) {
+  function resize(large: boolean,layout?:WindowLayout) {
     win.classList.toggle("large", large);
     maximize.textContent = large ? "❐" : "□";
     maximize.setAttribute("aria-label", large ? "Restore" : "Maximize");
     win.style.left = win.style.top = win.style.translate = "";
+    if(!large&&layout&&Number.isFinite(layout.x)&&Number.isFinite(layout.y)){
+      win.style.translate="none";
+      win.style.left=Math.max(0,Math.min(layout.x!,wl.clientWidth-win.offsetWidth))+"px";
+      win.style.top=Math.max(0,Math.min(layout.y!,wl.clientHeight-header.offsetHeight))+"px";
+    }
   }
   function launch(id: string, name: string, remote=false) {
     if (state !== "dsk") return;
-    minimize();
+    minimize(!remote);
     if (!running.has(id)) {
       const task = document.createElement("button");
       task.textContent = name;
       task.onclick = () => current === id ? minimize() : launch(id, name);
       tasks.append(task);
-      running.set(id, { task, large: false, scroll: 0 });
+      running.set(id, { task, ...(remote?{large:false,scroll:0}:workspace.get().windows[id]??{large:false,scroll:0}) });
     }
-    current = id;
+    current = id;currentLocal=!remote;
     const item = running.get(id)!;
+    if(!remote&&workspace.get().windows[id]){
+      const saved=workspace.get().windows[id];
+      Object.assign(item,saved,{x:saved.x,y:saved.y});
+    }
     item.task.setAttribute("aria-pressed", "true");
     title.textContent = name;
     clearTimeout(hideTimer);
     win.hidden = false;
-    resize(item.large);
+    resize(item.large,remote?undefined:item);
     show(id,remote);
-    article.scrollTop = item.scroll;
+    activeScroll().scrollTop = item.scroll;
     if(remote) win.classList.add("in");
     else requestAnimationFrame(() => requestAnimationFrame(() => { if (current === id) win.classList.add("in"); }));
   }
@@ -102,6 +124,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     ["media", "Server", "▶"],
     ["pcm", "WAV stems", "≋"],
     ["rack", "Rack controls", "☷"],
+    ["routing","Routing & diagnostics","⇄"],
   ];
   for (const d of engine.devs) if (d.def.id !== "pow") apps.push([d.def.id, d.def.name, d.def.id.toUpperCase().slice(0, 3)]);
   const icon = ([id, name, glyph]: [string, string, string]) => {
@@ -122,12 +145,15 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
   q(".icons").append(...apps.map(icon));
   q(".sg").append(...apps.slice(0, 8).map(icon));
 
-  header.querySelector<HTMLElement>("[data-min]")!.onclick = minimize;
+  header.querySelector<HTMLElement>("[data-min]")!.onclick = ()=>minimize();
   maximize.onclick = () => {
     const item = running.get(current);
     if (!item) return;
+    currentLocal=true;
+    if(!item.large)saveWindow();
     item.large = !item.large;
-    resize(item.large);
+    resize(item.large,item);
+    saveWindow();
   };
   header.querySelector<HTMLElement>("[data-close]")!.onclick = () => {
     const id = current;
@@ -158,7 +184,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     win.style.left = Math.max(0, Math.min(left0 + inverse.a * dx + inverse.c * dy, wl.clientWidth - win.offsetWidth)) + "px";
     win.style.top = Math.max(0, Math.min(top0 + inverse.b * dx + inverse.d * dy, wl.clientHeight - header.offsetHeight)) + "px";
   });
-  const drop = () => { dragging = false; };
+  const drop = () => {if(dragging){currentLocal=true;saveWindow();}dragging = false; };
   header.addEventListener("pointerup", drop);
   header.addEventListener("pointercancel", drop);
 
@@ -191,7 +217,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
   }
   function lock() {
     timers.forEach(clearTimeout); timers = [];
-    minimize();
+    minimize(false);
     setState("lock");
   }
   function reset() {
@@ -200,7 +226,7 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     clearTimeout(hideTimer);
     screen.classList.add("nt");
 
-    digits = ""; busy = false; current = "";
+    digits = ""; busy = false; current = "";currentLocal=false;
     win.classList.remove("in");
     win.hidden = true;
     running.clear();
@@ -283,10 +309,11 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
       setState("dsk");
     }
     if(!app) {
-      minimize();
+      minimize(false);
       win.hidden=true;
     } else {
       if(current!==app[0])launch(app[0],app[1],true);
+      currentLocal=false;
       const item=running.get(current)!;
       if(item.large!==value.large){item.large=value.large;resize(value.large);}
       if(value.moved && !item.large){
@@ -312,6 +339,10 @@ export function studioDesktop(screen: HTMLElement, engine: Engine, right: boolea
     }
   });
   return {
+    resetWorkspace(){
+      for(const item of running.values()){item.large=false;item.scroll=0;item.x=item.y=undefined;}
+      if(current){resize(false);activeScroll().scrollTop=0;}
+    },
     focus() {
       if (!q(".wp").style.backgroundImage) {
         const wall = wallpaper();

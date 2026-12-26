@@ -145,7 +145,7 @@ test("temporary video generation failure preserves the picture and retries", asy
   assert.deepEqual(calls, []);
   delete source.render;
   assert.equal(paintVideo(ctx, 16, 9, source), true);
-  assert.deepEqual(calls, ["clear", "draw"]);
+  assert.deepEqual(calls, ["draw", "clear"]);
 });
 
 test("screen size presets centre the crop and preserve proportions on the curved screen", async () => {

@@ -1,4 +1,4 @@
-import { mobileRackUploadBudget,RoundRobinRefresh } from "./rack-refresh.ts";
+import { rackUploadBudget,RoundRobinRefresh } from "./rack-refresh.ts";
 import { fillet, tubeGeo } from "../gallery-kit";
 import { housePower } from "../../mansion/power";
 import { displayGlass } from "../../mansion/display-glass";
@@ -110,6 +110,21 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     }
     for (const y of [.48, 2.2]) for (let i = 0; i < 31; i++)
       trim.add(boxG(.011,.025,.008), dark, [x - .36 + i * .024,y,FZ + .004]);
+  }
+  // Side-panel cooling louvers and recessed carry handles are static
+  // face details on the existing end uprights. No fan/thermal state is
+  // implied, and the handles stay inside the established rack envelope.
+  for(const [x,sign] of [[RX[0]-.444,-1],[RX[3]+.444,1]]){
+    for(const y of [.86,1.92]){
+      trim.add(boxG(.013,.33,.54),dark,[x,y,-2.40]);
+      for(let row=0;row<8;row++){
+        trim.add(boxG(.016,.013,.46),black,[x+sign*.005,y+(row-3.5)*.035,-2.40]);
+      }
+      for(const dz of [-.265,.265])trim.add(boxG(.016,.28,.012),metal,[x+sign*.003,y,-2.40+dz]);
+    }
+    trim.add(boxG(.014,.21,.28),black,[x,2.43,-2.40]);
+    for(const z of [-2.49,-2.31])trim.rod([x+sign*.009,2.37,z],[x+sign*.009,2.49,z],.011,nickel);
+    trim.rod([x+sign*.009,2.49,-2.49],[x+sign*.009,2.49,-2.31],.011,nickel);
   }
   // Monitor loom terminates at the amplifier bay. Audio taps are passive.
   for (let i = 0; i < 8; i++) {
@@ -511,18 +526,18 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
     faceNormal.fromBufferAttribute(normal,0).transformDirection(mesh.matrixWorld);
     return facePosition.sub(cameraWorld).dot(faceNormal)<0;
   }
-  function pendingMobileRefresh(){
+  function pendingVisibleRefresh(){
     return fieldRevision!==revision&&visibleFace(surface)||
       scopes.some((scope,i)=>scopeRevision[i]!==revision&&visibleFace(scope.mesh))||
       plates.some(p=>p.rearRevision!==revision&&visibleFace(p.back)||
         (p.f&&p.d.def.id!=="mon"&&p.frontRevision!==revision&&visibleFace(p.mesh)));
   }
-  function paintMobile(now:number,otherUploads:number,powered:boolean){
+  function paintBudgeted(now:number,otherUploads:number,powered:boolean){
     moveNeedles(now,false);
-    let remaining=mobileRackUploadBudget(otherUploads);
+    let remaining=rackUploadBudget(mobile,otherUploads);
     if(!remaining)return;
     if(now>=nextScopes||scopes.some((s,i)=>scopeRevision[i]!==revision&&visibleFace(s.mesh))){
-      remaining-=mobileScopes.run(scopes.length,1,i=>{
+      remaining-=mobileScopes.run(scopes.length,Math.min(remaining,mobile?1:2),i=>{
         const {screen,mesh}=scopes[i];
         if(!visibleFace(mesh)||(!powered&&scopeRevision[i]===revision))return false;
         const changed=drawScopes(i,now);
@@ -543,12 +558,15 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         p.r.t.needsUpdate=true;p.rearRevision=revision;
         return true;
       }
-      const stale=p.frontRevision!==revision,id=p.d.def.id;
-      if(!p.f||id==="mon"||!visibleFace(p.mesh)||(!stale&&(!powered||!p.d.def.anim)))return false;
+      const face=distant&&p.small?p.small:p.f;
+      const changed=!!face&&!!p.mesh&&(p.mesh.material as THREE.MeshBasicMaterial).map!==face.t;
+      const stale=p.frontRevision!==revision||changed,id=p.d.def.id;
+      if(!face||id==="mon"||!visibleFace(p.mesh)||(!stale&&(!powered||!p.d.def.anim)))return false;
       if(!stale&&(["mx","ms","pow"].includes(id)&&now-(p.last??0)<95||
         ["pa","avp","spk"].includes(id)&&now-(p.last??0)<100||distant&&now-(p.last??0)<140))return false;
-      const size=frontSize(p.d);fit(p.f.cx,size.w,size.h);drawPanel(p.d,e,p.f.cx,size.w,size.h);
-      p.f.t.needsUpdate=true;p.frontRevision=revision;p.last=now;
+      const size=frontSize(p.d);fit(face.cx,size.w,size.h);drawPanel(p.d,e,face.cx,size.w,size.h);
+      face.t.needsUpdate=true;p.frontRevision=revision;p.last=now;
+      (p.mesh!.material as THREE.MeshBasicMaterial).map=face.t;
       return true;
     });
   }
@@ -609,7 +627,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
         driveAt = now + (mobile ? 250 : 125);
       }
       const mainPowered=Boolean(e.dev("pow").st.main);
-      if (!dirty && !mainPowered && !(mobile&&pendingMobileRefresh())) { next = nextField = now + 200; return; }
+      if (!dirty && !mainPowered && !pendingVisibleRefresh()) { next = nextField = now + 200; return; }
       const period = 1000 / (mobile ? mainPowered ? 20 : 10 : 30), fieldPeriod = 1000 / (mobile ? 8 : 12);
       if (now >= nextField && nextField <= next) {
         if (frustum.intersectsObject(surface)) paintField(now);
@@ -619,10 +637,9 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
           const signature = e.cables.map(c => c.id).join(",");
           if (signature !== sig) { sig = signature; rebuild(); }
           revision++;
-          if(mobile)syncFaders();
+          syncFaders();
         }
-        if(mobile)paintMobile(now,driveUpload,mainPowered);
-        else paint(dirty, now);
+        paintBudgeted(now,driveUpload,mainPowered);
         next = Math.max(now + period * .75, next + period);
         dirty = false;
       }

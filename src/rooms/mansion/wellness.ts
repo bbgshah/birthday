@@ -1,3 +1,4 @@
+import {waterShore} from "./water-impacts";
 import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import { wettableSurface } from "./wet-surfaces";
 import {createContactShadows} from "./contact-shadows";
@@ -98,6 +99,7 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
   const water=waterSurface("Wellness hydrotherapy water",m.glass.envMap,0x317477,[2.35,1.85]);
   water.material.userData.wellnessWater=true;
   batch.add(new THREE.PlaneGeometry(POOL.width-.20,POOL.depth-.20),water.material,[POOL.x,POOL.height+.015,POOL.z],[-Math.PI/2,0,0]);
+  waterShore(root,POOL.x,POOL.height+.017,POOL.z,POOL.width-.20,POOL.depth-.20);
   shadow(POOL.x,.028,POOL.z,POOL.width+.82,POOL.depth+.82,0,"base");
   block(POOL.x,POOL.z,POOL.width+.28,POOL.depth+.28,0,POOL.height+.12);
 
@@ -161,6 +163,6 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
     if(activeBefore!==active){jets.setActive(active);indicator.color.setHex(active?0x8ce6b5:0x353b38);activeBefore=active;}
     if(Math.hypot(p.x-B.x,p.z-B.z)>26||p.y<-.5)return;
     water.step(dt,active);
-    jets.step(dt);
+    jets.step(dt,p);
   };
 }

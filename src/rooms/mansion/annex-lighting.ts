@@ -1,3 +1,7 @@
+import {SCREENING} from "./screening-layout.ts";
+import {MUSIC} from "./music-layout.ts";
+import {GREENHOUSE} from "./greenhouse-layout.ts";
+import {CHESS} from "./chess-layout.ts";
 import {KOI} from "./koi-layout.ts";
 // The detached pavilions share the fixed directional volume with the
 // mansion. Keep their fixture spill and breaker regions in agreement,
@@ -9,13 +13,17 @@ import { ATELIER } from "./atelier-layout.ts";
 import { COURT } from "./court-layout.ts";
 import { LIBRARY } from "./library-layout.ts";
 export const ANNEX_LIGHTS={
+  screening:{bounds:SCREENING,roof:SCREENING.height,spill:.12,falloff:2},
+  music:{bounds:MUSIC,roof:MUSIC.height,spill:.48,falloff:2},
   conservatory:{bounds:CONSERVATORY,roof:CONSERVATORY.ridge,spill:.6,falloff:1},
   wellness:{bounds:WELLNESS,roof:WELLNESS.height,spill:1.4,falloff:2},
   observatory:{bounds:OBSERVATORY,roof:OBSERVATORY.height,spill:.55,falloff:1},
   atelier:{bounds:ATELIER,roof:ATELIER.height,spill:1.2,falloff:2},
   court:{bounds:COURT,roof:COURT.height,spill:.58,falloff:1},
   library:{bounds:LIBRARY,roof:LIBRARY.height,spill:.5,falloff:2},
+  chess:{bounds:CHESS,roof:CHESS.height,spill:.45,falloff:2},
   koi:{bounds:KOI,roof:KOI.height,spill:.45,falloff:1},
+  greenhouse:{bounds:GREENHOUSE,roof:GREENHOUSE.ridge,spill:.50,falloff:1.4},
 } as const;
 export type AnnexLightRoom=keyof typeof ANNEX_LIGHTS;
 export const ESTATE_PROBE_SPACING=.8;

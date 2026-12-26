@@ -29,7 +29,7 @@ export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:C
   const open=zone==="grounds"||zone==="observatory"||zone==="court"||zone==="koi";
   // An open terrace is outdoors, glazing attenuates garden wind, and
   // the isolated basement must not inherit exterior noise.
-  const outdoor=underground?0:open?1:zone==="conservatory" ? .32 : zone==="wellness" ? .12 : zone==="atelier" ? .19 : zone==="library" ? .15 : 0;
+  const outdoor=underground?0:open?1:zone==="conservatory"||zone==="greenhouse" ? .32 : zone==="wellness" ? .12 : zone==="atelier" ? .19 : zone==="library" ? .15 : zone==="chess" ? .14 : zone==="music" ? .06 : zone==="screening" ? .04 : 0;
   const power=state(channels,"housePower");
   const powered=(branch:string)=>power.master!==false&&power[branch]!==false;
   const enabled=[
@@ -52,5 +52,15 @@ export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:C
     water.push({id:"estate-rain",position:null,range:Infinity,roll:0,lowHz:610,highHz:2700,lowGain:.026,highGain:.027,
       gain:.11+.48*outdoor,cutoff:650+3500*outdoor});
   }
-  return {outdoor,underground,water};
+  // Quiet independent ventilation/electrical layers are tied to the
+  // existing branch supply; never leak outdoor wind into floor B.
+  const tone:EnvironmentalTarget[]=[];
+  const diffuse=(id:string,branch:string,lowHz:number,highHz:number,lowGain:number,highGain:number,cutoff:number)=>{
+    if(powered(branch))tone.push({id,position:null,range:Infinity,roll:0,lowHz,highHz,lowGain,highGain,gain:.36,cutoff});
+  };
+  if(zone==="speaker-gallery")diffuse("gallery-ventilation","powerRoom",115,740,.037,.011,1900);
+  else if(zone==="elevator")diffuse("lift-ventilation","lift",150,940,.024,.008,1800);
+  else if(zone==="auditorium")diffuse("hall-ventilation","cinemaAV",125,680,.020,.008,1600);
+  else if(zone==="wellness")diffuse("wellness-air","wellness",190,790,.016,.008,2200);
+  return {outdoor,underground,water,tone};
 }

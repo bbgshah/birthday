@@ -5,10 +5,11 @@ import { Fn, dot, mat3, pass, vec3, vec2, uv, float, smoothstep, screenSize, per
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { ssao } from "three/addons/tsl/display/SSAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
-import { createRenderBacklog, isAppleTouchDevice } from "../video-render";
+import { createRenderBacklog, isAppleTouchDevice, isMobileScreen } from "../video-render";
 import { displayToneProfile } from "../graphics-settings";
 import { setTextureAnisotropy } from "./texture-filtering.ts";
 import { hdrEligibility, isExtendedHdrCanvas } from "../hdr-capabilities.ts";
+import { createGpuTiming } from "./gpu-timing";
 
 type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean };
 
@@ -45,6 +46,34 @@ function roomToneMapping(hdr: boolean, p3: boolean) {
   return (color: Node, exposure: Node) => toneMapping(color as Node<"vec3">, exposure as Node<"float">);
 }
 
+// Three's dispose is asynchronous. On a dead device it may reject or
+// wait for initialization; explicitly release the backend even in that case.
+async function disposeBackend(renderer: WebGPURenderer) {
+  let device: GPUDevice | undefined, gl: WebGL2RenderingContext | undefined;
+  try {
+    const context = renderer.getContext();
+    if (renderer.coordinateSystem === WebGPUCoordinateSystem) {
+      device = (context as GPUCanvasContext)?.getConfiguration?.()?.device;
+    } else gl = context as WebGL2RenderingContext;
+  } catch { /* a partially initialized backend may have no canvas context */ }
+  const backend = renderer.backend as unknown as { device?: GPUDevice; gl?: WebGL2RenderingContext };
+  device ??= backend.device;
+  gl ??= backend.gl;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.resolve().then(() => renderer.dispose()).catch(() => {}),
+      new Promise<void>(resolve => { timer = setTimeout(resolve, 1200); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    // An externally supplied canvas does not lose its WebGL context on
+    // Three.dispose(). Release it deliberately before allocating another.
+    try { device?.destroy(); } catch { /* already lost */ }
+    try { gl?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* already lost */ }
+  }
+}
+
 async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   const apple = isAppleTouchDevice(navigator);
   const forceWebGL = Boolean(display.forceWebGL) || !navigator.gpu;
@@ -67,17 +96,19 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   try {
     await renderer.init();
   } catch (error) {
-    try { renderer.dispose(); } catch { /* backend did not finish initializing */ }
+    await disposeBackend(renderer);
     throw error;
   }
   const native = renderer.coordinateSystem === WebGPUCoordinateSystem;
   let hdr = false, p3 = false;
   canvas.dataset.renderer = native ? "webgpu" : "webgl2";
   let queue: GPUQueue | undefined;
+  let maxTextureDimension = 4096;
   if (native) {
     const context = renderer.getContext() as GPUCanvasContext;
     const current = context.getConfiguration?.();
     queue = current?.device.queue;
+    maxTextureDimension = current?.device.limits.maxTextureDimension2D ?? maxTextureDimension;
     if (current && display.p3) {
       try {
         context.configure({ ...current, colorSpace: "display-p3" });
@@ -86,6 +117,10 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
     }
     const configured = context.getConfiguration?.();
     hdr = canHDR && isExtendedHdrCanvas(configured);
+  } else {
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    maxTextureDimension = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || maxTextureDimension,
+      gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || maxTextureDimension);
   }
   canvas.dataset.dynamicRange = hdr ? "hdr" : "sdr";
   renderer.outputColorSpace = LinearSRGBColorSpace;
@@ -95,30 +130,60 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   renderer.toneMappingExposure=profile.exposure;
   canvas.dataset.toneMapping=profile.curve;
   canvas.dataset.exposure=String(profile.exposure);
-  const status = { renderer, hdr, native, apple, backlog: createRenderBacklog(queue), lost: false };
+  const timestampBackend = renderer.backend as unknown as {trackTimestamp: boolean};
+  const gpuTiming = createGpuTiming({
+    // The renderer has already requested supported device features. No
+    // timestamp allocation at startup or on ordinary/mobile frames.
+    available: () => native && !isMobileScreen(navigator) && renderer.hasFeature("timestamp-query"),
+    tracking: enabled => { timestampBackend.trackTimestamp = enabled; },
+    resolve: () => renderer.resolveTimestampsAsync("render"),
+  });
+  const status = { renderer, hdr, native, apple, maxTextureDimension, gpuTiming,
+    backlog: createRenderBacklog(queue, apple ? 4 : isMobileScreen(navigator) ? 5 : 8),
+    lost: false, reason: "device-lost" as import("./renderer-recovery").RecoveryReason };
   let retired = false;
   const onLost = renderer.onDeviceLost.bind(renderer);
   renderer.onDeviceLost = info => {
     if (retired) return;
-    onLost(info);
     status.lost = true;
+    status.reason = "device-lost";
+    onLost(info);
     const label = document.querySelector<HTMLElement>("#hint");
     if (label) {
       label.textContent = native ? "Restoring WebGPU…" : "Restoring the room…";
       label.style.opacity = "1";
     }
   };
+  // A real GPU out-of-memory/internal error may arrive without a loss event.
+  // Validation messages are not fatal by themselves.
+  const onError = renderer.onError.bind(renderer);
+  renderer.onError = info => {
+    if (retired) return;
+    const type = (info as unknown as { type?: string }).type;
+    if (type === "GPUOutOfMemoryError" || type === "GPUInternalError") {
+      status.lost = true;
+      status.reason = type === "GPUOutOfMemoryError" ? "memory-pressure" : "device-lost";
+    } else onError(info);
+  };
   // A reload can otherwise overlap the old tab's attachments with the new
   // renderer. Leave back/forward-cache pages intact.
-  const release = (event: PageTransitionEvent) => {
-    if (event.persisted) return;
+  let retiring: Promise<void> | undefined;
+  const detach = () => {
     retired = true;
+    status.lost = true;
+    status.backlog.retire();
+    gpuTiming.retire();
     window.removeEventListener("pagehide", release);
-    if (native) renderer.dispose();
-    else (renderer.getContext() as WebGL2RenderingContext).getExtension("WEBGL_lose_context")?.loseContext();
+  };
+  const retire = () => {
+    detach();
+    return retiring ??= disposeBackend(renderer);
+  };
+  const release = (event: PageTransitionEvent) => {
+    if (!event.persisted) void retire();
   };
   window.addEventListener("pagehide", release);
-  return Object.assign(status, { detach: () => { retired = true; window.removeEventListener("pagehide", release); } });
+  return Object.assign(status, { detach, retire });
 }
 
 // Three can fall back internally before binding a context. After a partial

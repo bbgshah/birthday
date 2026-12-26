@@ -62,3 +62,17 @@ test("west court floodlights contribute actual baked energy on the expanded west
  assert.ok(energy([-5.9,1.6,25.25])>.2);
  assert.equal(energy([-19.2,1.6,20.8]),0,"outside unrelated lawn remains dark");
 });
+
+test("an optimistic guest ball cannot overwrite the host scoreboard after synchronization",()=>{
+ const p={x:0,y:0,z:0},guest=createCourtShot(p);
+ guest.launch(.5);guest.setScore({attempts:1,made:0},true);
+ for(let i=0;i<420;i++)guest.advance(1/60);
+ assert.deepEqual(guest.score(),{attempts:1,made:0});
+ guest.setScore({attempts:1,made:1},true);
+ assert.deepEqual(guest.score(),{attempts:1,made:1});
+ guest.launch(.5);guest.setScore({attempts:0,made:0},true);
+ assert.equal(guest.active(),false);assert.deepEqual(guest.score(),{attempts:0,made:0});
+ // A subsequent offline shot scores normally.
+ guest.launch(.5);for(let i=0;i<420;i++)guest.advance(1/60);
+ assert.deepEqual(guest.score(),{attempts:1,made:1});
+});

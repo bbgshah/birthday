@@ -41,8 +41,14 @@ try{
  browser.once("error",fail);browser.once("exit",code=>fail(new Error("Chromium exited "+code+": "+tail)));
  timeout=setTimeout(()=>fail(new Error("Gallery finishes check timed out")),180000);
  const result=await completed;
- if(process.env.BIRTHDAY_GALLERY_CHART&&result.image)await writeFile(process.env.BIRTHDAY_GALLERY_CHART,Buffer.from(result.image.split(",")[1],"base64"));
- delete result.image;console.log("Actual gallery material view:",JSON.stringify(result));
+ for(const [name,chart] of Object.entries(result.chart)){
+  if(process.env.BIRTHDAY_GALLERY_CHART&&chart.image){
+    const file=name==="rails"?process.env.BIRTHDAY_GALLERY_CHART:process.env.BIRTHDAY_GALLERY_CHART.replace(/\.png$/, "")+"-"+name+".png";
+    await writeFile(file,Buffer.from(chart.image.split(",")[1],"base64"));
+  }
+  delete chart.image;
+ }
+ console.log("Actual gallery material and equipment view:",JSON.stringify(result));
 }finally{
  clearTimeout(timeout);
  if(browser?.pid&&browser.exitCode===null){const exited=new Promise(resolve=>browser.once("exit",resolve));browser.kill();await exited;}

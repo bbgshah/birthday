@@ -1,3 +1,4 @@
+import {cableSleeveColors,cableSleevePose} from "./cable-identification.ts";
 import { plantShell } from "./plant";
 import { buildSwitchgear } from "./switchgear";
 import { buildPowerPanel } from "./power-panel";
@@ -359,6 +360,12 @@ export function buildGallery(parent:T.Group,interact:Interact) {
   const cable = new T.Mesh(cableGeo, cabMats.cable);
   cable.frustumCulled = false;
   root.add(cable);
+  // Two matching identification sleeves at each cable end. All 132
+  // pieces share one geometry/material and follow the actual spline.
+  const sleeveMaterial=new T.MeshBasicMaterial({vertexColors:true});
+  const sleeves=new T.InstancedMesh(new T.CylinderGeometry(cableR*1.18,cableR*1.18,.031,small?7:10),sleeveMaterial,movers.length*4);
+  sleeves.frustumCulled=false;sleeves.name="Cable termination ID sleeves";root.add(sleeves);
+  const sleevePos=new T.Vector3(),sleeveDirection=new T.Vector3(),sleeveQ=new T.Quaternion(),sleeveColor=new T.Color();
 
   const pts = Array.from({ length: rings }, () => new T.Vector3());
   const up = V(0, 1, 0), pos = new T.Vector3(), tip = new T.Vector3(), c1 = new T.Vector3(), c2 = new T.Vector3(), mat = new T.Matrix4();
@@ -390,6 +397,7 @@ export function buildGallery(parent:T.Group,interact:Interact) {
       shell.mats.forEach(m => m.color.setScalar(power ? 1 : .12));
       lampMat.color.setHex(power ? 0xffe8c0 : 0x2a2620);
       materials.forEach((m, i) => m.color.copy(base[i]).multiplyScalar(power ? 1 : .12));
+      sleeveMaterial.color.setScalar(power?1:.12);
     }
     let dirty=false, moved=false;
     movers.forEach((m, j) => {
@@ -425,6 +433,16 @@ export function buildGallery(parent:T.Group,interact:Interact) {
           b0 * a.z + b1 * c1.z + b2 * c2.z + b3 * tip.z);
       }
       sweep(pts, cableR, radial, positionViews[j], normalViews[j]);
+      const colors=cableSleeveColors(m.i);
+      const intensity=bake?.rail(j,.5+(value-m.base)/(2*m.travel))??.83;
+      for(let end=0;end<2;end++)for(let band=0;band<2;band++){
+        const index=j*4+end*2+band;
+        if(cableSleevePose(pts,.045+band*.046,!!end,sleevePos,sleeveDirection)){
+          sleeveQ.setFromUnitVectors(up,sleeveDirection);
+          mat.compose(sleevePos,sleeveQ,unit);sleeves.setMatrixAt(index,mat);
+          if(changed)sleeves.setColorAt(index,sleeveColor.setHex(colors[band]).multiplyScalar(intensity));
+        }
+      }
     });
     first=false;
     if(!dirty)return;
@@ -434,7 +452,9 @@ export function buildGallery(parent:T.Group,interact:Interact) {
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
       cableLight.needsUpdate=true;
+      if(sleeves.instanceColor)sleeves.instanceColor.needsUpdate=true;
     }
+    sleeves.instanceMatrix.needsUpdate=true;
     posAttr.needsUpdate = norAttr.needsUpdate = true;
   };
 }

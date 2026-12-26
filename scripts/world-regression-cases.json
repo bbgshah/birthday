@@ -1,0 +1,419 @@
+{
+  "schema": 1,
+  "rooms": [
+    {
+      "id": "grounds",
+      "cold": {
+        "x": 18,
+        "z": 25,
+        "floor": 0,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 18,
+          "z": 18.8,
+          "floor": 0,
+          "yaw": 0
+        },
+        "from": "foyer",
+        "key": "s",
+        "door": "door:Grand entrance:18:20"
+      }
+    },
+    {
+      "id": "foyer",
+      "cold": {
+        "x": 18,
+        "z": 18.25,
+        "floor": 0,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 18,
+          "z": 21.4,
+          "floor": 0,
+          "yaw": 0
+        },
+        "from": "grounds",
+        "key": "w",
+        "door": "door:Grand entrance:18:20"
+      }
+    },
+    {
+      "id": "gallery",
+      "cold": {
+        "x": 18,
+        "z": -1.75,
+        "floor": 4.2,
+        "yaw": 3.141592653589793
+      },
+      "warm": {
+        "save": {
+          "x": 18,
+          "z": -4.3,
+          "floor": 0,
+          "yaw": 3.141592653589793
+        },
+        "from": "elevator",
+        "key": "w",
+        "lift": 4.2
+      }
+    },
+    {
+      "id": "L1",
+      "cold": {
+        "x": 18,
+        "z": -11.55,
+        "floor": 0,
+        "yaw": 0,
+        "wing": true
+      },
+      "warm": {
+        "save": {
+          "x": 18,
+          "z": -9.05,
+          "floor": 0,
+          "yaw": 0,
+          "wing": true
+        },
+        "from": "archive",
+        "key": "w",
+        "door": "door:original-L1"
+      }
+    },
+    {
+      "id": "L2",
+      "cold": {
+        "x": 8.6,
+        "z": -2.15,
+        "floor": 4.2,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 8.6,
+          "z": 0.3,
+          "floor": 4.2,
+          "yaw": 0
+        },
+        "from": "gallery",
+        "key": "w",
+        "door": "hinge:8.6:4.2:-1"
+      }
+    },
+    {
+      "id": "L3",
+      "cold": {
+        "x": 27.4,
+        "z": -2.15,
+        "floor": 4.2,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 27.4,
+          "z": 0.3,
+          "floor": 4.2,
+          "yaw": 0
+        },
+        "from": "gallery",
+        "key": "w",
+        "door": "hinge:27.4:4.2:-1"
+      }
+    },
+    {
+      "id": "L4",
+      "cold": {
+        "x": 8.6,
+        "z": 6.5,
+        "floor": 4.2,
+        "yaw": 3.141592653589793
+      },
+      "warm": {
+        "save": {
+          "x": 8.6,
+          "z": 4.05,
+          "floor": 4.2,
+          "yaw": 3.141592653589793
+        },
+        "from": "gallery",
+        "key": "w",
+        "door": "hinge:8.6:4.2:5.35"
+      }
+    },
+    {
+      "id": "L5",
+      "cold": {
+        "x": 27.4,
+        "z": 6.5,
+        "floor": 4.2,
+        "yaw": 3.141592653589793
+      },
+      "warm": {
+        "save": {
+          "x": 27.4,
+          "z": 4.05,
+          "floor": 4.2,
+          "yaw": 3.141592653589793
+        },
+        "from": "gallery",
+        "key": "w",
+        "door": "hinge:27.4:4.2:5.35"
+      }
+    },
+    {
+      "id": "conservatory",
+      "cold": {
+        "x": 0.35,
+        "z": 5.5,
+        "floor": 0,
+        "yaw": 1.5707963267948966
+      },
+      "warm": {
+        "save": {
+          "x": 2.7,
+          "z": 5.5,
+          "floor": 0,
+          "yaw": 1.5707963267948966
+        },
+        "from": "grounds",
+        "key": "w",
+        "door": "hinge:1.5:0:5.5"
+      }
+    },
+    {
+      "id": "wellness",
+      "cold": {
+        "x": 43.5,
+        "z": -11.15,
+        "floor": 0,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 43.5,
+          "z": -8.65,
+          "floor": 0,
+          "yaw": 0
+        },
+        "from": "grounds",
+        "key": "w",
+        "door": "hinge:43.5:0:-10"
+      }
+    },
+    {
+      "id": "observatory",
+      "cold": {
+        "x": 0.35,
+        "z": -20.55,
+        "floor": 0,
+        "yaw": 1.5707963267948966
+      },
+      "warm": {
+        "save": {
+          "x": 2.7,
+          "z": -20.55,
+          "floor": 0,
+          "yaw": 1.5707963267948966
+        },
+        "from": "grounds",
+        "key": "w"
+      }
+    },
+    {
+      "id": "atelier",
+      "cold": {
+        "x": 37.65,
+        "z": 28.5,
+        "floor": 0,
+        "yaw": -1.5707963267948966
+      },
+      "warm": {
+        "save": {
+          "x": 35.2,
+          "z": 28.5,
+          "floor": 0,
+          "yaw": -1.5707963267948966
+        },
+        "from": "grounds",
+        "key": "w",
+        "door": "hinge:36.5:0:28.5"
+      }
+    },
+    {
+      "id": "court",
+      "cold": {
+        "x": -6.15,
+        "z": 20.8,
+        "floor": 0,
+        "yaw": 1.5707963267948966
+      },
+      "warm": {
+        "save": {
+          "x": -3.8,
+          "z": 20.8,
+          "floor": 0,
+          "yaw": 1.5707963267948966
+        },
+        "from": "grounds",
+        "key": "w"
+      }
+    },
+    {
+      "id": "library",
+      "cold": {
+        "x": 24.95,
+        "z": -24.95,
+        "floor": 0,
+        "yaw": -1.5707963267948966
+      },
+      "warm": {
+        "save": {
+          "x": 22.5,
+          "z": -24.95,
+          "floor": 0,
+          "yaw": -1.5707963267948966
+        },
+        "from": "grounds",
+        "key": "w",
+        "door": "hinge:23.8:0:-24.95"
+      }
+    },
+    {
+      "id": "koi",
+      "cold": {
+        "x": -12.35,
+        "z": -7.7,
+        "floor": 0,
+        "yaw": 1.5707963267948966
+      },
+      "warm": {
+        "save": {
+          "x": -10,
+          "z": -7.7,
+          "floor": 0,
+          "yaw": 1.5707963267948966
+        },
+        "from": "grounds",
+        "key": "w"
+      }
+    },
+    {
+      "id": "auditorium",
+      "cold": {
+        "x": 18,
+        "z": 0.3,
+        "floor": -14,
+        "yaw": 3.141592653589793
+      },
+      "warm": {
+        "save": {
+          "x": 18,
+          "z": -4.3,
+          "floor": 0,
+          "yaw": 3.141592653589793
+        },
+        "from": "elevator",
+        "key": "w",
+        "lift": -14
+      }
+    },
+    {
+      "id": "speaker-gallery",
+      "cold": null,
+      "warm": {
+        "save": {
+          "x": 9.3,
+          "z": 0.35,
+          "floor": -14,
+          "yaw": 1.5707963267948966
+        },
+        "from": "auditorium",
+        "key": "w",
+        "door": "service"
+      }
+    },
+    {
+      "id": "greenhouse",
+      "cold": {
+        "x": 9,
+        "z": -24.8,
+        "floor": 0,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 9,
+          "z": -22.5,
+          "floor": 0,
+          "yaw": 0
+        },
+        "from": "grounds",
+        "key": "w",
+        "door": "hinge:9:0:-23.7"
+      }
+    },
+    {
+      "id": "chess",
+      "cold": {
+        "x": 37.8,
+        "z": 16.35,
+        "floor": 0,
+        "yaw": -1.5707963267948966
+      },
+      "warm": {
+        "save": {
+          "x": 35.4,
+          "z": 16.35,
+          "floor": 0,
+          "yaw": -1.5707963267948966
+        },
+        "from": "grounds",
+        "key": "w",
+        "door": "hinge:36.8:0:16.35"
+      }
+    },
+    {
+      "id": "music",
+      "cold": {
+        "x": -12.7,
+        "z": -22.4,
+        "floor": 0,
+        "yaw": 1.5707963267948966
+      },
+      "warm": {
+        "save": {
+          "x": -10.2,
+          "z": -22.4,
+          "floor": 0,
+          "yaw": 1.5707963267948966
+        },
+        "from": "grounds",
+        "key": "w",
+        "door": "hinge:-11.6:0:-22.4"
+      }
+    },
+    {
+      "id": "screening",
+      "cold": {
+        "x": 1.69,
+        "z": 18.2,
+        "floor": 0,
+        "yaw": 0
+      },
+      "warm": {
+        "save": {
+          "x": 1.69,
+          "z": 20.2,
+          "floor": 0,
+          "yaw": 0
+        },
+        "from": "grounds",
+        "key": "w",
+        "door": "door:screening"
+      }
+    }
+  ]
+}

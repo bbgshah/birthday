@@ -7,7 +7,9 @@ import {housePower} from "./power";
 import {bakeFixture} from "./light-fixtures";
 import {circuitGlow,type Kit,type Interact,type Seating} from "./kit";
 import {createContactShadows} from "./contact-shadows";
-import {waterSurface,waterJets} from "./water-surface";
+import {waterSurface,waterJets,causticFloor} from "./water-surface";
+import {waterShore} from "./water-impacts";
+import {buildLotusPads,type Lotus} from "./lotus-pads";
 import {wettableSurface} from "./wet-surfaces";
 import {KOI as B,KOI_ENTRY as ENTRY,KOI_PATH as PATH,KOI_PONDS as PONDS,KOI_SEATS,KOI_LIGHTS,KOI_CONTROL} from "./koi-layout.ts";
 import {buildKoiFish} from "./koi-fish";
@@ -34,17 +36,10 @@ export function buildKoiGarden(root:THREE.Group,kit:Kit,interact:Interact,sit?:(
   box(.14,.40,ENTRY.width+.34,[ENTRY.x,2.38,ENTRY.z],m.iron,.021);
   batch.add(new THREE.PlaneGeometry(2.38,.32),new THREE.MeshBasicMaterial({map:label}),[ENTRY.x+.077,2.38,ENTRY.z],[0,Math.PI/2,0]);
   // Two raised ponds keep the central route fully flush and collision-safe.
-  const basinFloor=new THREE.MeshStandardMaterial({color:0x426b66,roughness:.79,envMap:m.stone.envMap,envMapIntensity:.25,userData:{estateReflection:"floor"}});
+  const caustics=causticFloor(0x426b66,[3.2,2.1]),basinFloor=caustics.material;
+  basinFloor.envMap=m.stone.envMap;basinFloor.envMapIntensity=.25;basinFloor.userData.estateReflection="floor";
   const pebbleMats=[0x526663,0x7c8c80,0x344b4a,0x9d9880].map(color=>new THREE.MeshStandardMaterial({color,roughness:.85}));
-  const pebble=new THREE.IcosahedronGeometry(1,0),petal=new THREE.SphereGeometry(1,8,5);
-  // Notched, gently curled discs with fine radial veins rather than flat cylinders.
-  const pad=new THREE.BufferGeometry(),padPos=[0,0,0],padIndices:number[]=[];
-  for(let i=0;i<=28;i++){
-    const a=.25+i*(Math.PI*2-.50)/28,edge=1+.035*Math.sin(a*5);
-    padPos.push(Math.cos(a)*edge,.022+.017*Math.sin(a*4),Math.sin(a)*edge);
-    if(i)padIndices.push(0,i+1,i);
-  }
-  pad.setAttribute("position",new THREE.Float32BufferAttribute(padPos,3));pad.setIndex(padIndices);pad.computeVertexNormals();
+  const pebble=new THREE.IcosahedronGeometry(1,0),lotus:Lotus[]=[];
   const surfaces:ReturnType<typeof waterSurface>[]=[],curves:THREE.QuadraticBezierCurve3[]=[];
   const underwaterGlow=circuitGlow(new THREE.MeshBasicMaterial({color:0xd2f6e5}),"koi");
   for(const [i,p] of PONDS.entries()){
@@ -67,6 +62,7 @@ export function buildKoiGarden(root:THREE.Group,kit:Kit,interact:Interact,sit?:(
     surface.material.normalScale.setScalar(.20);
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(p.width-.36,p.depth-.36),surface.material);
     mesh.name="Transparent koi pond "+(i+1);mesh.rotation.x=-Math.PI/2;mesh.position.set(p.x,p.water,p.z);root.add(mesh);surfaces.push(surface);
+    waterShore(root,p.x,p.water+.002,p.z,p.width-.36,p.depth-.36);
     // Two recessed warm-white underwater luminaires; the same garden
     // breaker controls their baked directional contribution and lens.
     for(const dx of [-1.6,1.6]){
@@ -84,28 +80,13 @@ export function buildKoiGarden(root:THREE.Group,kit:Kit,interact:Interact,sit?:(
       curves.push(new THREE.QuadraticBezierCurve3(new THREE.Vector3(jetX-.14,.72,z),new THREE.Vector3(jetX-.63,1.04,z),new THREE.Vector3(jetX-1.12,p.water,z)));
     }
     // Low planters, sparse evergreen foliage and lotus leaves add layers.
-    const leaf=new THREE.MeshPhysicalMaterial({color:i?0x547c42:0x5e8f50,roughness:.74,side:THREE.DoubleSide,userData:{weatherSurface:"foliage"}});
-    const vein=new THREE.MeshStandardMaterial({color:i?0x8da663:0x87a962,roughness:.85});
-    const flower=new THREE.MeshStandardMaterial({color:i?0xe7a4c3:0xf3dfc9,roughness:.51});
-    const flowerCore=new THREE.MeshStandardMaterial({color:0xe1be64,roughness:.7});
     for(let j=0;j<5;j++){
       const x=p.x-1.75+r()*.68,z=p.z+(r()-.5)*1.65,rad=.15+r()*.09;
-      const yaw=r()*Math.PI*2,f=batch.frame(x,p.water+.017,z,yaw);
-      f.add(pad,leaf,[0,0,0],[0,0,0],rad);
-      for(let k=0;k<7;k++){
-        const a=.45+k*(Math.PI*2-.9)/6;
-        f.rod([0,.009,0],[Math.cos(a)*rad*.84,.016,Math.sin(a)*rad*.84],.0015,vein,4);
-      }
-      if(j%2===0){
-        for(let layer=0;layer<2;layer++)for(let k=0;k<8;k++){
-          const a=k*Math.PI*2/8+layer*.35,rr=layer?.034:.058;
-          f.add(petal,flower,[Math.sin(a)*rr,.037+layer*.027,Math.cos(a)*rr],[layer?-.50:-.28,a,0],[.025,.015,.056-layer*.017]);
-        }
-        f.add(cylG(.024,.031,.025,12),flowerCore,[0,.074,0]);
-      }
+      const yaw=r()*Math.PI*2;lotus.push({x,y:p.water+.017,z,radius:rad,yaw,species:i,flower:j%2===0});
     }
   }
-  pad.dispose();petal.dispose();pebble.dispose();
+  pebble.dispose();
+  const moveLotus=buildLotusPads(root,lotus);
   // Architectural reed planters frame the western seats without taking
   // space from their stand-up exits or the middle walk.
   const reed=new THREE.MeshStandardMaterial({color:0x547344,roughness:.8,userData:{weatherSurface:"foliage"}});
@@ -170,7 +151,8 @@ export function buildKoiGarden(root:THREE.Group,kit:Kit,interact:Interact,sit?:(
   return (p:Point,dt:number)=>{
     const near=Math.hypot(p.x-B.x,p.z-B.z)<24&&p.y>-.5&&p.y<8,active=housePower.on("koi"),running=active&&pump,feed=active&&feeding;
     jets.setActive(near&&running);fish.step(dt,feed,near);pellets.visible=near&&feed;
-    if(near){for(const surface of surfaces)surface.step(dt,running);jets.step(dt);}
+    moveLotus(dt,near);
+    if(near){for(const surface of surfaces)surface.step(dt,running);caustics.step(dt,running);jets.step(dt,p);}
     status[0].color.setHex(running?0x94ddab:0x594f38);status[1].color.setHex(feed?0x94ddab:0x594f38);
   };
 }

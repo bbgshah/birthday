@@ -3,7 +3,7 @@
 // geometry and text directly still works without loading any remote media.
 import { SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT } from "./phone-frame.ts";
 export { SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT } from "./phone-frame.ts";
-export const PRIVATE_PHONE_ELEMENTS="#phpc,.pk,.pcd,.pw.hid,[hidden],[data-no-share],script,style,link,object,embed,iframe,video,audio,canvas,img,image,foreignObject,input,textarea,select,[contenteditable]";
+export const PRIVATE_PHONE_ELEMENTS="#phpc,.pk,.pcd,#pho-toast,#phmsg,#phisl .mt,#pho-sw .swcd,.pw.hid,[hidden],[data-no-share],script,style,link,object,embed,iframe,video,audio,canvas,img,image,foreignObject,input,textarea,select,[contenteditable]";
 type Rect={left:number;top:number;right:number;bottom:number};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const intersect=(a:Rect,b:Rect):Rect=>({left:Math.max(a.left,b.left),top:Math.max(a.top,b.top),right:Math.min(a.right,b.right),bottom:Math.min(a.bottom,b.bottom)});

@@ -13,6 +13,6 @@ test("the canvas placeholder retains the safe app label on an unlocked screen",(
  const ctx=mockContext();drawLockedSnapshot(screen("os"),ctx);
  assert.deepEqual(ctx.words,["08:42","Private app name"]);
  assert.equal(SNAPSHOT_WIDTH,144);assert.equal(SNAPSHOT_HEIGHT,310);
- for(const selector of ["#phpc",".pk",".pcd",".pw.hid","iframe","video","input","[contenteditable]","[data-no-share]"])
+ for(const selector of ["#phpc",".pk",".pcd","#pho-toast","#phisl .mt","#pho-sw .swcd",".pw.hid","iframe","video","input","[contenteditable]","[data-no-share]"])
   assert.ok(PRIVATE_PHONE_ELEMENTS.split(",").includes(selector));
 });

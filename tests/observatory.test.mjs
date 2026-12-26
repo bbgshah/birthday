@@ -16,7 +16,8 @@ test("north terrace occupies unused ground with a clear route to the existing ve
  const grounds={x1:-21,x2:57,z1:-38,z2:42},core={x1:4,x2:32,z1:-10,z2:20};
  assert.equal(lawnDetailAllowed(b.x,b.z,grounds,core),false);
  assert.equal(lawnDetailAllowed(p.x,p.z,grounds,core),false);
- assert.equal(lawnDetailAllowed(-14,-19,grounds,core),true);
+ assert.equal(lawnDetailAllowed(-14,-19,grounds,core),false); // music pavilion
+ assert.equal(lawnDetailAllowed(-18,-32,grounds,core),true);
 });
 test("terrace pendants contribute fixed baked energy without lighting unrelated lawns",async()=>{
  const {readFileSync}=await import("node:fs"),{gunzipSync}=await import("node:zlib");

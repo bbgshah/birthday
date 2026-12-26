@@ -1,8 +1,11 @@
 import { partyChat } from "./party-chat";
 import { playheadAt } from "./playback-clock.ts";
 import { capturePhone } from "./phone-view";
-import { changes, applySharedBatch, receiveAction } from "./party-state";
-import { validPartyPacket, sendPartyPacket } from "./party-wire.ts";
+import { changes, applySharedBatch, receiveAction,motionRequest } from "./party-state";
+import { validPartyPacket, sendPartyPacket,validSharedState } from "./party-wire.ts";
+import {mediaFault,readinessFaultCount,readinessFaultLabel,type ReadinessFault} from "./party-media-status.ts";
+import {physicalActionAllowed,authoritativeGameChannel,hostGameChannel} from "./party-action-policy.ts";
+import {revisionGate,fieldRevisions,coalesceDelta,phoneEpoch,mirrorInbox,partySeatKey,partySeatWinner,type SeatPoint} from "./party-revisions.ts";
 import { PRELOAD_SECONDS, guestPreload, playbackGuard, bufferPercent, groupProgress, tryMediaSeek } from "./drive-buffer";
 import { cinemaLocal } from "./rooms/mansion/basement";
 import { TIER_Y } from "./rooms/auditorium/layout";
@@ -10,7 +13,7 @@ import { isDriveMovie, type DriveMovie } from "./rooms/auditorium/drive/source";
 import * as THREE from 'three';
 import { receive, snapshot as ytState, startYouTubeSync, type YtMsg } from './yt-sync';
 import { replay, startUiSync, type UiMsg } from './ui-sync';
-import { viewPhone, createAvatar, disposeAvatar, moveAvatar, stepAvatar, type Pose } from './party-avatars';
+import { viewPhone, createAvatar, disposeAvatar, moveAvatar, stepAvatar, hideAvatarPhone, type Pose } from './party-avatars';
 
 // Load PeerJS asynchronously so signaling never blocks the mansion.
 import type {DataConnection,Peer as PartyPeer} from "peerjs";
@@ -43,21 +46,43 @@ async function refreshRelay(){
     }
   }catch{ /* Direct ICE remains available without a relay. */ }
 }
-type Cine = { round?: number; waiting?: boolean; minimum?: number; ready?: number; total?: number; drive?: DriveMovie; demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
-type Msg = {k:"transport";command:string;value?:unknown;id?:string} | {k:"chat"; id:string; text:string} | {k:"phone"; id:string; frame:string} | { k:"action"; key:string; value:number } | {k:"buffer"; id:string; round:number; percent:number} | UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string };
+type Cine = { faults?: {decode:number;network:number;gesture:number}; round?: number; waiting?: boolean; minimum?: number; ready?: number; total?: number; drive?: DriveMovie; demo?: boolean; transmitting?: boolean; paused: boolean; t: number; at: number };
+type Msg = ({k:"transport";command:string;value?:unknown;id?:string} | {k:"chat"; id:string; text:string} | {k:"phone"; id:string; frame:string;epoch?:number} | { k:"action"; key:string; value:number } | {k:"buffer"; id:string; round:number; percent:number;fault?:ReadinessFault} | UiMsg | YtMsg | { k: 'state'; key: string; v: any } | { k: 'pose'; p: Pose } | { k: 'hello'; id: string; name: string } | { k: 'cine'; s: Cine } | { k: 'bye'; id: string }) & {seq?:number};
 const ROOM = 'bbg-birthday-party-of-six', MAX = 6;
 const room = () => (window as any).Room;
 const conns = new Set<DataConnection>();
 const disconnectors = new WeakMap<DataConnection,()=>void>();
 const positions = new Map<string,Pose>();
+const positionAt=new Map<string,number>();
+const poseRevisions=revisionGate(),phoneRevisions=revisionGate();
+const dirtyPoses=new Set<string>(),stalePoses=new Set<string>();
+const phoneInbox=new Map<string,ReturnType<typeof mirrorInbox>>();
+let sendRevision=0,joinGeneration=0;
+const localPhone=phoneEpoch();
+const phoneHeld=()=>{
+  const panel=document.querySelector("#ph");
+  return Boolean((window as any).PHN?.held)&&(!panel||panel.classList.contains("on")&&!panel.classList.contains("off"));
+};
+const ownSequence=(m:Msg):Msg=>["pose","phone","state","action","transport","cine","ui"].includes(m.k)?{...m,seq:++sendRevision}:m;
+const freshPose=(id:string,now=performance.now())=>now-(positionAt.get(id)??-Infinity)<3000;
+const seatClaims=()=>{
+  const claims:{id:string;seat?:string}[]=[];
+  for(const [id,p] of positions)if(freshPose(id)&&p.seated)
+    claims.push({id,seat:p.seat??partySeatKey(p)});
+  return claims;
+};
+(window as any).partySeatTaken=(point:SeatPoint|string)=>{
+  const key=typeof point==="string"?point:partySeatKey(point);return key!==undefined&&!!partySeatWinner(key,seatClaims());
+};
 const doorPoint=new THREE.Vector3();
 (window as any).partyNearEstateDoor=(near:(p:Pose)=>boolean)=>{
-  for(const p of positions.values())if(near(p))return true;
+  for(const [id,p] of positions)if(freshPose(id)&&near(p))return true;
   return false;
 };
 (window as any).partyNearDoor = (near:(p:THREE.Vector3)=>boolean, floor=TIER_Y) => {
   if (!positions.size) return false;
-  for (const p of positions.values()) {
+  for (const [id,p] of positions) {
+    if(!freshPose(id))continue;
     const local=cinemaLocal(p);
     if (near(doorPoint.set(local.x,local.y-floor,local.z))) return true;
   }
@@ -90,8 +115,9 @@ function sendOne(c:DataConnection,m:Msg) {
     }
   });
 }
-function send(m: Msg, except?: DataConnection) {
+function send(m: Msg, except?: DataConnection, relay=false) {
   let sent=false;
+  if(!relay)m=ownSequence(m);
   for (const c of conns) if (c !== except) sent=sendOne(c,m)||sent;
   return sent;
 }
@@ -112,7 +138,8 @@ function drop(id: string, announce = true) {
   const name = members.get(id);
   if (name && announce) notice(name + " left");
   members.delete(id);
-  positions.delete(id);
+  positions.delete(id);positionAt.delete(id);dirtyPoses.delete(id);stalePoses.delete(id);
+  phoneInbox.delete(id);poseRevisions.forget(id);phoneRevisions.forget(id);
   const avatar = avatars.get(id);
   if (!avatar) return;
   disposeAvatar(avatar);
@@ -123,26 +150,49 @@ function clearPlayers() {
   for (const avatar of avatars.values()) disposeAvatar(avatar);
   avatars.clear();
   members.clear();
-  positions.clear();
+  positions.clear();positionAt.clear();dirtyPoses.clear();stalePoses.clear();
+  phoneInbox.clear();poseRevisions.clear();phoneRevisions.clear();
 }
 
 function pose(p: Pose) {
   if (!p || p.id === peer?.id || ![p.x, p.y, p.z, p.ry].every(Number.isFinite)) return;
-  positions.set(p.id,p);
-  trackMember(p.id, p.n);
-  const game = room();
-  const name = members.get(p.id);
-  if (!game || !name) return;
-  let avatar = avatars.get(p.id);
-  if (!avatar) {
-    avatar = createAvatar({ ...p, n: name });
-    avatars.set(p.id, avatar);
-    game.scene.add(avatar.model);
-  } else moveAvatar(avatar, p);
+  positions.set(p.id,p);positionAt.set(p.id,performance.now());dirtyPoses.add(p.id);stalePoses.delete(p.id);
+  trackMember(p.id,p.n);
 }
 
+function inbox(id:string){
+  let box=phoneInbox.get(id);
+  if(!box){box=mirrorInbox();phoneInbox.set(id,box);}
+  return box;
+}
+
+// Keep one accepted pose and one frame per member. Network bursts do not
+// build a transform/decode backlog or require more than one avatar update
+// per rendered frame. Room changes do not change party membership.
 (window as Window & { updatePartyAvatars?: (dt: number) => void }).updatePartyAvatars = dt => {
-  for (const avatar of avatars.values()) stepAvatar(avatar, dt);
+  const game=room(),now=performance.now();
+  if(game)for(const id of dirtyPoses){
+    const p=positions.get(id),name=members.get(id);
+    if(!p||!name){dirtyPoses.delete(id);continue;}
+    let avatar=avatars.get(id);
+    if(!avatar){
+      avatar=createAvatar({...p,n:name});
+      avatars.set(id,avatar);game.scene.add(avatar.model);
+    }else moveAvatar(avatar,p);
+    dirtyPoses.delete(id);
+  }
+  for(const [id,avatar] of avatars){
+    if(!freshPose(id,now)){
+      if(!stalePoses.has(id)){hideAvatarPhone(avatar);stalePoses.add(id);phoneInbox.get(id)?.clear();}
+    }else {
+      const p=positions.get(id);
+      if(p&&avatar.phone){
+        const frame=phoneInbox.get(id)?.take(p.phone===true,p.phoneEpoch,now);
+        if(frame)viewPhone(avatar,frame,p.phoneEpoch);
+      }
+    }
+    stepAvatar(avatar,Math.min(Math.max(dt,0),.1));
+  }
 };
 
 const cinema = () => (window as any).Cinema as {
@@ -157,6 +207,7 @@ const snapshot = (): Cine => {
 const target = (s: Cine) => playheadAt(s,performance.now());
 
 const preload=guestPreload(), guard=playbackGuard();
+let guestAligned="",guestSeekRequested="";
 function apply() {
   const c = cinema(), s = last;
   if (!c || !s) return;
@@ -171,6 +222,7 @@ function apply() {
   if (s.demo || !c.active()) return;
   const v = c.video;
   if (!v.src) return;
+  if(!hosting&&s.drive&&(s.paused||s.waiting)&&!v.paused)v.pause();
   if (s.drive && !hosting && s.transmitting && !c.transmitting()) c.output(true);
   const go = () => {
     if (last !== s || !c.active()) return;
@@ -179,6 +231,20 @@ function apply() {
     const held=s.paused || s.waiting;
     if(held)guard.reset();
     const delta=position-v.currentTime;
+    // A newly joined source/round must align before any audible playback.
+    // The normal drift guard deliberately tolerates drift; it is for
+    // established playback, not a new decoder positioned at time zero.
+    const joinKey=!hosting&&s.drive?s.drive.id+"/"+(s.round??0):"";
+    if(joinKey&&!held&&guestAligned!==joinKey){
+      if(v.seeking||v.readyState<2||v.error){if(!v.paused)v.pause();return;}
+      const tolerance=guestSeekRequested===joinKey?.8:.15;
+      if(Math.abs(delta)>tolerance){
+        if(!v.paused)v.pause();
+        if(tryMediaSeek(v,position))guestSeekRequested=joinKey;
+        return;
+      }
+      guestAligned=joinKey;
+    }
     const realign=held ? Math.abs(delta)>.06 :
       !s.drive ? Math.abs(delta)>.45 :
       !v.seeking && v.readyState>=2 && guard.seek(delta,performance.now());
@@ -211,15 +277,15 @@ function publish() {
 
 // The host freezes the shared playhead for each seek, join or underrun.
 let round=0, waiting=false, blocked=false, heartbeat=0;
-let group={minimum:0,ready:0,total:1};
-const reports=new Map<DataConnection,{percent:number;at:number}>();
+let group={minimum:0,ready:0,total:1,faults:{decode:0,network:0,gesture:0}};
+const reports=new Map<DataConnection,{percent:number;at:number;fault?:ReadinessFault}>();
 function hold() {
   const c=cinema();
   if (!hosting || !c?.drive() || !c.transmitting()) return;
   guard.reset();
   round++;
   reports.clear();
-  group={minimum:0,ready:0,total:conns.size+1};
+  group={minimum:0,ready:0,total:conns.size+1,faults:{decode:0,network:0,gesture:0}};
   waiting=true;
   c.video.pause();
   publish();
@@ -233,7 +299,7 @@ function driveTick() {
   const stalled=v.src!=="" && guestHold && !blocked && preload.tick(v,last!.t,now);
   const local=!v.src || preload.running() || blocked || misaligned || (c.transmitting()&&!c.readyForDrive()) ? 0 : bufferPercent(v);
   if (hosting) {
-    group=groupProgress(conns,reports,local,now);
+    group={...groupProgress(conns,reports,local,now),faults:readinessFaultCount(conns,reports,mediaFault(v.error,blocked),now)};
     if (!c.transmitting()) waiting=false;
     else if (!v.seeking && !seekTimer) {
       if (waiting && group.minimum===100) {
@@ -250,15 +316,15 @@ function driveTick() {
       else if (now>=heartbeat) { heartbeat=now+1000; publish(); }
     }
   } else if (last?.drive?.id===movie.id) {
-    send({k:"buffer",id:movie.id,round:last.round??0,percent:local});
+    send({k:"buffer",id:movie.id,round:last.round??0,percent:local,fault:mediaFault(v.error,blocked)});
   }
   const summary=hosting ? group : last;
   const label=c.controls.querySelector<HTMLElement>("[data-buffer]");
   if (label) {
     const message=v.dataset.download!==undefined ? "Downloading "+v.dataset.download+"%" :
-      v.src.startsWith("blob:") && !v.error && !blocked ? "Downloaded · "+local+"% ready" : v.error ? "Server unavailable" : blocked ? "Tap Enable playback" :
+      v.src.startsWith("blob:") && !v.error && !blocked ? "Downloaded · "+local+"% ready" : v.error ? (mediaFault(v.error,false)==="decode"?"This device cannot decode the selected source":"Server unavailable") : blocked ? "Tap Enable playback" :
       "Preload "+local+"% · " + PRELOAD_SECONDS + "s target";
-    const text=message+(c.transmitting() ? " · Party "+(summary?.minimum??0)+"% · "+(summary?.ready??0)+"/"+(summary?.total??1)+" ready" : "");
+    const text=message+(c.transmitting() ? " · Party "+(summary?.minimum??0)+"% · "+(summary?.ready??0)+"/"+(summary?.total??1)+" ready"+readinessFaultLabel(summary?.faults) : "");
     if (label.textContent!==text) label.textContent=text;
   }
   const button=c.controls.querySelector<HTMLButtonElement>("[data-enable]");
@@ -276,7 +342,7 @@ function driveTick() {
 
 // Shared state is compared a few times a second; only changes are sent.
 // Doors and the lift register themselves on window.SyncShared.
-const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
+const shared: Record<string, { get(): any; set(v: any): boolean | void;guestPatch?(delta:Record<string,unknown>):Record<string,unknown> }> = {
   house: {
     get: () => room()?.state,
     set: v => {
@@ -304,7 +370,7 @@ const shared: Record<string, { get(): any; set(v: any): boolean | void }> = {
     },
   },
 };
-const known: Record<string, string> = Object.create(null), pending: Record<string, any[]> = Object.create(null);
+const known: Record<string, string> = Object.create(null), pending: Record<string, Record<string,unknown>> = Object.create(null);
 const sharedWarningAt=new Map<string,number>();
 function warnShared(key:string,error:unknown){
   const now=performance.now();
@@ -322,13 +388,14 @@ function syncShared() {
       const now=JSON.stringify(state), before=known[key];
       if (hosting && before===undefined) send({k:"state",key,v:state});
       if (before!==undefined && before!==now) {
-        const delta=changes(JSON.parse(before),state);
-        if (Object.keys(delta).length) send({k:"state",key,v:delta});
+        const changed=changes(JSON.parse(before),state);
+        const delta=!hosting&&channel.guestPatch?channel.guestPatch(changed):changed;
+        if (Object.keys(delta).length) send({k:"state",key,v:hosting?state:delta});
       }
       known[key]=now;
       const updates=pending[key];
       if (!updates) continue;
-      const applied=applySharedBatch(channel,state,updates);
+      const applied=applySharedBatch(channel,state,[updates]);
       if(applied.status==="deferred")continue;
       delete pending[key];
       if(applied.status==="rejected")warnShared(key,applied.error);
@@ -336,12 +403,9 @@ function syncShared() {
       if(!accepted)continue;
       known[key]=JSON.stringify(accepted);
       if (hosting) {
-        // Reconcile contested fields, including a rejected batch, against
-        // the authoritative object without blocking subsequent channels.
-        const reply:Record<string,unknown>=Object.create(null);
-        for (const change of updates) for (const field of Object.keys(change))
-          if (Object.hasOwn(accepted,field)) reply[field]=accepted[field];
-        send({k:"state",key,v:reply});
+        // Every host revision is a full authoritative snapshot. A later
+        // revision safely supersedes even a delayed or dropped earlier one.
+        send({k:"state",key,v:accepted});
       }
     }catch(error){warnShared(key,error);}
   }
@@ -355,10 +419,12 @@ function cancelScrub(){
 function hookRoom() {
   Object.assign(shared, (window as any).SyncShared);
   if (hosting && conns.size) for (const [key, channel] of Object.entries(shared)) {
-    const value = channel.get();
-    if (!value) continue;
-    known[key] = JSON.stringify(value);
-    send({ k: "state", key, v: value });
+    try {
+      const value = channel.get();
+      if (!value) continue;
+      known[key] = JSON.stringify(value);
+      send({ k: "state", key, v: value });
+    }catch(error){warnShared(key,error);}
   }
   const c = cinema();
   if (!c || cinemaHooked) return;
@@ -378,7 +444,9 @@ function hookRoom() {
     cancelScrub();
     guard.reset();
     preload.reset();
+    guestAligned=guestSeekRequested="";
     round++;
+    group={minimum:0,ready:0,total:conns.size+1,faults:{decode:0,network:0,gesture:0}};
     blocked=waiting=false;
     reports.clear();
   });
@@ -443,7 +511,7 @@ function hookRoom() {
     },150);
   };
   c.video.addEventListener("seeking",scrub);
-  c.video.addEventListener("seeked",scrub);
+  c.video.addEventListener("seeked",()=>{if(hosting)scrub();else apply();});
   for (const event of ["play","pause","ended"])
     c.video.addEventListener(event, () => {
       if (hosting && c.drive() && !seekTimer && !c.video.seeking) {
@@ -455,30 +523,34 @@ function hookRoom() {
 }
 
 function wire(c: DataConnection) {
-  let lastChat=-Infinity,closed=false;
+  let lastChat=-Infinity,lastPhone=-Infinity,closed=false;
+  const eventRevisions=revisionGate(512),patchRevisions=fieldRevisions();
   const owner = peer;
   const timer = hosting ? 0 : window.setTimeout(() => { if (peer === owner && !c.open) retry(); }, 20000);
   c.on('open', () => {
     clearTimeout(timer);
     if (closed || peer !== owner) { c.close(); return; }
-    if (hosting && conns.size >= MAX - 1) { c.close(); return; }
-    conns.add(c);
+    if (hosting && (conns.size >= MAX - 1 || [...conns].some(existing=>existing.peer===c.peer))) { c.close(); return; }
+    conns.add(c);joinGeneration++;
     updateTimers();
     if (peer?.id) sendOne(c,{ k: "hello", id: peer.id, name: myName });
     if (hosting) for (const [id, name] of members) sendOne(c,{ k: "hello", id, name });
     if (hosting) for (const m of ytState()) sendOne(c,m);
+    if(hosting)Object.assign(shared,(window as any).SyncShared);
     if (hosting) for (const [key, channel] of Object.entries(shared)) {
-      const v = channel.get();
-      if (!v) continue;
-      if (conns.size === 1) known[key] = JSON.stringify(v);
-      sendOne(c,{ k: 'state', key, v });
+      try {
+        const v = channel.get();
+        if (!v) continue;
+        if (conns.size === 1) known[key] = JSON.stringify(v);
+        sendOne(c,ownSequence({ k: 'state', key, v }));
+      }catch(error){warnShared(key,error);}
     }
     if (!conns.has(c))return;
     status(hosting ? `Friends ${conns.size + 1}/${MAX}` : 'Joined');
     if (hosting && cinema()?.active()) {
       const active=cinema()!;
       if (active.drive() && active.transmitting() && (!active.video.paused||waiting)) hold();
-      else sendOne(c,{ k: 'cine', s: snapshot() });
+      else sendOne(c,ownSequence({ k: 'cine', s: snapshot() }));
     }
   });
   c.on('data', (d: unknown) => {
@@ -495,7 +567,7 @@ function wire(c: DataConnection) {
     }
     if(m.k==="transport"){
       const player=cinema();
-      if(!hosting||!player)return;
+      if(!hosting||!player||!eventRevisions.accept("transport",m.seq))return;
       if(m.command==="select"){
         if(isDriveMovie(m.value)&&player.selectDrive(m.value))publish();
         return;
@@ -512,38 +584,73 @@ function wire(c: DataConnection) {
     }
     if (m.k==="buffer") {
       if (hosting && m.round===round && m.id===cinema()?.drive()?.id && Number.isInteger(m.percent) && m.percent>=0 && m.percent<=100)
-        reports.set(c,{percent:m.percent,at:performance.now()});
+        reports.set(c,{percent:m.percent,at:performance.now(),fault:m.fault});
       return;
     }
     if (m.k==="phone") {
-      if (!positions.get(m.id)?.phone) return;
-      if (hosting && m.id!==c.peer) return;
-      const avatar=avatars.get(m.id);
-      if (avatar) viewPhone(avatar,m.frame);
+      if(m.id===peer?.id||!members.has(m.id)||!phoneRevisions.accept(m.id,m.seq))return;
+      const now=performance.now(),p=positions.get(m.id);
+      if(hosting&&now-lastPhone<100)return; // the native sender is 2 fps
+      lastPhone=now;
+      if(m.epoch===undefined&&(!p?.phone||!freshPose(m.id,now)))return;
+      if(p?.phoneEpoch!==undefined&&(m.epoch===undefined||m.epoch<p.phoneEpoch||(!p.phone&&m.epoch===p.phoneEpoch)))return;
+      inbox(m.id).offer({frame:m.frame,epoch:m.epoch,receivedAt:now});
+      if(hosting)send(m,c,true);
+      return;
     }
-    else if (m.k==="action") receiveAction(m.key,m.value);
+    else if (m.k==="action") {
+      if(!eventRevisions.accept("action",m.seq))return;
+      const allowed=!hosting||physicalActionAllowed(m.key,m.value,freshPose(c.peer)?positions.get(c.peer):undefined,cinemaLocal);
+      const accepted=allowed&&receiveAction(m.key,m.value)!==false;
+      if(hosting){
+        if(accepted)send({k:"action",key:m.key,value:m.value},c);
+        const key=authoritativeGameChannel(m.key);
+        if(key){
+          Object.assign(shared,(window as any).SyncShared);
+          try{
+            const value=shared[key]?.get();
+            if(value){known[key]=JSON.stringify(value);send({k:"state",key,v:value});}
+          }catch(error){warnShared(key,error);}
+        }
+      }
+      return;
+    }
     else if (m.k === 'pose') {
-      if (hosting && m.p?.id!==c.peer) return;
+      if(m.p.id===peer?.id||(!hosting&&!members.has(m.p.id))||!poseRevisions.accept(m.p.id,m.seq))return;
       pose(m.p);
+      if(hosting)send(m,c,true);
+      return;
     }
     else if (m.k === 'hello') { if(hosting && m.id!==c.peer)return; trackMember(m.id, m.name); }
     else if (m.k === 'bye') drop(m.id);
     else if (m.k === 'state') {
       if (typeof m.key!=="string" || (!Object.hasOwn(shared,m.key) && !/^(cake:|curtain:|door:|hinge:|drawer:|cabinet:|desktop:|desk:|tap:|lift$|housePower$)/.test(m.key)) || !m.v || typeof m.v!=="object") return;
-      // Late-loaded archive controls can queue before registration, but an
-      // unknown-key flood must not retain arbitrary state indefinitely.
       if (!Object.hasOwn(shared,m.key)&&!Object.hasOwn(pending,m.key)&&Object.keys(pending).length>=256)return;
-      const queue=pending[m.key]??=[];
-      if (queue.length>=64) queue.shift();
-      queue.push(m.v);
+      // A host revision is a complete state; guest revisions are sparse
+      // edits and require independent field clocks to retain disjoint changes.
+      if(hosting&&hostGameChannel(m.key))return;
+      const motion=m.key.startsWith("curtain:")||m.key.startsWith("door:cinema:");
+      const edit=hosting&&motion?motionRequest(m.v):m.v;
+      const accepted=hosting?patchRevisions.accept(m.key,edit,m.seq):
+        eventRevisions.accept("state:"+m.key,m.seq)?m.v:undefined;
+      if(!accepted)return;
+      const next=(!hosting&&m.seq!==undefined)?accepted:coalesceDelta(pending[m.key]??{},accepted);
+      if(validSharedState(next))pending[m.key]=next;
       return;
     }
     else if (m.k === 'yid' || m.k === 'yt') receive(m);
-    else if (m.k === 'ui') replay(m);
+    else if (m.k === 'ui') {
+      if(!eventRevisions.accept("ui",m.seq))return;
+      replay(m);
+      if(hosting)send(m,c);
+      return;
+    }
     else if (m.k === 'cine') {
       if (!m.s || typeof m.s.paused !== "boolean" || !Number.isFinite(m.s.t)) return;
-      if (hosting && (m.s.drive || cinema()?.drive())) return;
+      if ((hosting && (m.s.drive || cinema()?.drive())) || !eventRevisions.accept("cine",m.seq)) return;
       last = {...m.s,at:performance.now()}; apply();
+      if(hosting)send({k:"cine",s:last},c);
+      return;
     }
     if (hosting) send(m, c);
   });
@@ -576,10 +683,13 @@ function resetShared() {
   preload.reset();
   chat.clear();
   guard.reset();
+  guestAligned=guestSeekRequested="";
   cancelScrub();
   for (const key of Object.keys(known)) delete known[key];
   for (const key of Object.keys(pending)) delete pending[key];
+  sharedWarningAt.clear();
   waiting=blocked=false;reports.clear();
+  if(last?.drive)cinema()?.video.pause();
   last = null;
   cinema()?.clearSharedDrive();
 }
@@ -589,7 +699,11 @@ function tickPose() {
   const cam = room()?.camera;
   if (!cam) return;
   cam.getWorldDirection(direction);
-  send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z), phone:Boolean((window as any).PHN?.held), ...room()?.partyPose?.() } });
+  const held=phoneHeld(),epoch=localPhone.observe(held),local=room()?.partyPose?.();
+  const seat=local?.seat;
+  if(local?.seated&&typeof seat==="string"&&partySeatWinner(seat,[...seatClaims(),{id:peer.id,seat}])!==peer.id)
+    room()?.releasePartySeat?.();
+  send({ k: 'pose', p: { id: peer.id, n: myName, x: cam.position.x, y: cam.position.y, z: cam.position.z, ry: Math.atan2(-direction.x, -direction.z), phone:held,phoneEpoch:epoch, ...local } });
 }
 
 let partyStarted=false;
@@ -598,7 +712,37 @@ export function startParty(name: string) {
   partyDialog.querySelector('[data-party-name]')!.textContent = name;
   if(partyStarted)return;
   partyStarted=true;
-  window.addEventListener("party:action",e=>send({k:"action",...(e as CustomEvent).detail}));
+  window.addEventListener("party:action",e=>{tickPose();send({k:"action",...(e as CustomEvent).detail});});
+  // Observe every DOM visibility edge, including a close/reopen within one
+  // network tick. Invalidate any in-flight raster from the earlier session.
+  const panel=document.querySelector("#ph");
+  if(panel){
+    const isOpen=(classes:string|null)=>{
+      const values=classes?.split(/\s+/)??[];
+      return values.includes("on")&&!values.includes("off");
+    };
+    const observer=new MutationObserver(records=>{
+      for(let i=0;i<records.length;i++){
+        const next=i+1<records.length?records[i+1].oldValue:panel.getAttribute("class");
+        localPhone.observe(isOpen(records[i].oldValue));
+        localPhone.observe(isOpen(next));
+      }
+      if(conns.size)tickPose();
+    });
+    observer.observe(panel,{attributes:true,attributeFilter:["class"],attributeOldValue:true});
+    const screen=panel.querySelector("#phscr");
+    if(screen){
+      const mode=(s:string|null)=>/(^|\s)pc(\s|$)/.test(s??"")?"pin":/(^|\s)os(\s|$)/.test(s??"")?"os":"lock";
+      new MutationObserver(records=>{
+        let changed=false;
+        for(let i=0;i<records.length;i++){
+          const next=i+1<records.length?records[i+1].oldValue:screen.getAttribute("class");
+          if(mode(records[i].oldValue)!==mode(next)){localPhone.advance();changed=true;}
+        }
+        if(changed&&conns.size)tickPose();
+      }).observe(screen,{attributes:true,attributeFilter:["class"],attributeOldValue:true});
+    }
+  }
 
   void connect();
 }
@@ -619,10 +763,12 @@ function updateTimers() {
   phoneTimer=window.setInterval(()=>{
     if (document.hidden) return;
     const owner=peer;
-    if (!owner?.id || !conns.size || !(window as any).PHN?.held) return;
+    if (!owner?.id || !conns.size || !phoneHeld()) return;
+    const epoch=localPhone.observe(true);
     void capturePhone(frame=>{
-      if (peer===owner && (window as any).PHN.held) send({k:"phone",id:owner.id,frame});
-    });
+      if(peer===owner&&phoneHeld()&&localPhone.epoch===epoch)
+        send({k:"phone",id:owner.id,frame,epoch});
+    },epoch+"/"+joinGeneration);
   },500);
 }
 
@@ -664,6 +810,7 @@ function open(asHost: boolean) {
 function retry() {
   clearTimeout(again);
   status('Reconnecting…');
+  if(peer&&(!hosting||conns.size))notice('Party connection interrupted · reconnecting');
   const previous = peer;
   peer = undefined;
   conns.clear();

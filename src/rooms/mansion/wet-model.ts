@@ -1,4 +1,4 @@
-export type WetSurfaceKind="stone"|"aggregate"|"foliage"|"turf"|"bark"|"water";
+export type WetSurfaceKind="stone"|"aggregate"|"foliage"|"turf"|"bark"|"water"|"soil"|"mulch";
 const profiles={
   stone:{darken:.36,roughness:.14},
   aggregate:{darken:.43,roughness:.28},
@@ -6,6 +6,8 @@ const profiles={
   turf:{darken:.26,roughness:.68},
   bark:{darken:.30,roughness:.66},
   water:{darken:.04,roughness:.25},
+  soil:{darken:.53,roughness:.67},
+  mulch:{darken:.42,roughness:.75},
 } as const;
 export function wetSurfaceKind(kind:unknown):kind is WetSurfaceKind{
   return typeof kind==="string"&&Object.hasOwn(profiles,kind);

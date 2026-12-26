@@ -36,7 +36,7 @@ export function createRoomDrawGate() {
 
 // Bound a runaway queue without capping frame rate: completion notices can arrive ~100 ms late during video playback.
 // Never block input or wait synchronously for GPU progress.
-export function createRenderBacklog(queue?: Pick<GPUQueue, "onSubmittedWorkDone">) {
+export function createRenderBacklog(queue?: Pick<GPUQueue, "onSubmittedWorkDone">, maxPending = 8) {
   const frames = new Map<number, number>();
   let serial = 0;
   let failed = false;
@@ -47,9 +47,10 @@ export function createRenderBacklog(queue?: Pick<GPUQueue, "onSubmittedWorkDone"
   return {
     // A rejected fence is not a working renderer without throttling. Keep it
     // closed until the controller replaces the failed device.
-    get ready() { return !failed && (!queue || frames.size < 8); },
+    get ready() { return !failed && (!queue || frames.size < maxPending); },
     get failed() { return failed; },
     get pending() { return frames.size; },
+    retire() { fail(); },
     oldestAge(now: number) {
       const started = frames.values().next().value;
       return started === undefined ? 0 : Math.max(0, now - started);
@@ -76,13 +77,24 @@ export function createRenderBacklog(queue?: Pick<GPUQueue, "onSubmittedWorkDone"
 export function createFrameMeter() {
   let last: number | undefined;
   let frames = 0, duration = 0, worst = 0, queueAge = 0;
-  let stats = { fps: 0, worstMs: 0, queueMs: 0 };
+  let simulation = 0, submission = 0, phaseFrames = 0;
+  let stats = { fps: 0, worstMs: 0, queueMs: 0, simulationMs: 0, submissionMs: 0 };
+  function clearPhases() { simulation = submission = phaseFrames = 0; }
   return {
     get stats() { return stats; },
     observeQueue(age: number) { queueAge = Math.max(queueAge, age); },
+    // CPU timings are wall-clock costs of simulation/preparation and command
+    // submission. Queue completion age is reported separately, not as GPU time.
+    observePhases(simulationMs: number, submissionMs: number) {
+      if (![simulationMs, submissionMs].every(x => Number.isFinite(x) && x >= 0)) return;
+      simulation += simulationMs;
+      submission += submissionMs;
+      phaseFrames++;
+    },
     reset() {
       last = undefined;
       frames = duration = worst = queueAge = 0;
+      clearPhases();
     },
     record(now: number) {
       const elapsed = last === undefined ? 0 : now - last;
@@ -92,8 +104,11 @@ export function createFrameMeter() {
       duration += elapsed;
       worst = Math.max(worst, elapsed);
       if (duration >= 750) {
-        stats = { fps: Math.round(frames * 1000 / duration), worstMs: Math.round(worst), queueMs: Math.round(queueAge) };
+        stats = { fps: Math.round(frames * 1000 / duration), worstMs: Math.round(worst), queueMs: Math.round(queueAge),
+          simulationMs: Math.round(simulation * 10 / Math.max(1, phaseFrames)) / 10,
+          submissionMs: Math.round(submission * 10 / Math.max(1, phaseFrames)) / 10 };
         frames = duration = worst = queueAge = 0;
+        clearPhases();
       }
       return elapsed;
     },

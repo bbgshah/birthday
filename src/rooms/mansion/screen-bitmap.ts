@@ -4,14 +4,41 @@
 // export must be released even when the caller has moved on.
 export const SCREEN_BITMAP_DEADLINE=900;
 type Closeable={close():void};
-export async function boundedScreenBitmap<T extends Closeable>(pending:Promise<T>,timeout=SCREEN_BITMAP_DEADLINE):Promise<T>{
- let timer:ReturnType<typeof setTimeout>|undefined,expired=false;
- const deadline=new Promise<never>((_,reject)=>{
-  timer=setTimeout(()=>{expired=true;reject(new Error("Screen bitmap sample timed out"));},Math.max(1,timeout));
+export function boundedScreenBitmap<T extends Closeable>(pending:Promise<T>,timeout=SCREEN_BITMAP_DEADLINE,signal?:AbortSignal):Promise<T>{
+ return new Promise((resolve,reject)=>{
+  let done=false;
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  function cleanup(){clearTimeout(timer);signal?.removeEventListener("abort",abort);}
+  function cancel(message:string){
+   if(done)return;done=true;cleanup();reject(new Error(message));
+  }
+  function abort(){cancel("Screen bitmap sample canceled");}
+  if(signal?.aborted)abort();
+  else{
+   signal?.addEventListener("abort",abort,{once:true});
+   timer=setTimeout(()=>cancel("Screen bitmap sample timed out"),Math.max(1,timeout));
+  }
+  void pending.then(bitmap=>{
+   if(done){try{bitmap.close();}catch{/* already released */}return;}
+   done=true;cleanup();resolve(bitmap);
+  },error=>{
+   if(done)return;
+   done=true;cleanup();reject(error);
+  });
  });
- try{return await Promise.race([pending,deadline]);}
- finally{
-  clearTimeout(timer);
-  if(expired)void pending.then(bitmap=>{try{bitmap.close();}catch{/* A device reset may already have released it. */}},()=>{});
+}
+
+// Timing out the caller does not cancel the driver's actual bitmap export.
+// Keep its slot occupied until the physical promise settles, even across
+// source switches. This prevents accumulating hung decoder jobs.
+export class ScreenBitmapGate {
+ private busy=false;
+ get pending(){return this.busy;}
+ async export<T extends Closeable>(start:()=>Promise<T>,timeout=SCREEN_BITMAP_DEADLINE,signal?:AbortSignal){
+  if(this.busy||signal?.aborted)throw Error("Bitmap export unavailable");
+  this.busy=true;
+  const physical=Promise.resolve().then(()=>{if(signal?.aborted)throw Error("Bitmap export canceled");return start();});
+  void physical.then(()=>{this.busy=false;},()=>{this.busy=false;});
+  return boundedScreenBitmap(physical,timeout,signal);
  }
 }

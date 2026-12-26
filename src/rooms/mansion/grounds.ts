@@ -28,6 +28,8 @@ export function buildGrounds(kit:Kit, root:THREE.Group,interact:Interact) {
   const turf=groundMaps("turf",32,23),aggregate=groundMaps("aggregate",1,1);
   const grass = new THREE.MeshStandardMaterial({ map:turf.color,roughnessMap:turf.linear,bumpMap:turf.linear,bumpScale:.011,roughness:.98,vertexColors:true,userData:{weatherSurface:"turf"} });
   const granite = new THREE.MeshStandardMaterial({ map:aggregate.color,roughnessMap:aggregate.linear,bumpMap:aggregate.linear,bumpScale:.011,roughness:.91,envMap:m.stone.envMap,envMapIntensity:.24,userData:{estateReflection:"floor",weatherSurface:"aggregate"} });
+  const gravelBed=granite.clone();gravelBed.color.setHex(0x7b7467);gravelBed.envMap=null;gravelBed.envMapIntensity=0;
+  delete gravelBed.userData.estateReflection;
   const treeFinishes=gardenTreeFinishes(isMobileScreen(navigator));
   const {foliage}=treeFinishes;
   const petals = [0xc98177, 0xb77e91, 0xe5c3a3].map(color => new THREE.MeshStandardMaterial({ color, roughness: .8 }));
@@ -61,6 +63,24 @@ export function buildGrounds(kit:Kit, root:THREE.Group,interact:Interact) {
   const driveUV=drive.getAttribute("uv");
   for(let i=0;i<driveUV.count;i++)driveUV.setXY(i,driveUV.getX(i)*26.2/1.2,driveUV.getY(i)*26.2/1.2);
   batch.add(drive, granite, [18, -.023, 30], [-Math.PI / 2, 0, 0]);
+  // Narrow exposed gravel bedding just outside the original arrival
+  // drive. The lawn and path collision planes retain their old height.
+  for(const [inner,outer] of [[8.69,8.8],[13.1,13.21]]){
+    const border=new THREE.RingGeometry(inner,outer,72);
+    const uv=border.getAttribute("uv");
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*26.42/1.2,uv.getY(i)*26.42/1.2);
+    batch.add(border,gravelBed,[18,-.039,30],[-Math.PI/2,0,0]);border.dispose();
+  }
+  function sideBedding(x:number,z:number,w:number,d:number){
+    // Side strips leave joined ends exactly as authored.
+    for(const sign of [-1,1]){
+      const g=new THREE.BoxGeometry(.072,.014,d-.1);
+      const uv=g.getAttribute("uv");
+      for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.072/1.2,uv.getY(i)*(d-.1)/1.2);
+      batch.add(g,gravelBed,[x+sign*(w/2+.036),-.039,z]);g.dispose();
+    }
+  }
+  sideBedding(14,-15.7,2.5,9.6);sideBedding(18,-24.95,2.85,8.9);
   batch.add(rboxG(6.5, .045, 3.6, .02), pavers, [18, -.025, 21]);
   batch.add(rboxG(3.2, .045, 2.1, .02), pavers, [14, -.024, -10.99]);
   const pad=rboxG(5,.045,3.7,.02).clone(),padUV=pad.getAttribute("uv");

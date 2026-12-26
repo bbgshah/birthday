@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import {createAvatar,moveAvatar,stepAvatar,disposeAvatar} from "../src/party-avatars.ts";
+import {createAvatar,moveAvatar,stepAvatar,disposeAvatar,viewPhone,hideAvatarPhone} from "../src/party-avatars.ts";
 
 function fakeCanvas(){
   const context={font:"",fillStyle:"",textAlign:"",textBaseline:"",
@@ -40,4 +40,48 @@ test("detailed avatar retains joint order, read-only handset ownership and uniqu
     assert.equal(sourceDisposals,0);assert.equal(screenDisposals,1);
     assert.ok([...events.values()].every(n=>n===1));
   }finally{globalThis.document=oldDoc;globalThis.window=oldWin;}
+});
+
+test("the actual receiving avatar paints only its active phone epoch and releases cancelled images",async()=>{
+  const oldDoc=globalThis.document,oldWin=globalThis.window,oldImage=globalThis.Image;
+  const images=[],draws=[],clears=[];
+  const sourcePhone=new THREE.Group();
+  globalThis.window={PHN:{root:sourcePhone}};
+  globalThis.document={createElement(){
+    const canvas=fakeCanvas(),ctx=canvas.getContext("2d");
+    ctx.drawImage=image=>draws.push(image);ctx.clearRect=()=>clears.push(true);return canvas;
+  }};
+  globalThis.Image=class {
+    constructor(){this.width=144;this.height=310;images.push(this);}
+    removeAttribute(name){if(name==="src")this.src="";}
+  };
+  const header=[0xff,0xd8,0xff,0xc0,0,11,8,1,54,0,144,1,1,0x11,0,0xff,0xda,0,8,1,1,0,0,63,0,0,0xff,0xd9];
+  const frame="data:image/jpeg;base64,"+Buffer.from(header).toString("base64");
+  const pose={id:"guest",n:"Guest",x:1,y:1.6,z:2,ry:0,phone:true,phoneEpoch:2};
+  const avatar=createAvatar(pose);
+  const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
+  try{
+    viewPhone(avatar,frame,2);await flush();assert.equal(images.length,1);
+    const stale=images[0],oldLoad=stale.onload;
+    moveAvatar(avatar,{...pose,phone:false,phoneEpoch:3});
+    moveAvatar(avatar,{...pose,phone:true,phoneEpoch:4});
+    assert.equal(stale.src,"");oldLoad();
+    viewPhone(avatar,frame,2);await flush();assert.equal(images.length,1);
+    assert.equal(draws.length,0);
+    viewPhone(avatar,frame,4);await flush();assert.equal(images.length,2);
+    images[1].onload();await flush();assert.equal(draws.length,1);
+    assert.equal(avatar.phone.display.material.color.getHex(),0xffffff);
+    assert.equal(images[1].src,"");
+    const texture=avatar.phone.display.material.map;
+    hideAvatarPhone(avatar);
+    assert.equal(avatar.phone.display.material.color.getHex(),0x080808);
+    assert.ok(clears.length>0);
+    moveAvatar(avatar,{...pose,phone:true,phoneEpoch:5});
+    viewPhone(avatar,frame,5);await flush();
+    disposeAvatar(avatar);
+    assert.equal(images[2].src,"");
+    assert.ok(texture.isCanvasTexture);
+  }finally{
+    disposeAvatar(avatar);globalThis.document=oldDoc;globalThis.window=oldWin;globalThis.Image=oldImage;
+  }
 });

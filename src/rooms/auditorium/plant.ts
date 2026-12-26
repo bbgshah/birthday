@@ -4,6 +4,7 @@ import { Matrix4, Vector3, type Material } from "three";
 import { fillet, tubeGeo, type Shell } from "./gallery-kit";
 import type { Box } from "./gallery-light";
 import { bays, board, pumps, returns, slabs } from "./plant-route";
+import {plantDetail} from "./gallery-plant-detail.ts";
 
 const steel=0xadbcc7, enamel=0xd3d8d6, rim=0x536170, black=0x111820, copper=0xc36b36;
 const phases=[0xdb4234,0xffc633,0x3778cc,0x18232c,0x379457,0xd9ded7];
@@ -12,6 +13,7 @@ const V=(x:number,y:number,z:number)=>new Vector3(x,y,z);
 export function plantShell(s:Shell,plateSteel:Material,metal:Material,hardware:Material,plain:Material,light:Material,small:boolean,blocks:Box[]){
   const identity=new Matrix4();
   const box=s.box.bind(s), pin=s.pin.bind(s);
+  const detail=plantDetail(s,metal,hardware,plain,small);
   function run(tint:number,r:number,points:Vector3[],bend=.18,mat=plain){
     const geo=tubeGeo(fillet(points,bend,small?4:8),r,small?6:10);
     s.add(geo,mat,tint,identity);
@@ -30,6 +32,7 @@ export function plantShell(s:Shell,plateSteel:Material,metal:Material,hardware:M
   for(let i=0;i<6;i++){
     const x=-3.24+i*.104;
     pin(metal,steel,x,.117,-5.2,"y",.05,.052);
+    detail.gland(x,.153,-5.2,.05);
     run(black,.042,[V(x,.09,-5.2),V(x,.46,-5.2),V(x,.46,-4.65)],.16);
     pin(plain,phases[i],x,.23,-5.2,"y",.043,.058);
     run(phases[i],.032,[V(x,2.36,-4.54),V(x,2.82,-4.54),V(x,2.82,-5.24)]);
@@ -68,6 +71,7 @@ export function plantShell(s:Shell,plateSteel:Material,metal:Material,hardware:M
           const a=z+side*.427;
           pin(hardware,0xdbe4ed,x,3,a,"y",.016,.53);
           pin(hardware,0xcbd4dc,x,2.704,a,"y",.034,.03,6);
+          if(i%4===0)detail.trayFastener(x,2.672,a);
         }
       }
     }
@@ -142,6 +146,7 @@ export function plantShell(s:Shell,plateSteel:Material,metal:Material,hardware:M
     for(let k=0;k<6;k++){
       const u=x-.51+k*.2, a=z+d*(.12+k*.062);
       pin(metal,steel,u,2.39,z-d*.28,"y",.052,.08);
+      detail.gland(u,2.441,z-d*.28,.051);
       run(k<3?black:phases[k-3],.032,[V(u,2.4,z-d*.28),V(u,2.63,z-d*.28),V(u,2.63,a),V(u,2.79,a)],.105);
       pin(plain,phases[k],u,2.466,z-d*.28,"y",.034,.047);
     }
@@ -172,6 +177,7 @@ export function plantShell(s:Shell,plateSteel:Material,metal:Material,hardware:M
     for(let k=0;k<8;k++){
       const u=x+(k-3.5)*.079;
       pin(metal,steel,u,2.27,z,"y",.039,.082);
+      detail.gland(u,2.324,z,.039);
       run(k===0?phases[4]:k===1?phases[1]:black,.032,[V(u,2.28,z),V(u,2.58,z),V(u,2.58,-5.23),V(u,2.78,-5.23)],.15);
     }
     for(const dx of [-.36,.36])box(hardware,0xdbe4ed,x+dx,2.56,-7.24,.038,.12,3.94);
@@ -183,7 +189,8 @@ export function plantShell(s:Shell,plateSteel:Material,metal:Material,hardware:M
     run(color,.101,[V(-29.8,0,20.22),V(-29.8,y,20.22),V(-8.2,y,20.22),V(-8.2,0,20.22)],.29,metal);
     for(const x of [-29.8,-8.2])pin(metal,rim,x,.045,20.22,"y",.185,.1,16);
     for(let x=-29;x<=-9;x+=2){
-      pin(metal,steel,x,y,20.22,"x",.122,.073,16);
+      if((x+29)%4===0)detail.headerFlange(x,y,20.22);
+      else pin(metal,steel,x,y,20.22,"x",.122,.073,16);
       box(metal,rim,x,y,20.53,.065,.084,.41);
     }
   }
@@ -202,5 +209,6 @@ export function plantShell(s:Shell,plateSteel:Material,metal:Material,hardware:M
     box(metal,steel,x-.52,1.06,19.75,.064,1.77,.074);
     box(metal,rim,x-.52,1.44,19.58,.78,.56,.32);
     run(black,.038,[V(x-.52,1.68,19.58),V(x-.52,2.55,19.58),V(x-.52,2.55,16.24),V(x-.52,2.8,16.24)]);
+    detail.pump(x);
   }
 }

@@ -1,6 +1,7 @@
 import { BoxGeometry, MeshBasicMaterial, MeshStandardMaterial, PointLight, type Group } from "three";
 import type { Batch } from "../auditorium/prop";
 import { bakeFixture } from "./light-fixtures";
+import {gasketFrame} from "./architectural-detail.ts";
 import { housePower } from "./power";
 
 const plaster = new MeshStandardMaterial({ color: 0xeae4d7, roughness: .86 });
@@ -31,6 +32,15 @@ export function trayCeiling(root: Group, batch: Batch, { x, z, y, width, depth }
   housePower.listen(sync);
   sync();
   batch.add(unit, plaster, [x, y - .065, z], [0, 0, 0], [width - trim, .13, depth - trim]);
+  // Continuous mitred rings preserve the original channels and optical
+  // opening without overlapping coplanar corner rectangles.
+  const openingWidth=width-trim-2*inner,openingDepth=depth-trim-2*inner;
+  for(const [material,band,thickness,py] of [
+    [champagne,.069,.023,yBottom+.015],[diffuser,.029,.014,yBottom+.001],
+  ] as const){
+    const ring=gasketFrame(openingWidth+band,openingDepth+band,thickness,band);
+    batch.add(ring,material,[x,py,z],[-Math.PI/2,0,0]);ring.dispose();
+  }
   // The lower fascia overhangs the narrow upper step. Warm light leaks through the reveal above it.
   for (const alongX of [true, false]) for (const side of [-1, 1]) {
     const span = alongX ? width : depth;
@@ -44,9 +54,6 @@ export function trayCeiling(root: Group, batch: Batch, { x, z, y, width, depth }
     bar(reveal, span - (alongX ? 0 : 2 * trim), drop*.47, trim*.62, .018, y - drop*.26);
     bar(returnLight, span - trim*.7, .022, .037, -.10, y - drop*.48);
     bar(plaster, span - (alongX ? 0 : 2 * trim), drop*.48, trim, 0, yBottom + drop*.24);
-    const opening = span - 2 * (trim / 2 + inner);
-    bar(champagne, opening + .03, .023, .069, inner, yBottom + .015);
-    bar(diffuser, opening + .03, .014, .029, inner, yBottom + .001);
     const count = Math.max(1, Math.ceil((span - 2 * trim) / 2.3));
     for (let i = 0; i < count; i++) {
       const length = span - 2 * trim;

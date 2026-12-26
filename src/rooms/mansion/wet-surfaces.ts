@@ -24,7 +24,7 @@ export function wetSurfaceController(root:THREE.Object3D){
       const m=(object as THREE.Mesh).material;
       for(const item of Array.isArray(m)?m:[m]){
         const p=item as THREE.MeshStandardMaterial;
-        if(p.isMeshStandardMaterial&&wetSurfaceKind(p.userData.weatherSurface))unique.add(p);
+        if(p.isMeshStandardMaterial&&!p.userData.weatherSheltered&&wetSurfaceKind(p.userData.weatherSurface))unique.add(p);
       }
     });
     return [...unique].map(material=>({material,kind:material.userData.weatherSurface as WetSurfaceKind,color:material.color.clone(),roughness:material.roughness,normalScale:material.userData.weatherSurface==="water"?material.normalScale.clone():undefined}));

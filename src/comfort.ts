@@ -1,3 +1,4 @@
+import {DEFAULT_MOVEMENT,movementOptions,saveMovementOptions} from "./movement-preferences.ts";
 import {DEFAULT_PHONE_INPUT,PHONE_SHORTCUTS,phoneInput,savePhoneInput,type PhoneShortcut} from "./phone-input.ts";
 import { GRAPHICS_KEY } from "./graphics-settings";
 
@@ -7,6 +8,23 @@ function apply(){
   document.documentElement.classList.toggle("gentle-flash",readOption("rail-flash"));
 }
 apply();
+export function movementControls(container:HTMLElement){
+  const controls=document.createElement("section");controls.className="phone-input-options";
+  controls.innerHTML='<h2>Movement & captions</h2><label>Touch walking sensitivity <select aria-label="Touch walking sensitivity"></select></label><label>Touch looking sensitivity <select aria-label="Touch looking sensitivity"></select></label>';
+  const [walk,look]=controls.querySelectorAll("select");
+  for(const select of [walk,look])for(const [value,name] of [[.5,"Low"],[.75,"Gentle"],[1,"Normal"],[1.25,"High"],[1.5,"Very high"]] as const)select.add(new Option(name,String(value)));
+  let p=movementOptions();
+  const update=(patch:Partial<typeof p>)=>{p={...movementOptions(),...patch};saveMovementOptions(p);refresh();window.dispatchEvent(new Event("movement:preferences"));};
+  walk.onchange=()=>update({walkSensitivity:Number(walk.value)});
+  look.onchange=()=>update({lookSensitivity:Number(look.value)});
+  const buttons=(["toggleWalk","levelHorizon","captions"] as const).map((key,i)=>{
+    const b=document.createElement("button");b.type="button";b.textContent=["Toggle walking (desktop)","Stabilize camera horizon","Sound captions"][i];b.onclick=()=>update({[key]:!movementOptions()[key]});controls.append(b);
+    return ()=>{b.dataset.value=p[key]?"On":"Off";b.setAttribute("aria-pressed",String(p[key]));};
+  });
+  const reset=document.createElement("button");reset.type="button";reset.textContent="Restore movement defaults";reset.onclick=()=>update(DEFAULT_MOVEMENT);controls.append(reset);
+  function refresh(){walk.value=String(p.walkSensitivity);look.value=String(p.lookSensitivity);buttons.forEach(sync=>sync());}
+  controls.addEventListener("focusin",()=>{p=movementOptions();refresh();});refresh();container.append(controls);
+}
 export function phoneControls(container:HTMLElement){
   const controls=document.createElement("section");
   controls.className="phone-input-options";
@@ -26,7 +44,7 @@ export function phoneControls(container:HTMLElement){
   function refresh(){shortcut.value=options.shortcut;font.value=String(options.fontScale);toggles.forEach(update=>update());}
   controls.addEventListener("focusin",()=>{options=phoneInput();refresh();});
   reset.onclick=()=>change(DEFAULT_PHONE_INPUT);refresh();
-  controls.append(reset);container.append(controls);
+  controls.append(reset);container.append(controls);movementControls(container);
 }
 export function comfort(container:HTMLElement){
   const heading=document.createElement("h2");

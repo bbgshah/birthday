@@ -27,3 +27,11 @@ test("water ambience follows synchronized pump supply, mechanical tap state and 
  assert.ok(sampleRoomEnvironment("auditorium",{...f.position,y:-8},state).water.every(s=>s.gain===0));
  assert.ok(sampleRoomEnvironment("grounds",f.position,undefined).water.every(s=>s.gain===0));
 });
+
+test("quiet basement room tone is independent of outdoor water and follows branch power",()=>{
+ const p={x:0,y:-12,z:0};
+ const gallery=sampleRoomEnvironment("speaker-gallery",p,channels({powerRoom:true}));assert.equal(gallery.tone[0].id,"gallery-ventilation");assert.ok(gallery.water.every(s=>s.gain===0));
+ assert.equal(sampleRoomEnvironment("speaker-gallery",p,channels({powerRoom:false})).tone.length,0);
+ assert.equal(sampleRoomEnvironment("elevator",p,channels({lift:false})).tone.length,0);
+ assert.equal(sampleRoomEnvironment("auditorium",p,channels({master:false})).tone.length,0);
+});

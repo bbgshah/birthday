@@ -1,0 +1,31 @@
+import tempfile, unittest
+from pathlib import Path
+from world_regression_tools import local_origin,load_cases,summarize,regressions,screenshot_difference
+class VerificationToolTests(unittest.TestCase):
+ def test_loopback_only(self):
+  self.assertEqual(local_origin("http://127.0.0.1:4296"),"http://127.0.0.1:4296")
+  for url in ("https://example.com","http://localhost.evil.test","http://user@localhost","http://localhost/path","file:///tmp/test"):
+   with self.assertRaises(ValueError):local_origin(url)
+ def test_cases_and_metric_tolerance(self):
+  self.assertGreaterEqual(len(load_cases(Path(__file__).with_name("world-regression-cases.json"))),17)
+  samples=[{"fps":30,"drawCalls":10,"textureBytes":100,"gpuFrameMs":None},
+           {"fps":29,"drawCalls":12,"textureBytes":99,"gpuFrameMs":5}]
+  m=summarize(samples)
+  self.assertEqual(m["fpsMedian"],29.5)
+  self.assertEqual(m["drawCallsMedian"],11)
+  self.assertEqual(m["textureBytesPeak"],100)
+  self.assertEqual(m["gpuFrameMsMedian"],5)
+  self.assertEqual(regressions({"drawCallsMedian":20},{"drawCallsMedian":10}),[])
+  self.assertTrue(regressions({"drawCallsMedian":30},{"drawCallsMedian":10}))
+ def test_pixel_tolerance(self):
+  from PIL import Image
+  with tempfile.TemporaryDirectory() as folder:
+   a=Path(folder)/"a.png";b=Path(folder)/"b.png"
+   Image.new("RGB",(10,10),(100,100,100)).save(a)
+   image=Image.new("RGB",(10,10),(105,105,105));image.putpixel((0,0),(200,0,0));image.save(b)
+   diff=screenshot_difference(a,b)
+   self.assertEqual(diff["changedPixelFraction"],.01)
+   self.assertLess(diff["meanColorError"],8)
+   Image.new("RGB",(9,10)).save(b)
+   with self.assertRaises(ValueError):screenshot_difference(a,b)
+if __name__=="__main__":unittest.main()

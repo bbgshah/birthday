@@ -150,7 +150,8 @@ export function createStemTransport(e: Engine) {
     state() {
       const rate = clip?.format.rate ?? 1;
       return { playing, duration: (clip?.format.frames ?? 0) / rate, time: currentFrame() / rate,
-        title: clip?.file.name ?? "", status: source.n.transportStatus ?? "" };
+        title: clip?.file.name ?? "", status: source.n.transportStatus ?? "",
+        sampleRate:clip?.format.rate,channelCount:clip?.format.channels };
     },
   };
 }

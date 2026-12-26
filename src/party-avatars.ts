@@ -1,8 +1,9 @@
 import { validPhoneFrame,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT } from "./phone-frame.ts";
+import {latestPhoneMirror,loadMirrorImage} from "./phone-mirror.ts";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-export type Pose = { id: string; n: string; x: number; y: number; z: number; ry: number; phone?:boolean; seated?:boolean; activity?:string };
+export type Pose = { id: string; n: string; x: number; y: number; z: number; ry: number; phone?:boolean; phoneEpoch?:number; seated?:boolean; seat?:string; activity?:string };
 type Avatar = {
   model: THREE.Group;
   paint: ReturnType<typeof partFactory>;
@@ -11,9 +12,9 @@ type Avatar = {
   yaw: number;
   stride: number;
   seated?:boolean; activity?:string; cup?:THREE.Group;
-  holding?:boolean;
+  holding?:boolean; phoneEpoch?:number;
   lift:number;
-  phone?:{ body:THREE.Group; display:THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>; pending?:boolean };
+  phone?:{ body:THREE.Group; display:THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>; mirror:ReturnType<typeof latestPhoneMirror<HTMLImageElement>> };
 };
 
 const shirts = [0xe84a6a, 0x3d8bfd, 0x2fbf71, 0xf5a524, 0x9b5de5, 0x14b8c4];
@@ -144,22 +145,46 @@ export function moveAvatar(avatar: Avatar, pose: Pose) {
     mergeRigidParts(avatar.cup);
     avatar.model.add(avatar.cup);
   }
-  if (avatar.holding && !pose.phone && avatar.phone) avatar.phone.display.material.color.setHex(0x080808);
   avatar.holding=pose.phone===true;
+  avatar.phoneEpoch=pose.phoneEpoch;
   if (avatar.holding && !avatar.phone) {
     const original=(window as any).PHN?.root as THREE.Group|undefined;
-    if (!original) return;
-    // Clone transforms only. The detailed handset geometry and materials belong to the local rig.
-    const body=original.clone();
-    body.visible=true;
-    body.scale.setScalar(1.2);
-    const display=new THREE.Mesh(new THREE.PlaneGeometry(.0712,.1532),
-      new THREE.MeshBasicMaterial({color:0x080808,toneMapped:false}));
-    display.position.z=.00429;
-    body.add(display);
-    avatar.model.add(body);
-    avatar.phone={body,display};
+    if (original) {
+      // Clone transforms only. The handset geometry and materials belong to
+      // the local rig. Only the independent display/canvas are ours.
+      const body=original.clone();
+      body.visible=true;
+      body.scale.setScalar(1.2);
+      const display=new THREE.Mesh(new THREE.PlaneGeometry(.0712,.1532),
+        new THREE.MeshBasicMaterial({color:0x080808,toneMapped:false}));
+      display.position.z=.00429;
+      body.add(display);
+      avatar.model.add(body);
+      let canvas:HTMLCanvasElement|undefined;
+      const mirror=latestPhoneMirror(loadMirrorImage,image=>{
+        if(image.width!==SNAPSHOT_WIDTH||image.height!==SNAPSHOT_HEIGHT)return;
+        const mat=display.material;
+        if(!canvas){
+          canvas=document.createElement("canvas");
+          canvas.width=SNAPSHOT_WIDTH;canvas.height=SNAPSHOT_HEIGHT;
+          mat.map=new THREE.CanvasTexture(canvas);
+          mat.map.colorSpace=THREE.SRGBColorSpace;
+          mat.map.generateMipmaps=false;mat.map.minFilter=THREE.LinearFilter;
+          mat.needsUpdate=true;
+        }
+        const ctx=canvas.getContext("2d");
+        if(!ctx||!mat.map)return;
+        ctx.drawImage(image,0,0);
+        mat.color.setHex(0xffffff);mat.map.needsUpdate=true;
+      },image=>image.removeAttribute("src"),()=>{
+        display.material.color.setHex(0x080808);
+        canvas?.getContext("2d")?.clearRect(0,0,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT);
+        if(display.material.map)display.material.map.needsUpdate=true;
+      });
+      avatar.phone={body,display,mirror};
+    }
   }
+  avatar.phone?.mirror.setSession(avatar.holding,avatar.phoneEpoch);
   if (avatar.model.position.distanceToSquared(avatar.goal) > 36) avatar.model.position.copy(avatar.goal);
 }
 
@@ -204,34 +229,20 @@ export function stepAvatar(avatar: Avatar, dt: number) {
   });
 }
 
-export function viewPhone(avatar:Avatar,frame:string) {
-  const phone=avatar.phone;
-  if (!phone || !avatar.holding || phone.pending || !validPhoneFrame(frame)) return;
-  const image=new Image();
-  phone.pending=true;
-  image.onload=()=>{
-    phone.pending=false;
-    if (avatar.phone!==phone || !avatar.holding || image.width!==SNAPSHOT_WIDTH || image.height!==SNAPSHOT_HEIGHT) return;
-    const mat=phone.display.material;
-    if (!mat.map) {
-      mat.map=new THREE.Texture(image);
-      mat.map.colorSpace=THREE.SRGBColorSpace;
-      mat.map.generateMipmaps=false;
-      mat.map.minFilter=THREE.LinearFilter;
+export function viewPhone(avatar:Avatar,frame:string,epoch?:number) {
+  if (!avatar.phone || !avatar.holding || epoch!==avatar.phoneEpoch || !validPhoneFrame(frame)) return;
+  avatar.phone.mirror.push(frame);
+}
 
-      mat.needsUpdate=true;
-    }
-    mat.color.setHex(0xffffff);
-    mat.map.image=image;
-    mat.map.needsUpdate=true;
-  };
-  image.onerror=()=>{phone.pending=false;};
-  image.src=frame;
+export function hideAvatarPhone(avatar:Avatar){
+  avatar.holding=false;
+  avatar.phone?.mirror.setSession(false,avatar.phoneEpoch);
 }
 
 export function disposeAvatar(avatar: Avatar) {
   if (avatar.phone) {
-    const {body,display}=avatar.phone;
+    const {body,display,mirror}=avatar.phone;
+    mirror.setSession(false);
     body.removeFromParent();
     display.geometry.dispose();
     display.material.map?.dispose();

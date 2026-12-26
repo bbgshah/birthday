@@ -1,0 +1,71 @@
+"""Browser-independent fixture, metric and screenshot comparison helpers."""
+import json, math, statistics
+from pathlib import Path
+from urllib.parse import urlsplit
+
+def local_origin(url):
+    parts=urlsplit(url)
+    if parts.scheme not in ("http","https") or parts.hostname not in ("127.0.0.1","localhost","::1") or parts.username or parts.password or parts.path not in ("","/") or parts.query or parts.fragment:
+        raise ValueError("Verification requires a loopback origin, not a live or external site.")
+    return f"{parts.scheme}://{parts.netloc}"
+
+def valid_save(save):
+    return isinstance(save,dict) and all(isinstance(save.get(k),(int,float)) and math.isfinite(save[k]) for k in ("x","z","floor","yaw"))
+
+def load_cases(path):
+    raw=json.loads(Path(path).read_text())
+    if raw.get("schema")!=1 or not isinstance(raw.get("rooms"),list):
+        raise ValueError("Unknown route fixture schema.")
+    ids=set()
+    for case in raw["rooms"]:
+        room=case["id"]
+        if not room or room in ids:raise ValueError(f"Duplicate room fixture: {room}")
+        ids.add(room)
+        if case["cold"] is not None and not valid_save(case["cold"]):raise ValueError(f"Invalid cold seed: {room}")
+        warm=case["warm"]
+        if not valid_save(warm["save"]) or warm["key"] not in ("w","a","s","d") or not isinstance(warm["from"],str):
+            raise ValueError(f"Invalid warm route: {room}")
+    return raw["rooms"]
+
+def numeric(value):
+    return isinstance(value,(int,float)) and math.isfinite(value) and value>=0
+
+def summarize(samples):
+    if not samples:raise ValueError("No frame samples.")
+    def values(key):return [sample[key] for sample in samples if numeric(sample.get(key))]
+    def median(key):return round(statistics.median(values(key)),2) if values(key) else None
+    def peak(key):return max(values(key),default=None)
+    fps=median("fps")
+    return {
+        "samples":len(samples), "fpsMedian":fps,"frameMsMedian":round(1000/fps,2) if fps else None,
+        "worstFrameMs":peak("worstMs"),"simulationMsMedian":median("simulationMs"),
+        "submissionMsMedian":median("submissionMs"),"gpuFrameMsMedian":median("gpuFrameMs"),
+        "queueMsPeak":peak("queueMs"),"drawCallsMedian":median("drawCalls"),"trianglesMedian":median("triangles"),
+        "textureBytesPeak":peak("textureBytes"),"geometryBytesPeak":peak("geometryBytes"),
+        "trackedBytesPeak":peak("trackedBytes"),"attachmentBytesPeak":peak("estimatedAttachmentBytes"),
+        "drawSerialEnd":peak("drawSerial"),"renderRecoveryCount":peak("restored"),"backend":samples[-1].get("backend"),
+    }
+
+def regressions(current,baseline,relative=.2):
+    """Use same-profile baselines with a relative threshold and small absolute slack."""
+    metrics={"frameMsMedian":3,"simulationMsMedian":2,"submissionMsMedian":2,"gpuFrameMsMedian":2,
+             "drawCallsMedian":12,"trianglesMedian":15000,"textureBytesPeak":4*1024*1024,
+             "trackedBytesPeak":6*1024*1024,"attachmentBytesPeak":2*1024*1024}
+    return [f"{key}: {current[key]} > {baseline[key]:.2f} baseline (+{relative:.0%} + {slack})"
+            for key,slack in metrics.items() if numeric(current.get(key)) and numeric(baseline.get(key))
+            and current[key]>baseline[key]*(1+relative)+slack]
+
+def screenshot_difference(current,baseline,threshold=24):
+    """Compare actual same-size canvas images; tolerate minor AA/driver noise."""
+    from PIL import Image,ImageChops
+    with Image.open(current) as left,Image.open(baseline) as right:
+        left=left.convert("RGB");right=right.convert("RGB")
+        if left.size!=right.size:raise ValueError(f"Screenshot dimensions differ: {left.size} vs {right.size}")
+        delta=ImageChops.difference(left,right)
+        hist=delta.histogram()
+        count=left.width*left.height
+        mean=sum((i%256)*n for i,n in enumerate(hist))/(count*3)
+        r,g,b=delta.split()
+        maximum=ImageChops.lighter(ImageChops.lighter(r,g),b)
+        changed=sum(maximum.histogram()[threshold+1:])/count
+        return {"meanColorError":round(mean,3),"changedPixelFraction":round(changed,5),"threshold":threshold}

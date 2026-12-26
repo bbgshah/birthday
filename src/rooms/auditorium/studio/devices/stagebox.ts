@@ -37,8 +37,13 @@ export const STAGEBOX: DevDef = {
 
 export const CLOCK: DevDef = {
   id: "clock", model: "Clock & Telemetry", name: "Sample Clock / Sync Diagnostics", U: 2, stage: 1, ports: [], ctls: [],
-  info: (d, e) => [power(e, d), e.ctx ? `${e.ctx.sampleRate} Hz AudioContext master` : "Clock on standby",
-    e.dev("avp").n.workState ?? "DSP on standby", e.dev("stems").n.transportStatus ?? "No discrete programme loaded"],
+  info: (d, e) => {
+    const latency=e.latency();
+    const ms=(v:number|undefined)=>v===undefined?"—":v+" ms";
+    return [power(e,d),e.ctx?`${e.ctx.sampleRate} Hz AudioContext master`:"Clock on standby",
+      latency?`Base ${ms(latency.baseMs)} · output ${ms(latency.outputMs)} · quantum ${latency.quantumMs?.toFixed(2)} ms`:"Audio latency unavailable",
+      e.dev("avp").n.workState??"DSP on standby",e.dev("stems").n.transportStatus??"No discrete programme loaded"];
+  },
   art(d, e, c, w, h) {
     plain(d, e, c, w, h);
     lcd(c, 260, 12, w - 282, h - 24, d.def.info!(d, e).slice(1));

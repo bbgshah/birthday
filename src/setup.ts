@@ -1,3 +1,4 @@
+import {startupLabels,startupWatch,type StartupStage} from "./startup-progress.ts";
 import { fitSignIn } from "./viewport";
 import type { DisplayFormat } from './av-onboarding';
 
@@ -74,6 +75,27 @@ async function bounded<T>(task: Promise<T>, ms: number) {
   } finally { clearTimeout(timer); }
 }
 
+// Loading a large native scene is not a single network operation. Give
+// each genuinely new stage a bounded progress deadline, but prevent a
+// timed-out renderer or import from resurrecting the failed startup.
+async function progressiveStartup<T>(task:(signal:AbortSignal,report:(stage:StartupStage)=>void)=>Promise<T>){
+  const start=performance.now(),watch=startupWatch(start),controller=new AbortController();
+  const status=document.createElement("div");status.className="startup-status";
+  status.setAttribute("role","status");status.hidden=true;splash.append(status);
+  const report=(stage:StartupStage)=>{watch.report(stage,performance.now());status.textContent=startupLabels[watch.stage];};
+  let timer=0;
+  try {
+    return await Promise.race([Promise.resolve().then(()=>task(controller.signal,report)),new Promise<never>((_,reject)=>{
+      timer=window.setInterval(()=>{
+        const now=performance.now();
+        if(now-start>=8000){status.hidden=false;status.textContent=startupLabels[watch.stage];}
+        if(watch.expired(now)){controller.abort();reject(new Error("Startup stalled while "+startupLabels[watch.stage].toLowerCase()));}
+      },500);
+    })]);
+  }catch(error){controller.abort();throw error;}
+  finally{clearInterval(timer);status.remove();}
+}
+
 async function hideSplash() {
   if (splash.hidden) return;
   splash.classList.add('open');
@@ -133,10 +155,11 @@ async function finishSetup(name: string) {
 
     // Paint the loading bow before importing and building the mansion.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    await bounded((async () => {
+    await progressiveStartup(async (signal,report) => {
       const [{ startGame }] = await Promise.all([import('./main'), loading]);
-      await startGame(name, { st: save.st, resume: save.room });
-    })(), 45000);
+      signal.throwIfAborted();
+      await startGame(name, { st: save.st, resume: save.room, signal, progress:report });
+    });
   } catch (error) {
     document.querySelector<HTMLElement>('#av-setup')!.hidden = true;
     console.error('Game startup failed', error);

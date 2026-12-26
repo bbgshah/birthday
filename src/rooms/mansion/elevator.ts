@@ -1,4 +1,5 @@
 import { createMotion, travel } from "../motion";
+import {AU} from "../../audio";
 import * as THREE from "three";
 import { paint } from "../auditorium/tex";
 import { AUDITORIUM } from "../auditorium/layout";
@@ -45,7 +46,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     glass(x, (top + BASEMENT_Y) / 2, CENTRE_Z, DEPTH, top - BASEMENT_Y, Math.PI / 2);
     for (const z of [z1, z2]) piece(shaft, .072, top - BASEMENT_Y, .072, x, (top + BASEMENT_Y) / 2, z, steel);
     piece(body, .09, HEIGHT, DEPTH - .12, x - Math.sign(x - center) * .07, HEIGHT / 2, CENTRE_Z, steel);
-    body.rod([x - Math.sign(x - center) * .19, 1.02, z1 + .28], [x - Math.sign(x - center) * .19, 1.02, z2 - .28], .025, steel);
+    body.rod([x - Math.sign(x - center) * .19, 1.02, z1 + .28], [x - Math.sign(x - center) * .19, 1.02, z2 - .28], .025, m.touchSteel);
     piece(body, .048, .025, DEPTH - .44, x - Math.sign(x - center) * .19, HEIGHT - .1, CENTRE_Z, cabinLamp);
   }
   for (const [bottom, end] of [[BASEMENT_Y, 0], [HEIGHT, top]]) {
@@ -115,6 +116,10 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   function button(batch: Batch, x: number, y: number, z: number, facing: number,
                   label: string, lamp: THREE.MeshBasicMaterial) {
     const face = batch.frame(x, y, z, facing);
+    // Thin stepped mounting plate underneath the existing illuminated
+    // rectangular rim. Original glyph, feedback and hit area stay intact.
+    face.add(rboxG(.195,.136,.009,.006),m.rubber,[0,0,-.014]);
+    face.add(rboxG(.191,.132,.006,.005),m.iron,[0,0,-.010]);
     face.add(edge,lamp,[0,0,-.004]);
     face.add(rboxG(.169,.110,.012,.005),m.iron,[0,0,.005]);
     const glyph = new THREE.MeshBasicMaterial({ map: paint(128,128,(c,w,h) => {
@@ -136,6 +141,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     origin = target;
     target = floor;
     phase = "closing";
+    AU.lift({x:center,y:height+1.2,z:(z1+z2)/2},false);
     indicators();
   }
   ((window as any).SyncShared ??= {}).lift = {
@@ -154,6 +160,13 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     },
   };
 
+  // Fine dark sensor faces on the existing jambs, inside the solid
+  // side portions and behind the swept leaf plane. Visual only.
+  for(const side of [-1,1])for(const z of [z1+.06,z2-.06]){
+    const x=center+side*(opening/2+.025);
+    piece(body,.023,2.17,.013,x,1.225,z,m.rubber);
+    for(const y of [.34,1.225,2.12])piece(body,.014,.055,.015,x,y,z,m.iron);
+  }
   doors(z2 - .06, "cabin", cab, 0);
   doors(z1 + .06, "archive", cab, 0);
   doors(z1 - .055, "archive", root, 0);
@@ -234,11 +247,13 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   updateDoors();
   return {
     get height() { return height; },
+    get destinationFloor() { return target; },
     get visibleFloor() { return visibleLanding(); },
     callGround() { request(0); },
     get atGround() { return phase === "docked" && target === 0; },
     get rearClear() { return rear > .96 && phase === "docked" && target === 0; },
     get rearFraction() { return rear; },
+    get frontFraction() { return gate; },
     get rearAccess() {
       if (!powered()) return "unpowered";
       if (phase !== "docked") return "moving";
@@ -278,7 +293,7 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
         if (time >= .22) phase = "opening";
       } else if (phase === "opening") {
         gate = frontSlide(1, dt);
-        if (gate === 1) { phase = "docked"; indicators(); }
+        if (gate === 1) { phase = "docked"; AU.lift({x:center,y:height+1.2,z:(z1+z2)/2},true); indicators(); }
       }
       updateDoors();
     },

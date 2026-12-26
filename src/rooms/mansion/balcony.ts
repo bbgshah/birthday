@@ -2,8 +2,9 @@ import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
 import * as THREE from "three";
-import { Batch, rboxG } from "../auditorium/prop";
+import { Batch, cylG, rboxG } from "../auditorium/prop";
 import { BALCONY, BALCONY_DOOR, EYE, FRONT, LIFT_WALK, ROTUNDA, UPPER } from "./layout";
+import {gasketFrame} from "./architectural-detail.ts";
 import type { Interact, Kit } from "./kit";
 
 export function buildBalcony(root: THREE.Group, { batch, box, block, materials: m }: Kit, interact: Interact) {
@@ -22,6 +23,10 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
     for (let i = 0; i <= count; i++) {
       const x = (i / count - .5) * length;
       frame.add(rboxG(.054, 1.1, .054, .011), steel, [x, .55, 0]);
+      // Existing post mounts only, no new railing anywhere.
+      frame.add(rboxG(.081,.013,.081,.008),m.hardware,[x,.0065,0]);
+      for(const sx of [-1,1])for(const sz of [-1,1])
+        frame.add(cylG(.004,.004,.002,6),m.brassRecess,[x+sx*.027,.014,sz*.027]);
       if (i < count) frame.add(new THREE.PlaneGeometry(length / count - .04, .94), m.glass, [x + length / count / 2, .615, 0]);
     }
     block((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) + .06, Math.abs(z1 - z0) + .06, UPPER, UPPER + 1.15);
@@ -42,11 +47,18 @@ export function buildBalcony(root: THREE.Group, { batch, box, block, materials: 
     const frame = new Batch();
     const half = panelWidth / 2;
     frame.add(rainGlassPane(panelWidth-.012,height-.065,side*7+i*3.7), rainExposedGlass(m.visionGlass), [0, height / 2, 0]);
+    const seal=gasketFrame(panelWidth-.004,height-.051,.014,.008);
+    frame.add(seal,m.rubber,[0,height/2,0]);seal.dispose();
     for (const y of [.024, height - .024]) {
       frame.add(rboxG(panelWidth, .043, .044, .008), m.hardware, [0, y, 0]);
     }
     if (i === 0) for (const face of [-1, 1]) {
-      frame.rod([-side * (half - .14), 1, face * .064], [-side * (half - .14), 1.35, face * .064], .019, m.hardware);
+      const gripX=-side*(half-.14);
+      for(const y of [1,1.35]){
+        frame.add(cylG(.024,.024,.007,12),m.hardware,[gripX,y,face*.014],[Math.PI/2,0,0]);
+        frame.rod([gripX,y,face*.016],[gripX,y,face*.064],.013,m.hardware,8);
+      }
+      frame.rod([gripX,1,face*.064],[gripX,1.35,face*.064],.019,m.touchSteel);
     }
     frame.flush(leaf, "Balcony door panel");
     leaf.position.set(FRONT.x + side * (i + .5) * panelWidth, UPPER, z + (i - 1) * .06);

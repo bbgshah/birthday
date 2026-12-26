@@ -2,8 +2,9 @@
 // from lit interiors after dusk, but do not let bright daytime windows
 // and sky dominate mirrors, metals or water under a dark night sky.
 type ReflectionCircuit="foyer"|"westGames"|"eastGames"|"kitchen"|"bath"|"westLounge"|"eastLounge"|
-  "gallery"|"L2"|"L3"|"L4"|"L5"|"grounds"|"conservatory"|"wellness"|"observatory"|"atelier"|"court"|"library"|"koi"|"lift";
+  "gallery"|"L2"|"L3"|"L4"|"L5"|"grounds"|"conservatory"|"wellness"|"observatory"|"atelier"|"court"|"library"|"koi"|"chess"|"greenhouse"|"music"|"lift"|"screening";
 export function reflectionCircuit(zone:string|null,x:number,z:number):ReflectionCircuit {
+  if(zone==="screening")return "screening";
   if(zone==="foyer"){
     if(z<20&&(x<10.8||x>25.2)){
       const row=z< -3?0:z<11.7?1:2;
@@ -14,10 +15,12 @@ export function reflectionCircuit(zone:string|null,x:number,z:number):Reflection
   }
   if(zone==="elevator")return "lift";
   if(zone==="gallery"||zone==="L2"||zone==="L3"||zone==="L4"||zone==="L5"||
-    zone==="conservatory"||zone==="wellness"||zone==="observatory"||zone==="atelier"||zone==="court"||zone==="library"||zone==="koi")return zone;
+    zone==="conservatory"||zone==="wellness"||zone==="observatory"||zone==="atelier"||zone==="court"||zone==="library"||zone==="koi"||zone==="chess"||zone==="greenhouse"||zone==="music")return zone;
   return "grounds";
 }
 export function reflectionExposure(zone:string|null,dayStrength:number,powered:boolean){
+  if(zone==="screening")return powered?1:.16;
+  if(zone==="music")return powered?1:.16;
   const t=Math.max(0,Math.min(1,((Number.isFinite(dayStrength)?dayStrength:1)-.05)/.85));
   const day=t*t*(3-2*t);
   let night=powered ? .68 : .25;
@@ -26,7 +29,8 @@ export function reflectionExposure(zone:string|null,dayStrength:number,powered:b
   else if(zone==="conservatory")night=powered ? .58 : .18;
   else if(zone==="wellness")night=powered ? .70 : .22;
   else if(zone==="atelier")night=powered ? .65 : .20;
-  else if(zone==="library")night=powered ? .66 : .19;
+  else if(zone==="library"||zone==="chess")night=powered ? .66 : .19;
+  else if(zone==="greenhouse")night=powered ? .57 : .18;
   else if(zone==="koi")night=powered ? .44 : .15;
   else if(zone==="court")night=powered ? .40 : .15;
   else if(zone==="gallery")night=powered ? .48 : .18;
@@ -36,4 +40,12 @@ export function easeReflectionExposure(current:number,target:number,elapsed:numb
   if(!Number.isFinite(current)||!Number.isFinite(elapsed)||elapsed>2)return target;
   const next=current+(target-current)*(1-Math.exp(-5*Math.max(0,Math.min(.25,elapsed))));
   return Math.abs(next-target)<.004?target:next;
+}
+
+/** Captures are calibrated for illuminated underground fixtures, not the
+ * civil clock. Keep a small residual when a branch is dark and let studio
+ * ceiling and console wash follow their independent breaker feeds. */
+export function interiorReflectionExposure(owner:"cinema"|"studio"|"lift",primary:boolean,secondary=primary){
+ if(owner==="studio")return .20+(primary ? .58 : 0)+(secondary ? .22 : 0);
+ return owner==="cinema"?(primary?1:.18):(primary?1:.20);
 }

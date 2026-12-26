@@ -3,6 +3,7 @@ import {cylG} from "../auditorium/prop";
 import {sharedSwitch} from "../../party-state";
 import {housePower} from "./power";
 import {waterJets,waterSurface} from "./water-surface";
+import {waterShore} from "./water-impacts";
 import type {Kit,Interact} from "./kit";
 import {EYE} from "./layout";
 
@@ -13,6 +14,7 @@ export function buildGardenFountain(root:THREE.Group,{batch,block,materials:m}:K
   water.material.userData.weatherSurface="water";
   batch.add(cylG(2.5,2.62,.32,64),m.stone,[x,.15,z]);
   batch.add(cylG(2.32,2.32,.025,64),water.material,[x,.298,z]);
+  waterShore(root,x,.313,z,4.61,4.61,true);
   batch.add(new THREE.TorusGeometry(2.38,.115,10,64),m.trim,[x,.32,z],[-Math.PI/2,0,0]);
   batch.add(cylG(.2,.35,1.04,20),m.stone,[x,.63,z]);
   batch.add(cylG(.64,.24,.21,36),m.stone,[x,1.16,z]);
@@ -35,6 +37,6 @@ export function buildGardenFountain(root:THREE.Group,{batch,block,materials:m}:K
     const active=enabled&&housePower.on("grounds");
     jets.setActive(active);
     if(Math.hypot(camera.position.x-x,camera.position.z-z)>34||camera.position.y<-.4)return;
-    water.step(dt,active);jets.step(dt);
+    water.step(dt,active);jets.step(dt,camera.position);
   };
 }

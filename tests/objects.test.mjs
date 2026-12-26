@@ -136,6 +136,27 @@ test("upmix preserves broadband surrounds, clean attacks, headroom and stereo by
       assert.equal(crowded.voices[BED_VOICES].tail,null);
       assert.ok(channels[8].some(v=>Math.abs(v)>.005));
       assert.ok(channels.every(ch=>ch.every(v=>Number.isFinite(v)&&Math.abs(v)<=.89)));
+      // Native HDMI surround activity suppresses synthetic duplicates while
+      // keeping the two direct front channels; original discrete lanes are
+      // independently patched by AVP, not copied by the object worklet.
+      const native=new Renderer({processorOptions:{phone}});
+      native.port.onmessage({data:{enabled:true,soft:false}});
+      const hdmi=Array.from({length:8},()=>new Float32Array(128));
+      hdmi[0].fill(.25);hdmi[1].fill(-.125);hdmi[2].fill(.2);
+      for(let b=0;b<80;b++)native.process([hdmi],output);
+      assert.equal(native.nativeBlend,0);
+      assert.ok(channels[0].every(v=>v===.25)&&channels[4].every(v=>v===-.125));
+      assert.ok(channels.every((ch,i)=>i===0||i===4||ch.every(v=>v===0)));
+      // Connected silent planes also enter the bounded idle path (a
+      // disconnected-only test misses the real media-browser behavior).
+      const idle=new Renderer({processorOptions:{phone}});
+      idle.silent=48000*11;
+      for(const ch of channels)ch.fill(.8);
+      idle.process([silence],output);
+      assert.ok(idle.sleeping&&channels.every(ch=>ch.every(v=>v===0)));
+      silence[0][0]=.2;idle.process([silence],output);
+      assert.ok(!idle.sleeping&&Math.abs(channels[0][0]-.2)<1e-6);
+      silence[0][0]=0;
     }
   } finally {
     delete globalThis.AudioWorkletProcessor;

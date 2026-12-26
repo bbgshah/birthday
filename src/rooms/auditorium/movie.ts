@@ -1,3 +1,4 @@
+import {mediaDecodeMessage} from "./studio/audio-reliability.ts";
 import { cacheTitle } from "./drive/cache";
 import { createDriveAudioCard } from "./drive/audio-card";
 import type { DriveMovie } from "./drive/source";
@@ -25,6 +26,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   video.preload = "metadata";
   let current: HTMLMediaElement | HTMLImageElement = video;
   let imageURL: string | undefined, videoURL: string | undefined;
+  let pendingImage:{image:HTMLImageElement;url:string;cancel:()=>void}|undefined;
   let label = "", transmitting = false, selection = 0, waitingForRack = false;
   let transport: AudioTransport | undefined;
   let queuedTransmit: HTMLMediaElement | undefined;
@@ -165,13 +167,22 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   }
   video.addEventListener("error", () => {
     if (current === video) status.textContent = driveMovie
-      ? "Server could not play this movie. Check Viewer access and download permissions, or try an H.264 MP4 or MP3."
-      : "This video could not play. Try an H.264 MP4.";
+      ? mediaDecodeMessage(video.error?.code,driveMovie.kind==="audio"?"audio":"video",true)+" Check Viewer access and download permissions."
+      : mediaDecodeMessage(video.error?.code,"video");
   });
 
+  function cancelPendingImage() {
+    const pending=pendingImage;
+    pendingImage=undefined;
+    if(!pending)return;
+    pending.cancel();
+    pending.image.removeAttribute("src");
+    URL.revokeObjectURL(pending.url);
+  }
   function releaseImage() {
     if (imageURL) URL.revokeObjectURL(imageURL);
     imageURL = undefined;
+    if(current instanceof HTMLImageElement)current.removeAttribute("src");
   }
   function releaseVideo() {
     if (driveMovie && !remoteDrive && transmitting) setOutput(false);
@@ -200,6 +211,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     if (!url) return false;
     if (driveMovie?.id === movie.id) return true;
     selection++;
+    cancelPendingImage();
     waitingForRack = false;
     setOutput(false);
     transport?.cancel();
@@ -266,6 +278,7 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     file.value = "";
     if (!selected) return;
     const attempt = ++selection;
+    cancelPendingImage();
     const playToHall = pickedFromPhone || transmitting;
     queuedTransmit = undefined;
     waitingForRack = false;
@@ -275,14 +288,19 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     const picture = selected.type.startsWith("image/") || /\.(png|jpe?g|gif|webp|avif|bmp|svg|ico|heic|heif|tiff?)$/i.test(selected.name);
     if (picture && !audioExtension) {
       const image = new Image(), url = URL.createObjectURL(selected);
-      image.src = url;
-      try { await image.decode(); }
-      catch {
-        URL.revokeObjectURL(url);
-        if (attempt === selection) status.textContent = "This image could not open in this browser.";
+      let cancel=()=>{};
+      const canceled=new Promise<never>((_,reject)=>{cancel=()=>reject(Error("Image opening canceled"));});
+      pendingImage={image,url,cancel};
+      image.src=url;
+      const timeout=setTimeout(cancel,12000);
+      try{await Promise.race([image.decode(),canceled]);}
+      catch{
+        if(pendingImage?.image===image)cancelPendingImage();
+        if(attempt===selection)status.textContent="This image could not open in this browser.";
         return;
-      }
-      if (attempt !== selection) { URL.revokeObjectURL(url); return; }
+      }finally{clearTimeout(timeout);}
+      if(attempt!==selection||pendingImage?.image!==image)return;
+      pendingImage=undefined; // ownership transfers to the selected programme
       releaseVideo();
       releaseImage();
       transport?.clear();
@@ -318,14 +336,57 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
   const pause = () => { if (!video.paused && !(driveMovie && transmitting)) video.pause(); };
   movieSession?.abort();
   movieSession=new AbortController();
-  movieSession.signal.addEventListener("abort",()=>parking.remove(),{once:true});
+  movieSession.signal.addEventListener("abort",()=>{
+    selection++;
+    cancelPendingImage();
+    releaseImage();
+    download?.abort();
+    video.dispatchEvent(new Event("cinema-retired"));
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    if(videoURL)URL.revokeObjectURL(videoURL);
+    videoURL=undefined;
+    parking.remove();
+  },{once:true});
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); },{signal:movieSession.signal});
-  let feedMesh: THREE.Mesh | undefined, feedTex: THREE.CanvasTexture | undefined;
+  let feedMesh: THREE.Mesh | undefined, feedTex: THREE.CanvasTexture<HTMLCanvasElement|null> | undefined;
+  let feedIdle:ReturnType<typeof setTimeout>|undefined;
+  function releaseFeed(){
+    if(!feedTex||feedMesh?.visible)return;
+    // The feed texture is uniquely owned here; the curved panel geometry
+    // and the producer's canvases are shared and must never be disposed.
+    if(feedMesh){
+      const material=feedMesh.material as THREE.MeshBasicMaterial;
+      material.map=null;
+      material.needsUpdate=true;
+    }
+    feedTex.dispose();
+    feedTex.image=null;
+  }
+  movieSession.signal.addEventListener("abort",()=>{
+    clearTimeout(feedIdle);
+    watchScreen(null);
+    if(feedMesh){
+      feedMesh.removeFromParent();
+      (feedMesh.material as THREE.Material).dispose();
+      feedMesh.visible=false;
+    }
+    releaseFeed();
+  },{once:true});
 
   function feed(source: HTMLCanvasElement | null) {
     watchScreen(source);
     panel.visible = !source;
-    if (!source) { if (feedMesh) feedMesh.visible = false; return; }
+    if (!source) {
+      if(feedMesh){
+        feedMesh.visible=false;
+        // Small idle grace avoids reallocating on gallery/lift thresholds.
+        if(feedIdle===undefined&&feedTex?.image)feedIdle=setTimeout(()=>{feedIdle=undefined;releaseFeed();},5000);
+      }
+      return;
+    }
+    clearTimeout(feedIdle);feedIdle=undefined;
     if (!feedMesh) {
       feedTex = new THREE.CanvasTexture(source);
       feedTex.colorSpace = THREE.SRGBColorSpace;
@@ -342,6 +403,8 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
       feedMesh.position.copy(panel.position);
       panel.parent!.add(feedMesh);
     }
+    const material=feedMesh.material as THREE.MeshBasicMaterial;
+    if(!material.map){material.map=feedTex!;material.needsUpdate=true;}
     feedMesh.visible = true;
     feedTex!.image = source;
     feedTex!.needsUpdate = true;

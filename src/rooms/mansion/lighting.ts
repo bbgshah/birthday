@@ -1,9 +1,12 @@
+import {SCREENING} from "./screening-layout.ts";
+import {MUSIC} from "./music-layout.ts";
 import { AmbientLight, DirectionalLight, Vector3, type Group, type Light, type Material, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type Scene } from "three";
 import { AmbientLightNode, DirectionalLightNode, EnvironmentNode, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type NodeBuilder, type Node } from "three/webgpu";
 import { materialColor, materialEmissive, materialOpacity, min, normalView, normalWorld, positionViewDirection, positionWorld, smoothstep, uniform, renderGroup, vec3 } from "three/tsl";
 import { CORE } from "./layout";
 import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
+import {CHESS} from "./chess-layout.ts";
 import {LIBRARY} from "./library-layout.ts";
 import { bakedSupply, legacyView } from "./power";
 import { GRAZING_EXPONENT } from "./glazing-profile.ts";
@@ -26,7 +29,16 @@ const atelierIndoors=smoothstep(-.16,.18,min(atelierEdge.x,min(atelierEdge.y,ate
 const libraryLow=vec3(LIBRARY.x1,-.1,LIBRARY.z1),libraryHigh=vec3(LIBRARY.x2,LIBRARY.height+.14,LIBRARY.z2);
 const libraryEdge=min(positionWorld.sub(libraryLow),libraryHigh.sub(positionWorld));
 const libraryIndoors=smoothstep(-.16,.18,min(libraryEdge.x,min(libraryEdge.y,libraryEdge.z)));
-const indoors=mansionIndoors.max(wellnessIndoors).max(atelierIndoors).max(libraryIndoors);
+const chessLow=vec3(CHESS.x1,-.1,CHESS.z1),chessHigh=vec3(CHESS.x2,CHESS.height+.14,CHESS.z2);
+const chessEdge=min(positionWorld.sub(chessLow),chessHigh.sub(positionWorld));
+const chessIndoors=smoothstep(-.16,.18,min(chessEdge.x,min(chessEdge.y,chessEdge.z)));
+const musicLow=vec3(MUSIC.x1,-.1,MUSIC.z1),musicHigh=vec3(MUSIC.x2,MUSIC.height+.14,MUSIC.z2);
+const musicEdge=min(positionWorld.sub(musicLow),musicHigh.sub(positionWorld));
+const musicIndoors=smoothstep(-.16,.18,min(musicEdge.x,min(musicEdge.y,musicEdge.z)));
+const screeningLow=vec3(SCREENING.x1,-.10,SCREENING.z1),screeningHigh=vec3(SCREENING.x2,SCREENING.height+.14,SCREENING.z2);
+const screeningEdge=min(positionWorld.sub(screeningLow),screeningHigh.sub(positionWorld));
+const screeningIndoors=smoothstep(-.12,.12,min(screeningEdge.x,min(screeningEdge.y,screeningEdge.z)));
+const indoors=mansionIndoors.max(wellnessIndoors).max(atelierIndoors).max(libraryIndoors).max(chessIndoors).max(musicIndoors).max(screeningIndoors);
 const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyView).oneMinus());
 // Direct interior sunlight is only enabled while the shadow-casting Ultra
 // pipeline is active; mobile, recovery and indoor unshadowed devices retain
@@ -45,7 +57,7 @@ const leafScatter=leafAngle.negate().max(0).pow(2).mul(LEAF_BACKSCATTER.back)
 const leafTransmissionNode=materialColor.rgb.mul(vec3(...LEAF_BACKSCATTER.tint)).mul(leafScatter);
 
 export const interiorSunTransmission=uniform(0).setGroup(renderGroup);
-const interiorSun=indoors.mul(legacyView.oneMinus()).mul(interiorSunTransmission);
+const interiorSun=indoors.mul(screeningIndoors.oneMinus()).mul(musicIndoors.oneMinus()).mul(legacyView.oneMinus()).mul(interiorSunTransmission);
 
 export class EstateSun extends DirectionalLight {}
 class EstateSunNode extends DirectionalLightNode {
@@ -79,7 +91,7 @@ class EstateSkyLightNode extends AmbientLightNode {
     const interior = wallLight.mul(.66).clamp(.06,.82).mul(mansionIndoors).mul(upper);
     // The detached pavilion has privacy sides and a narrow central skylight.
     // Keep diffuse sky fill on mobile; only the shadowed Ultra path admits sun.
-    const wellnessFill=normalWorld.y.max(0).mul(.34).add(.28).mul(wellnessIndoors.max(atelierIndoors.mul(1.08)).max(libraryIndoors.mul(.96)));
+    const wellnessFill=normalWorld.y.max(0).mul(.34).add(.28).mul(wellnessIndoors.max(atelierIndoors.mul(1.08)).max(libraryIndoors.mul(.96)).max(chessIndoors.mul(.98)));
     const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors).mul(.58);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };

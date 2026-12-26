@@ -3,9 +3,11 @@ import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
 import { manualDoorTarget } from "../door-hold.ts";
 import { LIFT } from "./basement";
+import {AU} from "../../audio";
 import * as THREE from "three";
-import { Batch, rboxG } from "../auditorium/prop";
+import { Batch, cylG, rboxG } from "../auditorium/prop";
 import { BALCONY, BALCONY_DOOR, CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
+import {floorAtlasUV,floorWearStrips,gasketFrame} from "./architectural-detail.ts";
 import type { Interact, Kit } from "./kit";
 
 type Axis = "x" | "z";
@@ -19,15 +21,18 @@ function walls(kit: Kit) {
     function panels(start: number, width: number, bottom: number, height: number, material: THREE.Material) {
       const count = Math.ceil(width / 2.35);
       const panelWidth = width / count;
+      // One continuous mitred surround, plus narrow internal gasket strips.
+      const surround=gasketFrame(width,height,.042,.024);
+      frame.add(surround,m.rubber,[start+width/2,bottom+height/2,0]);surround.dispose();
       for (const y of [bottom + .017, bottom + height - .021]) {
-        frame.add(new THREE.BoxGeometry(width, .034, .079), m.iron, [start + width / 2, y, 0]);
+        frame.add(new THREE.BoxGeometry(width-.05, .034, .079), m.iron, [start + width / 2, y, 0]);
       }
       for (let i = 0; i < count; i++) {
         const wet=exterior&&material===m.visionGlass;
         const w=panelWidth-.011,h=height-.025;
         frame.add(wet?rainGlassPane(w,h,at+start+i*2.17+base):new THREE.PlaneGeometry(w,h), wet?rainExposedGlass(m.visionGlass):material,
           [start + (i + .5) * panelWidth, bottom + height / 2, 0]);
-        if (i) frame.add(new THREE.BoxGeometry(.011, height - .035, .024), m.iron,
+        if (i) frame.add(new THREE.BoxGeometry(.011, height - .035, .024), m.rubber,
           [start + i * panelWidth, bottom + height / 2, 0]);
       }
     }
@@ -85,13 +90,11 @@ export function mansionShell(kit: Kit) {
   const windowAt = (center: number): Opening => ({ center, width: 3.15, bottom: .26, height: 3.45, glass: true });
   const aperture = (center: number, width: number): Opening => ({ center, width, bottom: 0, height: 2.8 });
   const floor = (x1: number, x2: number, z1: number, z2: number) => {
-    const x = (x1 + x2) / 2, z = (z1 + z2) / 2;
-    const slab = new THREE.BoxGeometry(x2 - x1, .22, z2 - z1);
-    const position = slab.getAttribute("position"), normal = slab.getAttribute("normal"), uv = slab.getAttribute("uv");
-    for (let i = 0; i < uv.count; i++) {
-      if (normal.getY(i) !== 0) uv.setXY(i, (x + position.getX(i) - CORE.x1) / 28, (CORE.z2 - z - position.getZ(i)) / 30);
+    for(const {a,b,worn} of floorWearStrips(x1,x2,CORE.x1)){
+      const x=(a+b)/2,z=(z1+z2)/2;
+      const slab=floorAtlasUV(new THREE.BoxGeometry(b-a,.22,z2-z1),x,z,CORE.x1,CORE.z2);
+      kit.batch.add(slab,worn?m.wornMarble:m.marble,[x,-.11,z]);slab.dispose();
     }
-    kit.batch.add(slab, m.marble, [x, -.11, z]);
   };
   floor(CORE.x1, LIFT.x1, CORE.z1, CORE.z2);
   floor(LIFT.x2, CORE.x2, CORE.z1, CORE.z2);
@@ -125,7 +128,8 @@ export function mansionShell(kit: Kit) {
 
   for (const b of SUITES) {
     const width = b.x2 - b.x1, depth = b.z2 - b.z1, x = (b.x1 + b.x2) / 2, z = (b.z1 + b.z2) / 2;
-    box(width, .25, depth, [x, UPPER - .125, z], m.marble);
+    const slab=floorAtlasUV(new THREE.BoxGeometry(width,.25,depth),x,z,CORE.x1,CORE.z2);
+    kit.batch.add(slab,m.marble,[x,UPPER-.125,z]);slab.dispose();
     box(width, .016, depth, [x, UPPER - .257, z], m.polishedSteel);
   }
   for (const b of SUITES) {
@@ -158,14 +162,29 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
   const pane = frosted ? m.privacyGlass : exposed?rainExposedGlass(m.visionGlass):m.visionGlass;
   door.add(exposed&&!frosted?rainGlassPane(width-.024,2.746,x+z):new THREE.PlaneGeometry(width-.024,2.746), pane, [width / 2, 1.39, 0]);
   for (const y of [.022, 2.755]) door.add(rboxG(width-.024,.028,.033,.005),m.hardware,[width/2,y,0]);
-  for (const y of [.16, 2.56]) door.add(rboxG(.16, .11, .075, .012), m.hardware, [.075, y, 0]);
+  const edgeSeal=gasketFrame(width-.013,2.768,.015,.008);
+  door.add(edgeSeal,m.rubber,[width/2,1.389,0]);edgeSeal.dispose();
+  for (const y of [.16, 2.56]) {
+    // Moving leaf carries the two spaced hinge knuckles; the stationary
+    // pivot is hidden in the original jamb. No change to the swing arc.
+    door.add(rboxG(.16,.11,.075,.012),m.hardware,[.075,y,0]);
+    for(const dy of [-.03,.03])door.add(cylG(.017,.017,.029,10),m.hardware,[.009,y+dy,0]);
+    for(const face of [-1,1]) for(const dx of [.044,.102]){
+      door.add(cylG(.011,.011,.003,10),m.brassRecess,[dx,y,face*.038],[Math.PI/2,0,0]);
+      door.add(rboxG(.012,.002,.001,.0005),m.iron,[dx,y,face*.040]);
+    }
+  }
   for (const face of [-1, 1]) {
-    for (const y of [1.02,1.40]) door.rod([width-.19,y,0],[width-.19,y,face*.09],.015,m.hardware);
-    door.rod([width - .19, 1.02, face * .09], [width - .19, 1.40, face * .09], .023, m.hardware, 10);
+    for (const y of [1.02,1.40]){
+      door.add(cylG(.034,.034,.006,16),m.hardware,[width-.19,y,face*.017],[Math.PI/2,0,0]);
+      door.add(cylG(.021,.021,.008,10),m.brassRecess,[width-.19,y,face*.023],[Math.PI/2,0,0]);
+      door.rod([width-.19,y,face*.020],[width-.19,y,face*.09],.015,m.hardware);
+    }
+    door.rod([width - .19, 1.02, face * .09], [width - .19, 1.40, face * .09], .023, m.touchSteel, 10);
   }
   door.flush(pivot, label);
   const swing = createMotion(0, .85, .98);
-  let angle = 0, open = false;
+  let angle = 0, open = false,lastSound=0;
   sharedSwitch(`hinge:${x}:${floor}:${z}`,()=>open,v=>open=v);
   block(x, z, alongX ? width : .14, alongX ? .14 : width, floor, floor + 2.7, () => angle > 1.42);
   interact(alongX ? [width, 2.35, .4] : [.4, 2.35, width], { x, y: floor + 1.15, z }, label, 3,
@@ -174,6 +193,7 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
     const crossing=(point:Point)=>Math.abs(point.x-x)<(alongX?width/2:.65)&&Math.abs(point.z-z)<(alongX?.65:width/2)&&Math.abs(point.y-floor-EYE)<.5;
     const remote=angle>1.42&&Boolean((window as any).partyNearEstateDoor?.(crossing));
     const target=manualDoorTarget(open,crossing(p),remote,angle>1.42);
+    if(target!==lastSound){lastSound=target;AU.door(parent.localToWorld(new THREE.Vector3(x,floor+1.15,z)),Boolean(target),"hinge");}
     const next = 1.65 * swing(target, dt);
     if(next===angle)return;
     angle=next;

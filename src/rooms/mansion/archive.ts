@@ -1,5 +1,6 @@
 import { legacyCeiling } from "./power";
 import { createMotion } from "../motion";
+import { createLazyRoom, type RoomLoadStatus } from "../lazy-room";
 import * as THREE from "three";
 import { Batch, rboxG,releaseStaticGeometryCaches } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
@@ -116,7 +117,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   }
   function openKeypad() {
     if (dialog.open) return;
-    if (!content && !loading && performance.now() >= retryAt) load();
+    roomLoader.warm();
     if (document.pointerLockElement) document.exitPointerLock();
     pin.value = "";
     displayedAccess = undefined;
@@ -192,51 +193,68 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   interact([.34, .45, .27], RETURN_BUTTON,
     "Return to lift", 2.8, inLanding, () => { returning = true; });
 
-  let occupied = false;
-  let content: ReturnType<typeof import("./legacy-room/interior").buildLegacyRoom> | undefined;
-  let loading = false, retryAt = 0, rugRequest: AbortController | undefined;
-
-  // The interior builds while the player is still on the landing, so crossing the door never hitches.
-  function load() {
-    loading = true;
-    void import("./legacy-room/interior").then(({ buildLegacyRoom }) => {
-      content = buildLegacyRoom(materials, interactInside, curtains, sit);
-      releaseStaticGeometryCaches();
-      if (occupied) attachRoom();
-    }).catch(error => {
-      console.error("L1 could not load. Retrying shortly.", error);
-      retryAt = performance.now() + 3000;
-    }).finally(() => { loading = false; });
+  type Interior = ReturnType<typeof import("./legacy-room/interior").buildLegacyRoom>;
+  let rugRequest: AbortController | undefined;
+  let releaseIdleRug: ReturnType<typeof setTimeout> | undefined;
+  const progress = document.createElement("canvas");
+  progress.width=256;progress.height=64;
+  const progressTexture = new THREE.CanvasTexture(progress);
+  const progressSign = new THREE.Mesh(new THREE.PlaneGeometry(.9,.225),
+    new THREE.MeshBasicMaterial({map:progressTexture,toneMapped:false}));
+  progressSign.position.set(x,1.43,z-.1);
+  progressSign.visible=false;
+  landing.add(progressSign);
+  function loadStatus(status: RoomLoadStatus) {
+    const show = status === "loading" || status === "retry";
+    progressSign.visible=show;
+    if (!show) return;
+    const ctx=progress.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle="#302d32";ctx.fillRect(0,0,256,64);
+    ctx.fillStyle="#fff3df";ctx.font="600 23px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(status==="loading"?"Loading L1…":"L1 · retrying",128,32);
+    progressTexture.needsUpdate=true;
   }
-
-  function attachRoom() {
-    if (!content) return;
+  function attachRoom(content: Interior) {
+    clearTimeout(releaseIdleRug);
+    rugRequest?.abort();
     root.add(content.root);
     threshold.visible = false;
+    progressSign.visible = false;
     rugRequest = new AbortController();
     void content.loadRug(rugRequest.signal);
   }
+  function detachRoom(content: Interior) {
+    rugRequest?.abort();
+    rugRequest = undefined;
+    content.root.removeFromParent();
+    threshold.visible = true;
+    // Keep the room's clocks, curtains, candles, interactions and shared
+    // materials alive. Only evict its large, uniquely owned rug texture.
+    clearTimeout(releaseIdleRug);
+    releaseIdleRug=setTimeout(()=>content.unloadRug(),15000);
+  }
+  const roomLoader=createLazyRoom<Interior>({
+    now:()=>performance.now(),
+    async load(){
+      const { buildLegacyRoom } = await import("./legacy-room/interior");
+      // A failed mesh build must not publish duplicate hit targets.
+      const registrations: Parameters<Interact>[] = [];
+      const room=buildLegacyRoom(materials,(...args)=>{registrations.push(args)},curtains,sit);
+      for(const args of registrations)interactInside(...args);
+      releaseStaticGeometryCaches();
+      return room;
+    },
+    attach:attachRoom,detach:detachRoom,status:loadStatus,
+  });
 
   return {
     landing,
-    get ready() { return content?.root.parent === root; },
-    setOccupied(next: boolean) {
-      if (occupied !== next) {
-        occupied = next;
-        if (!occupied) {
-          rugRequest?.abort();
-          rugRequest = undefined;
-          content?.root.removeFromParent();
-          threshold.visible = true;
-          return;
-        }
-        if (content) attachRoom();
-      }
-      if (occupied && !content && !loading && performance.now() >= retryAt) load();
-    },
+    get ready() { return roomLoader.attached; },
+    setOccupied(next: boolean) { roomLoader.setOccupied(next); },
     bedroomLighting(strength: number) {
       legacyCeiling.value = strength;
-      if (occupied) content?.bedroomLighting(housePower.on("L1"));
+      if (roomLoader.occupied) roomLoader.content?.bedroomLighting(housePower.on("L1"));
     },
     view(camera: THREE.Camera, inLanding: boolean, inRoom: boolean, inCabin: boolean) {
       if (inCabin) {
@@ -249,15 +267,15 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
     },
     walkable(px: number, pz: number, margin: number) {
       if (Math.abs(pz - z) < margin && Math.abs(px - x) < width / 2) {
-        return !!content && angle > 1.39 && Math.abs(px - x) < width / 2 - margin;
+        return roomLoader.attached && angle > 1.39 && Math.abs(px - x) < width / 2 - margin;
       }
       if (within(ORIGINAL_LANDING, px, pz, margin)) return true;
-      if (!content) return false;
-      return legacyWalkable(px, pz, margin, content.blocks);
+      if (!roomLoader.content || !roomLoader.attached) return false;
+      return legacyWalkable(px, pz, margin, roomLoader.content.blocks);
     },
     step(player: Point, dt: number, access: boolean) {
       wingAccess = access;
-      if (occupied) content?.updateCurtains(dt);
+      if (roomLoader.occupied) roomLoader.content?.updateCurtains(dt);
       if (dialog.open) {
         if (within(LIFT, player.x, player.z)) refreshDialog();
         else dialog.close();

@@ -1,3 +1,4 @@
+import {confirmGameReset} from "../../game-feedback.ts";
 import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import * as THREE from "three";
 import {createContactShadows} from "./contact-shadows";
@@ -151,8 +152,8 @@ export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
   const mesh=new THREE.InstancedMesh(pieceGeometry,material,12);mesh.name="Draughts piece "+(i+1);mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(TABLE.x,TABLE.y+.06,TABLE.z),1.1);root.add(mesh);return mesh;
  });
  const crowns=new THREE.InstancedMesh(ringGeometry,m.brass,24);crowns.count=0;crowns.instanceMatrix.setUsage(THREE.DynamicDrawUsage);crowns.boundingSphere=new THREE.Sphere(new THREE.Vector3(TABLE.x,TABLE.y+.06,TABLE.z),1.1);root.add(crowns);
- const selected=new THREE.Mesh(new THREE.TorusGeometry(.065,.006,8,32),new THREE.MeshBasicMaterial({color:0xf7d38c}));selected.rotation.x=-Math.PI/2;selected.visible=false;root.add(selected);
- const legal=new THREE.InstancedMesh(cylG(.022,.022,.004,16),new THREE.MeshBasicMaterial({color:0x73cfa2}),24);legal.count=0;legal.instanceMatrix.setUsage(THREE.DynamicDrawUsage);legal.boundingSphere=new THREE.Sphere(new THREE.Vector3(TABLE.x,TABLE.y+.06,TABLE.z),1.1);root.add(legal);
+ const selected=new THREE.Mesh(new THREE.TorusGeometry(.065,.010,8,32),new THREE.MeshBasicMaterial({color:0xf7d38c}));selected.rotation.x=-Math.PI/2;selected.visible=false;root.add(selected);
+ const legal=new THREE.InstancedMesh(cylG(.035,.035,.004,16),new THREE.MeshBasicMaterial({color:0x73cfa2}),24);legal.count=0;legal.instanceMatrix.setUsage(THREE.DynamicDrawUsage);legal.boundingSphere=new THREE.Sphere(new THREE.Vector3(TABLE.x,TABLE.y+.06,TABLE.z),1.1);root.add(legal);
  const dummy=new THREE.Object3D();
  const status=paint(480,128,(c)=>{c.fillStyle="#152027";c.fillRect(0,0,480,128);});
  const statusMaterial=new THREE.MeshBasicMaterial({map:status});
@@ -171,7 +172,7 @@ export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
   }));
   const resetX=TABLE.x+.72,resetZ=TABLE.z+side*.69;
   batch.add(cylG(.047,.051,.018,20),m.brass,[resetX,TABLE.y+.012,resetZ]);
-  interact([.14,.10,.14],{x:resetX,y:TABLE.y+.045,z:resetZ},"Reset draughts board",2.4,inside,()=>reset());
+  interact([.14,.10,.14],{x:resetX,y:TABLE.y+.045,z:resetZ},"Reset draughts board",2.4,inside,()=>confirmGameReset("draughts board",()=>reset()));
  }
  for(let i=0;i<64;i++){
   const [x,y,z]=cellPos(i),isDark=((Math.floor(i/8)+i%8)&1)===1;
@@ -215,13 +216,13 @@ export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
    const side=state.turn===1?"RED":"IVORY",win=state.winner===3?"DRAW":state.winner===1?"RED WINS":state.winner===2?"IVORY WINS":"";
    c.textAlign="center";c.fillStyle="#d4bc87";c.font="600 18px system-ui";c.fillText("NORTH  ·  DRAUGHTS",240,24);
    c.fillStyle=state.winner?"#d8bc83":state.turn===1?"#dc8c80":"#ece4d1";c.font="600 33px system-ui";c.fillText(win||side+" TO MOVE",240,68);
-   c.fillStyle="#bdc7cc";c.font="17px system-ui";c.fillText(state.winner?"Tap the brass reset button":state.chain>=0?"Continue the capture":game.legal().some(m=>m.capture>=0)?"Capture required":"Select a piece, then a green square",240,103);
+   c.fillStyle="#bdc7cc";c.font="17px system-ui";c.fillText(state.winner?"Tap the brass reset button":state.chain>=0?"Continue the capture":game.legal().some(m=>m.capture>=0)?"Capture required":"Select a piece, then a round marker",240,103);
   }
   status.needsUpdate=true;
  }
- const send=partyAction("north-library-draughts",value=>{game.receive(value);refresh();});
+ const send=partyAction("north-library-draughts",value=>{const accepted=game.receive(value);refresh();return accepted;});
  const reset=partyAction("north-library-draughts-reset",()=>{game.reset();refresh();});
- sharedPanel("tap:north-library-board",game.state,next=>{game.set(next);refresh();});
+ sharedPanel("tap:north-library-board",game.state,next=>{game.set(next,true);refresh();},"host");
  refresh();
  return (p:Point,dt:number)=>{
   door(p,dt);

@@ -2,6 +2,7 @@ import workletUrl from "../discrete-worklet.ts?worker&url";
 import { BANKS, BANK_WIDTH, CHANNEL_COUNT, HDMI_CHANNELS, LAYOUT, channelGroup, isSub } from "../channels";
 import type { DevDef } from "../types";
 import { safeSample } from "../discrete";
+import {calibrationGain} from "../audio-reliability.ts";
 import { renderer } from "../motion";
 import { DB, G } from "../util";
 import { face, ladder, lcd, led, txt } from "../gfx";
@@ -70,7 +71,7 @@ export const AVP: DevDef = {
 
     });
     for (let i = 2; i < HDMI_CHANNELS.length; i++) videoSplit.connect(media[HDMI_CHANNELS[i]], i);
-    const surround = renderer(c, stereo, media);
+    const surround = renderer(c, stereo, media, videoSplit);
     const calibration = G(c, 1, 1);
     const test = range(NOUT, i => {
       const gain = G(c, 0, 1);
@@ -135,7 +136,8 @@ export const AVP: DevDef = {
     const active = on && !s.mu && s.tt ? (cycle ? n.cs ?? 0 : s.tt - 2) : -1;
     for (let i = 0; i < NOUT; i++) {
       S(e, n.test[i].gain, active === i ? .6 : 0);
-      const gain = .5 * DB(s.vol + s["tr" + i] + (isSub(i) ? s.sub : 0));
+      const level=.5*DB(s.vol+s["tr"+i]+(isSub(i)?s.sub:0));
+      const gain=s.tt?calibrationGain(level):level;
       if (dsp && n.sent?.[i] !== gain) {
         dsp.port.postMessage({ channel: i, gain });
         (n.sent ??= [])[i] = gain;

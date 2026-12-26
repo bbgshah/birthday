@@ -29,6 +29,12 @@ export function wiring(shell:Shell,metal:T.Material,jacket:T.Material,small:bool
       part(0,0,s*.092,len,.088,.012,steel);
       part(0,.05,s*.084,len,.012,.022,steel);
     }
+    // A folded steel splice plate bridges each long trunk section. The
+    // outer bolt heads face the maintenance aisle instead of the cable.
+    function fastener(x:number,y:number,z:number,sign:number){
+      const a=V(x,y,z).applyMatrix4(frame), b=V(x,y,z+sign*.009).applyMatrix4(frame);
+      shell.rod(metal,0xb1bdc5,a,b,.008,6);
+    }
     for(const i of [-1,0,1]){
       const off=V(0,0,i).transformDirection(frame).multiplyScalar(.049);
       lead([a.clone().add(off),b.clone().add(off)],.021,i===0?0x805548:0x545765);
@@ -38,12 +44,23 @@ export function wiring(shell:Shell,metal:T.Material,jacket:T.Material,small:bool
       const x=(i/spans-.5)*(len-.04);
       part(x,.03,0,.037,.014,.19,steel);
       if(!small)for(const sign of [-1,1])part(x,.043,sign*.071,.013,.012,.013,brass);
+      if(i>0&&i<spans&&i%3===0)for(const sign of [-1,1]){
+        part(x,-.003,sign*.101,.16,.059,.012,0x9aa8b3);
+        for(const u of small?[0]:[-.051,.051])fastener(x+u,-.003,sign*.104,sign);
+      }
     }
   }
   function joint(p:T.Vector3){
     shell.box(metal,liner,p.x,p.y,p.z,.25,.21,.26);
     shell.box(metal,brass,p.x,p.y+.109,p.z,.22,.012,.23);
     shell.box(metal,steel,p.x,p.y+.12,p.z,.18,.012,.19);
+    // Removable underside cover and recessed fasteners, visible from the
+    // walkway looking up at the conduit junction.
+    shell.box(metal,0xa1afb9,p.x,p.y-.109,p.z,.218,.012,.225);
+    for(const dx of [-.082,.082])for(const dz of [-.085,.085]){
+      if(small&&Math.sign(dx)!==Math.sign(dz))continue;
+      shell.pin(metal,0x394951,p.x+dx,p.y-.12,p.z+dz,"y",.011,.012,6);
+    }
   }
   const room=CONTROL_ROOMS[0],rx=(room.x1+room.x2)/2+.08,rz=(room.z1+room.z2)/2+2.32;
   const rear=rearWall+.16, high=14.64, low=6.08;

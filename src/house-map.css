@@ -1,0 +1,32 @@
+/* Native 393px phone content; no world mesh, extra renderer or default HUD. */
+#phos .house-map-app{height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(160deg,#20374a,#111d2b 75%);color:#f8fbff;padding:70px 16px 80px;font:calc(15px * var(--phone-font-scale,1))/1.4 system-ui}
+.house-map-app h1{font-size:calc(29px * var(--phone-font-scale,1));margin:0 0 5px}.house-map-app h2{font-size:calc(20px * var(--phone-font-scale,1));margin:20px 0 8px}.house-map-app h3{font-size:calc(16px * var(--phone-font-scale,1));margin:18px 0 5px;color:#c1dfed}
+.house-map-app p{margin:0 0 10px;color:#dae8f3}.house-map-app [hidden]{display:none!important}
+.house-map-app button{font:600 calc(15px * var(--phone-font-scale,1)) system-ui;min-height:44px;border:1px solid #55778c;border-radius:12px;background:#203a4d;color:#fff;padding:10px 12px;cursor:pointer}
+.house-map-app button[aria-pressed=true]{background:#c5e9f1;color:#162933;border-color:#fff}.house-map-app button:disabled{opacity:.5}
+.house-map-app button:focus-visible,.map-room:focus-visible{outline:3px solid #ffe394;outline-offset:1px}
+.map-floor-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}.map-floor-buttons button{padding:5px;font-size:13px}
+.map-graphic{height:300px;background:#111d27;border:1px solid #54788a;border-radius:14px;overflow:hidden}.map-graphic svg{width:100%;height:100%}
+.map-bg{fill:#1c3340;stroke:#76939b;vector-effect:non-scaling-stroke;stroke-width:1}
+.map-lift{fill:#aa8658;stroke:#e6c68f;stroke-width:1;vector-effect:non-scaling-stroke}
+.outline-room{fill:#39728a;fill-opacity:.72;stroke:#a1c6d6;stroke-width:1.1;vector-effect:non-scaling-stroke}.outline-hub{fill:#284b56;fill-opacity:.3;stroke:#839ca7;stroke-width:1.1;vector-effect:non-scaling-stroke;stroke-dasharray:4 3}
+.map-room{cursor:pointer}.map-room.selected .outline-room,.map-room.selected .outline-hub{stroke:#ffdb91;stroke-width:2.5;fill:#476c78}.map-room.current .outline-room,.map-room.current .outline-hub{stroke:#d9f2ed;stroke-width:2}
+.map-room-dot{fill:#c6dce2;stroke:#283d4b;stroke-width:1;vector-effect:non-scaling-stroke}.map-room.selected .map-room-dot{fill:#ffdb91}.map-name{fill:#f7fbff;font-family:system-ui;font-weight:600;paint-order:stroke;stroke:#142838;stroke-width:.4;pointer-events:none}
+.map-player{fill:#6af0d0;stroke:#082a32;stroke-width:1.2;vector-effect:non-scaling-stroke;pointer-events:none}
+.map-waypoint{fill:none;stroke:#ffd38a;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.map-legend{font-size:12px;text-align:center;margin:9px 0!important}.map-locate{width:100%}
+.map-route{padding:12px;background:#162838;border:1px solid #54788a;border-radius:14px;margin:14px 0}.map-route h2{margin-top:0}
+.map-route button,.map-tour-actions button{width:100%;margin:5px 0}
+.map-search{box-sizing:border-box;width:100%;padding:12px;margin:6px 0;border:1px solid #6d91a6;border-radius:11px;font:inherit;color:#fff;background:#172a3c}
+.map-room-choice{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:start;margin-bottom:6px}.map-room-choice small{font-size:12px;opacity:.8}
+#phscr.large-targets .house-map-app button{min-height:56px}
+
+.map-countdown,.map-birthday{padding:12px;background:#192a3c;border:1px solid #54788a;border-radius:14px;margin:14px 0}
+.map-countdown h2,.map-birthday h2{margin-top:0}
+.map-countdown-clock{display:block;font:700 calc(25px * var(--phone-font-scale,1)) system-ui;letter-spacing:.04em;color:#ffe5ad;margin:5px 0}
+.map-countdown-input{box-sizing:border-box;display:block;width:100%;min-height:44px;font:inherit;color:#fff;background:#172a3c;border:1px solid #6d91a6;border-radius:11px;padding:9px;margin:6px 0 9px;color-scheme:dark}
+.map-countdown button,.map-birthday button{width:100%;margin:5px 0}
+.map-birthday-confetti{height:86px;border:1px solid #d7a57a;border-radius:12px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 15%,#684056,#2d253c)}
+.map-birthday-confetti span{position:absolute;width:8px;height:15px;border-radius:3px;background:hsl(calc(var(--i)*37) 75% 74%);transform:rotate(calc(var(--i)*31deg));animation:map-birthday-confetti 1.3s ease-in-out both;animation-delay:calc(var(--i)*28ms)}
+@keyframes map-birthday-confetti{from{opacity:0;translate:0 -25px}to{opacity:1;translate:none}}
+.gentle-motion .map-birthday-confetti span{animation:none}@media(prefers-reduced-motion:reduce){.map-birthday-confetti span{animation:none}}

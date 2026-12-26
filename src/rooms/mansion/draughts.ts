@@ -99,12 +99,13 @@ export function createDraughtsGame(){
    return accept(Math.floor(encoded/64),encoded%64);
   },
   reset(){state=initialDraughts(state.revision+1);clear();},
-  set(next:unknown){
+  set(next:unknown,authoritative=false){
    if(!validDraughtsState(next))return;
-   if(next.revision<state.revision)return;
+   if(!authoritative&&next.revision<state.revision)return;
    // Simultaneous same-revision moves converge deterministically rather
    // than ping-ponging competing snapshots through the party mesh.
-   if(next.revision===state.revision&&signature(next)>=signature(state))return;
+   if(!authoritative&&next.revision===state.revision&&signature(next)>=signature(state))return;
+   if(next.revision===state.revision&&signature(next)===signature(state))return;
    state=copy(next);clear();
   },
  };

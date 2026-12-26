@@ -1,8 +1,8 @@
 import { CHANNELS } from "./channels";
 import { dots, meters, rails } from "./objects";
-import { demonstration,dim,motionFrame,soft } from "./motion";
+import { demonstration,dim,motionFrame,soft,rendererDiagnostics } from "./motion";
 
-export function movementDisplay(){
+export function movementDisplay(selection?:()=>number){
   const panel=document.createElement("section"),cv=document.createElement("canvas");
   cv.width=840;cv.height=630;cv.style.cssText="width:100%;display:block";
   cv.setAttribute("aria-label","Speaker positions in plan and elevation, audio objects and 42 channel peaks");
@@ -20,7 +20,7 @@ export function movementDisplay(){
     const now=performance.now();
     if(now<next)return;
     next=now+(dim()?200:66);
-    const f=motionFrame();
+    const f=motionFrame(),diagnostics=rendererDiagnostics(),selected=selection?.()??-1;
     ctx.fillStyle="#09161e";ctx.fillRect(0,0,840,630);
     ctx.font="16px monospace";
     for(let view=0;view<2;view++){
@@ -32,7 +32,10 @@ export function movementDisplay(){
       ctx.strokeStyle="#46616c";ctx.strokeRect(X(-33.3),Y(12,-4),725,view?156:171);
       rails.forEach(({travel,home,axis},i)=>{
         const x=X(f[3*i]),y=Y(f[3*i+1],f[3*i+2]);
-        ctx.fillStyle=travel?"#71eaca":"#e7b780";
+        ctx.fillStyle=i===selected?"#fff28a":travel?"#71eaca":"#e7b780";
+        if(i===selected){
+          ctx.strokeStyle="#fff28a";ctx.strokeRect(x-7,y-7,14,14);
+        }
         if(travel){
           const dx=axis==="x"?travel*25:0,dy=!view&&!dx?travel*9:0;
           ctx.fillRect(X(home.x)-dx,Y(home.y,home.z)-dy,2*dx+1,2*dy+1);
@@ -55,12 +58,14 @@ export function movementDisplay(){
       }
     }
     cursor=(cursor+1)%12;
-    ctx.fillStyle="#adc2ce";ctx.fillText("OUTPUT PEAKS  /  object renderer before rack trims",16,467);
+    ctx.fillStyle="#adc2ce";
+    ctx.fillText(diagnostics.mode==="worklet"?"OUTPUT PEAKS / object renderer before rack trims":"OBJECT TELEMETRY / "+diagnostics.mode.toUpperCase(),16,467);
+    if(selected>=0&&CHANNELS[selected])ctx.fillText("Inspect "+CHANNELS[selected],625,467);
     CHANNELS.forEach((id,i)=>{
       const x=10+i%14*59,y=513+Math.floor(i/14)*52;
       ctx.fillStyle="#233944";ctx.fillRect(x,y-24,49,7);
-      ctx.fillStyle="#73dccc";ctx.fillRect(x,y-24,49*Math.min(1,Math.sqrt(f[meters+i])),7);
-      ctx.fillText(id,x,y);
+      if(diagnostics.mode==="worklet"){ctx.fillStyle="#73dccc";ctx.fillRect(x,y-24,49*Math.min(1,Math.sqrt(f[meters+i])),7);}
+      ctx.fillStyle=i===selected?"#fff28a":"#adc2ce";ctx.fillText(id,x,y);
     });
   }
   return {panel,draw};

@@ -154,3 +154,5 @@ canvas{dynamic-range-limit:no-limit}
 
 #av-setup .scr{overflow-y:auto;touch-action:pan-y}
 #av-setup :is(#s3,#s4){padding-bottom:88px}
+
+#cur .startup-status{position:absolute;bottom:max(32px,env(safe-area-inset-bottom));inset-inline:16px;text-align:center;color:#d7dce5;font:500 13px/1.5 system-ui;letter-spacing:.02em;pointer-events:none}

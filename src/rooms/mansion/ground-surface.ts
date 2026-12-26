@@ -1,3 +1,7 @@
+import {SCREENING,SCREENING_PATH} from "./screening-layout.ts";
+import {MUSIC,MUSIC_PATHS} from "./music-layout.ts";
+import {GREENHOUSE,GREENHOUSE_PATH} from "./greenhouse-layout.ts";
+import {CHESS,CHESS_PATHS} from "./chess-layout.ts";
 import {KOI,KOI_PATH} from "./koi-layout.ts";
 import { CONSERVATORY, CONSERVATORY_ENTRY } from "./conservatory-layout.ts";
 import { OBSERVATORY,OBSERVATORY_PATH } from "./observatory-layout.ts";
@@ -73,8 +77,12 @@ const within=(b:Bounds,x:number,z:number,m=.15)=>x>b.x1-m&&x<b.x2+m&&z>b.z1-m&&z
 // Match existing slabs, structures and walkways. Microgeometry must never
 // stick through interiors, conservatory glazing, stone paths or the fountain.
 export function lawnDetailAllowed(x:number,z:number,bounds:Bounds,core:Bounds) {
-  if(!within(bounds,x,z,-.25)||within(core,x,z)||within(CONSERVATORY,x,z,.35)||within(WELLNESS,x,z,.35)||within(OBSERVATORY,x,z,.35)||within(ATELIER,x,z,.35)||within(COURT,x,z,.35)||within(LIBRARY,x,z,.35)||within(KOI,x,z,.35))return false;
+  if(within(SCREENING,x,z,-.03)||rect(x,z,SCREENING_PATH.x,SCREENING_PATH.z,SCREENING_PATH.width,SCREENING_PATH.depth))return false;
+  if(within(MUSIC,x,z,.30)||MUSIC_PATHS.some(p=>rect(x,z,p.x,p.z,p.width,p.depth)))return false;
+  if(!within(bounds,x,z,-.25)||within(core,x,z)||within(CONSERVATORY,x,z,.35)||within(WELLNESS,x,z,.35)||within(OBSERVATORY,x,z,.35)||within(ATELIER,x,z,.35)||within(COURT,x,z,.35)||within(LIBRARY,x,z,.35)||within(KOI,x,z,.35)||within(GREENHOUSE,x,z,.35)||within(CHESS,x,z,.35))return false;
+  if(rect(x,z,GREENHOUSE_PATH.x,GREENHOUSE_PATH.z,GREENHOUSE_PATH.width,GREENHOUSE_PATH.depth))return false;
   if(rect(x,z,KOI_PATH.x,KOI_PATH.z,KOI_PATH.width,KOI_PATH.depth))return false;
+  if(CHESS_PATHS.some(p=>rect(x,z,p.x,p.z,p.width,p.depth)))return false;
   if(rect(x,z,LIBRARY_PATH.x,LIBRARY_PATH.z,LIBRARY_PATH.width,LIBRARY_PATH.depth))return false;
   if(rect(x,z,COURT_PATH.x,COURT_PATH.z,COURT_PATH.width,COURT_PATH.depth))return false;
   if(rect(x,z,ATELIER_PATH.x,ATELIER_PATH.z,ATELIER_PATH.width,ATELIER_PATH.depth))return false;

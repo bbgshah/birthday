@@ -1,7 +1,11 @@
 // @ts-nocheck
+import {audioVolume,speakerOutputChannels,roomAcousticProfile,footstepProfile} from "./audio-model.ts";
 // Procedural Web Audio engine (ambience, spatial voices, 5.1/7.1 routing). Self-contained: no room state.
 export const AU = function() {
-  var ac, master, dry, send, nb, cp, wet, kt0 = 0,
+  var ac, master, dry, send, nb, cp, wet, wetFilter, kt0 = 0,
+    masterLevel=1, pageHidden=false, sleepTimer=0, routeSignature="", lastRouteCheck=-Infinity,
+    roomWetTarget=-1,roomCutoffTarget=-1, categories=new Map(),
+    categoryLevels={ambience:1,ui:1,effects:1,media:1},
     surr = !1,
     fmtK = "",
     lk = "",
@@ -135,9 +139,10 @@ export const AU = function() {
     }
   }
 
-  function vox(p, g, roll) {
-    var o = ac.createGain();
-    o.gain.value = null == g ? 1 : g;
+  function vox(p, g, roll,category="effects") {
+    var o = ac.createGain(),base=null==g?1:g;
+    o.gain.value=base*categoryLevels[category];
+    categories.set(o,{base,category});
     if (p) {
       var rf = null == roll ? .9 : roll;
       if (mc) {
@@ -209,6 +214,7 @@ export const AU = function() {
   }
 
   function rel(o) {
+    categories.delete(o);
     try {
       var v = o._v;
       if (v) {
@@ -231,7 +237,7 @@ export const AU = function() {
         s = ac.createBufferSource(),
         f = ac.createBiquadFilter(),
         e = ac.createGain(),
-        vv = vox(o.p);
+        vv = vox(o.p,1,undefined,o.category||(o.p?"effects":"ui"));
       vv._v && (vv._v.long = o.d > .8 ? 1 : 0);
       s.buffer = nb;
       s.loop = !0;
@@ -258,7 +264,7 @@ export const AU = function() {
       var x, T = ac.currentTime + (o.t || 0),
         s = ac.createOscillator(),
         e = ac.createGain(),
-        vv = vox(o.p);
+        vv = vox(o.p,1,undefined,o.category||(o.p?"effects":"ui"));
       vv._v && (vv._v.long = o.d > .8 ? 1 : 0);
       s.type = o.ty || "sine";
       s.frequency.setValueAtTime(o.f, T);
@@ -294,7 +300,7 @@ export const AU = function() {
     mcOut.channelCount = NCH;
     mcOut.channelCountMode = "explicit";
     mcOut.channelInterpretation = "discrete";
-    mcOut.gain.value = .95;
+    mcOut.gain.value=pageHidden?0:.95*masterLevel;
     mcMerge.connect(mcOut);
     mcOut.connect(ac.destination);
     mcIn = [];
@@ -343,13 +349,19 @@ export const AU = function() {
     })
   }
 
-  function route() {
+  function route(force=false) {
     if (ac) {
       var mx = ac.destination.maxChannelCount || 2,
-        LY = window.AV && "pc" === AV.plat ? AV.surr : "auto",
-        want = "stereo" === LY ? !1 : "5.1" === LY || "7.1" === LY ? mx >= 6 : surr && mx >= 6,
-        n = want ? "5.1" === LY ? 6 : "7.1" === LY ? (mx >= 8 ? 8 : 6) : ("dd" === fmtK || mx < 8 ? 6 : 8) : 2;
-      if (want === mc && n === (mc ? NCH : 2)) return;
+        prefs=window.AV||{}, LY=prefs.plat==="pc"?prefs.surr:"auto",
+        headphones=Boolean(prefs.hrtf&&prefs.plat==="pc"),n=speakerOutputChannels(mx,LY,fmtK,headphones),
+        want=n>2,signature=[mx,LY,fmtK,headphones].join(":");
+      if(!force&&signature===routeSignature)return;
+      routeSignature=signature;
+      if(want===mc&&n===(mc?NCH:2)){
+        const spatial=(prefs.spatial!==0)&&(surr||headphones);
+        for(const node of categories.keys())if(node._pn)node._pn.panningModel=spatial?"HRTF":"equalpower";
+        return;
+      }
       // Long-lived ambience must not retain panners connected to the old
       // discrete-channel bus after switching output formats.
       var resumeAmbience=amb&&amb.on;
@@ -367,6 +379,7 @@ export const AU = function() {
         try {
           mcOut.disconnect()
         } catch (e) {}
+        mcOut=null;
       }
       voices.length = 0;
       mc = !1;
@@ -397,12 +410,28 @@ export const AU = function() {
       if(resumeAmbience)A.amb(true);
     }
   }
+  function applyMaster(){
+    if(!ac)return;
+    var target=pageHidden?0:.95*masterLevel,t=ac.currentTime;
+    master.gain.setTargetAtTime(target,t,.055);
+    if(mcOut)mcOut.gain.setTargetAtTime(target,t,.055);
+  }
+  function applyReverb(zone,outside,underground){
+    if(!wet||!wetFilter)return;
+    const preset=roomAcousticProfile(zone,outside,underground),level=(surr?.26:.18)*preset.wet;
+    if(Math.abs(roomWetTarget-level)>.002||roomWetTarget<0){
+      wet.gain.setTargetAtTime(level,ac.currentTime,.16);roomWetTarget=level;
+    }
+    if(Math.abs(roomCutoffTarget-preset.cutoff)>25||roomCutoffTarget<0){
+      wetFilter.frequency.setTargetAtTime(preset.cutoff,ac.currentTime,.18);roomCutoffTarget=preset.cutoff;
+    }
+  }
   /* Garden and positional environment ambience */
   function layer(pos, roll) {
     var inp = ac.createGain(),
       oc = ac.createBiquadFilter(),
       og = ac.createGain(),
-      v = vox(pos, 1, roll);
+      v = vox(pos, 1, roll,"ambience");
     oc.type = "lowpass";
     oc.frequency.value = 2e4;
     oc.Q.value = .5;
@@ -436,6 +465,9 @@ export const AU = function() {
     s.loop = !0;
     s.loopStart = .05;
     s.loopEnd = buf.duration;
+    // Independent narrow playback rates and offsets decorrelate the layers;
+    // their respective repeat intervals no longer line up every few seconds.
+    s.playbackRate.value=.955+.09*Math.random();
     fl.type = ty;
     fl.frequency.value = f;
     fl.Q.value = q;
@@ -493,7 +525,7 @@ export const AU = function() {
     },
     init: function() {
       if (ac) {
-        "suspended" === ac.state && ac.resume();
+        "suspended" === ac.state && ac.resume().catch(()=>{});
         return ac
       }
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -514,8 +546,11 @@ export const AU = function() {
       try {
         AVc.silent && navigator.audioSession && (navigator.audioSession.type = "playback")
       } catch (e) {}
+      masterLevel=audioVolume(AVc.vol);
+      for(const category of Object.keys(categoryLevels))categoryLevels[category]=audioVolume(AVc[category+"Vol"]);
+      pageHidden=document.hidden;
       master = ac.createGain();
-      master.gain.value = .95 * (null == AVc.vol ? 1 : +AVc.vol / 100);
+      master.gain.value = pageHidden?0:.95*masterLevel;
       cp = ac.createDynamicsCompressor();
       master.connect(cp);
       cp.connect(ac.destination);
@@ -538,7 +573,8 @@ export const AU = function() {
       wet = ac.createGain();
       wet.gain.value = surr ? .26 : .18;
       send.connect(cv);
-      cv.connect(wet);
+      wetFilter=ac.createBiquadFilter();wetFilter.type="lowpass";wetFilter.frequency.value=5600;wetFilter.Q.value=.707;
+      cv.connect(wetFilter);wetFilter.connect(wet);
       wet.connect(master);
       nb = ac.createBuffer(1, 2 * ac.sampleRate, ac.sampleRate);
       d = nb.getChannelData(0);
@@ -546,31 +582,49 @@ export const AU = function() {
       bufP = mkBuf(1);
       route();
       if (!hidB) {
+        // Route changes are handled on the existing context, not by
+        // recreating it or losing media/ambience state.
+        navigator.mediaDevices?.addEventListener?.("devicechange",()=>route(true));
+        ac.addEventListener?.("statechange",()=>{if(ac.state==="running"&&!document.hidden){route();applyMaster();}});
         hidB = !0;
         document.addEventListener("visibilitychange", function() {
           if (ac) {
-            if (document.hidden) ac.suspend();
-            else ac.resume().catch(function() {})
+            clearTimeout(sleepTimer);
+            pageHidden=document.hidden;
+            applyMaster();
+            if(pageHidden){
+              sleepTimer=setTimeout(()=>{if(ac&&document.hidden)void ac.suspend().catch(()=>{});},220);
+            }else{
+              route(true);
+              void ac.resume().then(()=>{if(!document.hidden)applyMaster();}).catch(()=>{});
+            }
           }
         })
       }
-      "suspended" === ac.state && ac.resume();
+      "suspended" === ac.state && ac.resume().catch(()=>{});
       return ac
     },
     vol: function(v) {
-      if (ac && master) master.gain.setTargetAtTime(.95 * v, ac.currentTime, .05)
+      if(Number.isFinite(v)){masterLevel=Math.max(0,Math.min(1,v));applyMaster();}
     },
+    category: function(category,v){
+      if(!(category in categoryLevels)||!Number.isFinite(v))return;
+      categoryLevels[category]=Math.max(0,Math.min(1,v));
+      if(ac)for(const [node,entry] of categories)if(entry.category===category)node.gain.setTargetAtTime(entry.base*categoryLevels[category],ac.currentTime,.05);
+    },
+    audioRoute:function(){route(true);},
     setFmt: function(k) {
       surr = "atmos" === k || "dd" === k;
       fmtK = k;
       if (ac) {
-        wet && (wet.gain.value = surr ? .26 : .18);
+        roomWetTarget=-1;
         route()
       }
     },
-    out: function(p) {
-      return ac ? vox(p, 1) : null
+    out: function(p,category="effects") {
+      return ac ? vox(p,1,undefined,category) : null
     },
+    release:function(o){if(o)rel(o);},
     keep: function() {
       if (ac && !document.hidden && ("suspended" === ac.state || "interrupted" === ac.state)) {
         var n = performance.now();
@@ -582,6 +636,7 @@ export const AU = function() {
     },
     listen: function(x, y, z, yw, pt) {
       if (ac) {
+        if(performance.now()-lastRouteCheck>1000){lastRouteCheck=performance.now();route();}
         var k = x + "," + y + "," + z + "," + yw + "," + pt;
         if (k !== lk) {
           lk = k;
@@ -624,7 +679,7 @@ export const AU = function() {
         var garden = layer(null, 0);
         amb = {
           garden: garden,
-          gardenSources:[nsrc(bufP,"bandpass",540,.65,.035,garden.inp)],
+          gardenSources:[nsrc(bufP,"bandpass",540,.65,.035,garden.inp),nsrc(nb,"bandpass",1550,.60,.008,garden.inp)],
           environmental:new Map(),
           on: false
         };
@@ -634,100 +689,29 @@ export const AU = function() {
         if (!on){setOcc(amb.garden,300,0);updateEnvironmentalSources([]);}
       }
     },
-    env: function(outside,dt,underground=false,targets=[]){
-      if(!ac||!amb)return;
+    env: function(outside,dt,underground=false,targets=[],zone=null,roomTone=[]){
+      if(!ac)return;
+      applyReverb(zone,outside,underground);
+      if(!amb)return;
       envAcc+=dt;
       if(envAcc<.1)return;
       envAcc=0;
       if(!amb.on){updateEnvironmentalSources([]);return;}
       var air=Math.max(0,Math.min(1,Number(outside)||0));
       setOcc(amb.garden,360+2440*air,underground?0:.045+.755*air);
-      updateEnvironmentalSources(underground?[]:targets);
+      updateEnvironmentalSources([...(underground?[]:targets),...roomTone]);
     },
     environmentState:function(){
       return amb?{on:amb.on,gardenGain:amb.garden.lastGain||0,sources:Array.from(amb.environmental,([id,entry])=>({
         id,position:entry.position,gain:entry.layer.lastGain||0,cutoff:entry.layer.lastCutoff
       }))}:null;
     },
-    step: function(k, p, v) {
-      v = v || 1;
-      if ("rug" === k) {
-        nz({
-          f: 160,
-          q: .9,
-          g: .16 * v,
-          d: .1,
-          p: p
-        });
-        tn({
-          f: 60,
-          f2: 40,
-          g: .14 * v,
-          d: .09,
-          p: p
-        })
-      } else if ("gravel" === k) {
-        nz({
-          f: 1000 + 600 * Math.random(),
-          q: .7,
-          g: .135 * v,
-          d: .11,
-          p: p
-        });
-        nz({
-          f: 260,
-          q: 1.3,
-          g: .09 * v,
-          d: .06,
-          p: p
-        })
-      } else if ("tile" === k) {
-        nz({
-          f: 900,
-          q: 1.5,
-          g: .22 * v,
-          d: .07,
-          p: p
-        });
-        nz({
-          f: 3200,
-          q: 3,
-          g: .05 * v,
-          d: .03,
-          p: p
-        })
-      } else {
-        nz({
-          f: 200 + 80 * Math.random(),
-          q: 1.1,
-          g: .3 * v,
-          d: .1,
-          p: p
-        });
-        tn({
-          f: 75,
-          f2: 45,
-          g: .26 * v,
-          d: .09,
-          p: p
-        });
-        nz({
-          f: 2600,
-          q: 3,
-          g: .05 * v,
-          d: .025,
-          p: p
-        });
-        Math.random() < .16 && tn({
-          ty: "sawtooth",
-          f: 130,
-          f2: 160,
-          g: .02,
-          d: .2,
-          lp: 500,
-          p: p
-        })
-      }
+    step: function(k,p,v){
+      const f=footstepProfile(k,Math.random()),level=(v||1)*f.gain;
+      nz({f:f.body,q:k==="rug"?.9:1.15,g:.23*level,d:f.duration,p});
+      nz({f:f.detail,q:k==="steel"?3:1.3,g:(k==="grass"?.085:.05)*level,d:f.duration*.60,p});
+      if(f.ring>0)tn({f:f.ring,f2:k==="steel"?f.ring*.91:f.ring*.65,g:(k==="steel"?.085:.20)*level,d:f.duration*.90,p});
+      if(k==="gravel"||k==="grass")nz({f:f.detail*1.35,q:.7,g:.06*level,d:f.duration*.72,t:.033,p});
     },
     rustle: function(p, n, v) {
       for (var i = 0; i < (n || 5); i++) nz({
@@ -795,34 +779,24 @@ export const AU = function() {
         p: p
       })
     },
-    door: function(p, open) {
-      tn({
-        ty: "sawtooth",
-        f: open ? 150 : 210,
-        f2: open ? 230 : 140,
-        g: .045,
-        d: .9,
-        lp: 700,
-        p: p
-      });
-      tn({
-        ty: "sawtooth",
-        f: open ? 190 : 260,
-        f2: open ? 150 : 180,
-        g: .025,
-        d: .8,
-        t: .12,
-        lp: 600,
-        p: p
-      });
-      nz({
-        f: 500,
-        q: .6,
-        g: .05,
-        d: .7,
-        p: p
-      });
-      A.thud(p, .45)
+    door: function(p,open,kind="sliding"){
+      // Original procedural mechanics: small latch, roller/hinge texture
+      // and a damped stop. Position these at the moving doorway.
+      tn({ty:"triangle",f:open?145:110,f2:open?180:75,g:.045,d:.46,lp:620,p});
+      nz({f:kind==="sliding"?550:390,q:.75,g:.052,d:.52,p});
+      nz({f:kind==="sliding"?1850:1100,q:1.7,g:.024,d:.22,t:.12,p});
+      tn({f:90,f2:45,g:open?.045:.08,d:.095,t:.58,p});
+      nz({f:520,q:1.2,g:.055,d:.075,t:.58,p});
+    },
+    lift: function(p,arrived){
+      if(arrived){
+        tn({ty:"triangle",f:740,g:.05,d:.46,a:.008,p});
+        tn({ty:"triangle",f:990,g:.038,d:.52,t:.12,a:.008,p});
+        nz({f:280,q:.8,g:.035,d:.17,p});
+      }else{
+        tn({ty:"triangle",f:52,f2:94,g:.045,d:.72,a:.06,lp:310,p});
+        nz({f:320,q:.75,g:.04,d:.54,a:.025,p});
+      }
     },
     chime: function() {
       tn({

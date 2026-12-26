@@ -15,10 +15,11 @@ export function mountEquipmentControls(e: Engine, d: Dev, panel: HTMLElement) {
   const header = document.createElement("h2");
   header.textContent = d.def.name;
   const info = document.createElement("p");
+  const supply=document.createElement("p");supply.setAttribute("role","status");supply.style.color="#ffc584";
   const settings = document.createElement("div");
   const readings = document.createElement("div");
   readings.dataset.readings = "";
-  panel.replaceChildren(header, info, settings, readings);
+  panel.replaceChildren(header,info,supply,settings,readings);
   panel.style.setProperty("--equipment-accent", routes ? "#9ec4ff" : display ? "#ffc584" : isMeter ? "#baf1cf" : "#7ee4c3");
 
   const inputs: Ctl[] = d.def.stage ? [{ k: "toggle", id: "pwr", name: "Power" }] : [];
@@ -89,10 +90,12 @@ export function mountEquipmentControls(e: Engine, d: Dev, panel: HTMLElement) {
   }
 
   const portInfo = document.createElement("div");
-  const meters = new Map<string, { row: HTMLElement; level: HTMLMeterElement }>();
+  const meters = new Map<string, { row: HTMLElement; level: HTMLMeterElement; value:HTMLElement }>();
   readings.append(portInfo);
   function update() {
     updates.forEach(refresh => refresh());
+    supply.textContent=d.def.stage&&d.st.pwr===1&&!e.mains[d.def.stage]?"Waiting for upstream rack supply.":d.def.stage&&d.st.pwr===1&&e.pwr(d)&&d.def.ready&&!d.def.ready(d,e)?"Device starting – outputs are not ready.":"";
+    supply.hidden=!supply.textContent;
     info.textContent = (d.def.info?.(d, e) ?? [e.pwr(d) ? "Powered" : "Off"]).filter(Boolean).join(" · ");
     const connected = d.ports.filter(port => port.cables.length && port.def.dir === "in");
     portInfo.hidden = !(routes || display) || (id === "dcp" && d.st.page === 2);
@@ -104,26 +107,27 @@ export function mountEquipmentControls(e: Engine, d: Dev, panel: HTMLElement) {
   function refreshMeters() {
     if (!isMeter && id !== "dcp") return;
     const show = e.pwr(d) && (id !== "dcp" || d.st.page === 2);
-    const values = !show ? [] : d.def.meters?.(d, e) ?? d.ports
+    const values:{n:string;v:number;gr?:boolean}[] = !show ? [] : d.def.meters?.(d, e) ?? d.ports
       .filter(port => port.def.dir === "in").map(port => ({ n: port.def.name, v: e.lvl(port) }));
     for (const item of meters.values()) item.row.hidden = true;
-    for (const { n, v } of values) {
+    for(const {n,v,gr} of values){
       let item = meters.get(n);
       if (!item) {
-        const row = document.createElement("label"), level = document.createElement("meter");
+        const row=document.createElement("label"),level=document.createElement("meter"),value=document.createElement("output");
         row.dataset.channel = "";
         row.textContent = n;
         level.min = -90;
         level.max = 0;
         level.low = -45;
         level.high = -3;
-        row.append(level);
+        row.append(level,value);
         readings.append(row);
-        item = { row, level };
+        item = {row,level,value};
         meters.set(n, item);
       }
       item.row.hidden = false;
-      item.level.value = Math.min(0, Math.max(-90, v));
+      item.level.value=Math.min(0,Math.max(-90,v));
+      item.value.textContent=Number.isFinite(v)?(v<-89?"−∞":v.toFixed(1))+(gr?" dB GR":" dBFS"):"—";
     }
   }
   update();

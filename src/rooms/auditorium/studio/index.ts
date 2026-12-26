@@ -11,6 +11,7 @@ import { createStemTransport } from "./stem-transport";
 import { createLocalAudio } from "./local-audio";
 import type { createCinemaPlayer } from "../movie";
 import { paintNoSignal, paintVideo, pictureSizes } from "./video";
+import { createVideoFrameObserver } from "./frame-observer";
 import type { VDesc } from "./types";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
@@ -118,21 +119,24 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   (window as any).Studio = { engine: e };
 
   let picture: VDesc | null = null;
-  let decodedFrame = -1;
+  const frames=createVideoFrameObserver(video);
   video.addEventListener("emptied",()=>{
-    decodedFrame=seenVideoTime=-1;
+    frames.setActive(false);
+    frames.reset();
+    seenVideoTime=-1;
     picture=null;
   });
-  if (video.requestVideoFrameCallback) {
-    const nextFrame: VideoFrameRequestCallback = (_now, metadata) => {
-      decodedFrame = metadata.presentedFrames;
-      video.requestVideoFrameCallback(nextFrame);
-    };
-    video.requestVideoFrameCallback(nextFrame);
-  }
+  // The media decoder may be required for audio or shared playback while
+  // hidden. Stop only the visual observer, not the playback transport.
+  const onVisibility=()=>{if(document.hidden)frames.setActive(false)};
+  document.addEventListener("visibilitychange",onVisibility);
+  video.addEventListener("cinema-retired",()=>{
+    frames.setActive(false);
+    document.removeEventListener("visibilitychange",onVisibility);
+  },{once:true});
   let seenVideoTime = -1, lastFrame = 0, audible = false;
   function paint(next: VDesc | null) {
-    const time = next?.el instanceof HTMLVideoElement ? (decodedFrame >= 0 ? decodedFrame : next.el.currentTime) : -1;
+    const time = next?.el instanceof HTMLVideoElement ? (frames.frame >= 0 ? frames.frame : next.el.currentTime) : -1;
     const changed = picture?.el !== next?.el || picture?.fit !== next?.fit || picture?.br !== next?.br ||
       picture?.ct !== next?.ct || picture?.sat !== next?.sat || picture?.rasterHeight !== next?.rasterHeight ||
       picture?.osd.join("\n") !== next?.osd.join("\n") || time !== seenVideoTime || Boolean(next?.render);
@@ -143,7 +147,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   }
 
   return {
-    update(camera: THREE.Camera, zone: string, listener: THREE.Camera) {
+    update(camera: THREE.Camera, zone: string, listener: THREE.Camera,galleryOpening=0,studioOpening=0,liftOpening?:number) {
       const inside = zone === "auditorium" && inRoom(camera.position);
       const gallery = zone === "speaker-gallery";
       const heard = (gallery || zone === "auditorium") && housePower.on("studio");
@@ -157,16 +161,18 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
         }
         void (heard ? e.ctx.resume() : e.ctx.suspend()).catch(() => {});
       }
-      if (heard) e.sp?.update(listener, inside);
+      if (heard) e.sp?.update(listener, inside,gallery?"gallery":liftOpening!==undefined?"lift":inside?"studio":"hall",gallery?galleryOpening:liftOpening??studioOpening);
       if (!heard || gallery) {
+        frames.setActive(false);
         if (output) { os.feed(null); output = null; }
         scene.update(camera, "");
         return;
       }
 
       const now = performance.now();
-      if (document.hidden || video.dataset.preloading) return;
+      if (document.hidden || video.dataset.preloading) { frames.setActive(false); return; }
       const preview = !os.transmitting && inside && scene.needsPreview();
+      frames.setActive(os.transmitting || preview);
       // Keep the last good frame during a seek or decoder underrun.
       const buffering=os.transmitting && os.remote.active() && !video.error && (video.seeking || video.readyState<2);
       if (!buffering && now >= lastFrame) {

@@ -90,6 +90,11 @@ export function buildStairs({ batch, materials: m }: Kit) {
       batch.add(tread, laminated, [STAIR.x, y - .144, STAIR.z]);
       const end = stairPoint(side, i / STAIR.steps, STAIR.inner + .09), outer = stairPoint(side, i / STAIR.steps, STAIR.outer - .09);
       batch.rod([end.x, y - .09, end.z], [outer.x, y - .09, outer.z], .018, m.brass, 6);
+      // Small rounded tread lip sits just below the walking surface; existing
+      // stair glass, clearance and walking height remain unchanged.
+      const lipIn=stairPoint(side,(i+.04)/STAIR.steps,STAIR.inner+.10);
+      const lipOut=stairPoint(side,(i+.04)/STAIR.steps,STAIR.outer-.10);
+      batch.rod([lipIn.x,y-.029,lipIn.z],[lipOut.x,y-.029,lipOut.z],.009,m.hardware,8);
       // Warm light strip tucked under the leading edge of each tread.
       const lo = stairPoint(side, (i + .05) / STAIR.steps, STAIR.inner + .14), lp = stairPoint(side, (i + .05) / STAIR.steps, STAIR.outer - .14);
       batch.rod([lo.x, y - .175, lo.z], [lp.x, y - .175, lp.z], .016, warm, 6);

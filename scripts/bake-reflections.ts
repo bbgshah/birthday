@@ -105,7 +105,10 @@ export function bakeReflections() {
       ambient.intensity=1.55;
       key.intensity=1.4;
       key.position.set(35,37,26);
-      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||row===7&&light.userData.atelier===true||names[row]==="library"&&light.userData.library===true||names[row]==="observatory"&&light.userData.observatory===true||names[row]==="koi"&&light.userData.koi===true;
+      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||row===7&&light.userData.atelier===true||names[row]==="library"&&light.userData.library===true||names[row]==="chess"&&light.userData.chess===true||names[row]==="observatory"&&light.userData.observatory===true||names[row]==="koi"&&light.userData.koi===true||names[row]==="greenhouse"&&light.userData.greenhouse===true||names[row]==="music"&&light.userData.music===true||names[row]==="screening"&&light.userData.screening===true;
+    }
+    if(names[row]==="music"||names[row]==="screening"){
+      ambient.color.setHex(0xffe0bf);ambient.intensity=1.05;key.intensity=.20;
     }
     if(detail&&!outdoorDetail){
       scene.background.setHex(0x9faecc);

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import rugUrl from "../../../assets/original-room-rug.png";
+import { boundedScreenBitmap } from "../screen-bitmap";
 import { Batch, boxG, cylG, rboxG } from "../../auditorium/prop";
 import { paint, rng } from "../../auditorium/tex";
 import { createContactShadows } from "../contact-shadows";
@@ -153,6 +154,9 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   }
   frame.add(cylG(1.4, 1.4, .017, 64), pink, [0, .013, .30]);
   frame.add(cylG(.9, .9, .01, 64), trim, [0, .024, .30]);
+  // The rug is local to this lazy room. Its decoded bitmap and GPU
+  // allocation may be evicted safely without disposing shared finishes.
+  let rugBitmap: ImageBitmap | undefined;
   const rugTexture = new THREE.Texture();
   rugTexture.colorSpace = THREE.SRGBColorSpace;
   rugTexture.anisotropy = 4;
@@ -226,11 +230,13 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
         if (!response.ok) throw new Error(`Rug request failed (${response.status})`);
         const blob = await response.blob();
         if (signal.aborted) return;
-        const bitmap = await createImageBitmap(blob, { imageOrientation: "flipY" });
+        const bitmap = await boundedScreenBitmap(createImageBitmap(blob, { imageOrientation: "flipY" }), 6000);
         if (signal.aborted) {
           bitmap.close();
           return;
         }
+        rugBitmap?.close();
+        rugBitmap = bitmap;
         rugTexture.image = bitmap;
         rugTexture.needsUpdate = true;
         rug.scale.y = bitmap.height / bitmap.width;
@@ -238,6 +244,14 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
       } catch (error) {
         if (!signal.aborted) console.warn("L1 rug could not load", error);
       }
+    },
+    unloadRug() {
+      if (!rugBitmap) return;
+      rug.visible = false;
+      rugTexture.dispose();
+      rugTexture.image = null;
+      rugBitmap.close();
+      rugBitmap = undefined;
     },
     bedroomLighting(powered: boolean) {
       bulb.color.setHex(powered ? 0xffe7ba : 0x50473f);

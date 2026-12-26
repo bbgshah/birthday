@@ -1,0 +1,10 @@
+.map-coop-puzzle{padding:12px;background:#192a3c;border:1px solid #54788a;border-radius:14px;margin:14px 0}
+.map-coop-puzzle h2{margin-top:0}
+.map-coop-puzzle [hidden]{display:none!important}
+.map-coop-puzzle .puzzle-join,.map-coop-puzzle .puzzle-reset{width:100%;margin:6px 0}
+.puzzle-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.house-map-app .puzzle-grid button{min-height:52px;border:2px solid #718596;background:#152432;color:#d2dde6;padding:5px}
+.house-map-app .puzzle-grid button[aria-pressed=true]{border-color:#fff5c6;background:#eec66e;color:#17202a}
+.puzzle-status{font-weight:700;color:#ecf6ff}
+.puzzle-confirm{padding:10px;background:#29394c;border-radius:10px;margin-top:8px}
+.puzzle-confirm button{width:100%;margin:4px 0}

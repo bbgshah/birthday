@@ -6,6 +6,8 @@ import type { Kit } from "./kit";
 import { buildSpeakerCove } from "./speakers";
 import { COVE, HALL } from "./hall-speakers";
 import { access } from "./service-route";
+import {buildHallWayfinding} from "./hall-wayfinding.ts";
+import {rearDiffusionFins} from "./hall-detail-model.ts";
 
 const DOOR_TOP = 2.55;
 
@@ -14,6 +16,7 @@ export function buildDecor(kit: Kit) {
   const H = hall.height;
   band(CENTER, BACKDROP.radius, H, H / 2, -Math.PI / 2 - BACKDROP.half, BACKDROP.half * 2, m.backdrop);
   buildSpeakerCove(kit);
+  buildHallWayfinding(kit);
 
   function wash(x: number, y: number, z: number, intensity: number, distance: number, layer: LightLayer = "fixed") {
     const lamp = bakeFixture(new PointLight(0xffc28a, intensity, distance, 2), layer);
@@ -42,6 +45,14 @@ export function buildDecor(kit: Kit) {
         box(.085,.085,4.02,cx+k*1.23,H-.045,edge,m.wood);
       }
     }
+  }
+
+  // Rear central ceiling diffusion fins. The deepest fin remains within
+  // the existing ceiling zone and outside the moving top-speaker columns
+  // and side coffer luminaires. Dark acoustic core with real veneer edge.
+  for(const {x,z,depth,span} of rearDiffusionFins()){
+    box(.075,depth,span,x,H-depth/2,z,m.dark);
+    box(.055,.018,span-.02,x,H-depth-.009,z,m.wood);
   }
 
   // Fluted walnut diffusers over dark acoustic backing, above the ear-level grilles.

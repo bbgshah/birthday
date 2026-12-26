@@ -4,6 +4,7 @@ import { paint,rng } from "../auditorium/tex";
 import { CORE,GROUNDS } from "./layout";
 import { barkMaps,canopySample,leafSpray,treeDetailBudget } from "./tree-detail.ts";
 import type { Kit } from "./kit";
+import {plantVariant} from "./outdoor-model.ts";
 import { markEstateSunCasterMoved } from "./sun-shadows";
 
 function canopyGeometry(detail:number) {
@@ -78,7 +79,7 @@ export function buildGardenTrees(batch:Batch,block:Kit["block"],random:()=>numbe
   const compactSpray=mobile?null:sprays(treeDetailBudget(true).nearLeaves,617);
   const fineBatch=mobile?null:new Batch(),compactBatch=mobile?null:new Batch();
   const tree=(x:number,z:number,scale:number)=>{
-    const yaw=random()*6.28,f=batch.frame(x,0,z,yaw);
+    const yaw=random()*6.28,f=batch.frame(x,0,z,yaw),species=plantVariant(x,z);
     const fine=fineBatch?.frame(x,0,z,yaw),compact=compactBatch?.frame(x,0,z,yaw);
     const near=x>CORE.x1-12&&x<CORE.x2+18&&z>CORE.z1-11&&z<CORE.z2+20;
     f.add(cylG(.105*scale,.24*scale,2.6*scale,near&&!mobile?14:9),bark,[0,1.3*scale,0]);
@@ -90,11 +91,11 @@ export function buildGardenTrees(batch:Batch,block:Kit["block"],random:()=>numbe
       for(let j=0;j<3;j++){
         const b=a+j*2.1,tx=cx+Math.cos(b)*r*.69,tz=cz+Math.sin(b)*r*.69,ty=y+(.24+j*.16)*scale;
         if(!mobile||near&&j<2)(fine??f).rod([cx*.62,y-.38*scale,cz*.62],[tx,ty-.05*scale,tz],.023*scale,bark,mobile?4:5);
-        const tipScale:[number,number,number]=[r*.49,.42*scale,r*.48];
+        const tipScale:[number,number,number]=[r*.49*species.x,.42*scale*species.y,r*.48*species.z];
         f.add(tips,foliage[(i+j+1)%4],[tx,ty,tz],[a,b,0],tipScale);
         if(near&&tipSpray)(fine??f).add(tipSpray,blades[(i+j+1)%4],[tx,ty,tz],[a,b,0],tipScale);
       }
-      const shape:[number,number,number]=[r*.83,scale,r];
+      const shape:[number,number,number]=[r*.83*species.x,scale*species.y,r*species.z];
       const rotation:[number,number,number]=[a,a,0];
       if(fine&&compact&&compactSpray){
         // Far crowns stay shared. Nearby crowns and leaf sprays swap with the
@@ -117,6 +118,22 @@ export function buildGardenTrees(batch:Batch,block:Kit["block"],random:()=>numbe
   for(let i=0;i<12;i++)tree(x2-2.7-random()*2.6,z1+5+i*5.3,.7+random()*.5);
   for(let i=0;i<16;i++)tree(x1+4+i*2.0,27+(i%3)*4,.7+random()*.6);
   for(const side of [-1,1])for(let i=0;i<4;i++)tree(38+i*3.7,5.5+side*(3.85+random()*1.6),.85+random()*.27);
+  // The existing lawn extends two metres beyond the fence. A single
+  // coarse instanced silhouette row gives depth behind the established
+  // garden without entering reachable collision space or moving any tree.
+  const silhouetteGeometry=canopyGeometry(0);
+  const silhouette=new THREE.InstancedMesh(silhouetteGeometry,new THREE.MeshStandardMaterial({
+    color:0x415747,roughness:.97,userData:{weatherSurface:"foliage"}}),mobile?14:24);
+  silhouette.name="Distant garden boundary silhouettes";
+  const pose=new THREE.Object3D(),count=silhouette.count;
+  for(let i=0;i<count;i++){
+    const rear=i<count/2,j=rear?i:i-Math.floor(count/2),n=rear?(count+1)>>1:count>>1;
+    const x=GROUNDS.x1+2+(GROUNDS.x2-GROUNDS.x1-4)*(j+.5)/n,z=rear?GROUNDS.z1-1.1:GROUNDS.z2+1.1;
+    const species=plantVariant(x,z),h=2.1+1.4*(.5+.5*Math.sin(i*3.7));
+    pose.position.set(x,h*.86-.04,z);pose.scale.set(1.2*species.x,h,1.0*species.z);pose.rotation.y=i*2.399963;
+    pose.updateMatrix();silhouette.setMatrixAt(i,pose.matrix);
+  }
+  silhouette.computeBoundingSphere();root.add(silhouette);
   for(const geometry of new Set([crown,nearCrown,tips,spray,nearSpray,tipSpray,compactSpray]))geometry?.dispose();
   if(!fineBatch||!compactBatch)return (_high:boolean)=>{};
   const high=new THREE.Group(),low=new THREE.Group();

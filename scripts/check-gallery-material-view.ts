@@ -18,7 +18,8 @@ export async function checkGalleryMaterialView(){
  const {output}=await openRoomRenderer(canvas,{forceWebGL:true}),renderer=output.renderer,scene=new THREE.Scene(),root=new THREE.Group();
  renderer.setSize(W,H,false);scene.add(root);scene.background=new THREE.Color(0x241a1b);
  scene.userData.prepareGallery=(r:THREE.Group)=>{r.userData.setReflectionMode("baked");applyTextureFiltering(r,renderer,4);};
- const update=buildGallery(root,()=>{});housePower.set("master",true);housePower.set("auditorium",true);update(true);
+ const actions=new Map<string,()=>void>();
+ const update=buildGallery(root,(_s,_p,label,_range,_available,action)=>actions.set(label,action));housePower.set("master",true);housePower.set("auditorium",true);housePower.set("powerRoom",true);update(true);
  const gallery=root.getObjectByName("B • Speaker gallery")!;
  if(gallery.userData.galleryLighting!=="file")throw Error("Gallery topology no longer matches baked lighting");
  const textures=new Map<string,THREE.Texture>();let vertices=0,draws=0;
@@ -30,11 +31,32 @@ export async function checkGalleryMaterialView(){
  });
  const expected=galleryMapSizes(mobile),allocations=Object.fromEntries([...textures].map(([name,t])=>[name,(t.image as HTMLCanvasElement).width]));
  for(const [name,size] of Object.entries(expected))if(allocations["Gallery "+name]!==size)throw Error("Missing/wrong material tile "+name);
- const camera=new THREE.PerspectiveCamera(66,W/H,.03,75);camera.position.set(-19.2,DECK_Y+1.62,north);camera.lookAt(-27.2,DECK_Y+.7,north-.15);
+ const gauge=gallery.getObjectByName("Plant analogue pressure needles") as THREE.InstancedMesh;
+ const wheel=gallery.getObjectByName("Isolation handwheel 1")!;
+ const valve=actions.get("Isolation valve 1");
+ const sleeves=gallery.getObjectByName("Cable termination ID sleeves") as THREE.InstancedMesh;
+ if(!sleeves?.isInstancedMesh||sleeves.count!==132||!Array.from(sleeves.instanceMatrix.array).every(Number.isFinite))throw Error("Cable identification sleeves unavailable or invalid");
+ if(!gauge?.isInstancedMesh||!wheel||!valve)throw Error("Gallery dynamic plant details unavailable");
+ const matrix=new THREE.Matrix4(),angle=()=>{gauge.getMatrixAt(0,matrix);return Math.atan2(matrix.elements[1],matrix.elements[0]);};
+ const before=angle(),wheelBefore=wheel.rotation.z;
+ valve();const closed=angle(),wheelClosed=wheel.rotation.z;
+ housePower.set("powerRoom",false);const unpowered=angle();housePower.set("powerRoom",true);
+ valve();const restored=angle(),wheelRestored=wheel.rotation.z;
+ if(Math.abs(before-closed)<.1||Math.abs(closed-unpowered)<.1||Math.abs(before-restored)>.001||wheelBefore===wheelClosed||wheelRestored!==wheelBefore)throw Error("Live plant gauge or valve regression");
+ const camera=new THREE.PerspectiveCamera(66,W/H,.03,75);
  const start=performance.now();
  while(performance.now()-start<2500){update(true);await new Promise(r=>setTimeout(r,50));}
- renderer.render(scene,camera);const gl=renderer.getContext() as WebGL2RenderingContext,pixels=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
- let mean=0,peak=0;for(let i=0;i<pixels.length;i+=4){const y=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];mean+=y;peak=Math.max(peak,y);}
- if(peak<30)throw Error("Gallery material view is blank");
- return {mobile,draws,vertices,lighting:gallery.userData.galleryLighting,texturePixels:allocations,baseTextureBytes:[...textures.values()].reduce((n,t)=>n+(t.image as HTMLCanvasElement).width*(t.image as HTMLCanvasElement).height*4,0),mean:mean/(W*H),peak,image:canvas.toDataURL("image/png")};
+ const chart:Record<string,{mean:number,peak:number,image:string}>={};
+ for(const [name,eye,aim] of [
+  ["rails",[-19.2,DECK_Y+1.62,north],[-27.2,DECK_Y+.7,north-.15]],
+  ["pumps",[-26.5,1.52,16.8],[-28,.92,19.65]],
+  ["meters",[-27.1,1.6,-7.4],[-28.4,1.32,-4.93]],
+ ] as const){
+  camera.position.set(eye[0],eye[1],eye[2]);camera.lookAt(aim[0],aim[1],aim[2]);renderer.render(scene,camera);
+  const gl=renderer.getContext() as WebGL2RenderingContext,pixels=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  let mean=0,peak=0;for(let i=0;i<pixels.length;i+=4){const y=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];mean+=y;peak=Math.max(peak,y);}
+  if(peak<30)throw Error(name+" gallery view is blank");
+  chart[name]={mean:mean/(W*H),peak,image:canvas.toDataURL("image/png")};
+ }
+ return {mobile,draws,vertices,lighting:gallery.userData.galleryLighting,texturePixels:allocations,baseTextureBytes:[...textures.values()].reduce((n,t)=>n+(t.image as HTMLCanvasElement).width*(t.image as HTMLCanvasElement).height*4,0),gauge:{before,closed,unpowered,restored,wheelBefore,wheelClosed,wheelRestored},chart};
 }

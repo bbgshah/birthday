@@ -1,4 +1,6 @@
 // @ts-nocheck
+import {houseMapApp} from "./house-map-app.ts";
+import {syncHouseGuidance} from "./house-map-hud.ts";
 /// <reference types="vite/client" />
 // iOS layer for the pocket phone: passcode (0201), home screen, app windows, app switcher and apps.
 // Lives inside #phscr (see phone.ts); the lock screen, status bar and Dynamic Island stay as they were.
@@ -781,13 +783,14 @@ if (sc) (function () {
   N("clock", "Clock", "#000", "", clockApp, "clk");
   N("calendar", "Calendar", "#fff", "", calendarApp, "cal");
   N("instructions","Instructions","linear-gradient(150deg,#58caff,#1857de)",SVG('<path fill="white" d="M3 4h8v16H3zm10 0h8v16h-8z"/>'),c=>{ window.dispatchEvent(new Event("guide:done")); instructions(c); });
+  N("house-map","House Map","linear-gradient(145deg,#1b5268,#172c48)",SVG('<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" fill="none" stroke="white" stroke-width="1.6"/><path d="M9 3v16m6-14v16" stroke="white" stroke-width="1.2"/>'),houseMapApp);
   N("home","Home","#161616",SVG('<path fill="white" d="M2 11 12 2l10 9v10h-7v-7H9v7H2z"/>'),homeApp);
   N("youtube", "YouTube", "#fff", '<svg viewBox="0 0 24 24" style="width:66%;height:66%"><rect x="1" y="5" width="22" height="14" rx="4" fill="#f00"/><path d="M10 9v6l5-3z" fill="#fff"/></svg>', youtubeApp);
   N("shorts", "Shorts", "linear-gradient(#ff4e50,#c4002b)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="4"/><path d="M10.5 9v6l4.5-3z" fill="#fff"/></svg>', shortsApp);
   N("radio", "Radio", "linear-gradient(#7f5af0,#3b2bb5)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="#fff"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>', radioApp);
   N("netflix", "Netflix", "#000", '<b style="color:#e50914;font-size:30u;font-weight:900">N</b>', netflixApp);
   N("room", "Room", "linear-gradient(#ff8fb4,#e2487f)", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:62%;height:62%"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg>', null);
-  const PAGES = [["instructions", "home", "calendar", "photos", "camera", "maps", "weather", "clock", "settings", "youtube", "netflix", "shorts", "radio", "calculator", "news", "wikipedia", "markets", "room"], ["space", "timer", "tictactoe", "memory", "twitch", "pets", "jokes"]], DOCK = ["phone", "safari", "messages", "music"];
+  const PAGES = [["instructions", "home", "house-map", "calendar", "photos", "camera", "maps", "weather", "clock", "settings", "youtube", "netflix", "shorts", "radio", "calculator", "news", "wikipedia", "markets", "room"], ["space", "timer", "tictactoe", "memory", "twitch", "pets", "jokes"]], DOCK = ["phone", "safari", "messages", "music"];
   const iconEls = {}; let page = 0, pageN = PAGES.length;
   function mkIcon(d) {
     const b = E("button", "ic nofit"); b.dataset.id = d.id;b.setAttribute("aria-label",d.n); b.innerHTML = `<div class="ib ${d.cls || ""}" style="background:${d.bg}">${iconInner(d)}</div><span>${d.n}</span>`;
@@ -1021,5 +1024,5 @@ if (sc) (function () {
     if(locked)openPc();else if(sw.classList.contains("on")){closeSw();homeFx(false,240);}else if(cur&&!busy)closeToHome();
   });
   // swiping up on the home screen (no app open) does nothing, like iOS; tapping the indicator in the switcher goes home
-  fit(); tick();
+  fit();tick();syncHouseGuidance();
 })();

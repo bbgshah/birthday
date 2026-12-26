@@ -1,3 +1,7 @@
+import {buildScreening} from "./screening.ts";
+import {buildMusicPavilion} from "./music-pavilion";
+import {buildGreenhouse} from "./greenhouse";
+import {buildChessLounge} from "./chess-lounge";
 import {buildKoiGarden} from "./koi-garden";
 import { buildKitchen } from "./rooms/kitchen";
 import { buildBathroom } from "./rooms/bathroom";
@@ -66,8 +70,9 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
       x===10.8 && i===0 ? [] : [hingedDoor(root,kit,interact,"z",x,z,[2.2,2,2.1][i],0,
         (x<18?"West ":"East ")+(i===2?"lounge doors":"games doors"),x<18?1:-1)])),
   ];
-  doors.push(buildConservatory(outside,outdoorKit,interact,sit),buildWellness(outside,outdoorKit,interact,sit),buildObservatory(outside,outdoorKit,interact,sit),buildAtelier(outside,outdoorKit,interact,sit),buildCourt(outside,outdoorKit,interact,sit),buildLibrary(outside,outdoorKit,interact,sit),buildKoiGarden(outside,outdoorKit,interact,sit));
-  buildRotunda(kit);
+  doors.push(buildConservatory(outside,outdoorKit,interact,sit),buildWellness(outside,outdoorKit,interact,sit),buildObservatory(outside,outdoorKit,interact,sit),buildAtelier(outside,outdoorKit,interact,sit),buildCourt(outside,outdoorKit,interact,sit),buildLibrary(outside,outdoorKit,interact,sit),buildKoiGarden(outside,outdoorKit,interact,sit),buildGreenhouse(outside,outdoorKit,interact,sit),buildChessLounge(outside,outdoorKit,interact,sit));
+  doors.push(buildMusicPavilion(outside,outdoorKit,interact,sit));
+  const screening=buildScreening(outside,outdoorKit,interact,sit);  buildRotunda(kit);
   const curtains = SUITES.map(suite => suiteCurtains(root, m, interact, suite));
   buildEstateDetails(kit, outdoorKit, root);
   exterior.flush(outside, "Garden", 18);
@@ -78,9 +83,10 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
     materials: m,
     setTreeDetail,
     bakeOccluders: blocks,
-    updateGarden(camera:THREE.Camera,day:number){updateGarden(camera,day);updateFountain(camera);},
+    updateGarden(camera:THREE.Camera,day:number){updateGarden(camera,day);updateFountain(camera);screening.update(camera);},
     step(p: Point, dt: number) {
       for (const update of doors) update(p, dt);
+      screening.step(p,dt);
       for (const update of curtains) update(dt);
       animate(dt);
       billiards(dt);
