@@ -17,7 +17,7 @@ function skyMap() {
   return map;
 }
 
-export function installSky(scene: Scene) {
+export function installSky(scene: Scene,solar?:Vector3) {
   const map=skyMap(), horizon=uniform(new Color()), sun=uniform(new Color());
   const lunarMap=new DataTexture(moonAlbedo(),128,128);
   lunarMap.magFilter=LinearFilter;
@@ -56,7 +56,8 @@ export function installSky(scene: Scene) {
   const dryDay=day.mul(rain.oneMinus());
   const slope=density.sub(sunward).mul(dryDay.mul(4).add(4)).add(.5).clamp(0,1);
   const shape=smoothstep(float(.39).add(dryDay.mul(.027)).sub(rain.mul(.15)),float(.67).sub(dryDay.mul(.045)).sub(rain.mul(.12)),density);
-  const veil=shape.mul(smoothstep(.01,.23,elevation));
+  const coverage=solar?smoothstep(float(.58).sub(rain.mul(.36)),float(.78).sub(rain.mul(.34)),density):shape;
+  const veil=coverage.mul(smoothstep(.01,.23,elevation));
   const nightCloud=moonFill.mul(.72).add(.28);
   const shaded=mix(vec3(.027,.042,.069).mul(nightCloud),mix(vec3(.22,.30,.46),vec3(.31,.40,.54),rain),day);
   const lit=mix(vec3(.075,.11,.19).mul(nightCloud),sun.mul(mix(1.32,.95,rain)),day);
@@ -99,7 +100,7 @@ export function installSky(scene: Scene) {
   const glow=alignment.pow(18).mul(.13).add(alignment.pow(180).mul(.18)).add(alignment.pow(550).mul(.65));
   const disk=smoothstep(.99991,.99998,alignment).mul(5);
   scene.backgroundNode=nightSky.add(sun.mul(glow.add(disk)).mul(strength).mul(sunVisible).mul(rain.mul(.90).oneMinus()).mul(veil.mul(.85).oneMinus()).mul(highVeil.mul(.27).oneMinus()));
-  return (sample:{sky:Color;sun:Color;strength:number;angle:number;celestial:ReturnType<typeof celestialSample>;rain?:number}, now:number) => {
+  const update=(sample:{sky:Color;sun:Color;strength:number;angle:number;celestial:ReturnType<typeof celestialSample>;rain?:number}, now:number) => {
     horizon.value.copy(sample.sky);
     sun.value.copy(sample.sun);
     strength.value=sample.strength;
@@ -112,8 +113,9 @@ export function installSky(scene: Scene) {
     moonRight.value.fromArray(c.right);
     moonUp.value.fromArray(c.up);
     moonLight.value.fromArray(c.light);
-    light.value.set(35*Math.cos(sample.angle),8+34*Math.sin(sample.angle),26).normalize();
+    if(solar)light.value.copy(solar);else light.value.set(35*Math.cos(sample.angle),8+34*Math.sin(sample.angle),26).normalize();
     drift.value=(now*.000002)%1;
     highDrift.value.set((-now*.00000064)%1,(now*.00000034)%1);
   };
+  return Object.assign(update,{dispose(){map.dispose();lunarMap.dispose();scene.backgroundNode=null}});
 }

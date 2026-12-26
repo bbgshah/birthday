@@ -15,8 +15,8 @@ const unit = (a:Vec3):Vec3 => {
 };
 const cross = (a:Vec3,b:Vec3):Vec3 => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
-export function celestialSample(date:Date) {
-  const hour=date.getHours()+date.getMinutes()/60+date.getSeconds()/3600;
+export function celestialSample(date:Date,solarHour?:number) {
+  const hour=solarHour??(date.getHours()+date.getMinutes()/60+date.getSeconds()/3600);
   const phase=wrap((date.getTime()-REFERENCE_MOON)/(86400000*SYNODIC_DAYS));
   // New moon transits near noon; first quarter in the evening; full
   // moon near midnight. Keeping a southward component avoids a singular
