@@ -1,4 +1,4 @@
-# Birthday Mansion
+# the gng house
 
 [Play](https://bbgshah.github.io/birthday/) · [Lighting and reflection bake](#lighting-and-reflection-bake)
 
