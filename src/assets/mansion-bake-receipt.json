@@ -78,8 +78,8 @@
     },
     {
       "path": "src/house.ts",
-      "bytes": 17473,
-      "sha256": "9b25dba3900c2a56d7f2389ef51901f4481e401e9ccb1ef745a721511f993692"
+      "bytes": 19020,
+      "sha256": "2bacfa174729d4ab8f0e22a80c843b3dd899badadc9b6af15101260e398ce88e"
     },
     {
       "path": "src/rooms/auditorium/architectural-glass.ts",
@@ -763,8 +763,8 @@
     },
     {
       "path": "src/rooms/lazy-room.ts",
-      "bytes": 2138,
-      "sha256": "1f017814aca2ebb1fac24b1e6258e43991714290e3c0e59c165b566d1ee0e409"
+      "bytes": 2235,
+      "sha256": "05e4b5b11c2c74bd0a5dcc2e5c42ee85bafc9a292cb56ca630e16fb7ddd879a0"
     },
     {
       "path": "src/rooms/mansion/annex-lighting.ts",
@@ -803,8 +803,8 @@
     },
     {
       "path": "src/rooms/mansion/archive.ts",
-      "bytes": 13793,
-      "sha256": "4f09879ff8a76617b97ecf62e2c1dd880a741c4c3083e3a0646f344880db425d"
+      "bytes": 14971,
+      "sha256": "832e79ba614aac2e0c6ed3ec1624c6f0eab29475398646c0771f178d2d7b8dfb"
     },
     {
       "path": "src/rooms/mansion/art-gallery.ts",
@@ -1103,8 +1103,8 @@
     },
     {
       "path": "src/rooms/mansion/index.ts",
-      "bytes": 7523,
-      "sha256": "839dd19f52b53624316ec5bf60f7b8bce09f99a6d8b9ae5bb846541179e73a50"
+      "bytes": 7236,
+      "sha256": "9f422fc35386052960f8840a30da6d8acabf5dff1a5f322f377a5ae632cfaa2c"
     },
     {
       "path": "src/rooms/mansion/kit.ts",
@@ -1582,9 +1582,14 @@
       "sha256": "d4c9668975381b26cba456457572f665709d9cad7fd5576b3ced26b7d095ac4a"
     },
     {
+      "path": "src/rooms/resume-position.ts",
+      "bytes": 5691,
+      "sha256": "507347341aa263c99f6aaf606c3775149bf03626c917d553520713b50ab8d32a"
+    },
+    {
       "path": "src/rooms/runtime.ts",
-      "bytes": 93248,
-      "sha256": "bc8dd0aa1df608bd538117e4b3010f388a3054ebf10d334bbf775cfd75362a93"
+      "bytes": 92891,
+      "sha256": "feb748389d7a9e7f41df1500906e2d7a0bde6eaa666b6a96219fd7b4729f4229"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -1902,383 +1907,6 @@
       "path": "src/assets/mansion-reflections.png",
       "bytes": 2286385,
       "sha256": "dc9cceac237b0605e688c664b0c96804669dbb594d0f1b24d6ca5a6ccfc959e7"
-    }
-  ],
-  "runtimeOnlyRevalidation": [
-    {
-      "path": "src/rooms/runtime.ts",
-      "priorBakeInputSha256": "ec0f2973e45cf769cf932fbbadedac54693e497f15ac9f86f6f09dd2e19c866e",
-      "reason": "Corrected relative import of interaction-hint.ts in runtime-only entrypoint; no geometry, fixture, probe or capture source changed; all generated asset hashes identical."
-    },
-    {
-      "path": "src/rooms/mansion/music-instrument.ts",
-      "priorBakeInputSha256": "e69dcd84f46927a75c8dd7da69687ddbdaeb77db400db1cb2c99f5d4891c736d",
-      "reason": "Bounded offline WAV render timeout and one-job ownership; procedural audio export only, no static material, geometry or lighting changes."
-    },
-    {
-      "path": "src/rooms/auditorium/decor.ts",
-      "priorBakeInputSha256": "89d5dfcf3bc6fa798ca57d497afe6c1f921bf2e908acfbdf953526a5aa45234c",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/index.ts",
-      "priorBakeInputSha256": "ce5a01d4190faa95574c2236073a54129953cef4d0b1cc3e590a41d68ae0cd29",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/console.ts",
-      "priorBakeInputSha256": "6420c1e1d7fdea2bd243ecfaf225bb7d67a0d980585fefaf6347ab734e1049b9",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/console/desktop.ts",
-      "priorBakeInputSha256": "abb144958626ab03c07aeaffcf16f5bae7e02f2f9ff8d3327f5270f2a6af8833",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/console/lighting-scenes-ui.ts",
-      "priorBakeInputSha256": null,
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/lighting.ts",
-      "priorBakeInputSha256": "5981007bee5d7dc37c036429e9b9feb61e6e98e0bc410eed81b2448af012ca7b",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/light-probes.ts",
-      "priorBakeInputSha256": "3cfaed483c54da1d7f0c10c626a65ff8beeeeeb3e66fff5092de78d2c49d7c3b",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/lighting-scene-model.ts",
-      "priorBakeInputSha256": null,
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/power.ts",
-      "priorBakeInputSha256": "f0525df4618584731fd2e9ad400e6baf27aeedeb159aed8011f2b14bb1544224",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/reflection-exposure.ts",
-      "priorBakeInputSha256": "b097b697cf313fadc3482282a4376ac8e4f2a14f14c8dbc3875e9823dc6d337e",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/reflections.ts",
-      "priorBakeInputSha256": "01b89a932562cd3c0aaf58ae439c4ac769d08cdae2674d542e6c273158727917",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/screen-light.ts",
-      "priorBakeInputSha256": "c8843d79ab87b966a5f431079f7138b3690fda91d54df3c1d074459d1d5a49a6",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/runtime.ts",
-      "priorBakeInputSha256": "39531b5327e2266fe276fda779c99e7b96529bfa16d6401a37a4783612a0cfc6",
-      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
-    },
-    {
-      "path": "src/rooms/mansion/basement.ts",
-      "priorBakeInputSha256": "90b723c591ec3cc8b8b2e202f74eac463870695ffb52bca7b1600c383886f584",
-      "reason": "Equivalent explicit TypeScript import extensions for Node tests; no runtime behavior, geometry or baked asset changes."
-    },
-    {
-      "path": "src/rooms/mansion/layout.ts",
-      "priorBakeInputSha256": "4028908582083a0da2f9c36267474d4b91ff7eb7375e9449fb98366f1ac03b0a",
-      "reason": "Equivalent explicit TypeScript import extensions for Node tests; every room bound and layout unchanged."
-    },
-    {
-      "path": "src/rooms/mansion/legacy-room/layout.ts",
-      "priorBakeInputSha256": "61761af6b1a48f1cc744ec4fa00e9cd3908e27c2b06dc278bbee807bee68388f",
-      "reason": "Equivalent explicit TypeScript import extensions for Node tests; every original room bound and layout unchanged."
-    },
-    {
-      "path": "src/rooms/runtime.ts",
-      "priorBakeInputSha256": "20accfe5e55608fbdcc8dc92b0813ba9e9687924dff85e8df86e5508a53a5233",
-      "reason": "Added opt-in thunder preference to A/V UI only; published scene controls and runtime geometry unchanged. Actual WebAudio browser check passed."
-    },
-    {
-      "path": "src/house.ts",
-      "priorBakeInputSha256": "d8c6150263397a4fc2e4ae45c63486c606b20ca5dc7d7dff9029ecba3f1c604d",
-      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
-    },
-    {
-      "path": "src/rooms/photo-capture.ts",
-      "priorBakeInputSha256": null,
-      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
-    },
-    {
-      "path": "src/rooms/photo-mode.ts",
-      "priorBakeInputSha256": null,
-      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
-    },
-    {
-      "path": "src/rooms/photo-pose.ts",
-      "priorBakeInputSha256": null,
-      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
-    },
-    {
-      "path": "src/rooms/photo-view.ts",
-      "priorBakeInputSha256": null,
-      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
-    },
-    {
-      "path": "src/rooms/runtime.ts",
-      "priorBakeInputSha256": "858edd0da8ee825aad66198653e64c87014c6d56f469b40d299ee449754defa4",
-      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
-    },
-    {
-      "path": "src/rooms/photo-mode.ts",
-      "priorBakeInputSha256": "2b200265c2ec1c10476b8c34b26de296c9515947314ddaa2c3be2e97616d71aa",
-      "reason": "Photo bookmark resolves actual temporary composition coordinates to the existing fine map room, rather than unchanged player room, when composing through an open interior doorway within one broad HouseZone. Runtime-only local bookmark reference; no geometry/material/lighting or baked output changed; pure cross-room route tests."
-    },
-    {
-      "path": "src/rooms/canvas-mount.ts",
-      "previousSha256": "ab6a7f31b047cbd9990ebc65f62c6dd90b6a8d6dba3be8396351ae2cf7ec5cfa",
-      "sha256": "1eaaf3396a6ecf2ed314056029c429701f549fa54dde7a1a15600851dec0c73e",
-      "reason": "Context-free canvas slot and transactional renderer recovery; no geometry, material, light or capture changes."
-    },
-    {
-      "path": "src/rooms/runtime.ts",
-      "previousSha256": "cd7a1224d59d76900b93b65cbdb145319a6002adbffbe91c7adb3deab9a0faa7",
-      "sha256": "ce0def75314cb1e39becf05761cef3123772fdfb0629cfd4d35b84f2263d04e5",
-      "reason": "Context-free canvas slot and transactional renderer recovery; no geometry, material, light or capture changes."
-    },
-    {
-      "path": "src/rooms/auditorium/plant-finish-model.ts",
-      "priorBakeInputSha256": null,
-      "reason": "New procedural map model for existing dynamic switchgear only; excluded from gallery static capture and probe emitter/occluder compiler. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
-    },
-    {
-      "path": "src/rooms/auditorium/plant-finishes.ts",
-      "priorBakeInputSha256": null,
-      "reason": "New runtime-only dynamic wheel, rotor and live screen material/metric UV helper; no fixture or static bake topology change. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
-    },
-    {
-      "path": "src/rooms/auditorium/plant-reflection.ts",
-      "priorBakeInputSha256": "18f2f4b63a1704ff4a735d42313b229f92dc52355f482afb68ae017f7eeb6f74",
-      "reason": "Bind existing gallery cube to dynamic physical surfaces with bounded quality/power response; source cubemap and gallery static shell unchanged. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
-    },
-    {
-      "path": "src/rooms/auditorium/speaker-gallery.ts",
-      "priorBakeInputSha256": "cc58f35559868123e5b8d2f06c154ab8332fb2d3bd0e872824abe7102b8ff528",
-      "reason": "Register dynamic switchgear material groups and apply existing room supply; galleryShell unchanged, both vertex streams preserved. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
-    },
-    {
-      "path": "src/rooms/auditorium/switchgear.ts",
-      "priorBakeInputSha256": "5a3d2c0c3d7bee9c813bce94263155ebaef77e80b03b9504f42b15991337f0df",
-      "reason": "Same dynamic geometry and native switch interactions; only mapped moving surfaces and live display optics changed, excluded from gallery bake-plant. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
-    },
-    {
-      "path": "src/rooms/mansion/reflections.ts",
-      "priorBakeInputSha256": "779bee34dc502b6e96a9ab855c64741b9cc320ca6995a12fe3d942d564a76981",
-      "reason": "Preserve gallery-local material ownership during room reflection recovery; no capture positions or authored material surfaces in bake change. Actual isolated WebGL materials verified against original 128px local cube, exact power/Off roundtrip."
-    },
-    {
-      "path": "src/rooms/display-photometry.ts",
-      "priorBakeInputSha256": null,
-      "reason": "Runtime display exposure and bloom high-pass calibration only; bake scripts use their own plain renderer, and no geometry, authored material, fixture/source intensity, probe or capture generation changed. All 37 generated asset sizes and SHA-256 hashes remain identical. Actual isolated Chromium WebGL2 SDR synthetic card test passed desktop and mobile-scale; shadows 3/16/62, mobile extreme halo 52.79 vs original stock 249.50 mean ring codes, EV restore exact. No physical mobile or native HDR verification claimed.",
-      "sha256": "adacfaadf49c343956d78bfdb4d9197a1ccc924f0c5c22795f0128d201cd9d80"
-    },
-    {
-      "path": "src/rooms/renderer.ts",
-      "priorBakeInputSha256": "fdaab9211b9a71aee65c4a89886b5190543d97675d2466c3e7bb952fe5f9cb63",
-      "reason": "Runtime display exposure and bloom high-pass calibration only; bake scripts use their own plain renderer, and no geometry, authored material, fixture/source intensity, probe or capture generation changed. All 37 generated asset sizes and SHA-256 hashes remain identical. Actual isolated Chromium WebGL2 SDR synthetic card test passed desktop and mobile-scale; shadows 3/16/62, mobile extreme halo 52.79 vs original stock 249.50 mean ring codes, EV restore exact. No physical mobile or native HDR verification claimed.",
-      "sha256": "f5a30ac5a555376c585fb84f6ffd37d71a2f5f7f7f0d60a8d50dcdf0f012d616"
-    },
-    {
-      "path": "src/house.ts",
-      "previousSha256": "cfdfb944b2614252ae5168560122e0faa17d9ff872c88dd79754db9355313b10",
-      "sha256": "9b25dba3900c2a56d7f2389ef51901f4481e401e9ccb1ef745a721511f993692",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/auditorium/plant-finish-model.ts",
-      "sha256": "4e01a128d1c2ff2d5f63be159ea4f1d30a094678dc7f93c0592563ac37ca21e0",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/auditorium/plant-finishes.ts",
-      "sha256": "5633fed3d6f5d0cdb35f5828358d5b7e3aa055328405380af1c82a474b3f3d16",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/auditorium/plant-reflection.ts",
-      "previousSha256": "18f2f4b63a1704ff4a735d42313b229f92dc52355f482afb68ae017f7eeb6f74",
-      "sha256": "4388aa21fea75a7b0b7c68728410c31e801f8daa6eefa6b3a698af02ecc614cc",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/auditorium/speaker-gallery.ts",
-      "previousSha256": "cc58f35559868123e5b8d2f06c154ab8332fb2d3bd0e872824abe7102b8ff528",
-      "sha256": "acf8c5edfccb6b4bbd8387604d0c80fdc9a59959385fec1dd5c75fe8621cc9a8",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/console/desktop.ts",
-      "previousSha256": "886284a684796f158070c192e6902784ebd30fec33ffec73cdd2b17687d1e2f2",
-      "sha256": "c664805eb5c078843143620bc5a9b5ad27c06057fede9ece30e7b61939c5335d",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/auditorium/studio/console/snapshot.ts",
-      "previousSha256": "d1528b87134ea82d5d3f562724313a667bd212a131f9e3af7be2a61e09bdeb34",
-      "sha256": "a61ba56c0ce1e202e4743992bf8acf9ed615e072477b146fa086d326b7c53d18",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/auditorium/switchgear.ts",
-      "previousSha256": "5a3d2c0c3d7bee9c813bce94263155ebaef77e80b03b9504f42b15991337f0df",
-      "sha256": "8bdb3454a2c6b2f951d601b09bcdfccbcfd8059689781959313383bd2be1e1a2",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/canvas-mount.ts",
-      "previousSha256": "ab6a7f31b047cbd9990ebc65f62c6dd90b6a8d6dba3be8396351ae2cf7ec5cfa",
-      "sha256": "1eaaf3396a6ecf2ed314056029c429701f549fa54dde7a1a15600851dec0c73e",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/display-photometry.ts",
-      "sha256": "adacfaadf49c343956d78bfdb4d9197a1ccc924f0c5c22795f0128d201cd9d80",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/mansion/basement.ts",
-      "previousSha256": "90b723c591ec3cc8b8b2e202f74eac463870695ffb52bca7b1600c383886f584",
-      "sha256": "8b9bf8ea8b720f4da2d2d90bd4aa676a913ccd47b3459d3412a51f712c35dd45",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/mansion/greenhouse-plants.ts",
-      "previousSha256": "2b096153328ededfa0aef28c58199f71c7989c922ae465a9f341f60c013f1078",
-      "sha256": "7e1c51ca7f829b2970a9bc48af5220d794fd660a1bcb723e1d90a8ac7a2e2edc",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/mansion/greenhouse.ts",
-      "previousSha256": "83d1b943b4ad34952642b43e8c661fd9d8d81521383ff5ae113ffcd69d1086ee",
-      "sha256": "2f46f7c69175c75cdecd516d02e9d960fdaafbdab0309c2591717ac4c7f50209",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/mansion/layout.ts",
-      "previousSha256": "c93dc97a29de49ee2d67153516d4bb567acca273ceb9de0bb02397a001b85af3",
-      "sha256": "e4c0fb4066109e4faf7827119e62537f2695e2e5c7c9efdcbbf51e2206060a14",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/mansion/legacy-room/layout.ts",
-      "previousSha256": "61761af6b1a48f1cc744ec4fa00e9cd3908e27c2b06dc278bbee807bee68388f",
-      "sha256": "8fa3bbc1d9967c99272d673827aed0ffbcf6c5ce12f0874d250df5cfcaab77d2",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/mansion/reflections.ts",
-      "previousSha256": "779bee34dc502b6e96a9ab855c64741b9cc320ca6995a12fe3d942d564a76981",
-      "sha256": "f159a46bdcedd61390aabc9f7bd2fd888ba3912dc3632637217411b3375c9072",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/photo-capture.ts",
-      "sha256": "15993dd0a774adf28ba21d4ecb780a0c30be7482552805674220d9769790f752",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/photo-mode.ts",
-      "sha256": "694ef954747e3ab79927a8083b81a776696fca0d568918093d896e9db8639ddf",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/photo-pose.ts",
-      "sha256": "10fff188f0c1b48c40fd2920e1b5bfa8caef00f527299a1e134ddb55259dc475",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/photo-view.ts",
-      "sha256": "655f5b60f8c7fbbf7c7d6510df6ff8fea023c8306b80e3b77a5e6e163d85e4bb",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/renderer.ts",
-      "previousSha256": "fdaab9211b9a71aee65c4a89886b5190543d97675d2466c3e7bb952fe5f9cb63",
-      "sha256": "f5a30ac5a555376c585fb84f6ffd37d71a2f5f7f7f0d60a8d50dcdf0f012d616",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/runtime.ts",
-      "previousSha256": "c15c8727d9d324da7b5138710b1de04cd65b2f21073105b797379898ed87bd55",
-      "sha256": "a85b58b4f3674f1161cef47b4ee11e51ec051ed24082367aeb2a0e2909e477cf",
-      "reason": "Post-campus-bake reconciliation with independently verified weather/appearance/photo/recovery/gallery PBR/photometry runtime releases. Existing authored geometry, default offline finishes and fixtures unchanged; new gallery dynamic finishes excluded from static plant capture. Exact 53 campus bake output hashes retained."
-    },
-    {
-      "path": "src/rooms/mansion/box-reflection-model.ts",
-      "previousSha256": "ab432b9cae35160f32249004d532267d59940ff17c0f31f7d5b81a67bba283e2",
-      "sha256": "bc626f6b6bb312036e4ff3139ddcdea75c36a786443bb7733b68858fff5b8f3c",
-      "reason": "Verified runtime ray slab intersection and compact glossy studio parallax; no capture source/geometry or asset changes."
-    },
-    {
-      "path": "src/rooms/mansion/box-reflection.ts",
-      "previousSha256": "b3b917df61a4222ca2ecd517abee3c3a7af0a9b3e90853503ffc42d43ca4773a",
-      "sha256": "a9ad4d121cf195ab6143daca302159ce752a6a226af5fa2bde8c4780f6de548b",
-      "reason": "Verified runtime ray slab intersection and compact glossy studio parallax; no capture source/geometry or asset changes."
-    },
-    {
-      "path": "src/rooms/mansion/reflections.ts",
-      "previousSha256": "f159a46bdcedd61390aabc9f7bd2fd888ba3912dc3632637217411b3375c9072",
-      "sha256": "6b5789f09da452b9f7b4e5ebbd239d4edf934b342d7c4da4a07e793ffa916fc2",
-      "reason": "Verified runtime ray slab intersection and compact glossy studio parallax; no capture source/geometry or asset changes."
-    },
-    {
-      "path": "src/rooms/pocket.ts",
-      "priorBakeInputSha256": "049c13b873b87c97bd8152a7fe8fbf500fb7f521bc9295945045c9899ebf2d29",
-      "reason": "Runtime-only handset pointer gesture, keyboard focus and local privacy adaptation; no scene geometry, capture, material, fixture, probe renderer, or authored bake data changes. Native handset retains read-only public game/media mirroring, private local screen data is filtered. All 53 campus generated output hashes and byte counts remain identical. Actual isolated narrow Chromium handset edge/privacy fixture passed nine checks on prior identical phone logic; focused regression checks rerun against campus.",
-      "sha256": "f82195cdc5aa9ff29db8ef386e45465919b5b6db53ae3338b011064b49a21a0c"
-    },
-    {
-      "path": "src/rooms/handset-shader-hints.ts",
-      "priorBakeInputSha256": null,
-      "sha256": "bc68b3f6f6726c7b5004540a7ee8b5b590ad9d0ec7be28b9a7d3fc262b44d305",
-      "reason": "Runtime-only bounded optional native desktop handset shader preparation. No geometry, authored material, visibility of capture scenes, lighting fixture, source intensity, probe or capture generation changed. Native direct-render idle hints limited to existing tiny meshes and detached framing camera; no mobile/WebGL/HDR effects or hidden-room precompile. Single-flight and cancellation/recovery tested in focused pure fixtures; native hardware latency savings not measured. All 53 generated outputs retain identical size/hash."
-    },
-    {
-      "path": "src/rooms/interaction-warmup.ts",
-      "priorBakeInputSha256": null,
-      "sha256": "b3d634cae0ce298eba587a42da47a8c6d9b9ad3d8b8172c54e5d3c7bca0532f6",
-      "reason": "Runtime-only bounded optional native desktop handset shader preparation. No geometry, authored material, visibility of capture scenes, lighting fixture, source intensity, probe or capture generation changed. Native direct-render idle hints limited to existing tiny meshes and detached framing camera; no mobile/WebGL/HDR effects or hidden-room precompile. Single-flight and cancellation/recovery tested in focused pure fixtures; native hardware latency savings not measured. All 53 generated outputs retain identical size/hash."
-    },
-    {
-      "path": "src/rooms/runtime.ts",
-      "priorBakeInputSha256": "a85b58b4f3674f1161cef47b4ee11e51ec051ed24082367aeb2a0e2909e477cf",
-      "sha256": "bc8dd0aa1df608bd538117e4b3010f388a3054ebf10d334bbf775cfd75362a93",
-      "reason": "Runtime-only bounded optional native desktop handset shader preparation. No geometry, authored material, visibility of capture scenes, lighting fixture, source intensity, probe or capture generation changed. Native direct-render idle hints limited to existing tiny meshes and detached framing camera; no mobile/WebGL/HDR effects or hidden-room precompile. Single-flight and cancellation/recovery tested in focused pure fixtures; native hardware latency savings not measured. All 53 generated outputs retain identical size/hash. HDR native path also explicitly excluded: only direct SDR desktop hints can run."
-    },
-    {
-      "path": "src/rooms/shader-warmup.ts",
-      "priorBakeInputSha256": "71b94f0dc28e6497604b7978be2a6b66346ddcb97dba502f46bbda44fa03b59b",
-      "sha256": "0cceaa321370d65724d0072893dcff71136dfca2b2c2c003ed1100fca9a7ca98",
-      "reason": "Runtime-only bounded optional native desktop handset shader preparation. No geometry, authored material, visibility of capture scenes, lighting fixture, source intensity, probe or capture generation changed. Native direct-render idle hints limited to existing tiny meshes and detached framing camera; no mobile/WebGL/HDR effects or hidden-room precompile. Single-flight and cancellation/recovery tested in focused pure fixtures; native hardware latency savings not measured. All 53 generated outputs retain identical size/hash."
-    },
-    {
-      "path": "src/rooms/mansion/annex-visibility.ts",
-      "priorBakeInputSha256": "7b13aa733cffdbc425b1d3fe820df3ebe4723f973ebf2d71a9c71c876936f811",
-      "sha256": "da68c05867a51a2187de0b24ea80fc9678e9ab649ba233b06629c03848946a4d",
-      "reason": "Runtime-only first valid annex visibility pass culls conclusively off-frustum, distant padded bounds before first draw/startup compilation; normal subsequent hysteresis, near occupancy, invalid fail-open and live sun casters preserved. Static merged geometry's exact cached Box3 center is reused to avoid duplicate vertex extrema scan in native bounding sphere; dynamic/invalid/instanced/morph cases untouched. Offline bake visibility registry disabled, geometry/material/fixture/capture generation unchanged. All 53 baked outputs retain identical byte size/SHA-256. Authored footprint proxies show first-view uncullable candidates 19→6 mansion spawn and 19→16 campus crossing; no full-world FPS/startup claim."
-    },
-    {
-      "path": "src/rooms/mansion/observatory.ts",
-      "previousSha256": "85bb062b32a82d79c48dd5566bb428c329b0122d8d277093df32c0b0838a31c0",
-      "sha256": "c21573538efd0d563c4b7d7e6336902a6309c3b4c30d8878dc14701b52150d06",
-      "reason": "Runtime-only native observatory sky chart and bounded telescope target interaction; offline parked pose and authored fixture/capture geometry unchanged. All 53 outputs exact."
-    },
-    {
-      "path": "src/rooms/sky.ts",
-      "previousSha256": "3b21258ffcac69f75d0475e18c1a1c6c5225f2eef45f44932e3d53d9c8fae6ea",
-      "sha256": "8a8d8e8b1c7489ae8e1f8b75e545d7e9bc19b287182eefa38526e7c12a52154d",
-      "reason": "Runtime-only native observatory sky chart and bounded telescope target interaction; offline parked pose and authored fixture/capture geometry unchanged. All 53 outputs exact."
     }
   ]
 }

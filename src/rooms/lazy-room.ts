@@ -10,7 +10,7 @@ type RoomLoaderOptions<T> = {
 };
 export function createLazyRoom<T>(options: RoomLoaderOptions<T>) {
   let occupied = false, attached = false;
-  let content: T | undefined, loading = false;
+  let content: T | undefined, loading = false, pending:Promise<void>|undefined;
   let failures = 0, retryAt = 0, status: RoomLoadStatus = "idle";
   function report(next: RoomLoadStatus) {
     if (next === status) return;
@@ -36,17 +36,19 @@ export function createLazyRoom<T>(options: RoomLoaderOptions<T>) {
     }
   }
   function warm() {
-    if (loading || options.now() < retryAt) return;
+    if (loading) return pending;
+    if (options.now() < retryAt) return;
     if (content) { attach(); return; }
     loading = true;
     report("loading");
-    void Promise.resolve().then(options.load).then(room => {
+    pending=Promise.resolve().then(options.load).then(room => {
       content = room;
       failures = 0;
       retryAt = 0;
       report("ready");
       attach();
-    }, failed).finally(() => { loading = false; });
+    }, failed).finally(() => { loading = false; pending=undefined; });
+    return pending;
   }
   return {
     warm,

@@ -251,6 +251,29 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
   return {
     landing,
     get ready() { return roomLoader.attached; },
+    // Warm the existing L1 content off-scene solely to inspect its native
+    // colliders. A delayed or failed import must not hold startup forever.
+    async prepareRestore(signal?:AbortSignal) {
+      if(roomLoader.content)return true;
+      if(signal?.aborted)return false;
+      let timeout:ReturnType<typeof setTimeout>|undefined;
+      let abort:(()=>void)|undefined;
+      try{
+        await Promise.race([roomLoader.warm()??Promise.resolve(),new Promise<void>(resolve=>{
+          timeout=setTimeout(resolve,12000);
+          abort=resolve;signal?.addEventListener("abort",abort,{once:true});
+          if(signal?.aborted)resolve();
+        })]);
+        return !signal?.aborted&&!!roomLoader.content;
+      }finally{clearTimeout(timeout);if(abort)signal?.removeEventListener("abort",abort);}
+    },
+    restoreWalkable(px:number,pz:number,margin:number){
+      if(Math.abs(pz-z)<margin&&Math.abs(px-x)<width/2)
+        return !!roomLoader.content&&angle>1.39&&Math.abs(px-x)<width/2-margin;
+      if(within(ORIGINAL_LANDING,px,pz,margin))return true;
+      const content=roomLoader.content;
+      return !!content&&legacyWalkable(px,pz,margin,content.blocks);
+    },
     setOccupied(next: boolean) { roomLoader.setOccupied(next); },
     bedroomLighting(strength: number) {
       legacyCeiling.value = strength;

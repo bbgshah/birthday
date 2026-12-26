@@ -24,12 +24,11 @@ import { AU } from "../audio";
 import { mountRoomHaptics } from "../haptics";
 import { watchView, typing } from "./view-input";
 import { WORLD_ROOMS } from "./index";
-import { createHouse, cinemaSurface, floorHeight, houseZone } from "../house";
+import { createHouse, floorHeight, houseZone } from "../house";
 import { UPPER } from "./mansion/layout";
 import { housePower } from "./mansion/power";
 import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
-import { convertOldCinemaSave } from "./mansion/basement";
 
 import { whenBakedReflectionsReady } from "./mansion/baked-reflections";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
@@ -1056,27 +1055,20 @@ function startSaver(){
   addEventListener("pagehide",saveRoom,{signal:runtimeSignal});
   document.addEventListener("visibilitychange",function(){if(document.hidden)saveRoom()},{signal:runtimeSignal});
 }
-function resumeRoom(r){
-  if(r.L){
+async function resumeRoom(r){
+  if(r?.L&&typeof r.L==="object"){
     for(var k in L)if(r.L[k]!=null)L[k]=r.L[k];
   }
-  yaw=Number(r.yaw)||0;pitch=0;roll=0;pvx=pvz=0;fz=1;setFov()
-;
-  var rx=Number(r.x),rz=Number(r.z), savedFloor=Number(r.floor)||0;
-  if(r.version===2&&savedFloor<-.05&&rz<=-33){
-    var relocated=convertOldCinemaSave(rx,savedFloor,rz);
-    rx=relocated.x;rz=relocated.z;yaw+=Math.PI;
-  }
-  if(r.version===3&&savedFloor<-.05){rx-=4.8;rz-=3.5;}
-  if(!r.version||savedFloor>UPPER+.5||!Number.isFinite(rx)||!Number.isFinite(rz)||savedFloor<-.05&&
-      (r.version<3&&Number(r.z)>-33||!cinemaSurface(rx,rz,savedFloor))){
-    rx=18;rz=18.25;savedFloor=0;yaw=0;
-  }
-  home.restoreWing(rx,rz,savedFloor,r.version===4||r.wing===true);
-  camera.position.set(rx,EYE+floorHeight(rx,rz,savedFloor),rz);
+  const restored=await home.restoreSavedPosition(r,runtimeSignal);
+  if(runtimeSignal.aborted)return false;
+  if(!restored)throw Error("No clear native standing location for the saved room");
+  yaw=restored.yaw;pitch=0;roll=0;pvx=pvz=0;fz=1;setFov();
+  visualFloor=restored.floor;
+  camera.position.set(restored.x,EYE+restored.floor,restored.z);
   camera.rotation.y=yaw;
   camera.rotation.x=pitch;
   camera.updateMatrixWorld();
+  return true;
 }
 return {
   async start(state){
@@ -1084,7 +1076,7 @@ return {
     awake=false;
     AU.init();
     AU.amb(1);
-    resumeRoom(state?.resume||{});
+    if(!await resumeRoom(state?.resume||{}))return;
     state.progress?.("warmup");
     // Start the restored room’s compact reflection request during warm-up, not after the first view.
     roomReflections.update(camera.position.y,camera.position.x,camera.position.z,houseZone(camera.position.x,camera.position.z),daySample(performance.now()).strength,home.liftDestination);

@@ -1,3 +1,4 @@
+import {resolveSavedPosition} from "./rooms/resume-position.ts";
 import {ART,ART_ENTRY,ART_ROOM} from "./rooms/mansion/art-layout.ts";
 import {WORKSHOP,WORKSHOP_ENTRY,WORKSHOP_ROOM} from "./rooms/mansion/workshop-layout.ts";
 import {RECEPTION,RECEPTION_ENTRY,RECEPTION_ROOM} from "./rooms/mansion/reception-layout.ts";
@@ -220,6 +221,37 @@ export function createHouse({ root, interact, interactInside = interact, sit,cul
     get inWing() { return wingAccess; },
     restoreWing(x: number, z: number, floor: number, saved: boolean) {
       wingAccess = saved && Math.abs(floor) < .45 && archiveSurface(x, z);
+    },
+    async restoreSavedPosition(saved:unknown,signal?:AbortSignal){
+      const target=await resolveSavedPosition(saved,{
+        estate(p){
+          const actual=estateFloor(p.x,p.z,p.floor);
+          if(Math.abs(actual-p.floor)>.52||!mansion.walkable(p.x,p.z,{x:p.x,z:p.z,y:actual+EYE},MARGIN))return null;
+          return actual;
+        },
+        cinema(p){
+          const local=cinemaLocal({x:p.x,z:p.z,y:p.floor});
+          const floor=BASEMENT_Y+floorAt(local.x,local.z,local.y);
+          // floorAt establishes the same collision tier used by isBlocked.
+          if(Math.abs(floor-p.floor)>.52||!walkable(p.x,p.z,{x:p.x,z:p.z,y:floor+EYE}))return null;
+          return floor;
+        },
+        lift(p){
+          const floor=lift.height;
+          return walkable(p.x,p.z,{x:p.x,z:p.z,y:floor+EYE})?floor:null;
+        },
+        async legacy(p,interior){
+          if(interior&&!await archive.prepareRestore(signal))return false;
+          return !signal?.aborted&&archive.restoreWalkable(p.x,p.z,MARGIN);
+        },
+      });
+      if(!target||signal?.aborted)return null;
+      // This is the first state mutation for the recovered room. No invalid
+      // saved coordinate has been assigned to the camera or world floor.
+      wingAccess=target.wing;visitingService=false;liftFloor=lift.height;
+      activeFloor=floorHeight(target.x,target.z,target.floor);
+      archive.setOccupied(target.zone==="legacy");
+      return {...target,floor:activeFloor};
     },
     setOccupied: archive.setOccupied,
     get rearVisible() { return lift.rearFraction > 0; },

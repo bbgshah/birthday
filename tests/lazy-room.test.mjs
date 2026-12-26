@@ -44,3 +44,13 @@ test("failed lazy room imports retry with bounded exponential backoff while play
  now=9000;room.setOccupied(true);await turn();assert.equal(loads,3);assert.equal(attaches,1);
  assert.deepEqual(states,["loading","retry","loading","retry","loading","ready"]);
 });
+test("restore may await the existing off-scene load and inspect collision content without attaching",async()=>{
+ let attaches=0,loads=0,complete;
+ const room=createLazyRoom({now:()=>0,load:()=>{loads++;return new Promise(resolve=>complete=resolve);},attach:()=>attaches++,detach(){},status(){}});
+ const first=room.warm(),duplicate=room.warm();
+ assert.equal(first,duplicate);
+ await Promise.resolve();assert.equal(loads,1);
+ complete({blocks:[1,2]});await first;
+ assert.deepEqual(room.content.blocks,[1,2]);assert.equal(room.attached,false);assert.equal(attaches,0);
+ room.setOccupied(true);assert.equal(room.attached,true);assert.equal(attaches,1);
+});

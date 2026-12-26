@@ -3,7 +3,7 @@ import {buildWorkshop} from "./workshop.ts";
 import {buildReception} from "./reception.ts";
 import {buildSpa} from "./spa";
 import {AnnexGroup,createAnnexVisibility} from "./annex-visibility.ts";
-import {withinEstateCampus} from "./campus-layout.ts";
+import {estateStandingClear} from "../resume-position.ts";
 import {buildFitness} from "./fitness";
 import {buildArcade} from "./arcade";
 import {buildCinemaTerrace} from "./cinema-terrace.ts";
@@ -30,7 +30,7 @@ import { buildCourt } from "./court";
 import { buildLibrary } from "./library";
 import { buildGrounds } from "./grounds";
 import { buildKit, finishes, type Block, type Interact, type Seating } from "./kit";
-import { CORE, estateFloor, EYE, FRONT, GROUNDS, SUITES, UPPER, within, type Point } from "./layout";
+import { CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
 import { buildStairs } from "./stairs";
 import { slidingGlassDoor } from "./sliding-door";
 import { buildBalcony } from "./balcony";
@@ -125,12 +125,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
       tableTennis(dt);
     },
     walkable(x: number, z: number, from: Point, margin: number) {
-      if (!withinEstateCampus(GROUNDS,x,z,margin)) return false;
-      const floor = from.y - EYE;
-      const next = estateFloor(x, z, floor);
-      if (Math.abs(next - floor) > .52) return false;
-      return !collision.candidates(x,z,margin).some(b => floor + .34 >= b.bottom && floor + .06 < b.top &&
-        within(b, x, z, -margin) && !b.open?.());
+      return estateStandingClear(x,z,from.y-EYE,margin,()=>collision.candidates(x,z,margin));
     },
   };
 }
