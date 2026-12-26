@@ -1,4 +1,3 @@
-import {soundCaption} from "../../game-feedback.ts";
 import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import { createMotion } from "../motion";
 import { manualDoorTarget,doorCrossing } from "../door-hold.ts";
@@ -52,7 +51,7 @@ export function slidingGlassDoor(root: THREE.Group, { batch, box, block, materia
     const local=doorCrossing(p,previous,center,half);
     previous={x:p.x,y:p.y,z:p.z};
     const goal=manualDoorTarget(target,local,remote,recoverable);
-    if(goal!==lastSound){lastSound=goal;AU.door(root.localToWorld(new THREE.Vector3(x,1.2,z)),Boolean(goal));if(Math.hypot(p.x-x,p.z-z)<6&&Math.abs(p.y-EYE)<1)soundCaption(goal?"Sliding door opening":"Sliding door closing");}
+    if(goal!==lastSound){lastSound=goal;AU.door(root.localToWorld(new THREE.Vector3(x,1.2,z)),Boolean(goal));}
     const next = move(goal, dt);
     if (next === progress) return;
     progress = next;

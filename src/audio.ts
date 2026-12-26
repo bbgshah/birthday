@@ -1,4 +1,5 @@
 // @ts-nocheck
+import {nearbySoundCaption} from "./game-feedback.ts";
 import {weatherAudio,thunderDue} from "./weather-audio.ts";
 import {gardenWeather} from "./rooms/mansion/outdoor-model.ts";
 import {audioVolume,speakerOutputChannels,roomAcousticProfile,footstepProfile} from "./audio-model.ts";
@@ -22,6 +23,7 @@ export const AU = function() {
     envAcc = 0,
     lastUpd = 0,
     hidB = !1,
+    captionPose={x:0,y:0,z:0},captionPoseValid=false,
     pose = {
       x: 0,
       y: 0,
@@ -637,6 +639,8 @@ export const AU = function() {
       }
     },
     listen: function(x, y, z, yw, pt) {
+      // Captions are independent of AudioContext availability or mute.
+      captionPose.x=x;captionPose.y=y;captionPose.z=z;captionPoseValid=true;
       if (ac) {
         if(performance.now()-lastRouteCheck>1000){lastRouteCheck=performance.now();route();}
         var k = x + "," + y + "," + z + "," + yw + "," + pt;
@@ -790,6 +794,7 @@ export const AU = function() {
       })
     },
     door: function(p,open,kind="sliding"){
+      nearbySoundCaption((kind==="hinge"?"Hinged door":"Sliding door")+(open?" opening":" closing"),p,captionPoseValid?captionPose:null);
       // Original procedural mechanics: small latch, roller/hinge texture
       // and a damped stop. Position these at the moving doorway.
       tn({ty:"triangle",f:open?145:110,f2:open?180:75,g:.045,d:.46,lp:620,p});
@@ -799,6 +804,7 @@ export const AU = function() {
       nz({f:520,q:1.2,g:.055,d:.075,t:.58,p});
     },
     lift: function(p,arrived){
+      nearbySoundCaption(arrived?"Lift arrived":"Lift departing",p,captionPoseValid?captionPose:null);
       if(arrived){
         tn({ty:"triangle",f:740,g:.05,d:.46,a:.008,p});
         tn({ty:"triangle",f:990,g:.038,d:.52,t:.12,a:.008,p});

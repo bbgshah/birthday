@@ -1498,8 +1498,8 @@
     },
     {
       "path": "src/rooms/mansion/sliding-door.ts",
-      "bytes": 3555,
-      "sha256": "cd5d9544b8fe662eab9224b67f4e6ad2922b16b112c59c304be46aba1c5b4ff8"
+      "bytes": 3387,
+      "sha256": "f87decd86712a6b7cebc3c4fbf0258a33501c24dffc209a3d9b60e600cbf8fd5"
     },
     {
       "path": "src/rooms/mansion/spa-layout.ts",
@@ -2464,6 +2464,12 @@
       "sha256": "aae3c227633bcea760150bd2805a54094ec1baf521e8563129caf41c12889336",
       "matchingReceiptSha256": "d27ebad545c63d62405503bb54f776804f6874b17034581b51397a7c75dc60ce",
       "reason": "Read-only local rack routing labels for fixed calibration selection and master request/local readiness. Real native paired old/new desktop and Android-UA console initial constructors verified exact 1280\u00d7716 and 640\u00d7358 boot snapshot pixel hashes, initial meter/feed pixels, one upload, hidden routing DOM and no AudioContext. No geometry, material or fixture changes; all baked outputs and selective reflection provenance unchanged; no new bake claimed."
+    },
+    {
+      "path": "src/rooms/mansion/sliding-door.ts",
+      "priorBakeInputSha256": "cd5d9544b8fe662eab9224b67f4e6ad2922b16b112c59c304be46aba1c5b4ff8",
+      "sha256": "f87decd86712a6b7cebc3c4fbf0258a33501c24dffc209a3d9b60e600cbf8fd5",
+      "reason": "Remove duplicate legacy local-space sliding door caption; actual world-space AU.door call unchanged and now handles the caption centrally. Motion target, geometry/materials, pose, collision and offline capture unchanged; live entry gate prevents caption DOM during bake."
     }
   ]
 }
