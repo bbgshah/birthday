@@ -2,6 +2,7 @@ import {AU} from "./audio";
 import {RemoteFootsteps,remotePoseJump,pickRemoteSteps} from "./party-footsteps.ts";
 import {lightingSceneGuestPatch} from "./rooms/mansion/lighting-scene-model.ts";
 import { partyChat } from "./party-chat";
+import {installPartyLink} from "./party-link.ts";
 import { playheadAt } from "./playback-clock.ts";
 import { capturePhone } from "./phone-view";
 import { changes, applySharedBatch, receiveAction,motionRequest } from "./party-state";
@@ -102,6 +103,7 @@ let peer: PartyPeer|undefined, hosting = false, last: Cine | null = null;
 
 
 const partyDialog = document.querySelector<HTMLDialogElement>('.party-dialog')!;
+installPartyLink(partyDialog);
 const partyStatus = partyDialog.querySelector<HTMLElement>('[data-party-status]')!;
 const status = (text: string) => { partyStatus.textContent = text; };
 const notices = document.querySelector<HTMLElement>("#party-notices")!;

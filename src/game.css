@@ -76,3 +76,10 @@
 #game-reset-confirm button:focus-visible{outline:3px solid #8acaff;outline-offset:2px}
 
 html.mansion-photo-active #game-sound-caption,body:has(dialog[open],#ph.on,#echo.on,#winmsg.on) #game-sound-caption{visibility:hidden!important}
+
+.party-link{margin:12px 0;padding:10px 0;border-top:1px solid #3a3a3d;font-size:13px;line-height:1.45}
+.party-link p{margin:0 0 8px;color:#c8c8d0}
+.party-link-status{margin-top:8px!important;color:#f5f5f7!important}
+.party-link-status:empty{margin:0!important}
+.party-link input{box-sizing:border-box;width:100%;padding:10px;color:#fff;background:#09090a;border:1px solid #555761;border-radius:8px;font:14px system-ui;user-select:text;-webkit-user-select:text}
+.party-link input[hidden]{display:none}
