@@ -1,0 +1,428 @@
+{
+  "bounds": [
+    462,
+    -13901,
+    12126,
+    7982
+  ],
+  "brooklyn": {
+    "building_xy_contacts": 0,
+    "deck_profile": null,
+    "endpoints": [
+      {
+        "lon_lat_level": [
+          -74.004292439049,
+          40.71291606549,
+          13
+        ],
+        "present": true,
+        "tile": "8,9",
+        "xy_m": [
+          4103.46,
+          4634.48
+        ]
+      },
+      {
+        "lon_lat_level": [
+          -73.989738909241,
+          40.700568757978,
+          13
+        ],
+        "present": false,
+        "tile": "10,11",
+        "xy_m": [
+          5348.52,
+          5991.08
+        ]
+      },
+      {
+        "lon_lat_level": [
+          -73.98876017095,
+          40.696264410186,
+          13
+        ],
+        "present": false,
+        "tile": "10,12",
+        "xy_m": [
+          5436.71,
+          6467.94
+        ]
+      }
+    ],
+    "full_network_m": 2533.81,
+    "full_records": 49,
+    "game_marker_distance_m": 2.43,
+    "manhattan": {
+      "components": 1,
+      "degree_one": 2,
+      "grade_separated_xy": 0,
+      "largest_nodes": 34,
+      "nodes": 34,
+      "skipped": 0
+    },
+    "manhattan_records": 34,
+    "packed_bridge_m": 1390.49,
+    "packed_outside_structure_m": 209.56,
+    "source": {
+      "components": 1,
+      "degree_one": 3,
+      "grade_separated_xy": 0,
+      "largest_nodes": 49,
+      "nodes": 49,
+      "skipped": 0
+    },
+    "source_outside_packed_05m": 1142.77
+  },
+  "buildings": {
+    "1014541": {
+      "centroid_error_m": 0.034,
+      "iou": 0.9915
+    },
+    "1015862": {
+      "centroid_error_m": 0.007,
+      "iou": 0.9992
+    },
+    "1084468": {
+      "centroid_error_m": 0.041,
+      "iou": 0.9973
+    }
+  },
+  "central_park_covered_fraction": 0.9451,
+  "central_park_source_m2": 3395211,
+  "contacts": {
+    "path_pair_m2": 5076.18,
+    "path_pairs": 110,
+    "roads_pair_m2": 62660.33,
+    "roads_pairs": 263,
+    "walk_pair_m2": 25877.92,
+    "walk_pairs": 1322
+  },
+  "counts": {
+    "b": 45168,
+    "bridges": 1413,
+    "centers": 19688,
+    "coast": 4082,
+    "parks": 1405,
+    "path": 804,
+    "roads": 737,
+    "steep_grid_cells": 1577,
+    "trees": 62427,
+    "walk": 8920
+  },
+  "dcp_land_m2": 59110291,
+  "flags": {
+    "bridge": 1413,
+    "building": 414,
+    "crossing_candidates": 234,
+    "duplicate": 236,
+    "grade_or_unknown": 3285,
+    "hydro_fragments": 131,
+    "interior_crossing_pairs": 81,
+    "level_or_unknown": 2781,
+    "max_sampled_deviation_mm": 347,
+    "near_miss_pairs": 95,
+    "outside_land": 276,
+    "path": 3781,
+    "path_clear_screen_only": 3164,
+    "rejected_polygons": 2,
+    "row_or_interior_fragments": 99,
+    "status": 5,
+    "steep_ground": 264,
+    "unknown": 114,
+    "unpaired_internal_ports": 57,
+    "water": 93,
+    "width_unknown": 4578
+  },
+  "game_land_m2": 59108725,
+  "gate": {
+    "approach_y_m": 4.9,
+    "cscl_distance_m": 5.127,
+    "cscl_pavement_ft": "24",
+    "dcm_distance_m": 5.972,
+    "dcm_mapped_width_raw": "50",
+    "game_walk_area_m2": 1643.0,
+    "gate_m": [
+      [
+        3781.841366626733,
+        2263.6989846125116
+      ],
+      [
+        3782.2604248041944,
+        2265.6545894406663
+      ],
+      [
+        3783.8668144844646,
+        2268.3784675941674
+      ]
+    ],
+    "gate_segment_m": 5.16,
+    "road_iou": 0.8377,
+    "roadbed_distance_m": 2.442,
+    "routes": [
+      {
+        "cm": [
+          [
+            378387,
+            226838
+          ],
+          [
+            378137,
+            226938
+          ],
+          [
+            373087,
+            228088
+          ]
+        ],
+        "ground_grade_permille": 13,
+        "length_m": 54.49,
+        "ramp": "258627",
+        "side": "west",
+        "stops_short_m": 0.15,
+        "target": [
+          3730.74,
+          2280.95
+        ]
+      },
+      {
+        "cm": [
+          [
+            378387,
+            226838
+          ],
+          [
+            382637,
+            226138
+          ]
+        ],
+        "ground_grade_permille": 9,
+        "length_m": 43.07,
+        "ramp": "256987",
+        "side": "east",
+        "stops_short_m": 0.3,
+        "target": [
+          3826.66,
+          2261.3
+        ]
+      }
+    ],
+    "row_area_m2": 2730.4,
+    "spawn_grid_y_m": 5.417,
+    "spawn_m": [
+      3783.8668144844646,
+      2268.3784675941674
+    ],
+    "walk_iou": 0.3622,
+    "window_m": [
+      3700.0,
+      2200.0,
+      3860.0,
+      2310.0
+    ]
+  },
+  "grid_lidar": {
+    "980205": {
+      "cells": 30,
+      "classification": 2,
+      "distance_to_ped_line_m": [],
+      "grid_minus_ground_m": [
+        -1.809,
+        -0.412,
+        0.955,
+        1.082
+      ],
+      "median_z_m": [
+        3.6,
+        5.535,
+        6.316,
+        6.84
+      ]
+    },
+    "982195": {
+      "cells": 46,
+      "classification": 17,
+      "distance_to_ped_line_m": [
+        0.061,
+        7.413,
+        14.801,
+        15.084
+      ],
+      "grid_minus_ground_m": [],
+      "median_z_m": [
+        33.12,
+        35.785,
+        40.175,
+        41.6
+      ]
+    },
+    "982197": {
+      "cells": 6,
+      "classification": 17,
+      "distance_to_ped_line_m": [
+        3.977,
+        10.894,
+        24.709,
+        24.766
+      ],
+      "grid_minus_ground_m": [],
+      "median_z_m": [
+        13.11,
+        21.735,
+        23.442,
+        23.54
+      ]
+    },
+    "985195": {
+      "cells": 0,
+      "classification": 17,
+      "distance_to_ped_line_m": [],
+      "grid_minus_ground_m": [],
+      "median_z_m": []
+    }
+  },
+  "grid_max_slope": 1.7521,
+  "grid_range_dm": [
+    -40,
+    786
+  ],
+  "historical_roofs": 3,
+  "hudson_land_edge_m": [
+    0.062,
+    0.892,
+    5.232,
+    13.245
+  ],
+  "hudson_samples": 117,
+  "invalid": {
+    "b": 7,
+    "coast": 3,
+    "parks": 73,
+    "path": 277,
+    "roads": 250,
+    "walk": 745
+  },
+  "land_disagreement_m2": 4808,
+  "markers": {
+    "Brooklyn Bridge": {
+      "building": false,
+      "dcp_land": false,
+      "game_land": false,
+      "lon_lat": [
+        -73.9968943,
+        40.7061
+      ],
+      "shoreline_m": null
+    },
+    "Central Park South": {
+      "building": false,
+      "dcp_land": true,
+      "game_land": true,
+      "lon_lat": [
+        -73.9729945,
+        40.7645978
+      ],
+      "shoreline_m": null
+    },
+    "Hudson riverfront": {
+      "building": false,
+      "dcp_land": true,
+      "game_land": true,
+      "lon_lat": [
+        -74.0107946,
+        40.733903
+      ],
+      "shoreline_m": 5.06
+    },
+    "Inwood": {
+      "building": true,
+      "dcp_land": true,
+      "game_land": true,
+      "lon_lat": [
+        -73.9220032,
+        40.8677011
+      ],
+      "shoreline_m": null
+    },
+    "Mansion": {
+      "building": false,
+      "dcp_land": true,
+      "game_land": true,
+      "lon_lat": [
+        -74.0077591,
+        40.7342609
+      ],
+      "shoreline_m": null
+    },
+    "Times Square": {
+      "building": false,
+      "dcp_land": true,
+      "game_land": true,
+      "lon_lat": [
+        -73.9854997,
+        40.7579972
+      ],
+      "shoreline_m": null
+    }
+  },
+  "matched_source_objects": 13526,
+  "park_study": {
+    "M010": {
+      "components": 12,
+      "ends": 34,
+      "fragments": 343,
+      "largest_nodes": 65,
+      "metres": 11403.0
+    },
+    "M028": {
+      "components": 1,
+      "ends": 2,
+      "fragments": 2,
+      "largest_nodes": 3,
+      "metres": 46.6
+    },
+    "M071": {
+      "components": 1,
+      "ends": 4,
+      "fragments": 68,
+      "largest_nodes": 63,
+      "metres": 2720.5
+    },
+    "M072": {
+      "components": 2,
+      "ends": 4,
+      "fragments": 4,
+      "largest_nodes": 4,
+      "metres": 89.1
+    },
+    "M081": {
+      "components": 2,
+      "ends": 5,
+      "fragments": 24,
+      "largest_nodes": 19,
+      "metres": 768.9
+    }
+  },
+  "preview_sha256": "7d40e837af1b9410205a4af2c05c54efdef82c842fbef6795c2cb0ab1b563160",
+  "quarantined_park": "M144",
+  "seam_same_object_tiles": {
+    "1": 60,
+    "2": 3169
+  },
+  "source_graph": {
+    "components": 51,
+    "degree_one": 487,
+    "grade_separated_xy": 1053,
+    "largest_nodes": 8794,
+    "nodes": 9221,
+    "skipped": 3
+  },
+  "source_objects": 14116,
+  "storage": {
+    "index": 54279,
+    "index_sha256": "fea203c6cceb4d7a43c1a1c7f15bc2e74d5061131bdce7312a2b99f158782493",
+    "max_decoded": 207263,
+    "max_member": 85018,
+    "packs": 537126
+  },
+  "tiles": 334
+}

@@ -1,0 +1,249 @@
+{
+  "archives": {
+    "controls.xz": "1f89ac94d74858d1fc1f9ba011a320b07592575586320c8a63bc4af322633a71",
+    "cscl.xz": "9411db424f25cb8d1cb24a171976806268d25dbd224f0ba5a052e5648d4c1d42",
+    "lidar.json": "1297b88d413cc39f6ce05ed47825159679b57ea8cb90fb112c67c5f14c23c207"
+  },
+  "auditOnly": {
+    "scripts/build-nyc-data.py": "78a780b512828b1a89c038a454533d7d44470fca2a9731416884653a0a7bc940",
+    "src/nyc/main.ts": "d4116dbd9bf8d0410922ca7baa58e6743f52275b0d50467214416fd87339bf5c",
+    "src/nyc/world.ts": "aca32b595b4ca05f76f8001d652281e90706d04f0444a7fd27df6bd49873e0fd"
+  },
+  "base": "bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6",
+  "inputs": {
+    "offline/nyc-building-detail/coverage-manifest.json": "76fd3739187d1e20114ce0b4b3e5c3acb3f68cb592e674b22ba2673ba3654781",
+    "public/nyc-data/credits.json": "4ff6bc8823c0d73854cf95e06c873cf063c52883fad4656660165cbc934b9321",
+    "public/nyc-data/manifest.json": "cba5acb832ffc7ed3826a598fdaac962e4527f60b9186d97e6fc9dfa79d3bea2",
+    "public/nyc-data/row-+00-00.bin": "f721f84a5b41f1e26d0caee6ca728dcb60ec70a1476d2e13e145bbb898bcba5c",
+    "public/nyc-data/row-+01-00.bin": "2ed5ad348c67aee7fde41b10a3d905e2afe35ade3153b169e47c3e482173e46b",
+    "public/nyc-data/row-+01-01.bin": "8bf39e0cd51210eefcc28f4ade1b33053df90c86ff6e3753686e13fef8bf5226",
+    "public/nyc-data/row-+02-00.bin": "0068d3b7177e7e93210b5581022e7f5e20c71fc9cdec2cf30155adfdd7ded62d",
+    "public/nyc-data/row-+03-00.bin": "3939aff2da068e9f34f80493db0a1f52e04fb8c500ce0e3eed70d2cc8839b649",
+    "public/nyc-data/row--01-00.bin": "2fc9c1447c2632db1abecfba3cd591acc79315c15601528c855c9d2451c9f4c0",
+    "public/nyc-data/row--01-01.bin": "c56591f285fddc9446a2d88779e477784117fee9df025cd51623662ed2efa2d9",
+    "public/nyc-data/row--02-00.bin": "7a90091a893aa3504dcea9ecd7a4c52fd5eb6ebe886547b0b9253e3995108b2d",
+    "public/nyc-data/row--02-01.bin": "8b74515bf5a7b7564a6f775f6c18378346dbe946817774d45e12adebca0d5c10",
+    "public/nyc-data/row--03-00.bin": "8796265e21202952886518cf7790c3f88c8a480f57f0da818ae4e7c752792f5f",
+    "public/nyc-data/row--03-01.bin": "555b61c3295ad5a68e36f3a3d20f01d7d21bcf1bfed80a4f0fe0b9756cc644bb",
+    "public/nyc-data/row--04-00.bin": "4d8989677cdcd52a1f746647ff8e3eaa03e7fba3d6c60a83ff23b38289dd9f2a",
+    "public/nyc-data/row--05-00.bin": "e2097e80d8b995a8498ce137657bac7136da49c56c46003876776ca8cb0ee00c",
+    "public/nyc-data/row--06-00.bin": "126f322a548775a0ca3fb3356186ac686c4acc3187389e5e83f661936155dc9f",
+    "public/nyc-data/row--07-00.bin": "c684f0cca62605c46415499723f1ab686b13017b2e9e41852be91e895cdd0fd6",
+    "scripts/nyc-manhattan-building-detail/inventory.py": "a007eb3936b52a24f2aea8dfa1b065542c19add21794a295710a80180dabe431",
+    "scripts/nyc-roof-study/roof-runtime-patch-preview.json": "06c290537402e381efceaf962c9157ba828d53a18420d8dc41bf3ad9541d2e07",
+    "src/nyc/model.ts": "856803d3f8ff0e9b1df2fc116cdf40f2601df7a5acc8cace1cc744a9c881dfef",
+    "src/nyc/site.ts": "3ee447a430439bfb7d8beeee857e31ad3544ea412aa16b88fa706d0bd8784924"
+  },
+  "lidar": "NYC DoITT / NOAA OCM \u2022 2017 \u2022 https://www.fisheries.noaa.gov/inport/item/64728 \u2022 EPSG:6347 + EPSG:5703 \u2022 historical, non-critical use \u2022 range transcript hashes and sizes in lidar.json",
+  "policy": "NYC Open Data as-is \u2022 https://opendata.cityofnewyork.us/overview/#termsofuse \u2022 SODA GeoJSON EPSG:4326 lon/lat. API row updates are not capture dates.",
+  "references": {
+    "center.pdf": {
+      "bytes": 241749,
+      "sha256": "1cb84591fafb5b914473281aca82cd1c5204edf2b2b0b5d39c09a6cb671c6eb4",
+      "url": "https://data.cityofnewyork.us/api/views/inkn-q76z/files/4cff63bb-aeb0-4ca3-adb5-d6027dc133d5?download=true"
+    },
+    "dcm.pdf": {
+      "bytes": 177289,
+      "sha256": "9be230984c92d8c4eef499091e919053700c9ac8820df4bd9793f02159291f18",
+      "url": "https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/bytes/dcm_street_centerline.pdf"
+    },
+    "ept.json": {
+      "bytes": 2885,
+      "sha256": "7f2af330cca47c88c4759900a55f716dcb641fdc68907c19ef0a224304d32dc6",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/entwine/geoid18/9306/ept.json"
+    },
+    "index.csv": {
+      "bytes": 336204,
+      "sha256": "d26973e13f0c34b39bc6670f46f235cac14e35f7359ff10131cad40cdb78c8c3",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9306/minmax_2017_nyc_topobathy_m9306.csv"
+    },
+    "walk.xlsx": {
+      "bytes": 101135,
+      "sha256": "740313dba269ffd6ee0f249b88c0b734768c10063e5fc1320ea3fcc785d53e80",
+      "url": "https://data.cityofnewyork.us/api/views/52n9-sdep/files/d6c9a71c-f5b2-4b73-948a-891fde0467e7?download=true"
+    }
+  },
+  "retrievedUTC": "2026-12-26",
+  "sources": {
+    "boundary": {
+      "archive": "controls.xz",
+      "bytes": 239261,
+      "id": "gthc-hcne",
+      "offset": 2628039,
+      "provider": "Department of City Planning (DCP)",
+      "records": 1,
+      "rowsUpdatedUTC": "2026-11-02T19:28:11+00:00",
+      "sha256": "ef705a4101c1b161f0e9b4a9d823a8183a1807f58db68e0c3386af3547f41fb6",
+      "title": "Borough Boundaries",
+      "url": "https://data.cityofnewyork.us/resource/gthc-hcne.json?%24where=boroname%3D%27Manhattan%27&%24select=the_geom&%24order=borocode&%24limit=2000"
+    },
+    "brooklyn": {
+      "archive": "controls.xz",
+      "bytes": 74710,
+      "id": "inkn-q76z",
+      "offset": 1517994,
+      "provider": "Office of Technology and Innovation (OTI)",
+      "records": 175,
+      "rowsUpdatedUTC": "2026-12-20T00:22:16+00:00",
+      "sha256": "32878ce40277940cfdeb83a75fc65f1bd5246e42792e9eb155e46bb1915d1108",
+      "title": "Centerline",
+      "url": "https://data.cityofnewyork.us/resource/inkn-q76z.json?%24where=full_street_name+like+%27%25BROOKLYN+BR%25%27&%24select=the_geom%2Cphysicalid%2Crw_type%2Cstatus%2Cstreetwidth%2Cfrom_level_code%2Cto_level_code%2Cnonped%2Caccessible%2Crwjurisdiction%2Cfull_street_name&%24order=physicalid&%24limit=2000"
+    },
+    "central": {
+      "archive": "controls.xz",
+      "bytes": 5675,
+      "id": "enfh-gkve",
+      "offset": 1596826,
+      "provider": "Department of Parks and Recreation (DPR)",
+      "records": 1,
+      "rowsUpdatedUTC": "2026-12-25T14:02:34+00:00",
+      "sha256": "598f17651f22c67b2f98415a7ab38fb3a0c4eeca07d428ae29e92afa0154836b",
+      "title": "Parks Properties",
+      "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24where=gispropnum%3D%27M010%27&%24select=multipolygon%2Cgispropnum%2Csignname&%24order=objectid&%24limit=2000"
+    },
+    "city": {
+      "archive": "cscl.xz",
+      "bytes": 5441006,
+      "id": "inkn-q76z",
+      "offset": 0,
+      "provider": "Office of Technology and Innovation (OTI)",
+      "records": 14116,
+      "rowsUpdatedUTC": "2026-12-20T00:22:16+00:00",
+      "sha256": "ab7a65ff94e5da5b90bf6bb1f9e219f7ed88f86ae807f897de428f4540adbb56",
+      "title": "Centerline",
+      "url": "https://data.cityofnewyork.us/resource/inkn-q76z.json?%24where=boroughcode%3D%271%27&%24select=the_geom%2Cphysicalid%2Crw_type%2Cstatus%2Cstreetwidth%2Cfrom_level_code%2Cto_level_code%2Cnonped%2Caccessible%2Crwjurisdiction%2Cfull_street_name%2Cobjectid&%24order=objectid&%24limit=16000"
+    },
+    "dcm": {
+      "archive": "controls.xz",
+      "bytes": 28081,
+      "id": "g6zj-tzgn",
+      "offset": 330514,
+      "provider": "Department of City Planning (DCP)",
+      "records": 61,
+      "rowsUpdatedUTC": "2024-05-03T19:32:42+00:00",
+      "sha256": "b34fc6db0bc767695e0516e5c8400ec8563122ef766fb3d3d4c962f11915c2f4",
+      "title": "DCM_StreetCenterLine",
+      "url": "https://data.cityofnewyork.us/resource/g6zj-tzgn.json?%24where=intersects%28the_geom%2C+%27POLYGON+%28%28-74.013+40.732%2C-74.004+40.732%2C-74.004+40.737%2C-74.013+40.737%2C-74.013+40.732%29%29%27%29&%24order=street_nm&%24limit=2000"
+    },
+    "hydro": {
+      "archive": "controls.xz",
+      "bytes": 596085,
+      "id": "pjs3-c3z5",
+      "offset": 2031954,
+      "provider": "Office of Technology and Innovation (OTI)",
+      "records": 43,
+      "rowsUpdatedUTC": "2024-04-24T20:08:25+00:00",
+      "sha256": "6592365081c6bec6558b2dac7a131a2be1a17d3d97df29c1306e66fbe3a81fe5",
+      "title": "NYC Planimetric Database: Hydrography",
+      "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24where=within_box%28the_geom%2C40.886%2C-74.022%2C40.699%2C-73.91%29&%24select=the_geom%2Csource_id%2Cname&%24order=source_id&%24limit=2000"
+    },
+    "parks2": {
+      "archive": "controls.xz",
+      "bytes": 330514,
+      "id": "enfh-gkve",
+      "offset": 0,
+      "provider": "Department of Parks and Recreation (DPR)",
+      "records": 10,
+      "rowsUpdatedUTC": "2026-12-25T14:02:34+00:00",
+      "sha256": "5b474798f8c141b7de99c61fcba1dc4f493c96a6e56b869b3e31d3b02f9e4a74",
+      "title": "Parks Properties",
+      "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24where=borough%3D%27M%27+and+%28upper%28signname%29+like+%27%25RIVERSIDE+PARK%25%27+or+upper%28signname%29+like+%27%25EAST+RIVER+PARK%25%27+or+upper%28signname%29+like+%27%25HIGHBRIDGE+PARK%25%27+or+upper%28signname%29+like+%27%25FORT+WASHINGTON+PARK%25%27+or+upper%28signname%29+like+%27%25INWOOD+HILL+PARK%25%27+or+upper%28signname%29+like+%27%25CARL+SCHURZ+PARK%25%27+or+upper%28signname%29+like+%27%25BATTERY+PARK%25%27%29&%24select=multipolygon%2Cgispropnum%2Csignname%2Ctypecategory%2Cretired&%24order=objectid&%24limit=2000"
+    },
+    "ramp": {
+      "archive": "controls.xz",
+      "bytes": 42554,
+      "id": "ufzp-rrqu",
+      "offset": 1425752,
+      "provider": "Department of Transportation (DOT)",
+      "records": 240,
+      "rowsUpdatedUTC": "2021-10-27T15:26:30+00:00",
+      "sha256": "7fbe31a702f27611c4d4e6c6764bc9de69a22b18282827087aa56f4351861da1",
+      "title": "Pedestrian Ramp Locations",
+      "url": "https://data.cityofnewyork.us/resource/ufzp-rrqu.json?%24where=intersects%28the_geom%2C+%27POLYGON+%28%28-74.013+40.732%2C-74.004+40.732%2C-74.004+40.737%2C-74.013+40.737%2C-74.013+40.732%29%29%27%29&%24select=the_geom%2Ccornerid%2Crampid%2Cstname1%2Cstname2&%24order=rampid&%24limit=2000"
+    },
+    "river": {
+      "archive": "controls.xz",
+      "bytes": 188667,
+      "id": "pjs3-c3z5",
+      "offset": 1843287,
+      "provider": "Office of Technology and Innovation (OTI)",
+      "records": 1,
+      "rowsUpdatedUTC": "2024-04-24T20:08:25+00:00",
+      "sha256": "df6387896fa9e9c1c3c176181b6c12a39c1bff810d8a18aeb43c417a3c551cd8",
+      "title": "NYC Planimetric Database: Hydrography",
+      "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24where=intersects%28the_geom%2C+%27LINESTRING+%28-74.015+40.734%2C-74.007+40.734%29%27%29&%24select=the_geom%2Csource_id%2Cname&%24order=source_id&%24limit=2000"
+    },
+    "road": {
+      "archive": "controls.xz",
+      "bytes": 557088,
+      "id": "i36f-5ih7",
+      "offset": 868664,
+      "provider": "Office of Technology and Innovation (OTI)",
+      "records": 100,
+      "rowsUpdatedUTC": "2024-04-24T20:25:27+00:00",
+      "sha256": "7bde3e776e720a17d6cd13531a1d9c1abe3197f64799b0877e3dca34bc04162d",
+      "title": "NYC Planimetric Database: Roadbed",
+      "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24where=intersects%28the_geom%2C+%27POLYGON+%28%28-74.013+40.732%2C-74.004+40.732%2C-74.004+40.737%2C-74.013+40.737%2C-74.013+40.732%29%29%27%29&%24order=source_id&%24limit=2000"
+    },
+    "structure": {
+      "archive": "controls.xz",
+      "bytes": 45679,
+      "id": "r9cu-9r7b",
+      "offset": 1472315,
+      "provider": "Office of Technology and Innovation (OTI)",
+      "records": 1,
+      "rowsUpdatedUTC": "2024-04-25T13:40:12+00:00",
+      "sha256": "45a7ebf2d61b39c429a39c1df064af9a7973524c8a8b7a740ddbd8f92e12c2ae",
+      "title": "NYC Planimetric Database: Transportation Structures",
+      "url": "https://data.cityofnewyork.us/resource/r9cu-9r7b.json?%24where=upper%28name%29+like+%27%25BROOKLYN+BR%25%27&%24order=source_id&%24limit=2000"
+    },
+    "tower": {
+      "archive": "controls.xz",
+      "bytes": 4122,
+      "id": "5zhs-2jue",
+      "offset": 1592704,
+      "provider": "Office of Technology and Innovation (OTI)",
+      "records": 3,
+      "rowsUpdatedUTC": "2026-12-21T03:00:10+00:00",
+      "sha256": "8c39da1e9c80b1ccddeab46171741dae392aabc46c02f427818273c288d5b03f",
+      "title": "BUILDING",
+      "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json?%24where=bin+in+%28%271015862%27%2C%271014541%27%2C%271084468%27%29&%24select=the_geom%2Cbin%2Cheight_roof&%24order=objectid&%24limit=2000"
+    },
+    "walk": {
+      "archive": "controls.xz",
+      "bytes": 510069,
+      "id": "52n9-sdep",
+      "offset": 358595,
+      "provider": "Office of Technology and Innovation (OTI)",
+      "records": 74,
+      "rowsUpdatedUTC": "2024-04-24T20:20:22+00:00",
+      "sha256": "3d9a0f8c76f3b0ebed75b815ddb31d2014bd4d8548a01f257c83a6471367b154",
+      "title": "NYC Planimetric Database: Sidewalk",
+      "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24where=intersects%28the_geom%2C+%27POLYGON+%28%28-74.013+40.732%2C-74.004+40.732%2C-74.004+40.737%2C-74.013+40.737%2C-74.013+40.732%29%29%27%29&%24select=the_geom%2Csource_id%2Csub_code%2Cstatus%2Cfeat_code&%24order=source_id&%24limit=2000"
+    },
+    "water": {
+      "archive": "controls.xz",
+      "bytes": 240786,
+      "id": "59xk-wagz",
+      "offset": 1602501,
+      "provider": "Office of Technology and Innovation (OTI)",
+      "records": 1,
+      "rowsUpdatedUTC": "2024-04-24T20:05:56+00:00",
+      "sha256": "1cee676d0b350f45c3a716b17299b0cf2b2e72ef820d3961640bcef915811d83",
+      "title": "NYC Planimetric Database: Shoreline",
+      "url": "https://data.cityofnewyork.us/resource/59xk-wagz.json?%24where=intersects%28the_geom%2C+%27POLYGON+%28%28-74.013+40.732%2C-74.004+40.732%2C-74.004+40.737%2C-74.013+40.737%2C-74.013+40.732%29%29%27%29&%24order=source_id&%24limit=2000"
+    },
+    "wpaa": {
+      "archive": "controls.xz",
+      "bytes": 4009,
+      "id": "9y58-8zvz",
+      "offset": 1468306,
+      "provider": "Department of City Planning (DCP)",
+      "records": 29,
+      "rowsUpdatedUTC": "2023-11-01T21:27:55+00:00",
+      "sha256": "a71dfa83005b03f55eb6c90ddb24ab588b1273521cb11a26ded71443fee55734",
+      "title": "Waterfront Public Access Areas (WPAAs) - Access Points",
+      "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24where=within_box%28the_geom%2C40.883%2C-74.022%2C40.7%2C-73.91%29&%24select=the_geom%2Cwpaa_id%2Cwpaa_name&%24order=wpaa_id&%24limit=2000"
+    }
+  }
+}
