@@ -5,6 +5,7 @@ import { rng } from "../auditorium/tex";
 import { CORE,UPPER } from "./layout";
 import { CONSERVATORY } from "./conservatory-layout.ts";
 import { WELLNESS } from "./wellness-layout.ts";
+import { ATELIER } from "./atelier-layout.ts";
 import { wetSurfaceController } from "./wet-surfaces";
 import { easeWetness } from "./wet-model.ts";
 import { easeRain,rainBudget,rainSheltered,rainyDayStrength,type RainShelter } from "./rain-model.ts";
@@ -16,6 +17,7 @@ const SHELTERS:RainShelter[]=[
   {...CORE,roof:UPPER+4.85},
   {...CONSERVATORY,roof:CONSERVATORY.ridge},
   {...WELLNESS,roof:WELLNESS.height},
+  {...ATELIER,roof:ATELIER.height+.12},
 ];
 
 // Default dry: no instance buffers, materials or per-drop work exist until

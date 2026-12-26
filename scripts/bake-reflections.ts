@@ -6,6 +6,7 @@ import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS } from "../src/rooms/mansio
 import { CONSERVATORY } from "../src/rooms/mansion/conservatory-layout.ts";
 import { OBSERVATORY } from "../src/rooms/mansion/observatory-layout.ts";
 import { WELLNESS } from "../src/rooms/mansion/wellness-layout.ts";
+import { ATELIER } from "../src/rooms/mansion/atelier-layout.ts";
 import { SUITES, UPPER } from "../src/rooms/mansion/layout";
 import { staticCubemapCameras } from "./bake-cube-camera.ts";
 
@@ -87,7 +88,7 @@ export function bakeReflections() {
   const hall = cinemaWorld({ x: AUDITORIUM.x + 2, y: DECK_Y + 1.6, z: AUDITORIUM.z });
   const room = CONTROL_ROOMS[0];
   const studio = cinemaWorld({ x: (room.x1 + room.x2)/2, y: TIER_Y + 1.55, z: (room.z1 + room.z2)/2 });
-  const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z], [18,1.65,35], [CONSERVATORY.x,1.65,CONSERVATORY.z],[WELLNESS.x,1.65,WELLNESS.z]];
+  const views = [[18, 1.65, 2.1], [18, 5.85, 2.1], [hall.x, hall.y, hall.z], [studio.x, studio.y, studio.z], [18,1.65,35], [CONSERVATORY.x,1.65,CONSERVATORY.z],[WELLNESS.x,1.65,WELLNESS.z],[ATELIER.x,1.65,ATELIER.z]];
   // Additional desktop captures use open circulation areas near the
   // centre of each suite and the two ground-floor living wings.
   views.push(...SUITES.map(suite => [(suite.x1 + suite.x2)/2, UPPER+1.65, (suite.z1+suite.z2)/2]),[8.2,1.65,9],[27.8,1.65,9],[OBSERVATORY.x,1.65,OBSERVATORY.z]);
@@ -119,7 +120,7 @@ export function bakeReflections() {
       ambient.intensity=1.55;
       key.intensity=1.4;
       key.position.set(35,37,26);
-      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||outdoorDetail&&light.userData.observatory===true;
+      for(const light of lights)light.visible=row===5&&light.userData.conservatory===true||row===6&&light.userData.wellness===true||row===7&&light.userData.atelier===true||outdoorDetail&&light.userData.observatory===true;
     }
     if(detail&&!outdoorDetail){
       scene.background.setHex(0x9faecc);

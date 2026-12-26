@@ -27,7 +27,7 @@ export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:C
   const open=zone==="grounds"||zone==="observatory";
   // An open terrace is outdoors, glazing attenuates garden wind, and
   // the isolated basement must not inherit exterior noise.
-  const outdoor=underground?0:open?1:zone==="conservatory" ? .32 : zone==="wellness" ? .12 : 0;
+  const outdoor=underground?0:open?1:zone==="conservatory" ? .32 : zone==="wellness" ? .12 : zone==="atelier" ? .19 : 0;
   const power=state(channels,"housePower");
   const powered=(branch:string)=>power.master!==false&&power[branch]!==false;
   const enabled=[

@@ -8,6 +8,7 @@ import { BASEMENT_Y, cinemaLocal, cinemaWorld } from "../src/rooms/mansion/basem
 import { CORE, ROTUNDA, STAIR, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
 import { annexAtPoint,annexLightFade,ESTATE_PROBE_SPACING } from "../src/rooms/mansion/annex-lighting.ts";
 import { WELLNESS } from "../src/rooms/mansion/wellness-layout.ts";
+import { ATELIER } from "../src/rooms/mansion/atelier-layout.ts";
 import type { Block } from "../src/rooms/mansion/kit";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansion/light-fixtures";
 
@@ -167,6 +168,12 @@ function compileProbes(roots: Group[], blocks: Block[]) {
     const center=b.x+side*3.94;
     occluders.push(new Box3(new Vector3(center-2.1,b.height-.055,b.z1-.08),
       new Vector3(center+2.1,b.height+.105,b.z2+.08)));
+  }
+  const a=ATELIER;
+  occluders.push(new Box3(new Vector3(a.x2-.12,0,a.z1),new Vector3(a.x2+.12,a.height,a.z2)));
+  for(const side of [-1,1]){
+    const x=a.x+side*3.87;
+    occluders.push(new Box3(new Vector3(x-2.13,a.height-.05,a.z1-.1),new Vector3(x+2.13,a.height+.12,a.z2+.1)));
   }
   const layers = new Map<LightLayer, Fixture[]>();
   for (const root of roots) root.traverse(object => {

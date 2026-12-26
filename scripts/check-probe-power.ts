@@ -46,6 +46,31 @@ export async function checkProbePower() {
   if(!lit(results[0],0)||results[1][0]<=8||!dark(results[1],1)||results[2][0]>=5||!lit(results[2],1)||!dark(results[3])){
     throw new Error("Baked probe circuit isolation failed: "+JSON.stringify(results));
   }
+  // The new south gallery owns its fixed-light energy independently of
+  // the grounds circuit on the approach to its door.
+  const atelierPoints=[[39.35,25.1],[32.2,26.855]],atelierRoot=new THREE.Group();
+  scene.add(atelierRoot);
+  for(const [x,z] of atelierPoints){
+    const tile=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshStandardMaterial({color:0xe9e9e9,roughness:1}));
+    tile.position.set(x,.025,z);tile.rotation.x=-Math.PI/2;atelierRoot.add(tile);
+  }
+  installFixtureLighting(atelierRoot);
+  const atelierCenter=35.8,atelierZ=26,atelierCamera=new THREE.OrthographicCamera(-5,5,2.5,-2.5,.01,20);
+  atelierCamera.position.set(atelierCenter,8,atelierZ);atelierCamera.up.set(0,0,-1);atelierCamera.lookAt(atelierCenter,0,atelierZ);
+  const atelierResults:number[][]=[];
+  for(const [grounds,atelier,master] of [[true,true,true],[false,true,true],[true,false,true],[true,true,false]]){
+    housePower.set("master",master);housePower.set("grounds",grounds);housePower.set("atelier",atelier);
+    renderer.render(scene,atelierCamera);
+    atelierResults.push(atelierPoints.map(([x,z])=>{
+      const pixel=new Uint8Array(4);
+      gl.readPixels(Math.floor((x-atelierCenter+5)/10*width),Math.floor((atelierZ-z+2.5)/5*height),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      return pixel[1];
+    }));
+  }
+  if(!lit(atelierResults[0],0)||atelierResults[1][0]<=8||atelierResults[1][1]>=5||atelierResults[2][0]>=5||atelierResults[2][1]<=8||!dark(atelierResults[3]))
+    throw Error("Atelier probe circuit isolation failed: "+JSON.stringify(atelierResults));
+  housePower.set("atelier",true);
+  scene.remove(atelierRoot);
   // Exercise the real cinema screen probe, changing the sample after the
   // renderer is already compiled. A standalone shader can pass while the
   // ambient-light pipeline incorrectly retains its initial uniform value.
@@ -121,5 +146,5 @@ export async function checkProbePower() {
   await waitFor(()=>screenTint.value.r<.001&&screenTint.value.g<.001&&screenTint.value.b<.001);
   const cleared=spatialPixels();
   if(cleared.some(rgb=>Math.max(...rgb)>45))throw Error("Cleared screen retained stale lighting: "+JSON.stringify(cleared));
-  return {results,screenPixels,spatial,fallbackPixels,cleared,backend:canvas.dataset.renderer};
+  return {results,atelierResults,screenPixels,spatial,fallbackPixels,cleared,backend:canvas.dataset.renderer};
 }

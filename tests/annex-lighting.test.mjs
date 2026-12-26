@@ -13,7 +13,7 @@ test("annex light spill fades inside its own electrical region, including interp
   assert.ok(region.x1<=b.x1-spill-ESTATE_PROBE_SPACING+1e-8);
   assert.ok(region.y2>=roof+spill+ESTATE_PROBE_SPACING-1e-8);
   assert.ok(region.z2>=b.z2+spill+ESTATE_PROBE_SPACING-1e-8);
-  assert.ok(key==="wellness"?region.x1>32:region.x2<4);
+  assert.ok(key==="wellness"||key==="atelier"?region.x1>32:region.x2<4);
  }
  assert.equal(annexAtPoint(18,2,5),null);
 });

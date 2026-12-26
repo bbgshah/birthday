@@ -10,6 +10,7 @@ export function instructions(container:HTMLElement) {
     <h2>Conservatory</h2><p>Open the west garden door at G and follow the paved path to the glass reading lounge. Tap the entrance, seats or shades; the Home app controls lights and privacy shades.</p>
     <h2>East wellness</h2><p>Leave through the east garden door, walk north beyond the trees to the paved wellness pavilion. Tap the hydrotherapy jets, lights or lounge seats; Home controls the jets and room power.</p>
     <h2>North observatory</h2><p>Follow the rear veranda path west to the open-air observatory terrace. Tap a lounger or sky-view seat, or switch telescope moon tracking and terrace lights from Home. Toggle estate rain in Home from the grounds or observatory.</p>
+    <h2>South art atelier</h2><p>Follow the paved path east from the circular arrival drive. Tap the silver sculpture to turn it, the entry switch to control gallery power, or use Home. Four benches offer views of the original abstract art.</p>
     <h2>Lift</h2><p>1 goes upstairs, G to the main floor and B to the cinema. For L1, use 0201 on the rear keypad at G. Tap the door to enter or leave.</p>
     <h2>Cinema</h2><p>At B, open Home for media anywhere, even backstage. Use Appliances for curtains. Server files load in Preview. Tap Transmit to play in the hall. Drive waits for everyone to buffer 10 seconds.</p>
     <h2>Speaker gallery</h2><p>At B turn right, pass the piano bay door and continue to Speaker Gallery. Climb to the overhead tracks. Follow the end wall to the metal landing and descend to 01 SCREEN for the cabinets or 00 LOOMS for the wiring. Open Movement on a studio PC for live positions, levels and test sounds.</p>
@@ -62,6 +63,7 @@ export function roomControls() {
     if(zone==="grounds"||zone==="observatory")shared("Estate rain","tap:weather-rain");
     if (zone==="bath") shared("Basin tap","tap:bath");
     if (zone==="wellness") shared("Hydrotherapy jets","tap:wellness-jets");
+    if (zone==="atelier") shared("Sculpture turntable","tap:atelier-turntable");
     if (zone==="observatory") shared("Telescope moon tracking","tap:observatory-tracking");
     if (zone==="conservatory"){
       shared("North shades","curtain:conservatory:north");
@@ -114,7 +116,7 @@ export function homeApp(container:HTMLElement) {
       last=snapshot;
       card.scrollTop=0;
       location.textContent=atB?(zone==="speaker-gallery"?"B  ·  Speaker gallery":"B  ·  Auditorium floor"):
-        zone==="elevator"?"Use the lift panel to select a floor.":zone==="conservatory"?"G · West conservatory":zone==="wellness"?"G · East wellness pavilion":zone==="observatory"?"G · North observatory terrace":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
+        zone==="elevator"?"Use the lift panel to select a floor.":zone==="conservatory"?"G · West conservatory":zone==="wellness"?"G · East wellness pavilion":zone==="observatory"?"G · North observatory terrace":zone==="atelier"?"G · South art atelier":zone.replace(/([a-z])([A-Z])/g,"$1 $2");
       switches.replaceChildren();
       function group(title:string,groupItems:Switch[]){
         if(!groupItems.length)return;

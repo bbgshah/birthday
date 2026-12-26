@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { SERVICE_ROOM, CONSERVATORY_ROOM, WELLNESS_ROOM, OBSERVATORY_ROOM, type RoomId } from "./rooms";
+import { SERVICE_ROOM, CONSERVATORY_ROOM, WELLNESS_ROOM, OBSERVATORY_ROOM, ATELIER_ROOM, type RoomId } from "./rooms";
 import {
   AUDITORIUM, TIER_Y,
   buildAuditorium, floorAt, isBlocked,
@@ -19,6 +19,7 @@ import type { Interact, Seating } from "./rooms/mansion/kit";
 import { CONSERVATORY, CONSERVATORY_ENTRY } from "./rooms/mansion/conservatory-layout.ts";
 import { OBSERVATORY,OBSERVATORY_ENTRY } from "./rooms/mansion/observatory-layout.ts";
 import { WELLNESS,WELLNESS_ENTRY } from "./rooms/mansion/wellness-layout.ts";
+import { ATELIER,ATELIER_ENTRY } from "./rooms/mansion/atelier-layout.ts";
 
 const MARGIN = .28;
 let activeFloor = 0;
@@ -198,7 +199,8 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     get rearVisible() { return lift.rearFraction > 0; },
     get legacyReady() { return archive.ready; },
     bedroomLighting: archive.bedroomLighting,
-    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM) {
+    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM) {
+      if(id===ATELIER_ROOM)return {id,...ATELIER,floor:0,entrance:{x:ATELIER_ENTRY.x,y:0,z:ATELIER_ENTRY.z}};
       if(id===OBSERVATORY_ROOM)return {id,...OBSERVATORY,floor:0,entrance:{x:OBSERVATORY_ENTRY.x,y:0,z:OBSERVATORY_ENTRY.z}};
       if(id===WELLNESS_ROOM)return {id,...WELLNESS,floor:0,entrance:{x:WELLNESS_ENTRY.x,y:0,z:WELLNESS_ENTRY.z}};
       if(id===CONSERVATORY_ROOM)return {id,...CONSERVATORY,floor:0,entrance:{x:CONSERVATORY_ENTRY.x,y:0,z:CONSERVATORY_ENTRY.z}};

@@ -4,10 +4,12 @@
 import { CONSERVATORY } from "./conservatory-layout.ts";
 import { OBSERVATORY } from "./observatory-layout.ts";
 import { WELLNESS } from "./wellness-layout.ts";
+import { ATELIER } from "./atelier-layout.ts";
 export const ANNEX_LIGHTS={
   conservatory:{bounds:CONSERVATORY,roof:CONSERVATORY.ridge,spill:.6,falloff:1},
   wellness:{bounds:WELLNESS,roof:WELLNESS.height,spill:1.4,falloff:2},
   observatory:{bounds:OBSERVATORY,roof:OBSERVATORY.height,spill:.55,falloff:1},
+  atelier:{bounds:ATELIER,roof:ATELIER.height,spill:1.2,falloff:2},
 } as const;
 export type AnnexLightRoom=keyof typeof ANNEX_LIGHTS;
 export const ESTATE_PROBE_SPACING=.8;

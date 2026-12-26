@@ -6,6 +6,8 @@ import { gzipSync } from "node:zlib";
 import { createServer } from "vite";
 
 const chrome = process.env.BIRTHDAY_CHROME || "chromium";
+const configuredTimeout=Number(process.env.BIRTHDAY_BAKE_TIMEOUT_MS);
+const bakeTimeout=Number.isFinite(configuredTimeout)&&configuredTimeout>0?Math.max(240000,Math.min(900000,configuredTimeout)):360000;
 const profile = await mkdtemp(join(tmpdir(), "mansion-bake-"));
 let finish;
 let fail;
@@ -74,7 +76,7 @@ try {
   browser.stderr.on("data", line => { tail = (tail + line).slice(-6000); });
   browser.once("error", fail);
   browser.once("exit", code => fail(new Error(`Chromium exited (${code}): ${tail}`)));
-  timeout = setTimeout(() => fail(new Error("Lighting and reflection bake timed out")), 240_000);
+  timeout = setTimeout(() => fail(new Error("Lighting and reflection bake timed out")), bakeTimeout);
   const baked = await completed;
   const probes = gzipSync(Buffer.from(baked.probes, "base64"), { level: 9 });
   const reflections = Buffer.from(baked.reflections.compact, "base64");

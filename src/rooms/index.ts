@@ -5,5 +5,6 @@ export const SERVICE_ROOM = "speaker-gallery" as const;
 import { CONSERVATORY_ROOM } from "./mansion/conservatory-layout.ts";
 import { WELLNESS_ROOM } from "./mansion/wellness-layout.ts";
 import { OBSERVATORY_ROOM } from "./mansion/observatory-layout.ts";
-export { CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM };
-export const WORLD_ROOMS = [...ROOM_IDS,SERVICE_ROOM,CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM] as const;
+import { ATELIER_ROOM } from "./mansion/atelier-layout.ts";
+export { CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM,ATELIER_ROOM };
+export const WORLD_ROOMS = [...ROOM_IDS,SERVICE_ROOM,CONSERVATORY_ROOM,WELLNESS_ROOM,OBSERVATORY_ROOM,ATELIER_ROOM] as const;
