@@ -6,6 +6,7 @@ import type { Kit } from "./kit";
 import { CORE,GROUNDS } from "./layout";
 import { lawnCell,lawnDetailAllowed } from "./ground-surface.ts";
 import { isMobileScreen } from "../../video-render";
+import { waterSurface } from "./water-surface";
 
 const LOD_DISTANCE = 30;
 
@@ -164,26 +165,10 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   // Reflecting basin set back from the veranda path. Ripple normals reuse the
   // estate's static reflection map and require no additional scene render.
   const waterX = 25.2, waterZ = -15.8;
-  const waves = paint(128, 128, (c, w, h) => {
-    const data = c.createImageData(w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const u = 2 * Math.PI * x / w, v = 2 * Math.PI * y / h, i = 4 * (x + y * w);
-      data.data[i] = 128 + 22 * Math.sin(3*u + 2*v) + 16 * Math.sin(7*u - 3*v);
-      data.data[i+1] = 128 + 25 * Math.cos(2*u - 4*v);
-      data.data[i+2] = 250;
-      data.data[i+3] = 255;
-    }
-    c.putImageData(data, 0, 0);
-  }, false);
-  waves.wrapS = waves.wrapT = THREE.RepeatWrapping;
-  waves.repeat.set(2.6, 1.5);
-  const water = new THREE.MeshPhysicalMaterial({
-    color: 0x307876, roughness: .2, metalness: .42, clearcoat: .9,
-    envMap: m.glass.envMap, envMapIntensity: .9, normalMap: waves, normalScale: new THREE.Vector2(.48, .48),
-  });
+  const reflectingWater=waterSurface("Veranda reflecting basin",m.glass.envMap,0x387b80,[2.6,1.5]);
   const surface = new THREE.PlaneGeometry(4.45, 2.42);
   batch.add(rboxG(4.8, .37, 2.78, .11), m.stone, [waterX, .17, waterZ]);
-  batch.add(surface, water, [waterX, .37, waterZ], [-Math.PI / 2, 0, 0]);
+  batch.add(surface, reflectingWater.material, [waterX, .37, waterZ], [-Math.PI / 2, 0, 0]);
   for (const side of [-1, 1]) {
     batch.add(rboxG(4.84, .12, .19, .044), m.trim, [waterX, .4, waterZ + side * 1.3]);
     batch.add(rboxG(.19, .12, 2.45, .044), m.trim, [waterX + side * 2.32, .4, waterZ]);
@@ -194,6 +179,7 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
   return (camera: THREE.Camera, dayStrength: number) => {
     const now = performance.now();
     if (now - last < 65) return;
+    const dt=Number.isFinite(last)?(now-last)/1000:0;
     last = now;
     updateTurf(camera);
     for (const bed of beds) {
@@ -204,6 +190,6 @@ export function buildGardenDetails(root: THREE.Group, { batch, block, materials:
     const dusk = 1 - THREE.MathUtils.smoothstep(dayStrength, .13, .65);
     pools.opacity = housePower.on("grounds") ? dusk * .64 : 0;
     pools.visible = pools.opacity > .01;
-    waves.offset.set((now * .000026) % 1, (now * .000019) % 1);
+    reflectingWater.step(dt,false);
   };
 }

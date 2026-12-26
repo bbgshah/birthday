@@ -33,7 +33,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const outside = new THREE.Group();
   outside.name = "Garden";
   root.add(outside);
-  const setTreeDetail=buildGrounds(outdoorKit,outside);
+  const {setTreeDetail,updateFountain}=buildGrounds(outdoorKit,outside,interact);
   const updateGarden = buildGardenDetails(outside, outdoorKit);
 
   const furniture = new Batch();
@@ -71,7 +71,7 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
     materials: m,
     setTreeDetail,
     bakeOccluders: blocks,
-    updateGarden,
+    updateGarden(camera:THREE.Camera,day:number){updateGarden(camera,day);updateFountain(camera);},
     step(p: Point, dt: number) {
       for (const update of doors) update(p, dt);
       for (const update of curtains) update(dt);

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { boxG,cylG,rboxG } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
-import { isMobileScreen } from "../../video-render";
+import { waterSurface,waterJets } from "./water-surface";
 import { sharedSwitch } from "../../party-state";
 import { hingedDoor } from "./architecture";
 import { bakeFixture } from "./light-fixtures";
@@ -90,42 +90,23 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
     box(POOL.width+.30,.12,.22,[POOL.x,POOL.height,POOL.z+side*POOL.depth/2],m.stone,.045);
     box(.22,.12,POOL.depth+.30,[POOL.x+side*POOL.width/2,POOL.height,POOL.z],m.stone,.045);
   }
-  const ripples=paint(128,128,(c,w,h)=>{
-    const pixels=c.createImageData(w,h);
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-      const u=2*Math.PI*x/w,v=2*Math.PI*y/h,i=(x+y*w)*4;
-      pixels.data[i]=128+24*Math.sin(3*u+2*v)+12*Math.sin(7*u-4*v);
-      pixels.data[i+1]=128-20*Math.cos(2*u-5*v)+13*Math.sin(4*u+3*v);
-      pixels.data[i+2]=248;pixels.data[i+3]=255;
-    }
-    c.putImageData(pixels,0,0);
-  },false);
-  ripples.wrapS=ripples.wrapT=THREE.RepeatWrapping;ripples.repeat.set(2.35,1.85);
-  const water=new THREE.MeshPhysicalMaterial({color:0x317477,ior:1.333,metalness:0,roughness:.16,clearcoat:.7,
-    envMap:m.glass.envMap,envMapIntensity:1.1,normalMap:ripples,normalScale:new THREE.Vector2(.43,.43),
-    userData:{estateReflection:"glass",wellnessWater:true}});
-  batch.add(new THREE.PlaneGeometry(POOL.width-.20,POOL.depth-.20),water,[POOL.x,POOL.height+.015,POOL.z],[-Math.PI/2,0,0]);
+  const water=waterSurface("Wellness hydrotherapy water",m.glass.envMap,0x317477,[2.35,1.85]);
+  water.material.userData.wellnessWater=true;
+  batch.add(new THREE.PlaneGeometry(POOL.width-.20,POOL.depth-.20),water.material,[POOL.x,POOL.height+.015,POOL.z],[-Math.PI/2,0,0]);
   block(POOL.x,POOL.z,POOL.width+.28,POOL.depth+.28,0,POOL.height+.12);
 
   // Six stainless jet nozzles, synchronized state and local animated droplets.
-  const flow=new THREE.Group();flow.name="Wellness hydro jets";root.add(flow);
   const curves:THREE.QuadraticBezierCurve3[]=[];
-  const stream=new THREE.MeshPhysicalMaterial({color:0xc2e8e5,roughness:.12,transparent:true,opacity:.56,depthWrite:false,
-    envMap:m.glass.envMap,envMapIntensity:1,userData:{estateReflection:"glass"}});
   for(const side of [-1,1])for(const z of [-1.20,0,1.20]){
     const x=POOL.x+side*(POOL.width/2-.18),pz=POOL.z+z;
     batch.add(cylG(.065,.09,.12,18),m.hardware,[x,POOL.height+.06,pz]);
     const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(x,POOL.height+.12,pz),
       new THREE.Vector3(POOL.x+side*1.84,1.59,pz+.1),new THREE.Vector3(POOL.x+side*.92,POOL.height+.025,pz));
     curves.push(curve);
-    flow.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.014,5,false),stream));
+
   }
-  const perJet=isMobileScreen(navigator)?5:10;
-  const drops=new THREE.InstancedMesh(new THREE.SphereGeometry(.018,6,5),
-    new THREE.MeshBasicMaterial({color:0xcdebe8,transparent:true,opacity:.68,depthWrite:false}),curves.length*perJet);
-  drops.name="Hydrotherapy droplets";drops.count=0;drops.frustumCulled=false;drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);flow.add(drops);
-  const drop=new THREE.Object3D(),at=new THREE.Vector3();
-  let enabled=true,elapsed=0;
+  const jets=waterJets(root,curves,m.glass.envMap,"Wellness hydro jets","Hydrotherapy droplets");
+  let enabled=true;
   sharedSwitch("tap:wellness-jets",()=>enabled,value=>{enabled=value;});
   const switchX=B.x+.94,switchZ=POOL.z+POOL.depth/2+.50;
   box(.33,.83,.26,[switchX,.415,switchZ],m.iron,.03);
@@ -167,17 +148,9 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
   return (p:Point,dt:number)=>{
     door(p,dt);
     const active=housePower.on("wellness")&&enabled;
-    if(activeBefore!==active){flow.visible=active;indicator.color.setHex(active?0x8ce6b5:0x353b38);activeBefore=active;}
+    if(activeBefore!==active){jets.setActive(active);indicator.color.setHex(active?0x8ce6b5:0x353b38);activeBefore=active;}
     if(Math.hypot(p.x-B.x,p.z-B.z)>26||p.y<-.5)return;
-    elapsed=(elapsed+Math.min(.1,dt))%10000;
-    ripples.offset.set(elapsed*(active ? .035 : .009)%1,elapsed*(active ? .026 : .006)%1);
-    if(!active)return;
-    for(let j=0;j<curves.length;j++)for(let i=0;i<perJet;i++){
-      const t=(elapsed*.85+i/perJet+j*.16)%1;
-      curves[j].getPoint(t,at);
-      drop.position.copy(at);drop.scale.setScalar(.65+.4*Math.sin(Math.PI*t));drop.updateMatrix();
-      drops.setMatrixAt(j*perJet+i,drop.matrix);
-    }
-    drops.count=curves.length*perJet;drops.instanceMatrix.needsUpdate=true;
+    water.step(dt,active);
+    jets.step(dt);
   };
 }

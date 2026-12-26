@@ -57,6 +57,7 @@ export function roomControls() {
   } else if (zone!=="elevator") {
     power("Room power",zone==="archive"?"L1":zone as Circuit);
     if (zone==="foyer") power("Cove lights","foyerCove");
+    if (zone==="grounds") shared("Garden fountain pump","tap:garden-fountain");
     if (zone==="bath") shared("Basin tap","tap:bath");
     if (zone==="wellness") shared("Hydrotherapy jets","tap:wellness-jets");
     if (zone==="conservatory"){

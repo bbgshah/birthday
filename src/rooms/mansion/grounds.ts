@@ -3,12 +3,14 @@ import { cylG, rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
 import { LIFT } from "./basement";
 import { GROUNDS } from "./layout";
-import type { Kit } from "./kit";
+import type { Kit,Interact } from "./kit";
 import { generateGroundMaps, groundMapSize, lawnMacroTint } from "./ground-surface.ts";
 import { isMobileScreen } from "../../video-render";
 import { buildGardenTrees, gardenTreeFinishes } from "./garden-trees";
+import { buildGardenFountain } from "./garden-fountain";
 
-export function buildGrounds({ batch, block, materials: m, column }: Kit, root:THREE.Group) {
+export function buildGrounds(kit:Kit, root:THREE.Group,interact:Interact) {
+  const {batch,block,materials:m,column}=kit;
   const random = rng(291);
   const size=groundMapSize(isMobileScreen(navigator));
   function groundMaps(kind:"turf"|"aggregate",sx:number,sy:number){
@@ -104,15 +106,7 @@ export function buildGrounds({ batch, block, materials: m, column }: Kit, root:T
   for (const z of [z1, z2]) fence((x1 + x2) / 2, z, x2 - x1, 0);
   for (const x of [x1, x2]) fence(x, (z1 + z2) / 2, z2 - z1, Math.PI / 2);
 
-  // Rear reflecting pool and raised basin.
-  const water = new THREE.MeshPhysicalMaterial({ color: 0x3d7775, roughness: .21, metalness: .37, clearcoat: 1 });
-  const poolZ = 30;
-  batch.add(cylG(2.5, 2.62, .32, 64), m.stone, [18, .15, poolZ]);
-  batch.add(cylG(2.32, 2.32, .025, 64), water, [18, .298, poolZ]);
-  batch.add(new THREE.TorusGeometry(2.38, .115, 10, 64), m.trim, [18, .32, poolZ], [-Math.PI / 2, 0, 0]);
-  batch.add(cylG(.2, .35, 1.04, 20), m.stone, [18, .63, poolZ]);
-  batch.add(cylG(.64, .24, .21, 36), m.stone, [18, 1.16, poolZ]);
-  block(18, poolZ, 4.9, 4.9, 0, 1.5);
+  const updateFountain=buildGardenFountain(root,kit,interact);
   for (const x of [12.4, 23.6]) column(x, -15.1, 0, 2.2, .18);
-  return setTreeDetail;
+  return {setTreeDetail,updateFountain};
 }
