@@ -5,10 +5,12 @@ import { createHouse } from "../src/house";
 import { AUDITORIUM, CONTROL_HEIGHT, CONTROL_ROOMS, MEZZANINE, MEZZANINE_THICKNESS, TIER_Y } from "../src/rooms/auditorium/layout";
 import { BASEMENT_Y, cinemaLocal, cinemaWorld } from "../src/rooms/mansion/basement";
 import { CORE, ROTUNDA, STAIR, SUITES, UPPER, estateFloor, within } from "../src/rooms/mansion/layout";
+import { annexAtPoint,annexLightFade,ESTATE_PROBE_SPACING } from "../src/rooms/mansion/annex-lighting.ts";
+import { WELLNESS } from "../src/rooms/mansion/wellness-layout.ts";
 import type { Block } from "../src/rooms/mansion/kit";
 import { LIGHT_LAYERS, type Fixture, type LightLayer } from "../src/rooms/mansion/light-fixtures";
 
-const STEP = .8, RANGE = 24;
+const STEP = ESTATE_PROBE_SPACING, RANGE = 24;
 const ORIGIN = new Vector3(-10, -15.2, -61.6);
 const NX = 78, NY = 38, NZ = 124;
 const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd, screen: 0xffffff, hallPendant: 0xffbe83 };
@@ -34,11 +36,12 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
     const basement = pos.y < -.8 && within(AUDITORIUM, localSource.x, localSource.z, -1.5);
     const studio = layer === "studioCeiling" || layer === "studioStrip";
     const estate = !basement && within(CORE, pos.x, pos.z, -.24);
+    const annex=annexAtPoint(pos.x,pos.y,pos.z);
     const power = fixture.intensity;
     const radius = fixture.distance;
     const low = (center: number, origin: number) => Math.max(1, Math.floor((center - radius - origin) / STEP));
     const high = (center: number, origin: number, count: number) => Math.min(count - 1, Math.ceil((center + radius - origin) / STEP));
-    const nearby = basement ? [mezzanineSlab] : estate ? occluders.filter(box => box.distanceToPoint(pos) < radius) : [];
+    const nearby = basement ? [mezzanineSlab] : estate||annex ? occluders.filter(box => box.distanceToPoint(pos) < radius) : [];
     for (let z = low(pos.z, ORIGIN.z); z < high(pos.z, ORIGIN.z, NZ); z++) {
       for (let y = low(pos.y, ORIGIN.y); y < high(pos.y, ORIGIN.y, NY); y++) {
         for (let x = low(pos.x, ORIGIN.x); x < high(pos.x, ORIGIN.x, NX); x++) {
@@ -51,6 +54,10 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           } else if (sample.y < -.4 || sample.y > 8.9) {
             continue;
           }
+          // Keep pavilion spill physically and electrically bounded; the
+          // shared breaker region includes the final trilinear voxel.
+          const spill=annex?annexLightFade(annex,sample.x,sample.y,sample.z):1;
+          if(spill<=0)continue;
           delta.subVectors(pos, sample);
           const distance = delta.length();
           if (distance >= radius || distance < .01) continue;
@@ -77,7 +84,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
           const falloff = fixtureFalloff(distance,radius);
           // Limit the light on the ceiling immediately above the tape.
           const cove = layer === "foyerCove" ? .70 - .49 * Math.max(0, -delta.y) : 1;
-          const focused = power * falloff * cone ** 2 * (3 - 2 * cone) * cove;
+          const focused = power * falloff * cone ** 2 * (3 - 2 * cone) * cove * spill;
           const direct = focused * mask;
           // Diffuse bounce fills the softer part of the shadow as the direct ray is blocked.
           const bounce = focused * (mask < .5 ? .20 : .12);
@@ -99,7 +106,7 @@ function bakeLayer(fixtures: Fixture[], layer: LightLayer, occluders: Box3[]) {
       if (py < -.4 || py > 8.9) continue;
       for (let x=2; x<NX-2; x++) {
         const px=ORIGIN.x+(x+.5)*STEP, pz=ORIGIN.z+(z+.5)*STEP;
-        if (!within(CORE,px,pz)) continue;
+        if (!within(CORE,px,pz)&&!annexAtPoint(px,py,pz)) continue;
         const i=x+NX*(y+NY*z);
         let sum=0;
         for (const stride of [1,NX*NY]) {
@@ -150,6 +157,15 @@ function compileProbes(roots: Group[], blocks: Block[]) {
   const occluders = blocks.filter(b => !b.open && b.x2 - b.x1 > .4 && b.z2 - b.z1 > .4 &&
     b.top - b.bottom > .38 && b.bottom < 8.7)
     .map(b => new Box3(new Vector3(b.x1, b.bottom, b.z1), new Vector3(b.x2, b.top, b.z2)));
+  // The wellness timber-backed wall and side ceiling slabs are opaque;
+  // add their thin volumes explicitly (glazed walls remain transmissive).
+  const b=WELLNESS;
+  occluders.push(new Box3(new Vector3(b.x1,0,b.z1-.11),new Vector3(b.x2,b.height,b.z1+.11)));
+  for(const side of [-1,1]){
+    const center=b.x+side*3.94;
+    occluders.push(new Box3(new Vector3(center-2.1,b.height-.055,b.z1-.08),
+      new Vector3(center+2.1,b.height+.105,b.z2+.08)));
+  }
   const layers = new Map<LightLayer, Fixture[]>();
   for (const root of roots) root.traverse(object => {
     const fixture = object as Fixture;

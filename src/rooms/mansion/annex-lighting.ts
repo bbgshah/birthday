@@ -1,0 +1,28 @@
+// The detached pavilions share the fixed directional volume with the
+// mansion. Keep their fixture spill and breaker regions in agreement,
+// including the very last trilinear probe sample outside the walls.
+import { CONSERVATORY } from "./conservatory-layout.ts";
+import { WELLNESS } from "./wellness-layout.ts";
+export const ANNEX_LIGHTS={
+  conservatory:{bounds:CONSERVATORY,roof:CONSERVATORY.ridge,spill:.6,falloff:1},
+  wellness:{bounds:WELLNESS,roof:WELLNESS.height,spill:1.4,falloff:2},
+} as const;
+export type AnnexLightRoom=keyof typeof ANNEX_LIGHTS;
+export const ESTATE_PROBE_SPACING=.8;
+export function annexAtPoint(x:number,y:number,z:number):AnnexLightRoom|null{
+  for(const key of Object.keys(ANNEX_LIGHTS) as AnnexLightRoom[]){
+    const {bounds:b,roof}=ANNEX_LIGHTS[key];
+    if(x>=b.x1&&x<=b.x2&&z>=b.z1&&z<=b.z2&&y>=-.4&&y<=roof)return key;
+  }
+  return null;
+}
+export function annexLightFade(key:AnnexLightRoom,x:number,y:number,z:number){
+  const {bounds:b,roof,spill,falloff}=ANNEX_LIGHTS[key];
+  const distance=Math.max(0,b.x1-x,x-b.x2,b.z1-z,z-b.z2,y-roof);
+  const t=Math.min(1,distance/spill);
+  return (1-t*t*(3-2*t))**falloff;
+}
+export function annexSupplyBounds(key:AnnexLightRoom) {
+  const {bounds:b,roof,spill}=ANNEX_LIGHTS[key],padding=spill+ESTATE_PROBE_SPACING;
+  return {x1:b.x1-padding,x2:b.x2+padding,z1:b.z1-padding,z2:b.z2+padding,y1:-.5,y2:roof+padding};
+}

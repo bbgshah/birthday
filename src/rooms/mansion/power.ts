@@ -2,8 +2,7 @@ import { Fn, If, positionWorld, uniform, vec3, float } from "three/tsl";
 import { CONTROL_ROOMS, AUDITORIUM, CONTROL_HEIGHT, TIER_Y } from "../auditorium/layout";
 import { BASEMENT_Y, cinemaWorld, LIFT } from "./basement";
 import { CORE, SUITES, UPPER, type Bounds } from "./layout";
-import { CONSERVATORY } from "./conservatory-layout.ts";
-import { WELLNESS } from "./wellness-layout.ts";
+import { annexSupplyBounds } from "./annex-lighting.ts";
 import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
 
 const circuits = {
@@ -110,8 +109,10 @@ const regions = [
     return region(circuit, edge(west ? CORE.x1 : 25.2, west ? 10.8 : CORE.x2, [-10, -3, 11.7][row], [-3, 11.7, 20][row]), -.23, UPPER + .015);
   }),
   region("foyer", CORE, -.23, UPPER + .015),
-  region("conservatory",edge(CONSERVATORY.x1-.3,CONSERVATORY.x2+.3,CONSERVATORY.z1-.45,CONSERVATORY.z2+.45),-.2,CONSERVATORY.ridge+.15),
-  region("wellness",edge(WELLNESS.x1-.28,WELLNESS.x2+.28,WELLNESS.z1-.28,WELLNESS.z2+.28),-.2,WELLNESS.height+.22),
+  ...(["conservatory","wellness"] as const).map(circuit=>{
+    const bounds=annexSupplyBounds(circuit);
+    return region(circuit,bounds,bounds.y1,bounds.y2);
+  }),
 ];
 
 const calculateBakedSupply = Fn(() => {
