@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import {paint} from "../auditorium/tex";
 import {isMobileScreen} from "../../video-render";
-import {waterNormalPixels,waterNormalSize,rippleAdvance} from "./water-normals.ts";
+import {waterNormalPixels,waterNormalSize,waterCausticPixels,rippleAdvance} from "./water-normals.ts";
 
-let normals:THREE.CanvasTexture|undefined,depthTint:THREE.CanvasTexture|undefined;
+let normals:THREE.CanvasTexture|undefined,caustics:THREE.CanvasTexture|undefined;
 function sharedNormals(){
   if(!normals){
     const size=waterNormalSize(isMobileScreen(navigator)),data=waterNormalPixels(size);
@@ -13,21 +13,26 @@ function sharedNormals(){
   }
   return normals;
 }
-function shallowTint(){
-  return depthTint??=paint(96,96,(c,w,h)=>{
-    const tint=c.createRadialGradient(w/2,h/2,w*.08,w/2,h/2,w*.72);
-    tint.addColorStop(0,"#afc7c6");tint.addColorStop(.55,"#c4dddd");tint.addColorStop(1,"#e2efdb");
-    c.fillStyle=tint;c.fillRect(0,0,w,h);
-  });
+function sharedCaustics(){
+  if(!caustics){
+    const size=waterNormalSize(isMobileScreen(navigator)),data=waterCausticPixels(size);
+    caustics=paint(size,size,(c,w,h)=>{const image=c.createImageData(w,h);image.data.set(data);c.putImageData(image,0,0);});
+    caustics.name="Shallow water refracted light";
+    caustics.wrapS=caustics.wrapT=THREE.RepeatWrapping;
+  }
+  return caustics;
 }
 export function waterSurface(name:string,envMap:THREE.Texture|null,color:number,repeat:[number,number]) {
-  const normal=sharedNormals().clone();normal.repeat.set(...repeat);
+  const normal=sharedNormals().clone(),tint=sharedCaustics().clone();
+  normal.repeat.set(...repeat);tint.repeat.set(...repeat);
   // Water is a dielectric (IOR 1.333), not tinted metal. The standard PBR
   // Fresnel response keeps head-on water dark and grazing views reflective.
-  const material=new THREE.MeshPhysicalMaterial({name,color,map:shallowTint(),ior:1.333,metalness:0,
+  const material=new THREE.MeshPhysicalMaterial({name,color,map:tint,ior:1.333,metalness:0,
     roughness:.14,specularIntensity:1,envMap,envMapIntensity:1.2,normalMap:normal,
     normalScale:new THREE.Vector2(.29,.29),userData:{estateReflection:"glass",waterSurface:true}});
-  return {material,step(dt:number,moving:boolean){rippleAdvance(normal.offset,dt,moving);}};
+  // Reuse the existing albedo sample; the caustic and normal fields
+  // share phase without repainting or uploading a texture every frame.
+  return {material,step(dt:number,moving:boolean){rippleAdvance(normal.offset,dt,moving);tint.offset.copy(normal.offset);}};
 }
 
 export function waterJets(root:THREE.Group,curves:THREE.QuadraticBezierCurve3[],envMap:THREE.Texture|null,name:string,dropName:string){

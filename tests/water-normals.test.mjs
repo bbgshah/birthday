@@ -19,3 +19,19 @@ test("water phase is continuous when a pump is switched and bounded after sleep"
  rippleAdvance(offset,.05,false);assert.ok(Math.abs(offset.x-before.x)<.001);
  rippleAdvance(offset,100,true);assert.ok(offset.x>=0&&offset.x<1&&offset.y>=0&&offset.y<1);
 });
+
+test("shallow-water caustics follow a bounded periodic wave-curvature concentration",async()=>{
+ const {waterCausticFocus,waterCausticPixels}=await import("../src/rooms/mansion/water-normals.ts");
+ const data=waterCausticPixels(128),again=waterCausticPixels(128);
+ assert.deepEqual(data,again);
+ let max=0,min=255,sum=0;
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  const u=(x+.5)/128,v=(y+.5)/128,a=waterCausticFocus(u,v),i=4*(y*128+x);
+  assert.ok(a>=0&&a<=1);
+  assert.ok(Math.abs(a-waterCausticFocus(u+1,v-1))<1e-10);
+  assert.equal(data[i+3],255);
+  max=Math.max(max,data[i+1]);min=Math.min(min,data[i+1]);sum+=data[i+1];
+ }
+ assert.ok(max-min>15&&max<=224&&min>=202);
+ assert.ok(sum/(128*128)>202&&sum/(128*128)<222);
+});
