@@ -1,61 +1,27 @@
 import * as T from "three";
-import { paint, rng, woodTexture } from "./tex";
+import { paint, woodTexture } from "./tex";
+import { galleryMapSizes,generateGalleryPixels,type GalleryFinish } from "./gallery-material-model.ts";
+import {isMobileScreen} from "../../video-render";
 
-// Shared finishes for the speaker gallery. Textures come from the auditorium's own generators so both spaces match.
-const wrap = (t: T.Texture) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 1); return t; };
-
-// One shared static tile. Stamped ridges have a shadow lip and a narrow crown.
-function treadPlate(){
-  return wrap(paint(512,512,(c,w,h)=>{
-    const roll=c.createLinearGradient(0,0,0,h);
-    for(const [k,v] of ["#929ca5","#c9d1d5","#abb6bf","#dbe0e2","#929ca5"].entries())
-      roll.addColorStop(k/4,v);
-    c.fillStyle=roll;c.fillRect(0,0,w,h);
-    const noise=rng(31);
-    for(let i=0;i<1600;i++){
-      c.fillStyle=noise()<.5?"#ffffff13":"#12283a12";
-      c.fillRect(noise()*w,noise()*h,noise()*92,.75);
-    }
-    for(let j=0;j<16;j++)for(let i=0;i<16;i++){
-      c.save();c.translate(i*32+16,j*32+16);c.rotate((i+j)%2?Math.PI/4:-Math.PI/4);
-      const rib=c.createLinearGradient(0,-4,0,4);
-      rib.addColorStop(0,"#62707c");rib.addColorStop(.26,"#f8fbff");
-      rib.addColorStop(.58,"#aebac1");rib.addColorStop(1,"#49525c");
-      c.fillStyle=rib;c.beginPath();c.ellipse(0,0,15,4,0,0,Math.PI*2);c.fill();c.restore();
-    }
-    c.strokeStyle="#596673";c.lineWidth=2;c.strokeRect(0,0,w,h);
-  }));
-}
-
-function brushedSteel() {
-  const r = rng(11);
-  return wrap(paint(256, 256, (c, w, h) => {
-    c.fillStyle = "#c6cacf"; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 520; i++) {
-      const y = r() * h, x = r() * w, len = 30 + r() * 150;
-      c.strokeStyle = r() > .5 ? `rgba(255,255,255,${.05 + r() * .12})` : `rgba(0,0,0,${.05 + r() * .1})`;
-      c.lineWidth = .6 + r() * .8;
-      for (const dx of [0, -w]) { c.beginPath(); c.moveTo(x + dx, y); c.lineTo(x + dx + len, y + (r() - .5) * .8); c.stroke(); }
-    }
-  }));
-}
-function clothTexture() {
-  return wrap(paint(128, 128, (c, w, h) => {
-    c.fillStyle = "#cfcfd4"; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#3a3a40";
-    for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) { c.beginPath(); c.arc(x + (y / 4 % 2 ? 2 : 0) + 1, y + 1, 1.15, 0, 6.3); c.fill(); }
-  }));
-}
-function weaveTexture() {
-  return wrap(paint(64, 64, (c, w, h) => {
-    c.fillStyle = "#b9b9bd"; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#e6e6ea";
-    for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) c.fillRect(x + (y / 4 % 2 ? 2 : 0), y, 2, 2);
-  }));
+// Immutable, shared colour tiles carry the material microrelief. The
+// gallery remains one prelit vertex-colour pipeline, with no normal maps,
+// extra fragment texture fetches, dynamic lights or geometry changes.
+function finish(kind:GalleryFinish,size:number,repeatX=1,repeatY=repeatX){
+  const pixels=generateGalleryPixels(kind,size);
+  const map=paint(size,size,(ctx,w,h)=>{
+    const image=ctx.createImageData(w,h);image.data.set(pixels);ctx.putImageData(image,0,0);
+  });
+  map.name="Gallery "+kind;
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(repeatX,repeatY);
+  return map;
 }
 let textures: ReturnType<typeof make> | undefined;
 function make() {
-  return { wood: woodTexture(), deck: treadPlate(), steel: brushedSteel(), cloth: clothTexture(), weave: weaveTexture() };
+  const mobile=isMobileScreen(navigator),sizes=galleryMapSizes(mobile);
+  // A 16-thread tile repeated 12 times creates short-scale acoustic weave
+  // on the wall bays; the cone has its own tighter twill and cabinet paint.
+  return {wood:woodTexture(),deck:finish("deck",sizes.deck),steel:finish("steel",sizes.steel),
+    cloth:finish("cloth",sizes.cloth,12),weave:finish("weave",sizes.weave,5,6),shell:finish("shell",sizes.shell,3)};
 }
 export const tex = () => (textures ??= make());
 

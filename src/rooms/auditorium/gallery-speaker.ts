@@ -1,5 +1,6 @@
 import * as T from "three";
 import { at, litMat, merge, tex, cylGeo, boxGeo } from "./gallery-kit";
+import {cabinetVertexShade} from "./gallery-material-model.ts";
 import { SPEAKER_SCALE } from "./hall-speakers";
 import { roundedBoxGeometry } from "./kit";
 
@@ -24,7 +25,7 @@ const finish = (parts: Parts) => {
   for (const key of KEYS) {
     if (!parts[key].length) continue;
     const g = merge(parts[key]), n = g.getAttribute("normal"), col = new Float32Array(n.count * 3);
-    for (let i = 0; i < n.count; i++) col.fill(.45 + .55 * Math.max(0, n.getY(i) * .55 + n.getZ(i) * .6 + .25), i * 3, i * 3 + 3);
+    for (let i = 0; i < n.count; i++) col.fill(cabinetVertexShade(key,n.getX(i),n.getY(i),n.getZ(i)), i * 3, i * 3 + 3);
     g.setAttribute("color", new T.BufferAttribute(col, 3));
     out[key] = g;
   }
@@ -133,7 +134,7 @@ export function glandSide(upper: boolean) {
 export function cabinetMaterials() {
   const t = tex();
   return {
-    shell: litMat(0x242528), cloth: litMat(0x333438, t.cloth), cone: litMat(0x4a4a50, t.weave),
+    shell: litMat(0x27282b, t.shell), cloth: litMat(0x333438, t.cloth), cone: litMat(0x4a4a50, t.weave),
     rubber: litMat(0x1a1a1d), steel: litMat(0xc8ccd2, t.steel), brass: litMat(0xf0b070, t.steel),
     cable: litMat(0x55555c),
   };
