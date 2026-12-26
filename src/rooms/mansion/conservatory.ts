@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {createContactShadows} from "./contact-shadows";
 import { boxG, cylG, rboxG } from "../auditorium/prop";
 import { paint, rng } from "../auditorium/tex";
 import { wettableSurface } from "./wet-surfaces";
@@ -14,6 +15,7 @@ import { CONSERVATORY as B, CONSERVATORY_ENTRY as DOOR, CONSERVATORY_LIGHT_Z, co
 // piece uses the existing estate batch, materials and collision registry.
 export function buildConservatory(root: THREE.Group, kit: Kit, interact: Interact, sit?: (spot: Seating)=>void) {
   const {batch,box,block,materials:m}=kit;
+  const shadow=createContactShadows(batch);
   const width=B.x2-B.x1,depth=B.z2-B.z1;
   const inside=(p:Point)=>Math.abs(p.y-EYE)<.5 && within(B,p.x,p.z);
   const trim=m.hardware, frame=m.iron;
@@ -125,6 +127,8 @@ export function buildConservatory(root: THREE.Group, kit: Kit, interact: Interac
         sit({k:"bench",n:"Conservatory seat",x:sx,y:1.20,z:sz,yaw,pitch:0,
           out:{x:sx-Math.sin(yaw)*1.16,z:sz-Math.cos(yaw)*1.16,yaw}}));
     }
+    shadow(x,.012,z,w+.25,1.12,yaw,"soft");
+    for(const dx of [-1.51,1.51])for(const dz of [-.29,.29])shadow.foot(x,.012,z,yaw,dx,dz,.22);
     block(x,z,w,.94,0,1.06);
     const tz=z-Math.cos(yaw)*2.25;
     batch.add(cylG(.65,.65,.07,40),m.stone,[x,.57,tz]);
@@ -133,6 +137,7 @@ export function buildConservatory(root: THREE.Group, kit: Kit, interact: Interac
     box(.25,.045,.32,[x-.18,.625,tz],m.walnut,.012);
     box(.20,.034,.27,[x-.18,.665,tz+.02],m.iron,.01);
     batch.add(cylG(.13,.11,.20,24),m.stone,[x+.28,.70,tz-.04]);
+    shadow(x,.012,tz,1.48,1.48,0,"soft");shadow(x,.012,tz,.94,.94,0,"base");
     block(x,tz,1.28,1.28,0,.65);
   }
   bench(.04,Math.PI);
@@ -163,6 +168,7 @@ export function buildConservatory(root: THREE.Group, kit: Kit, interact: Interac
       batch.rod([x,level-.15,z],[sx,level,sz],.012,foliage[i%foliage.length],6);
       batch.add(leaf,foliage[i%foliage.length],[sx,level,sz],[-.38+.58*random(),yaw,0],leafScale);
     }
+    shadow(x,.012,z,.88,.88,0,"base");
     block(x,z,.86,.86,0,.65);
   }
   return (p:Point,dt:number)=>{door(p,dt);for(const curtain of curtains)curtain(dt);};

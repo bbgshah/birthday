@@ -34,3 +34,13 @@ test("furniture foot coordinates follow the same rotations as the batch frame",(
   const back=contactPoint(5,8,Math.PI,.2,-.3);
   assert.ok(Math.abs(back.x-4.8)<1e-9&&Math.abs(back.z-8.3)<1e-9);
 });
+
+
+test("rotated contact stamps stay horizontal and align with the furniture footprint",async()=>{
+ const {Euler,Vector3}=await import("three"),{contactStampRotation,contactPoint}=await import("../src/rooms/mansion/contact-shadow-model.ts");
+ for(const yaw of [0,.31,Math.PI/2,Math.PI,-Math.PI/2,2.71]){
+  const rotation=new Euler(...contactStampRotation(yaw),"YXZ"),normal=new Vector3(0,0,1).applyEuler(rotation),right=new Vector3(1,0,0).applyEuler(rotation),expected=contactPoint(0,0,yaw,1,0);
+  assert.ok(Math.abs(normal.y-1)<1e-10&&Math.abs(normal.x)<1e-10&&Math.abs(normal.z)<1e-10);
+  assert.ok(Math.abs(right.x-expected.x)<1e-10&&Math.abs(right.z-expected.z)<1e-10);
+ }
+});

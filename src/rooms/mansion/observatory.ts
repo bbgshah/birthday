@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {createContactShadows} from "./contact-shadows";
 import { Batch,boxG,cylG,rboxG } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
 import { wettableSurface } from "./wet-surfaces";
@@ -14,6 +15,7 @@ import { OBSERVATORY as B,OBSERVATORY_ENTRY as ENTRY,OBSERVATORY_PATH as PATH,OB
 
 export function buildObservatory(root:THREE.Group,kit:Kit,interact:Interact,sit?:(spot:Seating)=>void){
   const {batch,box,block,materials:m}=kit;
+  const shadow=createContactShadows(batch);
   const w=B.x2-B.x1,d=B.z2-B.z1;
   const paving=wettableSurface(m.stone),border=wettableSurface(m.trim);
   const inside=(p:Point)=>Math.abs(p.y-EYE)<.6&&within(B,p.x,p.z);
@@ -66,6 +68,7 @@ export function buildObservatory(root:THREE.Group,kit:Kit,interact:Interact,sit?
   for(const x of [west,east])for(const z of [B.z1+.56,B.z+.05,B.z2-.56]){
     box(.24,2.95,.24,[x,1.49,z],m.iron,.025);
     box(.37,.16,.37,[x,.12,z],m.stone,.025);
+    shadow(x,.04,z,.57,.57,0,"base");
     block(x,z,.37,.37,0,3.05);
   }
   for(const x of [west,east])box(.19,.28,d-1,[x,3.02,B.z],m.walnut,.026);
@@ -97,6 +100,8 @@ export function buildObservatory(root:THREE.Group,kit:Kit,interact:Interact,sit?
       for(const dz of [-.44,.44])f.add(cylG(.024,.035,.23,12),m.hardware,[side*.34,.105,dz]);
     }
     const alongZ=Math.abs(Math.sin(yaw))<.5,depth=alongZ?1.27:.94,width=alongZ?.94:1.27;
+    shadow(x,.04,z,1.16,1.43,yaw,"soft");
+    for(const dx of [-.34,.34])for(const dz of [-.44,.44])shadow.foot(x,.04,z,yaw,dx,dz,.21);
     block(x,z,width,depth,0,1.04);
     if(sit)interact([1.12,.75,1.12],{x,y:.55,z},sky?"Look at the night sky":"Sit in observatory",2.6,inside,()=>{
       const moon=celestialSample(new Date()),look=sky&&moon.moonVisible>.15;
@@ -110,6 +115,7 @@ export function buildObservatory(root:THREE.Group,kit:Kit,interact:Interact,sit?
   for(const z of [-25,-21.75,-18.5]){
     batch.add(cylG(.42,.42,.065,32),m.stone,[-4.9,.54,z]);
     batch.add(cylG(.047,.08,.47,16),m.brass,[-4.9,.27,z]);
+    shadow(-4.9,.04,z,.99,.99,0,"soft");shadow(-4.9,.04,z,.30,.30,0,"foot");
     block(-4.9,z,.82,.82,0,.59);
   }
 
@@ -121,6 +127,8 @@ export function buildObservatory(root:THREE.Group,kit:Kit,interact:Interact,sit?
     batch.rod([SCOPE.x+Math.cos(a)*.38,.65,SCOPE.z+Math.sin(a)*.38],[SCOPE.x,.83,SCOPE.z],.022,m.hardware,8);
   }
   batch.add(cylG(.17,.22,.26,20),m.hardware,[SCOPE.x,SCOPE.y-.14,SCOPE.z]);
+  shadow(SCOPE.x,.04,SCOPE.z,1.62,1.62,0,"soft");
+  for(let i=0;i<3;i++){const a=i*Math.PI*2/3;shadow(SCOPE.x+Math.cos(a)*.66,.04,SCOPE.z+Math.sin(a)*.66,.25,.25,0,"foot");}
   block(SCOPE.x,SCOPE.z,1.38,1.38,0,2.1);
   const tube=new THREE.Group(),parts=new Batch();tube.name="Observatory tracking telescope";tube.position.set(SCOPE.x,SCOPE.y,SCOPE.z);
   parts.add(cylG(.155,.155,1.07,36),m.stone,[0,.14,0]);

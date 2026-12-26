@@ -18,6 +18,11 @@ export function contactPoint(x:number,z:number,yaw:number,dx:number,dz:number) {
   const c=Math.cos(yaw),s=Math.sin(yaw);
   return {x:x+c*dx+s*dz,z:z-s*dx+c*dz};
 }
+// Batch.add uses YXZ: pitch the stamp flat, then turn it around world Y.
+// Keep this rotation convention paired with contactPoint.
+export function contactStampRotation(yaw:number):[number,number,number]{
+  return [-Math.PI/2,yaw,0];
+}
 export const CONTACT_TILE=96;
 export function contactAtlas(){
   const size=CONTACT_TILE,width=CONTACT_PROFILES.length*size,pixels=new Uint8ClampedArray(width*size*4);

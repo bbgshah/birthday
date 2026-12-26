@@ -1,4 +1,5 @@
 import { wettableSurface } from "./wet-surfaces";
+import {createContactShadows} from "./contact-shadows";
 import * as THREE from "three";
 import { boxG,cylG,rboxG } from "../auditorium/prop";
 import { paint } from "../auditorium/tex";
@@ -13,6 +14,7 @@ import { WELLNESS as B,WELLNESS_ENTRY as DOOR,WELLNESS_POOL as POOL,WELLNESS_PAT
 
 export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (spot:Seating)=>void) {
   const {batch,box,block,materials:m}=kit;
+  const shadow=createContactShadows(batch);
   const inside=(p:Point)=>Math.abs(p.y-EYE)<.5&&within(B,p.x,p.z);
   const width=B.x2-B.x1,depth=B.z2-B.z1;
   // Limestone plinth and flush marbled floor preserve estate design language.
@@ -94,6 +96,7 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
   const water=waterSurface("Wellness hydrotherapy water",m.glass.envMap,0x317477,[2.35,1.85]);
   water.material.userData.wellnessWater=true;
   batch.add(new THREE.PlaneGeometry(POOL.width-.20,POOL.depth-.20),water.material,[POOL.x,POOL.height+.015,POOL.z],[-Math.PI/2,0,0]);
+  shadow(POOL.x,.028,POOL.z,POOL.width+.82,POOL.depth+.82,0,"base");
   block(POOL.x,POOL.z,POOL.width+.28,POOL.depth+.28,0,POOL.height+.12);
 
   // Six stainless jet nozzles, synchronized state and local animated droplets.
@@ -112,6 +115,7 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
   const switchX=B.x+.94,switchZ=POOL.z+POOL.depth/2+.50;
   box(.33,.83,.26,[switchX,.415,switchZ],m.iron,.03);
   box(.32,.15,.30,[switchX,.86,switchZ],m.hardware,.028);
+  shadow(switchX,.028,switchZ,.55,.48,0,"base");
   block(switchX,switchZ,.35,.31,0,.98);
   const indicator=new THREE.MeshBasicMaterial({color:0x8ce6b5});
   box(.10,.024,.10,[switchX,.95,switchZ],indicator,.009);
@@ -137,12 +141,15 @@ export function buildWellness(root:THREE.Group,kit:Kit,interact:Interact,sit?: (
         sit({k:"bench",n:"Wellness lounge seat",x:sx,y:1.20,z:sz,yaw,pitch:0,
           out:{x:sx-Math.sin(yaw)*1.13,z:sz-Math.cos(yaw)*1.13,yaw}}));
     }
+    shadow(x,.028,z,3.79,1.16,yaw,"soft");
+    for(const dx of [-1.5,1.5])for(const dz of [-.30,.30])shadow.foot(x,.028,z,yaw,dx,dz,.22);
     block(x,z,.94,3.52,0,1.13);
     const tableX=x-side*1.99;
     batch.add(cylG(.34,.34,.07,28),m.stone,[tableX,.60,z]);
     batch.add(cylG(.053,.075,.49,16),m.brass,[tableX,.31,z]);
     batch.add(cylG(.23,.25,.06,22),m.hardware,[tableX,.07,z]);
     batch.add(cylG(.09,.073,.12,20),m.privacyGlass,[tableX,.695,z]);
+    shadow(tableX,.028,z,.75,.75,0,"base");
     block(tableX,z,.68,.68,0,.65);
   }
 

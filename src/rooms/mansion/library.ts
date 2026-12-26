@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {createContactShadows} from "./contact-shadows";
 import {boxG,cylG,rboxG} from "../auditorium/prop";
 import {paint,rng} from "../auditorium/tex";
 import {partyAction,sharedPanel} from "../../party-state";
@@ -13,6 +14,7 @@ import {LIBRARY as B,LIBRARY_ENTRY as ENTRY,LIBRARY_PATH as PATH,DRAUGHTS_TABLE 
 
 export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(spot:Seating)=>void){
  const {batch,box,block,materials:m}=kit,W=B.x2-B.x1,D=B.z2-B.z1;
+ const shadow=createContactShadows(batch);
  const inside=(p:Point)=>Math.abs(p.y-EYE)<.65&&within(B,p.x,p.z);
  // A stone plinth and original marble finish, with a flush connection
  // to the existing north walkway and quiet walnut interior.
@@ -102,6 +104,7 @@ export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
    }
   }
   box(1.61,.09,.47,[x,3.51,shelfZ+.06],m.brass,.012);
+  shadow(x,.025,shelfZ+.1,1.91,.83,0,"base");
   block(x,shelfZ+.1,1.76,.64,0,3.55);
  }
  // Two reading chairs and low tables look toward the glazing.
@@ -114,6 +117,8 @@ export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
    f.add(rboxG(.13,.20,.83,.035),m.walnut,[a*.455,.69,0]);
    for(const z of [-.32,.32])f.add(cylG(.03,.04,.27,12),m.brass,[a*.34,.135,z]);
   }
+  shadow(s.x,.025,s.z,1.20,1.20,s.yaw,"soft");
+  for(const a of [-1,1])for(const z of [-.32,.32])shadow.foot(s.x,.025,s.z,s.yaw,a*.34,z,.21);
   block(s.x,s.z,1.0,1.0,0,1.35);
   if(sit)interact([1.05,1.25,1.05],{x:s.x,y:.66,z:s.z},"Read in armchair",2.5,inside,()=>sit({
    k:"bench",n:"Library reading chair "+(i+1),x:s.x,y:1.18,z:s.z,yaw:s.yaw,pitch:-.04,
@@ -123,6 +128,7 @@ export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
   batch.add(cylG(.34,.39,.065,32),m.stone,[x,.61,z]);
   batch.add(cylG(.048,.085,.57,20),m.brass,[x,.31,z]);
   batch.add(cylG(.27,.29,.055,24),m.iron,[x,.032,z]);
+  shadow(x,.025,z,.79,.79,0,"base");
   block(x,z,.72,.72,0,.67);
  }
 
@@ -131,6 +137,8 @@ export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
  const boardW=8*TABLE.cell;
  box(1.70,.124,1.87,[TABLE.x,TABLE.y-.087,TABLE.z],m.walnut,.045);
  for(const sx of [-1,1])for(const sz of [-1,1])box(.13,.70,.13,[TABLE.x+sx*.66,.36,TABLE.z+sz*.74],m.walnut,.018);
+ shadow(TABLE.x,.025,TABLE.z,1.96,2.10,0,"soft");
+ for(const sx of [-1,1])for(const sz of [-1,1])shadow.foot(TABLE.x,.025,TABLE.z,0,sx*.66,sz*.74,.27);
  block(TABLE.x,TABLE.z,1.7,1.87,0,TABLE.y);
  box(boardW+.065,.035,boardW+.065,[TABLE.x,TABLE.y-.017,TABLE.z],m.brass,.012);
  const white=new THREE.MeshStandardMaterial({color:0xdfc69b,roughness:.55}),dark=new THREE.MeshStandardMaterial({color:0x48372e,roughness:.48});
@@ -153,6 +161,8 @@ export function buildLibrary(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
   const z=TABLE.z+side*1.06,yaw=side<0?Math.PI:0;
   box(.68,.12,.64,[TABLE.x,.43,z],m.walnut,.04);box(.64,.13,.60,[TABLE.x,.54,z],m.linen,.05);
   for(const a of [-1,1])for(const b of [-1,1])box(.07,.40,.07,[TABLE.x+a*.24,.22,z+b*.21],m.walnut,.012);
+  shadow(TABLE.x,.025,z,.91,.88,0,"soft");
+  for(const a of [-1,1])for(const b of [-1,1])shadow.foot(TABLE.x,.025,z,0,a*.24,b*.21,.16);
   block(TABLE.x,z,.70,.66,0,.63);
   if(sit)interact([.72,.62,.69],{x:TABLE.x,y:.46,z},"Sit at draughts table",2.3,inside,()=>sit({
    k:"bench",n:side<0?"Red side draughts seat":"Ivory side draughts seat",x:TABLE.x,y:1.18,z,yaw,pitch:-.32,

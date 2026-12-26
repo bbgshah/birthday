@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {createContactShadows} from "./contact-shadows";
 import { Batch,boxG,cylG,rboxG } from "../auditorium/prop";
 import { paint,rng } from "../auditorium/tex";
 import { sharedSwitch } from "../../party-state";
@@ -52,6 +53,7 @@ function abstractPrint(seed:number){
 
 export function buildAtelier(root:THREE.Group,kit:Kit,interact:Interact,sit?:(spot:Seating)=>void){
   const {batch,box,block,materials:m}=kit,W=B.x2-B.x1,D=B.z2-B.z1;
+  const shadow=createContactShadows(batch);
   const inside=(p:Point)=>Math.abs(p.y-EYE)<.55&&within(B,p.x,p.z);
   // Flush plinth, tiled marble gallery and a continuation of the arrival drive.
   box(W+.3,.07,D+.3,[B.x,-.018,B.z],m.limestone);
@@ -131,6 +133,7 @@ export function buildAtelier(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
   batch.add(cylG(platform,platform+.10,.24,48),m.limestone,[S.x,.12,S.z]);
   batch.add(cylG(platform-.025,platform-.025,.09,48),m.iron,[S.x,.28,S.z]);
   batch.add(cylG(.88,.88,.035,48),m.brass,[S.x,.34,S.z]);
+  shadow(S.x,.022,S.z,2.73,2.73,0,"base");
   block(S.x,S.z,2.43,2.43,0,2.5);
   const moving=new THREE.Group();moving.name="Atelier rotating ribbon";moving.position.set(S.x,.37,S.z);root.add(moving);
   const part=new Batch();
@@ -146,12 +149,14 @@ export function buildAtelier(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
   box(.31,.79,.32,[controlX,.395,S.z],m.iron,.035);
   box(.33,.12,.34,[controlX,.84,S.z],m.hardware,.025);
   box(.105,.025,.105,[controlX,.918,S.z],glow,.012);
+  shadow(controlX,.022,S.z,.5,.5,0,"base");
   block(controlX,S.z,.35,.35,0,.94);
   interact([.4,1,.4],{x:controlX,y:.57,z:S.z},"Rotate silver sculpture",2.5,inside,()=>{turned=!turned;});
 
   for(const side of [-1,1]){
     const z=B.z+side*3.83,x=46.65;
     box(.95,.78,.95,[x,.39,z],m.stone,.055);
+    shadow(x,.022,z,1.22,1.22,0,"base");
     block(x,z,.98,.98,0,1.8);
     if(side<0){
       const vessel=new THREE.LatheGeometry([new THREE.Vector2(.12,0),new THREE.Vector2(.28,.08),new THREE.Vector2(.35,.42),new THREE.Vector2(.22,.81),new THREE.Vector2(.17,.88),new THREE.Vector2(.13,.88)],48);
@@ -166,6 +171,8 @@ export function buildAtelier(root:THREE.Group,kit:Kit,interact:Interact,sit?:(sp
     f.add(rboxG(1.7,.15,.79,.06),m.walnut,[0,.30,0]);
     f.add(rboxG(1.64,.15,.73,.07),m.linen,[0,.45,0]);
     for(const dx of [-.65,.65])for(const dz of [-.27,.27])f.add(cylG(.025,.035,.30,12),m.brass,[dx,.15,dz]);
+    shadow(seat.x,.022,seat.z,1.98,1.04,seat.yaw,"soft");
+    for(const dx of [-.65,.65])for(const dz of [-.27,.27])shadow.foot(seat.x,.022,seat.z,seat.yaw,dx,dz,.21);
     block(seat.x,seat.z,1.7,.79,0,.55);
     if(sit)interact([1.73,.58,.86],{x:seat.x,y:.48,z:seat.z},"Sit in art atelier",2.5,inside,()=>sit({
       k:"bench",n:"Art atelier bench "+(i+1),x:seat.x,y:1.18,z:seat.z,yaw:seat.yaw,pitch:0,

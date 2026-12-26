@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { paint } from "../auditorium/tex";
 import type { Batch } from "../auditorium/prop";
-import { CONTACT_PROFILES,CONTACT_TILE,contactAtlas,contactPoint,type ContactProfile } from "./contact-shadow-model.ts";
+import { CONTACT_PROFILES,CONTACT_TILE,contactAtlas,contactPoint,contactStampRotation,type ContactProfile } from "./contact-shadow-model.ts";
 
 let shared:{material:THREE.MeshBasicMaterial;stamps:Record<ContactProfile,THREE.PlaneGeometry>}|undefined;
 function contactStamps(){
@@ -14,7 +14,7 @@ function contactStamps(){
   map.anisotropy=2;
   const material=new THREE.MeshBasicMaterial({
     color:0x000000,map,transparent:true,depthWrite:false,toneMapped:false,
-    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,userData:{contactShadow:true},
   });
   const stamps=Object.fromEntries(CONTACT_PROFILES.map((profile,i)=>{
     const stamp=new THREE.PlaneGeometry(1,1),uv=stamp.getAttribute("uv");
@@ -27,7 +27,7 @@ function contactStamps(){
 export function createContactShadows(batch:Batch) {
   const {stamps,material}=contactStamps();
   function shadow(x:number,y:number,z:number,width:number,depth:number,yaw=0,profile:ContactProfile="soft"){
-    batch.add(stamps[profile],material,[x,y+.003,z],[-Math.PI/2,yaw,0],[width,depth,1]);
+    batch.add(stamps[profile],material,[x,y+.003,z],contactStampRotation(yaw),[width,depth,1]);
   }
   return Object.assign(shadow,{
     foot(x:number,y:number,z:number,yaw:number,dx:number,dz:number,diameter:number){
