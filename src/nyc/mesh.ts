@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { CityMaterials } from "./materials.ts";
 import {roofPatchFor} from "./roof-patches.ts";
+import {buildContactShading} from "./contact-shading.ts";
 import { appearance, GRID, TILE, tileHeight, type Poly, type Ring, type Tile } from "./model.ts";
 type Point=[number,number,number];
 const WHITE=new THREE.Color(0xffffff);
@@ -93,7 +94,7 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean){
   for(const [polys,offset,mat,name,scale] of surfaces){
     const batch=new Batch();for(const p of polys)flatPoly(batch,p,(x,z)=>height(x,z)+offset,scale,WHITE,true);attach(g,batch,mat,name);
   }
-  const roof=new Batch(),cornice=new Batch(),contact=new Batch(),walls={brick:new Batch(),brick2:new Batch(),stone:new Batch(),stone2:new Batch(),glass:new Batch(),glass2:new Batch()};
+  const roof=new Batch(),cornice=new Batch(),walls={brick:new Batch(),brick2:new Batch(),stone:new Batch(),stone2:new Batch(),glass:new Batch(),glass2:new Batch()};
   let surveyedBuildings=0,measuredTriangles=0,fallbackTriangles=0;
   for(const b of tile.b){
     const [h,base,year,id,approx,poly]=b,look=appearance(b);
@@ -103,7 +104,6 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean){
     edgeWall(walls[tone],poly,y0-.8,plinth,c.clone().multiplyScalar(.78));
     if(y1>plinth)edgeWall(walls[tone],poly,plinth,y1,c);
     if(y1-y0>5){edgeWall(cornice,poly,y1-.24,y1+.08,c.clone().multiplyScalar(.72));}
-    if(poly[0]?.length)lineRibbon(contact,[...poly[0],poly[0][0],poly[0][1]],.7,(x,z)=>height(x,z)+.24);
     const tint=new THREE.Color(approx ? .68 : look.tint,approx ? .68 : look.tint,approx ? .68 : look.tint);
     const patch=roofPatchFor(tile,b);
     if(patch){
@@ -115,7 +115,7 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean){
     }else flatPoly(roof,poly,()=>y1,5,tint);
   }
   for(const k of ["brick","brick2","stone","stone2","glass","glass2"] as const)attach(g,walls[k],m[k],"Original "+k+" building facades");
-  attach(g,contact,m.contact,"Procedural ground contact shading");
+  const contact=buildContactShading(tile,m.contact,mobile,height);if(contact)g.add(contact);
   attach(g,cornice,m.roof,"Original building cornice bands");
   attach(g,roof,m.roof,"Measured-height building massing tops");
   if(surveyedBuildings)g.userData.surveyRoof={surveyYear:2017,buildings:surveyedBuildings,measuredTriangles,fallbackTriangles};

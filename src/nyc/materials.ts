@@ -171,7 +171,7 @@ export function createCityMaterials(){
     road:standard(surface("#3b4146",83),0xffffff,.96),
     walkway:standard(surface("#b5b3a7",239,true),0xffffff,.92),
     driveway:standard(surface("#a4a69b",245,true),0xffffff,.91),
-    contact:new THREE.MeshBasicMaterial({color:0x41382e,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}),
+    contact:new THREE.MeshBasicMaterial({color:0x41382e,transparent:true,opacity:.72,vertexColors:true,depthWrite:false,side:THREE.DoubleSide}),
     stripe:new THREE.MeshStandardMaterial({color:0xece6ce,roughness:.9,side:THREE.DoubleSide}),
     streetLampGlow:new THREE.MeshBasicMaterial({color:0xffd8a2,visible:false}),
     streetLightPool:new THREE.MeshBasicMaterial({map:poolTexture(),transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide,visible:false}),
