@@ -3,6 +3,7 @@ import { createHouse } from "../src/house";
 import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS } from "../src/rooms/mansion/reflection-probes.ts";
 import {REFLECTION_CAPTURE_POINTS} from "../src/rooms/mansion/reflection-capture-layout";
 import { staticCubemapCameras } from "./bake-cube-camera.ts";
+import {bakeSkyPixels} from "../src/rooms/mansion/baked-sky.ts";
 
 const SIZE = 256, COMPACT = 128;
 
@@ -58,21 +59,17 @@ export function bakeReflections() {
   atlas.height = COMPACT * REFLECTION_ROOMS.length;
   const pixels = atlas.getContext("2d")!;
   const high: Record<string,string> = {};
-  // Outdoor gradient reflected by garden glazing and water. The indoor
-  // captures retain their neutral studio illumination.
-  const skyGeometry=new THREE.SphereGeometry(82,48,24);
-  const positions=skyGeometry.getAttribute("position"), vertexColors=new Float32Array(positions.count*3);
-  const horizon=new THREE.Color(0xd5dfeb), zenith=new THREE.Color(0x689dda), earth=new THREE.Color(0x9aab9a);
-  const sunDirection=new THREE.Vector3(.55,.66,.52).normalize(), direction=new THREE.Vector3(), color=new THREE.Color();
-  for(let i=0;i<positions.count;i++){
-    direction.fromBufferAttribute(positions,i).normalize();
-    color.copy(horizon).lerp(direction.y>0?zenith:earth,THREE.MathUtils.smoothstep(Math.abs(direction.y),0,.9));
-    const glare=Math.max(0,direction.dot(sunDirection))**28*.24;
-    color.r+=glare;color.g+=glare*.87;color.b+=glare*.62;
-    vertexColors.set([color.r,color.g,color.b],i*3);
-  }
-  skyGeometry.setAttribute("color",new THREE.BufferAttribute(vertexColors,3));
-  const dome=new THREE.Mesh(skyGeometry,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,depthWrite:false,toneMapped:false}));
+  // Match the live two-layer cloud field in the static daytime sky. The
+  // same spherical sky surrounds every estate probe, including windows
+  // viewed from indoors; underground cinema captures remain unchanged.
+  const skyGeometry=new THREE.SphereGeometry(82,96,48);
+  const skyTexture=new THREE.DataTexture(bakeSkyPixels(),1024,512);
+  skyTexture.colorSpace=THREE.SRGBColorSpace;
+  skyTexture.wrapS=THREE.RepeatWrapping;
+  skyTexture.magFilter=THREE.LinearFilter;
+  skyTexture.minFilter=THREE.LinearMipmapLinearFilter;
+  skyTexture.generateMipmaps=skyTexture.needsUpdate=true;
+  const dome=new THREE.Mesh(skyGeometry,new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,toneMapped:false}));
   dome.position.set(18,1.65,35);
   dome.renderOrder=-100;
   dome.visible=false;
@@ -88,8 +85,8 @@ export function bakeReflections() {
     house.estate.visible = row < 2 || exterior || detail;
     house.liftShaft.visible = row < 2 || exterior || detail;
     house.cinema.visible = row >= 2 && !exterior && !detail;
-    dome.visible=exterior;
-    if(exterior)dome.position.fromArray(position);
+    dome.visible=house.estate.visible;
+    if(dome.visible)dome.position.fromArray(position);
     if (row === 2) {
       scene.background.setHex(0x262531);
       ambient.color.setHex(0xffdfbd);
@@ -137,6 +134,7 @@ export function bakeReflections() {
     high[names[row]]=hd.toDataURL("image/png").split(",")[1];
   }
   skyGeometry.dispose();
+  skyTexture.dispose();
   dome.material.dispose();
   renderer.dispose();
   THREE.ColorManagement.enabled=previousColorManagement;

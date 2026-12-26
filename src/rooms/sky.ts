@@ -1,30 +1,12 @@
-import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MathUtils, RepeatWrapping, Vector2, Vector3, type Scene } from "three";
+import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Vector2, Vector3, type Scene } from "three";
 import { Fn, If, float, mix, positionLocal, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
-import { rng } from "./auditorium/tex";
 import { moonAlbedo, type celestialSample } from "./mansion/celestial.ts";
-import { cirrusField,MIE_G } from "./mansion/sky-scattering.ts";
+import { skyField,MIE_G } from "./mansion/sky-scattering.ts";
 
 // Periodic octave noise and pinpoints share a single mipmapped texture.
 // The sky stays fixed under camera translation, including in reflection captures.
 function skyMap() {
-  const n = 256, data = new Uint8Array(n*n*4), random = rng(547);
-  for (let cells=4;cells<=128;cells*=2) {
-    const lattice = Float32Array.from({length:cells*cells},random);
-    const at = (x:number,y:number) => lattice[(x%cells)+(y%cells)*cells];
-    for (let y=0;y<n;y++) for (let x=0;x<n;x++) {
-      const u=x*cells/n,v=y*cells/n,i=Math.floor(u),j=Math.floor(v);
-      const f=MathUtils.smoothstep(u-i,0,1), g=MathUtils.smoothstep(v-j,0,1);
-      const a=MathUtils.lerp(at(i,j),at(i+1,j),f);
-      const b=MathUtils.lerp(at(i,j+1),at(i+1,j+1),f);
-      data[4*(x+y*n)] += Math.round(MathUtils.lerp(a,b,g)*480/cells);
-    }
-  }
-  const cirrus=cirrusField(n);
-  for (let i=0;i<data.length;i+=4) {
-    data[i+1]=random()<.002 ? 70+185*random() : 0;
-    data[i+2]=data[i+1] ? Math.round(255*random()) : 0;
-    data[i+3]=cirrus[i/4];
-  }
+  const n=256,data=skyField(n);
   const map = new DataTexture(data,n,n);
   map.wrapS=map.wrapT=RepeatWrapping;
   map.magFilter=LinearFilter;

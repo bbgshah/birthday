@@ -37,3 +37,28 @@ export function cirrusField(size:number){
  for(let y=0;y<size;y++)for(let x=0;x<size;x++)pixels[x+y*size]=Math.round(255*cirrusAt(x/size,y/size));
  return pixels;
 }
+
+// Original RGBA field used by the live sky, exposed to the offline
+// reflection baker so cloud structure cannot drift between the pipelines.
+export function skyField(n=256){
+ const data=new Uint8Array(n*n*4);
+ let seed=547;
+ const random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+ const lerp=(a:number,b:number,t:number)=>(1-t)*a+t*b;
+ for(let cells=4;cells<=128;cells*=2){
+  const lattice=Float32Array.from({length:cells*cells},random);
+  const at=(x:number,y:number)=>lattice[(x%cells)+(y%cells)*cells];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const u=x*cells/n,v=y*cells/n,i=Math.floor(u),j=Math.floor(v),f=smooth(u-i),g=smooth(v-j);
+   const a=lerp(at(i,j),at(i+1,j),f),b=lerp(at(i,j+1),at(i+1,j+1),f);
+   data[4*(x+y*n)]+=Math.round(lerp(a,b,g)*480/cells);
+  }
+ }
+ const cirrus=cirrusField(n);
+ for(let i=0;i<data.length;i+=4){
+  data[i+1]=random()<.002?70+185*random():0;
+  data[i+2]=data[i+1]?Math.round(255*random()):0;
+  data[i+3]=cirrus[i/4];
+ }
+ return data;
+}
