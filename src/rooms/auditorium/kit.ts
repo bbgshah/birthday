@@ -4,7 +4,9 @@ import { GeometryCache,geometryByteSize } from "../geometry-cache.ts";
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
-import { fabricTexture, leatherSurface, woodSurface } from "./tex";
+import { leatherSurface, woodSurface } from "./tex";
+import {CARPET_TILE_METRES,carpetUV} from "./carpet-surface.ts";
+import {isMobileScreen} from "../../video-render";
 
 // Shared materials and mesh helpers. Everything added straight to `parent` is flagged static so the
 // house's batching merges it; keep reusing these materials so batches stay small.
@@ -50,6 +52,8 @@ export function roundedBoxGeometry(w: number, h: number, d: number, radius = .04
 export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial) {
   const std = (color: number, roughness = .9, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const mobile=isMobileScreen(navigator);
+  const pile=(color:number,roughness:number)=>mobile?std(color,roughness):new THREE.MeshPhysicalMaterial({color,roughness,sheen:.26,sheenColor:new THREE.Color(color).lerp(new THREE.Color(0xb79e84),.38),sheenRoughness:.90});
   const mats = {
     stone: stone.clone(),
     brass: std(0x956e4b, .34, .67),
@@ -57,9 +61,9 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     wood: std(0x42271e, .63),
     base: std(0x2b1914, .73),
     ceiling: new THREE.MeshPhysicalMaterial({ color: 0x291b17, roughness: .77, clearcoat: .08, clearcoatRoughness: .5 }),
-    carpet: std(0x372824, .96),
+    carpet: pile(0x372824, .96),
     controlFloor: std(0x30221c, .89),
-    deck: std(0x402a21, .87),
+    deck: pile(0x402a21, .87),
     silver: silverSteel(),
     leather: new THREE.MeshPhysicalMaterial({ color: 0x3d201c, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
     dark: std(0x1a1a1d, .6, .3),
@@ -96,30 +100,39 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
   mats.backdrop.bumpMap = mats.backdrop.roughnessMap = timber.linear;
   mats.backdrop.bumpScale = .006;
   mats.backdrop.roughness = Math.min(1,mats.backdrop.roughness/.84);
-  mats.carpet.map = mats.deck.map = broadloom();
+  const carpet=broadloom();
+  for(const surface of [mats.carpet,mats.deck]){
+    surface.map=carpet.color;surface.bumpMap=surface.roughnessMap=carpet.linear;
+    surface.bumpScale=.0032;surface.userData.carpetTile=CARPET_TILE_METRES;
+  }
   for (const finish of [mats.wood, mats.wall, mats.ceiling, mats.base, mats.controlFloor]) {
     finish.map = timber.color;
     finish.bumpMap = finish.roughnessMap = timber.linear;
     finish.bumpScale = .006;
     finish.roughness = Math.min(1,finish.roughness/.84);
   }
-  mats.deck.bumpMap = mats.carpet.bumpMap = fabricTexture();
-  mats.deck.bumpScale = mats.carpet.bumpScale = .024;
   const upholstery=leatherSurface();
   mats.leather.map=upholstery.color;
   mats.leather.bumpMap=mats.leather.roughnessMap=upholstery.linear;
   mats.leather.bumpScale=.0055;
   mats.leather.roughness=.56;
 
+  function metricCarpet(g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number){
+    const tile=m.userData.carpetTile;
+    if(typeof tile!=="number")return g;
+    const pos=g.getAttribute("position"),normal=g.getAttribute("normal"),uv=g.getAttribute("uv");
+    for(let i=0;i<uv.count;i++)uv.setXY(i,...carpetUV(x+pos.getX(i),y+pos.getY(i),z+pos.getZ(i),normal.getX(i),normal.getY(i),normal.getZ(i),tile));
+    uv.needsUpdate=true;return g;
+  }
   function box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, to: THREE.Object3D = parent) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    const mesh = new THREE.Mesh(metricCarpet(new THREE.BoxGeometry(w,h,d),m,x,y,z), m);
     mesh.position.set(x, y, z);
     if (to === parent) mesh.userData.st = 1;
     to.add(mesh);
     return mesh;
   }
   function rbox(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, radius = .04, to: THREE.Object3D = parent) {
-    const mesh = new THREE.Mesh(roundedBoxGeometry(w, h, d, radius).clone(), m);
+    const mesh = new THREE.Mesh(metricCarpet(roundedBoxGeometry(w, h, d, radius).clone(),m,x,y,z), m);
     mesh.position.set(x, y, z);
     if (to === parent) mesh.userData.st = 1;
     to.add(mesh);
@@ -129,6 +142,11 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(b.x2 - b.x1, b.z2 - b.z1), m);
     mesh.position.set((b.x1 + b.x2) / 2, y, (b.z1 + b.z2) / 2);
     mesh.rotation.x = up ? -Math.PI / 2 : Math.PI / 2;
+    if(typeof m.userData.carpetTile==="number"){
+      const pos=mesh.geometry.getAttribute("position"),uv=mesh.geometry.getAttribute("uv"),tile=m.userData.carpetTile;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,...carpetUV(mesh.position.x+pos.getX(i),y,mesh.position.z+(up?-pos.getY(i):pos.getY(i)),0,up?1:-1,0,tile));
+      uv.needsUpdate=true;
+    }
     mesh.userData.st = 1;
     parent.add(mesh);
     return mesh;

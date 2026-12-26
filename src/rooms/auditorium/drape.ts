@@ -3,13 +3,14 @@ import { curtainControl } from "../mansion/curtains";
 import { createMotion } from "../motion";
 import { CENTER, SCREEN } from "./layout";
 import type { Kit } from "./kit";
+import {fabricTexture} from "./tex";
 
 export function screenDrape(kit:Kit) {
   const control=curtainControl("cinema",true);
 
   const cloth=new THREE.MeshStandardMaterial({
     vertexColors:true, roughness:.29, metalness:.17, side:THREE.DoubleSide,
-    bumpMap:kit.mats.deck.bumpMap, bumpScale:.008, emissive:0x140c07,
+    bumpMap:fabricTexture(), bumpScale:.008, emissive:0x140c07,
   });
   const {radius,panelWidth,panelHeight,bottom}=SCREEN;
   const top=bottom+panelHeight+.19, outer=.824;

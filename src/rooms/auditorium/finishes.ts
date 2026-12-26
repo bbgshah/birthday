@@ -2,23 +2,21 @@ import * as THREE from "three";
 import { DECK_Y, PIANO, SEATS } from "./layout";
 import type { Kit } from "./kit";
 import { paint, rng } from "./tex";
+import {generateCarpetMaps,carpetMapSize} from "./carpet-surface.ts";
+import {isMobileScreen} from "../../video-render";
 
-// Tonal diamond weave. Use the same UVs for albedo and the fine pile relief.
+// Tonal diamond broadloom with matching wool pile maps.
+const carpetMaps=new Map<number,{color:THREE.CanvasTexture;linear:THREE.CanvasTexture}>();
 export function broadloom() {
-  const random = rng(323);
-  const map = paint(256,256,(c,w,h) => {
-    const pixels = c.createImageData(w,h);
-    for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
-      const line = Math.min((x+y)%64,(x-y+256)%64);
-      const fibre = 210 + (random()-.5)*62 + (line<3 ? 24 : 0) + (x%2 ? 6 : -6);
-      const i = (y*w+x)*4;
-      pixels.data.set([fibre,fibre-5,fibre-9,255],i);
-    }
-    c.putImageData(pixels,0,0);
-  });
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(10,14);
-  return map;
+  const size=carpetMapSize(isMobileScreen(navigator)),cached=carpetMaps.get(size);
+  if(cached)return cached;
+  const maps=generateCarpetMaps(size);
+  function texture(data:Uint8ClampedArray,srgb:boolean){
+    const map=paint(size,size,(c,w,h)=>{const image=c.createImageData(w,h);image.data.set(data);c.putImageData(image,0,0);},srgb);
+    map.wrapS=map.wrapT=THREE.RepeatWrapping;return map;
+  }
+  const finish={color:texture(maps.color,true),linear:texture(maps.linear,false)};
+  carpetMaps.set(size,finish);return finish;
 }
 
 export function floorDetails({parent,box,mats:m}: Kit) {
@@ -26,9 +24,7 @@ export function floorDetails({parent,box,mats:m}: Kit) {
   // Bound wool rug under the grand, with concentric woven borders.
   const wool = m.carpet.clone();
   wool.color.setHex(0x712e28);
-  wool.map = m.carpet.map!.clone();
-  wool.map.repeat.set(3,2);
-  wool.map.needsUpdate = true;
+  // All three shared maps retain their metric coordinates on the rug.
   box(4.36,.011,2.84,x+.34,.006,z,wool);
   for (const inset of [.06,.105,.2]) {
     const w = 4.36 - inset*2, d = 2.84 - inset*2;
