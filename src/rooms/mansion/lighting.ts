@@ -7,6 +7,8 @@ import { ATELIER } from "./atelier-layout.ts";
 import { bakedSupply, legacyView } from "./power";
 import { GRAZING_EXPONENT } from "./glazing-profile.ts";
 import { LEAF_BACKSCATTER,leafDaylightStrength } from "./leaf-light-model.ts";
+import {applyPuddleShading} from "./puddle-shading";
+import {isMobileScreen} from "../../video-render";
 
 const low = vec3(CORE.x1, -.28, CORE.z1);
 const high = vec3(CORE.x2, 8.85, CORE.z2);
@@ -116,6 +118,7 @@ export function installFixtureLighting(...roots: Group[]) {
       // artificial emission still follows the room/grounds circuit.
       target.emissiveNode=target.emissiveNode?vec3(target.emissiveNode as Node<"vec3">).add(leafTransmissionNode):leafTransmissionNode;
     }
+    if(!isMobileScreen(navigator)&&(source.userData.weatherSurface==="stone"||source.userData.weatherSurface==="aggregate"))applyPuddleShading(target);
     if (source.userData.glazing) {
       const grazing = normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus();
       const limit=Number(source.userData.glazingGrazing ?? .98);

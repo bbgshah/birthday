@@ -8,6 +8,7 @@ import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
 import { wetSurfaceController } from "./wet-surfaces";
 import { easeWetness } from "./wet-model.ts";
+import {setPuddleWetness} from "./puddle-shading";
 import { easeRain,rainBudget,rainSheltered,rainyDayStrength,type RainShelter } from "./rain-model.ts";
 import type { createDaylight } from "./daylight";
 
@@ -66,6 +67,7 @@ export function createEstateWeather(root:THREE.Scene){
     },
     draw(camera:THREE.Camera,quality:string,visible:boolean,now:number){
       if(visible)updateWet(wetness);
+      setPuddleWetness(visible&&!mobile&&(quality==="high"||quality==="ultra")?wetness:0);
       if(!visible||amount<.003){if(mesh){mesh.visible=false;mesh.count=0;}last=-Infinity;return;}
       if(!mesh)create(camera);
       const rain=mesh!;rain.visible=true;
