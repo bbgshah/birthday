@@ -37,7 +37,7 @@ test("route negotiation follows hardware and headphone preference without changi
  assert.equal(audioVolume("45"),.45);assert.equal(audioVolume("bad"),1);assert.equal(audioVolume(1000),1);assert.equal(audioVolume(-1),0);
 });
 test("footsteps differentiate actual outdoor turf, gravel and stone with bounded subtle variation",()=>{
- assert.equal(groundFootstep(18,21),"tile");assert.equal(groundFootstep(18,41),"gravel");assert.equal(groundFootstep(2,32),"grass");
+ assert.equal(groundFootstep(18,21),"tile");assert.equal(groundFootstep(18,25),"tile");assert.equal(groundFootstep(2,17),"tile");
  for(const kind of ["rug","wood","tile","gravel","grass","steel"]){
   const a=footstepProfile(kind,0),b=footstepProfile(kind,.5),c=footstepProfile(kind,1);
   assert.ok(a.gain<b.gain&&b.gain<c.gain);

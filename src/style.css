@@ -157,3 +157,6 @@ canvas{dynamic-range-limit:no-limit}
 #av-setup :is(#s3,#s4){padding-bottom:88px}
 
 #cur .startup-status{position:absolute;bottom:max(32px,env(safe-area-inset-bottom));inset-inline:16px;text-align:center;color:#d7dce5;font:500 13px/1.5 system-ui;letter-spacing:.02em;pointer-events:none}
+
+/* Independent public city simulation; existing estate PIN is unchanged. */
+.nyc-entry-link{display:block;margin:1.1rem auto .1rem;text-align:center;font-size:13px;color:#aaa;text-decoration:none;border-bottom:1px solid #626262;width:max-content;max-width:100%}.nyc-entry-link:focus-visible{outline:2px solid #fff;outline-offset:5px}

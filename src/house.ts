@@ -88,9 +88,9 @@ class FloorGroup extends THREE.Group {
   }
 }
 
-type Controls = { root: THREE.Scene; interact: Interact; interactInside?: Interact; sit?: (spot: Seating) => void; cullAnnexes?:boolean };
+type Controls = { root: THREE.Scene; interact: Interact; interactInside?: Interact; sit?: (spot: Seating) => void };
 
-export function createHouse({ root, interact, interactInside = interact, sit,cullAnnexes=false }: Controls) {
+export function createHouse({ root, interact, interactInside = interact, sit }: Controls) {
   shareHousePower();
   const estate = new FloorGroup(), cinema = new FloorGroup();
   estate.name = "Glass mansion";
@@ -99,8 +99,7 @@ export function createHouse({ root, interact, interactInside = interact, sit,cul
   const liftShaft = new THREE.Group();
   liftShaft.name = "Rear salon lift";
   root.add(estate, cinema, liftShaft);
-  const mansion = buildMansion(estate, interact, sit,cullAnnexes);
-  let liveSunShadows=false;
+  const mansion = buildMansion(estate, interact, sit);
   const lift = buildElevator(liftShaft, mansion.materials, interact);
   const archive = createArchive(root, interact, lift, mansion.materials, interactInside, sit);
   liftFloor = lift.height;
@@ -140,7 +139,7 @@ export function createHouse({ root, interact, interactInside = interact, sit,cul
     estate.visible = !inCinema && !legacyView.value && (zone !== "elevator" ||
       lift.visibleFloor === 0 || lift.visibleFloor === UPPER);
     archive.view(camera, inArchive, inOriginal, zone === "elevator");
-    if (estate.visible && !inArchive) mansion.updateGarden(camera, day?.strength ?? 1,liveSunShadows);
+    if (estate.visible && !inArchive) mansion.updateCityExterior(camera);
     if (inCinema) {
       const local = cinemaLocal(camera.position);
       localCamera.projectionMatrix.copy(camera.projectionMatrix);
@@ -210,12 +209,9 @@ export function createHouse({ root, interact, interactInside = interact, sit,cul
 
   return {
     groups: [cinema, estate, liftShaft, archive.landing], estate, cinema, liftShaft, view,
-    setTreeDetail:mansion.setTreeDetail,
-    annexVisibility:mansion.annexVisibility,
-    updateAnnexVisibility:(camera:THREE.Camera)=>mansion.updateAnnexVisibility(camera,liveSunShadows),
+    updateCityExterior:mansion.updateCityExterior,
+    disposeCityExterior:mansion.disposeCityExterior,
     setSunShadows(enabled:boolean,refresh=false) {
-      liveSunShadows=enabled;
-      if(enabled)mansion.restoreAnnexes();
       sunShadows.setEnabled(enabled,refresh);
       interiorSunTransmission.value=enabled ? .74 : 0;
     },

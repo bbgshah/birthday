@@ -1,8 +1,3 @@
-import {CAMPUS_GROUNDS,campusPathAt} from "./rooms/mansion/campus-layout.ts";
-import {SCREENING_PATH} from "./rooms/mansion/screening-layout.ts";
-import {CHESS_PATHS} from "./rooms/mansion/chess-layout.ts";
-import {GREENHOUSE_PATH,greenhousePathX} from "./rooms/mansion/greenhouse-layout.ts";
-import {MUSIC_PATHS} from "./rooms/mansion/music-layout.ts";
 // Pure policy shared by the positional ambience engine and auditorium.
 export const audioVolume=(value:unknown,fallback=1)=>{
   const n=typeof value==="number"?value:Number(value);
@@ -54,14 +49,5 @@ export function footstepProfile(material:string,random:number){
   const variation=2*(clamp01(random)-.5);
   return {...p,body:p.body*(1+.10*variation),detail:p.detail*(1+.14*variation),ring:p.ring*(1+.055*variation),gain:p.gain*(1+.075*variation),duration:p.duration*(1+.09*variation)};
 }
-// Geometry dimensions match the existing circular arrival drive and paved
-// garden walks. Everywhere else in the grounds uses the turf footfall.
-export function groundFootstep(x:number,z:number):FootstepMaterial {
-  if(z>=CAMPUS_GROUNDS.z1)return campusPathAt(x,z)?"gravel":"grass";
-  const inRect=(cx:number,cz:number,w:number,d:number)=>Math.abs(x-cx)<=w/2&&Math.abs(z-cz)<=d/2;
-  if(inRect(18,21,6.5,3.6)||inRect(14,-10.99,3.2,2.1)||inRect(14,-15.7,2.5,9.6)||inRect(16,-20.55,4,2.5)||inRect(18,-24.95,2.85,8.9))return "tile";
-  if([...MUSIC_PATHS,...CHESS_PATHS,SCREENING_PATH].some(p=>inRect(p.x,p.z,p.width,p.depth)))return "tile";
-  if(z>=GREENHOUSE_PATH.z1&&z<=GREENHOUSE_PATH.z2&&Math.abs(x-greenhousePathX(z))<=GREENHOUSE_PATH.walkWidth/2)return "tile";
-  const radial=Math.hypot(x-18,z-30);
-  return radial>=8.8&&radial<=13.1||inRect(33.4,5.5,5,3.7)?"gravel":"grass";
-}
+// The mapped Manhattan parcel has a paved approach, not a garden lawn.
+export function groundFootstep(_x:number,_z:number):FootstepMaterial {return "tile";}

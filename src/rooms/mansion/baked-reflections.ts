@@ -15,7 +15,8 @@ const compactRetries=new Map<CompactReflectionRoom,ReflectionRetry>();
 // New room captures are discovered by filename. During an extension bake
 // the room retains its own neutral cube until its actual local row exists;
 // never substitute another room's capture just to satisfy a missing import.
-const captureUrls=import.meta.glob("../../assets/mansion-reflections-*.png",{
+// Only active indoor probes ship with the estate; retired garden/annex captures remain offline bake fixtures.
+const captureUrls=import.meta.glob("../../assets/mansion-reflections-{estate,upper,cinema,studio,electrical,lift-cabin,east-ground,west-ground,suite-l2,suite-l3,suite-l4,suite-l5}-*.png",{
   eager:true,query:"?url",import:"default"
 }) as Record<string,string>;
 function captureUrl(room:ReflectionRoom,tier:"compact"|"hd"){

@@ -23,9 +23,10 @@ import { wetSurfaceController } from "./wet-surfaces";
 import { easeWetness } from "./wet-model.ts";
 import {setGlassRain} from "./glass-rain";
 import {setPuddleWetness} from "./puddle-shading";
-import { easeRain,rainBudget,rainSheltered,rainyDayStrength,type RainShelter } from "./rain-model.ts";
+import { easeRain,rainBudget,rainSheltered,type RainShelter } from "./rain-model.ts";
 import {gardenWind,setGardenWeather,runoffSources,runoffPose} from "./outdoor-model.ts";
 import type { createDaylight } from "./daylight";
+import {readWeather,writeWeather,createWeatherDaylight} from "../../nyc/weather-state.ts";
 
 type Day=ReturnType<ReturnType<typeof createDaylight>>;
 type Drop={x:number;y:number;z:number;speed:number};
@@ -52,17 +53,16 @@ const SHELTERS:RainShelter[]=[
 // players enable rain in Home. The particles follow the visible estate
 // only, are kept out of enclosed volumes, and use live graphics budgets.
 export function createEstateWeather(root:THREE.Scene){
-  let raining=false,amount=0,wetness=0,mesh:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>|undefined;
-  let adjusted:(Day&{rain:number})|undefined;
+  let profile=readWeather(),raining=profile.condition==="rain",amount=raining?.75:0,wetness=raining?.55:0,mesh:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>|undefined;
+  const profiledDay=createWeatherDaylight();
   let runoff:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>|undefined;
   const mobile=isMobileScreen(navigator),capacity=rainBudget(mobile,"ultra"),random=rng(7291),drops:Drop[]=[];
   const dummy=new THREE.Object3D(),direction=new THREE.Vector3(1,-12,.4).normalize(),up=new THREE.Vector3(0,1,0);
   const tilt=new THREE.Quaternion().setFromUnitVectors(up,direction);
   const sources=runoffSources(CORE.x1,CORE.x2,UPPER+4.64,CORE.z1,mobile);
-  const overcast=new THREE.Color(0x8e9ba8),cloudSun=new THREE.Color(0xdce3ec);
   let last=-Infinity;
   const updateWet=wetSurfaceController(root);
-  sharedSwitch("tap:weather-rain",()=>raining,on=>{raining=on;});
+  sharedSwitch("tap:weather-rain",()=>raining,on=>{raining=on;profile={...profile,condition:on?"rain":profile.condition==="rain"?"clear":profile.condition};writeWeather(profile);});
   function respawn(p:Drop,c:THREE.Vector3,initial=false){
     p.x=c.x+(random()-.5)*34;
     p.z=c.z+(random()-.5)*34;
@@ -103,16 +103,7 @@ export function createEstateWeather(root:THREE.Scene){
   }
   return {
     step(dt:number){amount=easeRain(amount,raining,dt);wetness=easeWetness(wetness,raining,dt);setGardenWeather(amount,wetness);},
-    daylight(day:Day):Day&{rain?:number}{
-      if(amount===0)return day;
-      adjusted??={...day,sky:day.sky.clone(),sun:day.sun.clone(),rain:0};
-      adjusted.rain=amount;
-      adjusted.sky.copy(day.sky).lerp(overcast,amount*.62*Math.min(1,day.strength*1.3));
-      adjusted.sun.copy(day.sun).lerp(cloudSun,amount*.42);
-      adjusted.strength=rainyDayStrength(day.strength,amount);
-      adjusted.angle=day.angle;adjusted.celestial=day.celestial;
-      return adjusted;
-    },
+    daylight(day:Day):Day&{rain?:number}{return profiledDay(day,profile,amount);},
     draw(camera:THREE.Camera,quality:string,visible:boolean,now:number){
       if(visible)updateWet(wetness);
       const detailedRain=visible&&!mobile&&(quality==="high"||quality==="ultra")?wetness:0;

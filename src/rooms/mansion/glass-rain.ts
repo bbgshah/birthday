@@ -8,9 +8,8 @@ const exposed=new WeakMap<MeshPhysicalMaterial,MeshPhysicalMaterial>();
 // Only explicitly exposed clear architectural panes opt in. Interior
 // partitions, glass furnishings and privacy glass keep their original finish.
 export function rainExposedGlass(source:MeshPhysicalMaterial){
-  if(isMobileScreen(navigator))return source;
   let clone=exposed.get(source);
-  if(!clone){clone=source.clone();clone.userData.rainGlazing=true;exposed.set(source,clone);}
+  if(!clone){clone=source.clone();clone.userData.cityExteriorReflection=true;if(!isMobileScreen(navigator))clone.userData.rainGlazing=true;exposed.set(source,clone);}
   return clone;
 }
 export function rainGlassPane(width:number,height:number,seed:number){

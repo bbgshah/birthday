@@ -1,8 +1,10 @@
 import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
 
 // Let dynamic imports preserve initialization order. In particular, phone.ts
 // creates the handset DOM before phoneos.ts can attach its interface.
 export default defineConfig({
+  build: { rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), nyc: fileURLToPath(new URL("./nyc.html", import.meta.url)) } } },
   plugins: [{
     name: "check-splash-imports",
     apply: "build",

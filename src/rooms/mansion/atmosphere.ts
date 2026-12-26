@@ -13,7 +13,8 @@ export function estateAtmosphere(fog:Fog){
       exposure=exposure===undefined?Number(outside):easeFogExposure(exposure,outside,dt);
       const now=Date.now();if(now>=nextClock){const d=new Date(now);hour=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;nextClock=now+1000;}
       const range=estateFogRange(rain,exposure,morningMist(hour,rain));
-      near=range.near;far=range.far;
+      const cityView=zone==="grounds"||zone==="foyer"||zone==="gallery"||/^L[2-5]$/.test(zone??"");
+      near=cityView?range.near*6:range.near;far=cityView?range.far*12:range.far;
     },
     draw(sky:Color){
       fog.color.copy(sky);

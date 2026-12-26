@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102534">
+<title>Manhattan — Walk New York</title>
+<link rel="stylesheet" href="/src/nyc/nyc.css">
+</head>
+<body>
+<main id="nyc"><canvas id="city-canvas" aria-label="Interactive three-dimensional Manhattan"></canvas>
+<header class="city-top"><div class="wordmark"><span>NEW YORK CITY</span><h1>Manhattan</h1><p id="location-name">Loading mapped streets…</p></div><div class="city-actions"><button id="map-toggle" type="button" aria-expanded="false">Map</button><button id="view-toggle" type="button">Walk</button><a id="estate-return" href="%BASE_URL%">Estate</a></div></header>
+<div id="city-reticle" aria-hidden="true"></div>
+<div id="city-status" role="status" aria-live="polite">Preparing actual NYC map geometry…</div>
+<section id="city-map-panel" aria-label="Manhattan map" hidden><div class="map-heading"><h2>Manhattan map</h2><button id="map-close" type="button" aria-label="Close map">×</button></div><canvas id="city-map" width="480" height="680" aria-label="Tap a street to move there"></canvas><label class="place-select">Start near <select id="places"></select></label><p>Tap a mapped street to explore. City geometry loads as you move.</p></section>
+<div id="city-controls" aria-label="Movement controls"><div id="walk-stick" aria-label="Drag to walk" role="group"><span></span></div><button id="sprint" type="button" aria-label="Walk faster">↑ Fast</button></div>
+<footer class="city-footer"><span id="city-help">WASD / arrows to walk · click to look · Shift faster · M map</span><span id="city-perf" aria-live="off"></span><button id="weather-toggle" type="button" aria-label="Change simulated city weather and time">Sky: Local sky</button><button id="quality-toggle" type="button" aria-label="Change city rendering quality">Quality: Auto</button><details id="city-credit"><summary>Map &amp; sources</summary><p>Actual geographic footprints, heights, streets and public land data: <a href="https://data.cityofnewyork.us/d/5zhs-2jue" target="_blank" rel="noopener">NYC Open Data / OTI</a>. <a href="https://cityofnewyork.github.io/opendatatsm/publicpolicies.html" target="_blank" rel="noopener">Data terms</a>. Modified and simplified for a browser simulation; procedural facades, lighting and surface detail are authored, not street photographs. Informational simulation, not navigation data. <a href="%BASE_URL%nyc-data/credits.json" target="_blank" rel="noopener">Source inventory and snapshot</a>.</p></details></footer>
+<div id="city-start"><h2>Walk Manhattan</h2><p>A continuous real street layout.<br>Explore on foot, no objectives or vehicles.</p><button id="start-walk" type="button" disabled>Loading map…</button><button id="reload-city" type="button" hidden>Retry</button></div>
+</main>
+<script type="module" src="/src/nyc/main.ts"></script>
+</body></html>

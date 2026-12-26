@@ -64,7 +64,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
     if(Array.isArray(source)?(local as THREE.Material[]).some((m,i)=>m!==source[i]):local!==source)mesh.material=local;
     for (const candidate of Array.isArray(local) ? local : [local]) {
       const material = candidate as THREE.MeshStandardMaterial;
-      if (!material.isMeshStandardMaterial || material.userData.galleryLocalReflection || materials.has(material)) continue;
+      if (!material.isMeshStandardMaterial || material.userData.galleryLocalReflection || (zone==="estate"&&material.userData.cityExteriorReflection) || materials.has(material)) continue;
       const metal = material.metalness >= .3;
       const polished = metal || (!material.transparent && material.roughness <= .36);
       const kind = (zone === "cinema"

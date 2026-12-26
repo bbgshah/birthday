@@ -1,0 +1,90 @@
+{
+  "provider": "Poly Haven",
+  "license": "https://polyhaven.com/license",
+  "files": [
+    {
+      "file": "red_brick_diff.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_diff_1k.jpg",
+      "asset": "https://polyhaven.com/a/red_brick",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "red_brick_nor_gl.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_nor_gl_1k.jpg",
+      "asset": "https://polyhaven.com/a/red_brick",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "red_brick_rough.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_rough_1k.jpg",
+      "asset": "https://polyhaven.com/a/red_brick",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "asphalt_floor_diff.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_diff_1k.jpg",
+      "asset": "https://polyhaven.com/a/asphalt_floor",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "asphalt_floor_nor_gl.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_nor_gl_1k.jpg",
+      "asset": "https://polyhaven.com/a/asphalt_floor",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "asphalt_floor_rough.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_rough_1k.jpg",
+      "asset": "https://polyhaven.com/a/asphalt_floor",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "concrete_pavement_02_diff.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_diff_1k.jpg",
+      "asset": "https://polyhaven.com/a/concrete_pavement_02",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "concrete_pavement_02_nor_gl.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_nor_gl_1k.jpg",
+      "asset": "https://polyhaven.com/a/concrete_pavement_02",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "concrete_pavement_02_rough.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_rough_1k.jpg",
+      "asset": "https://polyhaven.com/a/concrete_pavement_02",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "brown_brick_02_diff.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_brick_02/brown_brick_02_diff_1k.jpg",
+      "asset": "https://polyhaven.com/a/brown_brick_02",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "brown_brick_02_nor_gl.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_brick_02/brown_brick_02_nor_gl_1k.jpg",
+      "asset": "https://polyhaven.com/a/brown_brick_02",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    },
+    {
+      "file": "brown_brick_02_rough.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_brick_02/brown_brick_02_rough_1k.jpg",
+      "asset": "https://polyhaven.com/a/brown_brick_02",
+      "license": "CC0 1.0",
+      "transform": "Resized to 512 max dimension and optimized JPEG; roughness grayscale"
+    }
+  ]
+}

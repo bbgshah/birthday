@@ -59,17 +59,14 @@ test("WebGPU clip coordinates retain visible annexes and invalid conventions fai
  frames(registry,camera,3);assert.equal(front.group.visible,true);assert.equal(back.group.visible,false);
  camera.coordinateSystem=-1;frames(registry,camera,1);assert.equal(back.group.visible,true);
 });
-test("Every native detached room uses its independent registry subtree and batch",()=>{
- const source=readFileSync(new URL("../src/rooms/mansion/index.ts",import.meta.url),"utf8");
- const calls=[...source.matchAll(/annex(?:Step)?\("[^"]+",(build[A-Z][A-Za-z0-9]*)\)/g)].map(m=>m[1]);
- assert.equal(calls.length,new Set(calls).size);
- for(const native of ["buildConservatory","buildWellness","buildObservatory","buildAtelier","buildCourt","buildLibrary","buildKoiGarden","buildGreenhouse","buildChessLounge","buildMusicPavilion","buildArcade","buildScreening","buildSpa","buildFitness","buildReception"])assert.ok(calls.includes(native),native);
- for(const name of ["Workshop","ArtStudio","ArtGallery","Terrace","CinemaTerrace","Reserve","OutdoorTerrace"]){
-  if(source.includes("import {build"+name+"}"))assert.ok(calls.includes("build"+name),"new annex not registered: "+name);
- }
- assert.doesNotMatch(source,/build[A-Z][A-Za-z0-9]*\(\s*outside\s*,\s*outdoorKit\s*,\s*interact\s*,\s*sit\s*\)/);
- assert.match(source,/annexVisibility\.register\(campus\)/);
- if(source.includes("buildCinemaTerrace")){assert.match(source,/const terrace=annex\("Outdoor cinema terrace",buildCinemaTerrace\)\.value/);assert.match(source,/terrace\.update\(camera\)/);assert.match(source,/terrace\.step\(p\)/);}
+test("The live mansion mounts one real city exterior, no retired garden/annex subtrees, and keeps interior builders",()=>{
+ const mansion=readFileSync(new URL("../src/rooms/mansion/index.ts",import.meta.url),"utf8");
+ const house=readFileSync(new URL("../src/house.ts",import.meta.url),"utf8");
+ assert.match(mansion,/mountCityExterior\(root,\s*interact\)/);
+ assert.doesNotMatch(mansion,/buildGrounds|buildGardenDetails|annexStep|buildScreening|buildCinemaTerrace/);
+ for(const builder of ["mansionShell","buildStairs","dressMansion","buildKitchen","buildBathroom","buildBilliards","buildTableTennis","buildBalcony","buildRotunda"])assert.ok(mansion.includes(builder),builder);
+ assert.match(house,/buildAuditorium\(cinema,/);assert.match(house,/createArchive\(root,/);assert.match(house,/buildElevator\(liftShaft,/);
+ assert.match(house,/mansion.updateCityExterior\(camera\)/);
 });
 
 import {CAMPUS_PLOTS,CAMPUS_GROUNDS} from "../src/rooms/mansion/campus-layout.ts";

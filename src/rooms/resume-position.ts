@@ -3,8 +3,8 @@
 // value alone as a safe place to restore.
 import {AUDITORIUM,TIER_Y} from "./auditorium/layout.ts";
 import {BASEMENT_Y,LIFT,cinemaLocal,convertOldCinemaSave} from "./mansion/basement.ts";
-import {withinEstateCampus} from "./mansion/campus-layout.ts";
-import {GROUNDS,UPPER,estateFloor,estateZone,within} from "./mansion/layout.ts";
+import {MANSION_LOT} from "../nyc/site.ts";
+import {UPPER,estateFloor,estateZone,within} from "./mansion/layout.ts";
 import {archiveSurface,inLegacyRoom,ORIGINAL_LANDING} from "./mansion/legacy-room/layout.ts";
 import type {Block} from "./mansion/kit.ts";
 import {findStandingExit} from "./navigation-model.ts";
@@ -22,7 +22,7 @@ export const RESUME_FLOOR_TOLERANCE=.52; // same native ledge tolerance as mansi
 // Shared exact estate walking predicate, now usable before a saved camera
 // exists. Candidate retrieval remains lazy after boundary/floor rejection.
 export function estateStandingClear(x:number,z:number,floor:number,margin:number,candidates:()=>readonly Block[]){
- if(![x,z,floor,margin].every(Number.isFinite)||margin<0||!withinEstateCampus(GROUNDS,x,z,margin))return false;
+ if(![x,z,floor,margin].every(Number.isFinite)||margin<0||!within(MANSION_LOT,x,z,margin))return false;
  if(Math.abs(estateFloor(x,z,floor)-floor)>RESUME_FLOOR_TOLERANCE)return false;
  return !candidates().some(b=>floor+.34>=b.bottom&&floor+.06<b.top&&within(b,x,z,-margin)&&!b.open?.());
 }
@@ -77,7 +77,7 @@ export async function resolveSavedPosition(saved:unknown,geometry:ResumeGeometry
     if(actual!==null&&surfaceMatches(pose.floor,actual))
       return {...pose,floor:actual,wing:false,zone:"cinema",recovered:false};
    }
-  }else if(withinEstateCampus(GROUNDS,pose.x,pose.z,RESUME_MARGIN)){
+  }else if(within(MANSION_LOT,pose.x,pose.z,RESUME_MARGIN)){
    const actual=geometry.estate(pose);
    if(actual!==null&&surfaceMatches(pose.floor,actual))
     return {...pose,floor:actual,wing:false,zone:"estate",recovered:false};

@@ -1,26 +1,27 @@
-import {CHEF,CHEF_ROOM} from "./chef-layout.ts";
-import {QUIET,QUIET_ROOM} from "./quiet-garden-layout.ts";
-import {ART,ART_ROOM} from "./art-layout.ts";
-import {WORKSHOP,WORKSHOP_ROOM} from "./workshop-layout.ts";
-import {RECEPTION,RECEPTION_ROOM} from "./reception-layout.ts";
-import {SPA,SPA_ROOM} from "./spa-layout.ts";
-import {CAMPUS_ROOM,campusWithin} from "./campus-layout.ts";
-import {FITNESS,FITNESS_ROOM} from "./fitness-layout.ts";
-import {TERRACE,TERRACE_ROOM} from "./terrace-layout.ts";
-import {ARCADE,ARCADE_ROOM} from "./arcade-layout.ts";
-import {SCREENING,SCREENING_ROOM} from "./screening-layout.ts";
-import {MUSIC,MUSIC_ROOM} from "./music-layout.ts";
-import {GREENHOUSE,GREENHOUSE_ROOM} from "./greenhouse-layout.ts";
-import {CHESS,CHESS_ROOM} from "./chess-layout.ts";
-import {KOI,KOI_ROOM} from "./koi-layout.ts";
+import {MANSION_LOT} from "../../nyc/site.ts";
+import {CHEF_ROOM} from "./chef-layout.ts";
+import {QUIET_ROOM} from "./quiet-garden-layout.ts";
+import {ART_ROOM} from "./art-layout.ts";
+import {WORKSHOP_ROOM} from "./workshop-layout.ts";
+import {RECEPTION_ROOM} from "./reception-layout.ts";
+import {SPA_ROOM} from "./spa-layout.ts";
+import {CAMPUS_ROOM} from "./campus-layout.ts";
+import {FITNESS_ROOM} from "./fitness-layout.ts";
+import {TERRACE_ROOM} from "./terrace-layout.ts";
+import {ARCADE_ROOM} from "./arcade-layout.ts";
+import {SCREENING_ROOM} from "./screening-layout.ts";
+import {MUSIC_ROOM} from "./music-layout.ts";
+import {GREENHOUSE_ROOM} from "./greenhouse-layout.ts";
+import {CHESS_ROOM} from "./chess-layout.ts";
+import {KOI_ROOM} from "./koi-layout.ts";
 import { LIFT } from "./basement.ts";
 import { CORE_BOUNDS } from "./core-bounds.ts";
-import { CONSERVATORY, CONSERVATORY_ROOM } from "./conservatory-layout.ts";
-import { WELLNESS,WELLNESS_ROOM } from "./wellness-layout.ts";
-import { OBSERVATORY,OBSERVATORY_ROOM } from "./observatory-layout.ts";
-import { ATELIER,ATELIER_ROOM } from "./atelier-layout.ts";
-import { COURT,COURT_ROOM } from "./court-layout.ts";
-import { LIBRARY,LIBRARY_ROOM } from "./library-layout.ts";
+import { CONSERVATORY_ROOM } from "./conservatory-layout.ts";
+import { WELLNESS_ROOM } from "./wellness-layout.ts";
+import { OBSERVATORY_ROOM } from "./observatory-layout.ts";
+import { ATELIER_ROOM } from "./atelier-layout.ts";
+import { COURT_ROOM } from "./court-layout.ts";
+import { LIBRARY_ROOM } from "./library-layout.ts";
 import { gardenSuite } from "./rooms/garden-suite.ts";
 import { silkSuite } from "./rooms/silk-suite.ts";
 import { westGuest } from "./rooms/west-guest.ts";
@@ -28,7 +29,7 @@ import { eastGuest } from "./rooms/east-guest.ts";
 
 export type Bounds = { x1: number; x2: number; z1: number; z2: number };
 export const CORE: Bounds = { ...CORE_BOUNDS };
-export const GROUNDS: Bounds = { x1: -21, x2: 57, z1: -38, z2: 42 };
+export const GROUNDS: Bounds = { ...MANSION_LOT };
 export const UPPER = 4.2;
 export const EYE = 1.6;
 export const FRONT = { x: 18, z: CORE.z2, width: 3.4 };
@@ -87,31 +88,10 @@ export function estateFloor(x: number, z: number, previous: number) {
 }
 
 export function estateZone(x: number, z: number, floor: number): EstateZone | null {
-  if(floor<1&&within(CHEF,x,z))return CHEF_ROOM;
-  if(floor<1&&within(QUIET,x,z))return QUIET_ROOM;
-  if(floor<1&&within(ART,x,z))return ART_ROOM;
-  if(floor<1&&within(WORKSHOP,x,z))return WORKSHOP_ROOM;
-  if(floor<1 && within(RECEPTION,x,z))return RECEPTION_ROOM;
-  if(floor<1 && within(FITNESS,x,z))return FITNESS_ROOM;
-  if(floor<1&&within(TERRACE,x,z))return TERRACE_ROOM;
-  if(floor<1 && within(ARCADE,x,z))return ARCADE_ROOM;
-  if(floor<1 && within(SCREENING,x,z))return SCREENING_ROOM;
-  if(floor<1 && within(MUSIC,x,z))return MUSIC_ROOM;
-  if(floor<1 && within(CHESS,x,z))return CHESS_ROOM;
-  if(floor<1 && within(GREENHOUSE,x,z))return GREENHOUSE_ROOM;
-  if(floor<1 && within(KOI,x,z))return KOI_ROOM;
-  if(floor<1 && within(LIBRARY,x,z))return LIBRARY_ROOM;
-  if(floor<1 && within(COURT,x,z))return COURT_ROOM;
-  if(floor<1 && within(ATELIER,x,z))return ATELIER_ROOM;
-  if(floor<1 && within(OBSERVATORY,x,z))return OBSERVATORY_ROOM;
-  if(floor<1 && within(CONSERVATORY,x,z))return CONSERVATORY_ROOM;
-  if(floor<1 && within(WELLNESS,x,z))return WELLNESS_ROOM;
   if (floor >= UPPER - .28 && within(BALCONY, x, z)) return "gallery";
   if (within(CORE, x, z)) {
     if (floor > UPPER - .3) return SUITES.find(b => within(b, x, z))?.id ?? "gallery";
     return "foyer";
   }
-  if(floor<1&&within(SPA,x,z))return SPA_ROOM;
-  if(floor<1&&campusWithin(x,z))return CAMPUS_ROOM;
   return within(GROUNDS, x, z) ? "grounds" : null;
 }

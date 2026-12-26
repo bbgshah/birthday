@@ -1,10 +1,12 @@
+import {RETIRED_ESTATE_ROOMS} from "./rooms/index.ts";
 export const MAP_PREF_KEY="birthday-house-map-v1";
 export type MapPreferences={target:string;guidance:boolean;interactionHints:boolean;tour:"off"|"guided"|"discovery";completed:string[];revealed:boolean};
 export const DEFAULT_MAP_PREF:MapPreferences={target:"",guidance:false,interactionHints:false,tour:"off",completed:[],revealed:false};
-const validId=(v:unknown):v is string=>typeof v==="string"&&/^[\w-]{1,60}$/.test(v);
+const retired=new Set<string>(RETIRED_ESTATE_ROOMS);
+const validId=(v:unknown):v is string=>typeof v==="string"&&/^[\w-]{1,60}$/.test(v)&&!retired.has(v);
 export function normalizeMapPrefs(v:unknown):MapPreferences{
  const p=v&&typeof v==="object"?v as Partial<MapPreferences>:{};
- return {target:validId(p.target)?p.target:"",guidance:p.guidance===true,interactionHints:p.interactionHints===true,tour:p.tour==="guided"||p.tour==="discovery"?p.tour:"off",
+ return {target:validId(p.target)?p.target:"",guidance:validId(p.target)&&p.guidance===true,interactionHints:p.interactionHints===true,tour:p.tour==="guided"||p.tour==="discovery"?p.tour:"off",
  completed:Array.isArray(p.completed)?[...new Set(p.completed.filter(validId))].slice(0,128):[],revealed:p.revealed===true};
 }
 let live:MapPreferences|undefined;
@@ -26,9 +28,5 @@ export const TOUR_STOPS=[
  {id:"L1-balcony",clue:"Find the birthday cake and interactive candles on the enclosed balcony.",detail:"The original birthday balcony offers a quiet moment beside the cake."},
  {id:"auditorium",clue:"Find the curved cinema screen on the basement floor.",detail:"The auditorium uses a wide curved screen and spatial loudspeaker system."},
  {id:"speaker-gallery",clue:"Look behind the auditorium for the rail-mounted speakers.",detail:"The service gallery has wiring, machinery and moving loudspeaker mounts."},
- {id:"conservatory",clue:"Find the glass reading pavilion on the western garden path.",detail:"The conservatory overlooks the garden."},
- {id:"koi",clue:"Find two raised ponds with moving fish.",detail:"The koi courtyard has native pond circulation and seating."},
- {id:"library",clue:"Find the draughts table in the north library.",detail:"The library offers a shared physical board game."},
- {id:"observatory",clue:"Follow the garden walkway to the open-air telescope.",detail:"The observatory terrace faces the sky."},
- {id:"atelier",clue:"Find the polished turning sculpture in a garden gallery.",detail:"The atelier displays original abstract art."},
+ {id:"city-exit",clue:"Walk out through the grand entrance to Manhattan street access.",detail:"Explore the mapped city beyond the glass mansion."},
 ] as const;

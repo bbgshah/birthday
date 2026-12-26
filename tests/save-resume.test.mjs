@@ -2,17 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {decodeResume,resolveSavedPosition,estateStandingClear,FOYER_RESUME,LEGACY_LANDING_RESUME,RESUME_MARGIN,RESUME_FLOOR_TOLERANCE} from "../src/rooms/resume-position.ts";
 import {GROUNDS,UPPER,estateFloor,within} from "../src/rooms/mansion/layout.ts";
-import {CAMPUS_GROUNDS,CAMPUS_GATE,campusGateWallBlocks} from "../src/rooms/mansion/campus-layout.ts";
+import {MANSION_ENTRY,MANSION_LOT} from "../src/nyc/site.ts";
 import {BASEMENT_Y,LIFT,cinemaLocal,cinemaWorld} from "../src/rooms/mansion/basement.ts";
 import {AUDITORIUM,AUDITORIUM_DOOR,SEATS,DECK_Y,floorAt,isBlocked} from "../src/rooms/auditorium/layout.ts";
 import {ORIGINAL_ROOM,ORIGINAL_LANDING,legacyWalkable} from "../src/rooms/mansion/legacy-room/layout.ts";
 import {createCollisionGrid} from "../src/rooms/collision-grid.ts";
 const save=(x,z,floor=0,extra={})=>({version:5,x,z,floor,yaw:0,...extra});
-// Exact native gate bounds and kitchen island collision from buildKitchen.
+// Exact parcel bounds and retained kitchen island collision from buildKitchen.
 // No browser is needed to test the shared walking predicate.
-const gate=campusGateWallBlocks().map(b=>({...b,bottom:0,top:2.8}));
 const island={x1:7.5-1.45/2,x2:7.5+1.45/2,z1:-7.48-2.33/2,z2:-7.48+2.33/2,bottom:0,top:1};
-const makeGeometry=(blocks=[...gate,island],legacyOk=true)=>{
+const makeGeometry=(blocks=[island],legacyOk=true)=>{
  const grid=createCollisionGrid(blocks);
  return {
   estate(p){const floor=estateFloor(p.x,p.z,p.floor);return Math.abs(floor-p.floor)<=RESUME_FLOOR_TOLERANCE&&estateStandingClear(p.x,p.z,floor,RESUME_MARGIN,()=>grid.candidates(p.x,p.z,RESUME_MARGIN))?floor:null;},
@@ -23,14 +22,14 @@ const makeGeometry=(blocks=[...gate,island],legacyOk=true)=>{
 };
 const sameGround=(actual,x,z,floor=0)=>{assert.equal(actual.zone,"estate");assert.equal(actual.recovered,false);assert.equal(actual.x,x);assert.equal(actual.z,z);assert.equal(actual.floor,floor);};
 const fallback=actual=>{assert.equal(actual.zone,"estate");assert.equal(actual.recovered,true);assert.equal(actual.x,FOYER_RESUME.x);assert.equal(actual.z,FOYER_RESUME.z);assert.equal(actual.floor,0);assert.equal(actual.wing,false);};
-test("finite out-of-estate saves and the perimeter margin recover; legitimate campus, grounds and gate remain exact",async()=>{
+test("removed garden and campus saves recover; real parcel and native collision boundaries remain exact",async()=>{
  const geometry=makeGeometry();
- for(const [x,z] of [[1e9,0],[-22,5],[58,0],[18,79],[18,-39],[GROUNDS.x1+.1,0],[18,CAMPUS_GROUNDS.z2-.1]])
+ for(const [x,z] of [[1e9,0],[-22,5],[58,0],[18,79],[18,-39],[GROUNDS.x1+.1,0],[18,MANSION_LOT.z2-.1],[18,42],[18,60.5],[55.5,67],[18,77.1],[-20.4,70]])
   fallback(await resolveSavedPosition(save(x,z),geometry));
- for(const [x,z] of [[18,25],[18,42],[18,60.5],[55.5,67],[18,77.1],[-20.4,70]])
+ for(const [x,z] of [[MANSION_ENTRY.x,MANSION_ENTRY.z],[1,17],[35,8],[18,-13]])
   sameGround(await resolveSavedPosition(save(x,z),geometry),x,z);
- fallback(await resolveSavedPosition(save(CAMPUS_GATE.x+CAMPUS_GATE.width/2+1,CAMPUS_GATE.z),geometry));
- fallback(await resolveSavedPosition(save(CAMPUS_GATE.x+CAMPUS_GATE.width/2-.1,CAMPUS_GATE.z),geometry));
+ assert.equal(estateStandingClear(-1,16,0,RESUME_MARGIN,()=>[]),false);
+ assert.equal(estateStandingClear(18,28,0,RESUME_MARGIN,()=>[]),false);
 });
 test("standing in solid furnishings is not a valid saved position; same native predicate preserves clear aisles",async()=>{
  const geometry=makeGeometry();

@@ -20,7 +20,7 @@ const roomLabels:Record<string,string>={
   "Home":"Home",elevator:"Lift · Select a floor","speaker-gallery":"B · Speaker gallery",auditorium:"B · Auditorium floor",
   conservatory:"G · West conservatory",wellness:"G · East wellness pavilion",observatory:"G · North observatory terrace",
   atelier:"G · South art atelier",court:"G · West half-court",library:"G · North library",koi:"G · West koi garden",spa:"G · South thermal spa",greenhouse:"G · North botanical greenhouse",music:"G · Music pavilion",chess:"G · Southeast chess lounge",
-  grounds:"G · Estate grounds",campus:"G · South leisure campus",foyer:"G · Foyer",gallery:"1 · Upper gallery",archive:"G · Archive",
+  grounds:"G · Manhattan parcel",campus:"G · South leisure campus",foyer:"G · Foyer",gallery:"1 · Upper gallery",archive:"G · Archive",
   L1:"L1 · Original bedroom",L2:"L2 · Garden suite",L3:"L3 · Silk suite",L4:"L4 · West guest suite",L5:"L5 · East guest suite",
   kitchen:"G · Kitchen and dining",bath:"G · Bathroom",westGames:"G · Billiards",eastGames:"G · Table tennis",
   westLounge:"G · West lounge",eastLounge:"G · East lounge",

@@ -1,0 +1,144 @@
+{
+  "retrieved": "2026-12-26",
+  "coordinate_reference": "EPSG:32618 shifted UTM18N, metres; quantized 0.1m",
+  "source_policy": "NYC public Open Data, informational as-is; https://cityofnewyork.github.io/opendatatsm/publicpolicies.html",
+  "datasets": [
+    {
+      "name": "Building Footprints (BUILDING)",
+      "id": "5zhs-2jue",
+      "agency": "NYC OTI",
+      "filter": "bin between 1000000 and 1999999",
+      "records": 45169
+    },
+    {
+      "name": "Street Centerline (CSCL)",
+      "id": "inkn-q76z",
+      "agency": "NYC OTI/DCP",
+      "filter": "boroughcode=1",
+      "records": 14116
+    },
+    {
+      "name": "Borough Boundaries (land)",
+      "id": "gthc-hcne",
+      "agency": "NYC DCP",
+      "filter": "Manhattan"
+    },
+    {
+      "name": "Parks Properties",
+      "id": "enfh-gkve",
+      "agency": "NYC Parks",
+      "filter": "borough=M",
+      "records": 396
+    },
+    {
+      "name": "2015 Street Tree Census",
+      "id": "uvpi-gqnh",
+      "agency": "NYC Parks",
+      "filter": "boroname=Manhattan AND status=Alive (2015 census)",
+      "records": 62427
+    }
+  ],
+  "transforms": [
+    "cropped Manhattan borough, UTM metres, geometry simplification and quantization; measured roof/base heights in feet converted to metres",
+    "terrain interpolated between measured building-base elevation observations; not a surveyed continuous DEM",
+    "road surfaces approximated by buffer of official centerlines and recorded street widths (width estimated where missing); sidewalk geometry inferred",
+    "bridge centerline geometry authentic, deck altitude/structure illustrative from vertical grade classes; not surveyed bridge models",
+    "building wall/window/roof finishes original procedural materials; not street imagery",
+    "fictional private glass mansion replaces only overlapping footprint polygons inside custom 36 x 42m lot plus entrance path, Charles Street block"
+  ],
+  "custom_property": {
+    "center_lonlat": [
+      -74.00782490647022,
+      40.73450810818671
+    ],
+    "lot_clipped_footprints": [
+      {
+        "bin": "1080230",
+        "clipped_m2": 3.5
+      },
+      {
+        "bin": "1078247",
+        "clipped_m2": 155.9
+      },
+      {
+        "bin": "1078248",
+        "clipped_m2": 44.7
+      },
+      {
+        "bin": "1011844",
+        "clipped_m2": 55.1
+      },
+      {
+        "bin": "1075653",
+        "clipped_m2": 6.0
+      },
+      {
+        "bin": "1075654",
+        "clipped_m2": 6.5
+      },
+      {
+        "bin": "1080231",
+        "clipped_m2": 188.1
+      },
+      {
+        "bin": "1011846",
+        "clipped_m2": 34.2
+      },
+      {
+        "bin": "1011841",
+        "clipped_m2": 38.4
+      },
+      {
+        "bin": "1088425",
+        "clipped_m2": 150.1
+      },
+      {
+        "bin": "1011842",
+        "clipped_m2": 248.7
+      },
+      {
+        "bin": "1011845",
+        "clipped_m2": 388.6
+      }
+    ]
+  },
+  "source_sha256": {
+    "buildings-0.json.gz": "44cc5eb93d7c73963385a0ba16c6a14e0a7d1762bc982d489d3a3d2239b06886",
+    "buildings-10000.json.gz": "da67dca8db954bb42e1ded4fd94af2c590b25f07ba8e82f77a71b14280861b0f",
+    "buildings-15000.json.gz": "ff27ef3c3e1430b312ce995faebf5facfc246594c5866728dcd5a650b9e92adb",
+    "buildings-20000.json.gz": "4acf16f412181cbeb5e9ca8ea27de68b907acbfbe0d083e7eb0e41f86092cdd6",
+    "buildings-25000.json.gz": "ba49c134bc2df4ba4b109d4457ce74546074e8f0ed57aba05a960b0527614df5",
+    "buildings-30000.json.gz": "5fde279edfb7aac481041d649b87e3b97e1290cccc1a1575794447c1d5c7ffd7",
+    "buildings-35000.json.gz": "bc798fb821a723dc11c2ecc620b00107a5bc4917b3460715f332106cd12368c7",
+    "buildings-40000.json.gz": "8974baaef6d82f49f33c5ebb48cf5ebed7e37cab516a1963d4d04e79cfbed663",
+    "buildings-45000.json.gz": "65270a7d68af1ef645a5b013fe877786be5f566c32639f5b5eb23d260504cc03",
+    "buildings-5000.json.gz": "37faecb4b98b9df49066a1112624caf36e618629640a6def7dc27638875ec30e",
+    "land.json": "09ed053c458c49f991853c9d21a71502a93233d6da24efe28fe62c107c1cbe8f",
+    "parks.json": "41390faf31e9ca3b4cd4a5a6f67ea78ac9bff5f38b737b21f74587924d790e81",
+    "streets-0.json.gz": "dec55632120e345f0e598ba1c8a272fae86701e1d12adf58863ef4bfd3d5743f",
+    "streets-10000.json.gz": "835241cece133662db5a6c7ddfc467ef8df26289fd96f13ae6cc666306b01480",
+    "streets-5000.json.gz": "6586dfdf4c41929053773a5cd41cb3ae109c075f80c85052f7f4b7cea0529bb3",
+    "trees-0.json.gz": "01d4207d43a6f168922b31d38e347d7d6a15ad62e23318a64d2378c0dfa04e2e",
+    "trees-16000.json.gz": "cef60b182ebc9abfe625828f5140fd4bee6a61dba6a350bfcc33b0914c7906de",
+    "trees-24000.json.gz": "e7652fd874ce3440f0e0905fff34f0e43569e74fd21af9c9e47278cc87990310",
+    "trees-32000.json.gz": "9690d27673dc5bb02de984b04d877da348229454c8971c234cd314c2f09b5e68",
+    "trees-40000.json.gz": "1d51d238e7cf886e6b6406121769a6d4386c264a5780c33355487aa4a9a57302",
+    "trees-48000.json.gz": "32c37146f81c12682c231e2c79240e7e3960f02b29a4ce3443ee2d269982bf2c",
+    "trees-56000.json.gz": "2d501fc6124d6b20db9b4154ed41a149a6c92b043f70d9726b2becf5d05505c1",
+    "trees-8000.json.gz": "b26af444028d6ac3c0cc5db5c792b4992149018f585185c9c5fb9c3e62ce4743"
+  },
+  "stats": {
+    "building_source_count": 45169,
+    "street_source_count": 14116,
+    "building_parts": 45168,
+    "terrain_observations": 45110,
+    "source_tree_count": 62427,
+    "rendered_tree_count": 62427,
+    "tile_count": 334,
+    "packed_bytes": 3688027,
+    "unknown_base_parts": 59,
+    "unknown_roof_height_parts": 76,
+    "estimated_width": 2253,
+    "omitted_non_surface": 502
+  }
+}

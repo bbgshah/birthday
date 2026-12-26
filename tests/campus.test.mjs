@@ -52,8 +52,8 @@ test("Connector uses exact old faceted drive and original metric UV phase",()=>{
   const uv=campusLawnUV(x,44,original);
   assert.deepEqual(uv,[(x-original.x1)/78,(42-44)/80]);
  }
- assert.ok(campusPathAt(18,42.15));assert.equal(groundFootstep(18,42.15),"gravel");
- assert.ok(campusPathAt(18,70));assert.equal(groundFootstep(-14,53),"grass");
+ assert.ok(campusPathAt(18,42.15));assert.equal(groundFootstep(18,25),"tile");
+ assert.ok(campusPathAt(18,70));assert.equal(groundFootstep(2,17),"tile");
 });
 test("All eight reserved campus plots remain disjoint and connect to the paving",()=>{
  const entries=Object.entries(CAMPUS_PLOTS);
