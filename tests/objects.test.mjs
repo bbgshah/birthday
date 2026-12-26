@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {Panner,coords,quietest} from "../src/rooms/auditorium/studio/objects.ts";
+import {Panner,coords,quietest,objectVoiceSlot,objectEnvelope,BED_VOICES} from "../src/rooms/auditorium/studio/objects.ts";
 import {CHANNELS,HDMI_CHANNELS} from "../src/rooms/auditorium/studio/channels.ts";
 test("rail renderer preserves power, point sources, channel order and voice priority",()=>{
   const positions=coords(),g=new Float32Array(42),p=new Panner();
@@ -14,6 +14,28 @@ test("rail renderer preserves power, point sources, channel order and voice prio
   }
   assert.deepEqual(HDMI_CHANNELS.map(i=>CHANNELS[i]),["L","R","C","LFE_L","SL3","SR3","SBL2","SBR2"]);
   assert.equal(quietest(Float32Array.of(.42,.17,.03,.9)),2);
+});
+
+test("independent voice selection never steals a reserved stereo bed voice",()=>{
+ for(const count of [16,48]){
+  const levels=new Float32Array(count);
+  assert.equal(objectVoiceSlot(levels),BED_VOICES);
+  levels.fill(.5,BED_VOICES);
+  levels[0]=0;levels[BED_VOICES+2]=.1;
+  assert.equal(objectVoiceSlot(levels),BED_VOICES+2);
+  levels[count-1]=0;
+  assert.equal(objectVoiceSlot(levels),count-1);
+ }
+ for(const rate of [44100,48000,96000]){
+  const fade=Math.round(rate*.004),n=4096;
+  assert.equal(objectEnvelope(0,n,fade),0);
+  assert.equal(objectEnvelope(n-1,n,fade),0);
+  assert.equal(objectEnvelope(fade,n,fade),1);
+  assert.equal(objectEnvelope(n-1-fade,n,fade),1);
+  let previous=0;
+  for(let i=0;i<=fade;i++){const v=objectEnvelope(i,n,fade);assert.ok(v>=previous&&v<=1);previous=v;}
+ }
+ assert.equal(objectEnvelope(0,1,192),1);
 });
 
 test("upmix preserves broadband surrounds, clean attacks, headroom and stereo bypass", async () => {
@@ -63,6 +85,57 @@ test("upmix preserves broadband surrounds, clean attacks, headroom and stereo by
       input[0].fill(.25);input[1].fill(-.125);
       play();
       for(const [i,channel] of channels.entries())assert.ok(channel.every(x=>x===(i===0?.25:i===4?-.125:0)));
+
+      // Hard-edged PCM sources fade in/out in place, not by delaying audio.
+      const objects=new Renderer({processorOptions:{phone}});
+      const silence=[new Float32Array(128),new Float32Array(128)];
+      const home=coords(),position=(i)=>({x:home[3*i],y:home[3*i+1],z:home[3*i+2],size:0});
+      const send=(speaker,stream)=>objects.port.onmessage({data:{...position(speaker),stream}});
+      const target=3, length=2048;
+      send(target,new Float32Array(length).fill(.2));
+      objects.process([silence],output);
+      assert.equal(channels[target][0],0);
+      assert.ok(channels[target][127]>.02);
+      for(let block=1;block<length/128;block++)objects.process([silence],output);
+      assert.ok(channels[target][0]>0);
+      assert.equal(channels[target][127],0);
+      objects.process([silence],output);
+      assert.ok(channels.every(ch=>ch.every(v=>v===0)));
+
+      // Saturate the independent pool. The six analysis voices are quieter
+      // than every object, yet a new object may not occupy them.
+      const count=phone?16:48;
+      const crowded=new Renderer({processorOptions:{phone}});
+      const sendCrowded=(speaker,stream)=>crowded.port.onmessage({data:{...position(speaker),stream}});
+      const live=new Float32Array(8192).fill(.12);
+      for(let i=BED_VOICES;i<count;i++)sendCrowded(i===BED_VOICES?target:4,live);
+      for(let block=0;block<12;block++)crowded.process([silence],output);
+      const previous=channels[target][127];
+      const old=crowded.voices[BED_VOICES].source;
+      assert.ok(previous>.08);
+      crowded.levels.fill(.5,BED_VOICES);
+      crowded.levels[BED_VOICES]=.01; // quietest valid slot
+      crowded.levels.fill(0,0,BED_VOICES);
+      const incoming=new Float32Array(4096).fill(.1);
+      sendCrowded(8,incoming);
+      assert.ok(crowded.voices.slice(0,BED_VOICES).every(v=>v.source===null));
+      assert.equal(crowded.voices[BED_VOICES].source.stream,incoming);
+      assert.equal(crowded.voices[BED_VOICES].tail,old);
+      // Another message before the next audio quantum must keep the actual
+      // audible release, not replace it with the unsounded queued source.
+      const queued=new Float32Array(4096).fill(.11);
+      sendCrowded(8,queued);
+      assert.equal(crowded.voices[BED_VOICES].source.stream,queued);
+      assert.equal(crowded.voices[BED_VOICES].tail,old);
+      crowded.process([silence],output);
+      // The old signal starts its short release at its previous amplitude
+      // and position instead of dropping to zero on the replacement event.
+      assert.ok(Math.abs(channels[target][0]-previous)<.003);
+      assert.ok(Math.abs(channels[target][127])<previous*.5);
+      crowded.process([silence],output);
+      assert.equal(crowded.voices[BED_VOICES].tail,null);
+      assert.ok(channels[8].some(v=>Math.abs(v)>.005));
+      assert.ok(channels.every(ch=>ch.every(v=>Number.isFinite(v)&&Math.abs(v)<=.89)));
     }
   } finally {
     delete globalThis.AudioWorkletProcessor;

@@ -21,10 +21,25 @@ export const coords=()=>Float32Array.from(rails.flatMap(({home:p})=>[p.x,p.y,p.z
 export const meters=126, dots=168, frameSize=dots+48*4;
 export const telemetry=new Float32Array(frameSize);
 telemetry.set(coords());
-export function quietest(levels:Float32Array) {
-  let best=0;
-  for(let i=1;i<levels.length;i++) if(levels[i]<levels[best]) best=i;
+export function quietest(levels:Float32Array, start=0) {
+  let best=start;
+  for(let i=start+1;i<levels.length;i++) if(levels[i]<levels[best]) best=i;
   return best;
+}
+export const BED_VOICES=6;
+// The first six slots are continuous upmix analysis voices. New independent
+// streams can only use or steal one of the remaining physical object slots.
+export function objectVoiceSlot(levels:Float32Array) {
+  const free=levels.indexOf(0,BED_VOICES);
+  return free<0?quietest(levels,BED_VOICES):free;
+}
+// A short smoothstep fades arbitrary PCM streams to/from zero without
+// changing their timing, and avoids deleting tiny diagnostic transients.
+export function objectEnvelope(index:number,length:number,fade:number) {
+  const ramp=Math.min(fade,Math.floor(length/4));
+  if(ramp<=1)return 1;
+  const t=Math.max(0,Math.min(1,index/ramp,(length-1-index)/ramp));
+  return t*t*(3-2*t);
 }
 // Positive vector bases around the reference seat. Solve the best enclosing
 // triangle among the six closest directions, falling back to a projected edge.

@@ -1,4 +1,4 @@
-import {coords,dots,frameSize,meters,Panner,quietest,rails,type SoundObject} from "./objects.ts";
+import {coords,dots,frameSize,meters,Panner,objectVoiceSlot,objectEnvelope,BED_VOICES,rails,type SoundObject} from "./objects.ts";
 import {HDMI_CHANNELS as bed} from "./channels.ts";
 import {StereoBed} from "./stereo-bed.ts";
 import {LISTENER} from "../layout.ts";
@@ -10,7 +10,12 @@ const coefficient=(f:number)=>1-Math.exp(-tau*f/sr);
 const bands=[100,400,1400,4200,9000].map(coefficient);
 const smooth=1-Math.exp(-1/(sr*.008));
 
-const hasStream=(voice:{source:SoundObject|null})=>!!voice.source;
+const fadeSamples=Math.max(1,Math.round(sr*.004));
+const hasStream=(voice:{source:SoundObject|null;tail:SoundObject|null})=>!!(voice.source||voice.tail);
+const streamSample=(src:SoundObject,index:number)=>{
+  const sample=src.stream[index];
+  return Number.isFinite(sample)?sample*objectEnvelope(index,src.stream.length,fadeSamples):0;
+};
 class Renderer extends AudioWorkletProcessor {
   frame=new Float32Array(frameSize);
   seq?:Int32Array;
@@ -20,6 +25,7 @@ class Renderer extends AudioWorkletProcessor {
   voices=Array.from({length:48},()=>({
     source:null as SoundObject|null,index:0,x:LISTENER.x,y:5,z:LISTENER.z,size:0,
     target:new Float32Array(42),gain:new Float32Array(42),
+    tail:null as SoundObject|null,tailIndex:0,tailLeft:0,tailGain:new Float32Array(42),
     ll:0,rr:0,lr:0,energy:0,pan:0,correlation:0,envelope:0
   }));
   levels:Float32Array;
@@ -36,8 +42,16 @@ class Renderer extends AudioWorkletProcessor {
     if(buffer){this.seq=new Int32Array(buffer,0,1);this.shared=new Float32Array(buffer,4);}
     this.port.onmessage=({data})=>{
       if(data.stream instanceof Float32Array){
-        const free=this.levels.indexOf(0,6);
-        const slot=free===-1?quietest(this.levels):free,v=this.voices[slot];
+        const slot=objectVoiceSlot(this.levels),v=this.voices[slot];
+        // Keep a four-ms release of the stolen source at its old position.
+        // Snapshot the existing gain vector rather than re-panning this tail
+        // toward the new source, which would create a directional glitch.
+        // A queued replacement has not sounded yet; preserve the audible
+        // earlier release instead of overwriting it with a silent source.
+        if(v.source&&v.index>0){
+          v.tail=v.source;v.tailIndex=v.index;v.tailLeft=fadeSamples;
+          v.tailGain.set(v.gain);
+        }
         v.source=data;v.index=0;v.size=data.size;v.x=data.x;v.y=data.y;v.z=data.z;
         this.silent=0;this.levels[slot]=1e-6;v.gain.fill(0);this.panner.gains(this.frame,v.x,v.y,v.z,v.size,v.target);
       } else {
@@ -62,7 +76,7 @@ class Renderer extends AudioWorkletProcessor {
           const a=path[j],b=path[j+1]||a,q=Math.min(1,Math.max(0,(t-a.time)/(b.time-a.time||1)));
           v.x=a.x+(b.x-a.x)*q;v.y=a.y+(b.y-a.y)*q;v.z=a.z+(b.z-a.z)*q;
         }
-      } else if(i<6){
+      } else if(i<BED_VOICES){
         const sum=v.ll+v.rr+1e-10,pan=(v.ll-v.rr)/sum,phase=2*v.lr/sum;
         const envelope=Math.min(1,Math.sqrt(sum*this.hz/sr)*7);
         // Each pair has a stable left/right home. Smooth placement over
@@ -78,7 +92,7 @@ class Renderer extends AudioWorkletProcessor {
         v.size=.42+.17*(1-v.correlation);
         v.ll=v.rr=v.lr=0;
       }
-      this.levels[i]=src||i<6?Math.max(src?1e-7:0,v.energy):0;v.energy=0;
+      this.levels[i]=src||i<BED_VOICES?Math.max(src?1e-7:0,v.energy):0;v.energy=0;
       const k=dots+i*4;
       f[k]=v.x;f[k+1]=v.y;f[k+2]=v.z;f[k+3]=this.levels[i];
     }
@@ -127,7 +141,7 @@ class Renderer extends AudioWorkletProcessor {
       for(let j=0;j<this.levels.length;j++){
         const v=this.voices[j];
         let sample=0;
-        if(j<6 && this.enabled){
+        if(j<BED_VOICES && this.enabled){
           const lo=j===5?this.bed.left:this.left[j]+=bands[j]*(this.bed.left-this.left[j]);
           const ro=j===5?this.bed.right:this.right[j]+=bands[j]*(this.bed.right-this.right[j]);
           const a=lo-lastL,b=ro-lastR;lastL=lo;lastR=ro;
@@ -136,13 +150,18 @@ class Renderer extends AudioWorkletProcessor {
           const focus=j%2===0?a:b;
           sample=.165*body+.105*focus;
         }
+        if(v.tail){
+          const t=v.tailLeft/fadeSamples;
+          const tail=streamSample(v.tail,v.tailIndex++)*t*t*(3-2*t);
+          if(tail)for(let k=0;k<42;k++)mix[k]+=tail*v.tailGain[k];
+          if(--v.tailLeft<=0||v.tailIndex>=v.tail.stream.length)v.tail=null;
+        }
         if(v.source){
-          sample=v.source.stream[v.index++]||0;
-          if(!Number.isFinite(sample))sample=0;
+          sample=streamSample(v.source,v.index++);
           if(v.index>=v.source.stream.length)v.source=null;
         }
         v.energy=Math.max(v.energy,Math.abs(sample));
-        if(!sample&&!v.source&&j>=6)continue;
+        if(!sample&&!v.source&&j>=BED_VOICES)continue;
         for(let k=0;k<42;k++){
           const g=v.gain[k]+=smooth*(v.target[k]-v.gain[k]);
           mix[k]+=sample*g;

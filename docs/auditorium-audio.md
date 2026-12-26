@@ -39,3 +39,7 @@ The studio Movement app and MC-33 panel use the same telemetry as the cabinets. 
 **Timing and peaks** · The WAV worker reads and deinterleaves blocks before playback. All lanes in a block are scheduled at the same absolute context time, with their relative sample positions intact. The worklet reads the browser's planes in place, fills missing samples with silence and uses a memoryless soft knee with a nominal ceiling of 0.89 FS (about −1 dBFS). This is a sample-peak ceiling. The audio driver, video presentation cadence, and browser scheduling contribute device latency.
 
 **Diagnostics** · Run npm test for gain normalization, single-channel targeting, 7.1 order, voice priority, WAV transport, transient isolation and limiter checks.
+
+### Object voice continuity
+
+The first six continuous stereo-upmix analysis voices stay reserved even when the desktop or mobile object pool is full. Independent PCM streams can only use or steal the remaining object slots. A short 4 ms smooth onset/release and preserved outgoing spatial gain reduce clicks when a voice is replaced or reaches the end of its stream, without changing the channel layout, routing or calibrated hall gain.
