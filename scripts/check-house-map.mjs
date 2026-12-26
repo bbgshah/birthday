@@ -8,6 +8,7 @@ const profile=await mkdtemp(join(tmpdir(),"birthday-house-map-check-"));
 let finish,fail,browser,timeout;
 const completed=new Promise((resolve,reject)=>{finish=resolve;fail=reject;});
 const server=await createServer({
+ cacheDir:process.env.BIRTHDAY_VITE_CACHE||undefined,
  server:{host:"127.0.0.1",port:0,hmr:false},
  plugins:[{name:"birthday-house-map-check",configureServer(vite){
   vite.middlewares.use("/__house_map_check/result",(request,response)=>{
@@ -39,7 +40,7 @@ try{
  browser=spawn(process.env.BIRTHDAY_CHROME||"chromium",args,{stdio:["ignore","ignore","pipe"]});
  let tail="";browser.stderr.setEncoding("utf8");browser.stderr.on("data",line=>{tail=(tail+line).slice(-4000);});
  browser.once("error",fail);browser.once("exit",code=>fail(new Error("Chromium exited "+code+": "+tail)));
- timeout=setTimeout(()=>fail(new Error("House Map check timed out")),120000);
+ timeout=setTimeout(()=>fail(new Error("House Map check timed out")),Math.max(120000,Number(process.env.BIRTHDAY_BROWSER_TIMEOUT_MS)||0));
  console.log("Actual house map check:",JSON.stringify(await completed));
 }finally{
  clearTimeout(timeout);

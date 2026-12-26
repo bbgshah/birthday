@@ -73,8 +73,8 @@
     },
     {
       "path": "src/house.ts",
-      "bytes": 14555,
-      "sha256": "d8c6150263397a4fc2e4ae45c63486c606b20ca5dc7d7dff9029ecba3f1c604d"
+      "bytes": 15463,
+      "sha256": "5ce5f7ab4e4a7b7f56c7a974f7cafaf654ef8a7e07015a6b98f4ec1cdea5c689"
     },
     {
       "path": "src/rooms/auditorium/architectural-glass.ts",
@@ -1402,6 +1402,26 @@
       "sha256": "431a229ca5a3df727e519d9d2a83129dcfef08e5cef147e56700b912ff3b0ac7"
     },
     {
+      "path": "src/rooms/photo-capture.ts",
+      "bytes": 1655,
+      "sha256": "15993dd0a774adf28ba21d4ecb780a0c30be7482552805674220d9769790f752"
+    },
+    {
+      "path": "src/rooms/photo-mode.ts",
+      "bytes": 16581,
+      "sha256": "694ef954747e3ab79927a8083b81a776696fca0d568918093d896e9db8639ddf"
+    },
+    {
+      "path": "src/rooms/photo-pose.ts",
+      "bytes": 2650,
+      "sha256": "10fff188f0c1b48c40fd2920e1b5bfa8caef00f527299a1e134ddb55259dc475"
+    },
+    {
+      "path": "src/rooms/photo-view.ts",
+      "bytes": 1917,
+      "sha256": "655f5b60f8c7fbbf7c7d6510df6ff8fea023c8306b80e3b77a5e6e163d85e4bb"
+    },
+    {
       "path": "src/rooms/pocket.ts",
       "bytes": 2335,
       "sha256": "049c13b873b87c97bd8152a7fe8fbf500fb7f521bc9295945045c9899ebf2d29"
@@ -1433,8 +1453,8 @@
     },
     {
       "path": "src/rooms/runtime.ts",
-      "bytes": 87658,
-      "sha256": "858edd0da8ee825aad66198653e64c87014c6d56f469b40d299ee449754defa4"
+      "bytes": 89682,
+      "sha256": "cd7a1224d59d76900b93b65cbdb145319a6002adbffbe91c7adb3deab9a0faa7"
     },
     {
       "path": "src/rooms/scene-batching.ts",
@@ -1672,6 +1692,138 @@
       "path": "src/assets/mansion-reflections.png",
       "bytes": 1369297,
       "sha256": "78600dca18e25b93147a378306c2ddfaf6788f2b9b1aeac62c631795207efbba"
+    }
+  ],
+  "runtimeOnlyRevalidation": [
+    {
+      "path": "src/rooms/runtime.ts",
+      "priorBakeInputSha256": "ec0f2973e45cf769cf932fbbadedac54693e497f15ac9f86f6f09dd2e19c866e",
+      "reason": "Corrected relative import of interaction-hint.ts in runtime-only entrypoint; no geometry, fixture, probe or capture source changed; all generated asset hashes identical."
+    },
+    {
+      "path": "src/rooms/mansion/music-instrument.ts",
+      "priorBakeInputSha256": "e69dcd84f46927a75c8dd7da69687ddbdaeb77db400db1cb2c99f5d4891c736d",
+      "reason": "Bounded offline WAV render timeout and one-job ownership; procedural audio export only, no static material, geometry or lighting changes."
+    },
+    {
+      "path": "src/rooms/auditorium/decor.ts",
+      "priorBakeInputSha256": "89d5dfcf3bc6fa798ca57d497afe6c1f921bf2e908acfbdf953526a5aa45234c",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/index.ts",
+      "priorBakeInputSha256": "ce5a01d4190faa95574c2236073a54129953cef4d0b1cc3e590a41d68ae0cd29",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console.ts",
+      "priorBakeInputSha256": "6420c1e1d7fdea2bd243ecfaf225bb7d67a0d980585fefaf6347ab734e1049b9",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/desktop.ts",
+      "priorBakeInputSha256": "abb144958626ab03c07aeaffcf16f5bae7e02f2f9ff8d3327f5270f2a6af8833",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/console/lighting-scenes-ui.ts",
+      "priorBakeInputSha256": null,
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/auditorium/studio/lighting.ts",
+      "priorBakeInputSha256": "5981007bee5d7dc37c036429e9b9feb61e6e98e0bc410eed81b2448af012ca7b",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/light-probes.ts",
+      "priorBakeInputSha256": "3cfaed483c54da1d7f0c10c626a65ff8beeeeeb3e66fff5092de78d2c49d7c3b",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/lighting-scene-model.ts",
+      "priorBakeInputSha256": null,
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/power.ts",
+      "priorBakeInputSha256": "f0525df4618584731fd2e9ad400e6baf27aeedeb159aed8011f2b14bb1544224",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/reflection-exposure.ts",
+      "priorBakeInputSha256": "b097b697cf313fadc3482282a4376ac8e4f2a14f14c8dbc3875e9823dc6d337e",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/reflections.ts",
+      "priorBakeInputSha256": "01b89a932562cd3c0aaf58ae439c4ac769d08cdae2674d542e6c273158727917",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/screen-light.ts",
+      "priorBakeInputSha256": "c8843d79ab87b966a5f431079f7138b3690fda91d54df3c1d074459d1d5a49a6",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "priorBakeInputSha256": "39531b5327e2266fe276fda779c99e7b96529bfa16d6401a37a4783612a0cfc6",
+      "reason": "Runtime lighting-scene visual dimmers, native controls and synchronization; existing fixture positions and baked geometry unchanged. All 37 outputs hash-identical; actual desktop/mobile WebGL entry, mid-fade, film, manual override and late join verified."
+    },
+    {
+      "path": "src/rooms/mansion/basement.ts",
+      "priorBakeInputSha256": "90b723c591ec3cc8b8b2e202f74eac463870695ffb52bca7b1600c383886f584",
+      "reason": "Equivalent explicit TypeScript import extensions for Node tests; no runtime behavior, geometry or baked asset changes."
+    },
+    {
+      "path": "src/rooms/mansion/layout.ts",
+      "priorBakeInputSha256": "4028908582083a0da2f9c36267474d4b91ff7eb7375e9449fb98366f1ac03b0a",
+      "reason": "Equivalent explicit TypeScript import extensions for Node tests; every room bound and layout unchanged."
+    },
+    {
+      "path": "src/rooms/mansion/legacy-room/layout.ts",
+      "priorBakeInputSha256": "61761af6b1a48f1cc744ec4fa00e9cd3908e27c2b06dc278bbee807bee68388f",
+      "reason": "Equivalent explicit TypeScript import extensions for Node tests; every original room bound and layout unchanged."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "priorBakeInputSha256": "20accfe5e55608fbdcc8dc92b0813ba9e9687924dff85e8df86e5508a53a5233",
+      "reason": "Added opt-in thunder preference to A/V UI only; published scene controls and runtime geometry unchanged. Actual WebAudio browser check passed."
+    },
+    {
+      "path": "src/house.ts",
+      "priorBakeInputSha256": "d8c6150263397a4fc2e4ae45c63486c606b20ca5dc7d7dff9029ecba3f1c604d",
+      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
+    },
+    {
+      "path": "src/rooms/photo-capture.ts",
+      "priorBakeInputSha256": null,
+      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
+    },
+    {
+      "path": "src/rooms/photo-mode.ts",
+      "priorBakeInputSha256": null,
+      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
+    },
+    {
+      "path": "src/rooms/photo-pose.ts",
+      "priorBakeInputSha256": null,
+      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
+    },
+    {
+      "path": "src/rooms/photo-view.ts",
+      "priorBakeInputSha256": null,
+      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
+    },
+    {
+      "path": "src/rooms/runtime.ts",
+      "priorBakeInputSha256": "858edd0da8ee825aad66198653e64c87014c6d56f469b40d299ee449754defa4",
+      "reason": "Read-only photo camera position restriction and runtime-only photo presentation/PNG export helpers; native map exploration/bookmarks remain local. No geometry, material, fixture, source intensity, probe or capture generation changed. All 37 generated assets byte/hash identical. Actual isolated Chromium WebGL nonblank frame export, camera restoration, local IndexedDB album and view bookmark passed. Full mansion startup was not verified on the constrained runner."
+    },
+    {
+      "path": "src/rooms/photo-mode.ts",
+      "priorBakeInputSha256": "2b200265c2ec1c10476b8c34b26de296c9515947314ddaa2c3be2e97616d71aa",
+      "reason": "Photo bookmark resolves actual temporary composition coordinates to the existing fine map room, rather than unchanged player room, when composing through an open interior doorway within one broad HouseZone. Runtime-only local bookmark reference; no geometry/material/lighting or baked output changed; pure cross-room route tests."
     }
   ]
 }

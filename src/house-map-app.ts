@@ -6,6 +6,8 @@ import {syncHouseGuidance} from "./house-map-hud.ts";
 import {getPartyCountdown,setPartyCountdown} from "./party-countdown.ts";
 import {countdownText,localDateTimeValue} from "./party-countdown-model.ts";
 import {housePuzzleUI} from "./house-puzzle-ui.ts";
+import {explorationPanel} from "./exploration-ui.ts";
+import {exploration,setExploration} from "./exploration.ts";
 import "./house-map.css";
 
 const FLOORS:Floor[]=["G","1","B","L1"];
@@ -29,8 +31,9 @@ export function houseMapApp(container:HTMLElement){
  <section aria-label="House directory"><h2>House directory</h2><label>Find a room<input type="search" class="map-search" placeholder="Search names, floors or room IDs"></label><div class="map-room-list"></div><p class="map-empty" hidden>No matching rooms.</p></section>
  <section class="map-countdown" aria-label="Party countdown"><h2>Party countdown</h2><strong class="map-countdown-clock">No countdown set</strong><p class="map-countdown-date"></p><label>Local date and time<input type="datetime-local" class="map-countdown-input"></label><p>Setting a target shares the same time with everyone in the party, shown in each player’s local time.</p><button type="button" class="map-countdown-set">Set shared countdown</button><button type="button" class="map-countdown-clear">Clear shared countdown</button><p class="map-countdown-status" role="status"></p></section>
  <section class="map-birthday" aria-label="Birthday moment"><h2>Birthday moment</h2><p class="map-birthday-text">Visit the original birthday balcony to begin.</p><div class="map-birthday-confetti" aria-hidden="true" hidden></div><button type="button" class="map-birthday-action" disabled>Start moment</button></section>
+ <section class="map-tour" aria-label="Photo mode"><h2>Photo mode</h2><p>Compose a local photograph without moving your player. Photos stay on this device.</p><div class="map-photo-actions"><button type="button" class="map-photo-mode">Open photo mode</button></div></section>
  <section class="map-tour" aria-label="Optional tour"><h2>Explore at your pace</h2><p class="map-tour-status">Start a guided visit or discover hidden details using clues. No scores or timed pressure.</p><div class="map-tour-actions"></div></section>`;
- container.append(root);const puzzle=housePuzzleUI(root);
+ container.append(root);const explore=explorationPanel(root,()=>render(true));const puzzle=housePuzzleUI(root);
  const $=<T extends HTMLElement>(selector:string)=>root.querySelector<T>(selector)!;
  const graphic=root.querySelector("svg")!,list=$(".map-room-list"),search=$<HTMLInputElement>(".map-search"),routeText=$(".map-route-description"),tourStatus=$(".map-tour-status"),actions=$(".map-tour-actions");
  let rooms=houseDirectory(),floor:Floor="G",follow=true,interval=0,signature="",mapItems=new Map<string,SVGGElement>();
@@ -66,11 +69,12 @@ export function houseMapApp(container:HTMLElement){
    text($(".map-countdown-date"),deadline?new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(deadline)):"Choose a date and time to begin.");
  }
  function button(text:string,fn:()=>void){const b=E("button",text);b.type="button";b.onclick=fn;return b;}
- function pick(id:string){setMapPrefs({target:id,revealed:true});render(true);}
+ function pick(id:string){if(exploration().target)setExploration({target:""});setMapPrefs({target:id,revealed:true});render(true);}
  for(const id of FLOORS){const b=button(floorNames[id],()=>{follow=false;floor=id;render(true);});b.dataset.floor=id;$(".map-floor-buttons").append(b);}
+ $(".map-photo-mode").onclick=()=>window.dispatchEvent(new Event("mansion:photo-request"));
  $(".map-locate").onclick=()=>{follow=true;render(true);};
  $(".map-guide").onclick=()=>{setMapPrefs({guidance:!mapPrefs().guidance});syncHouseGuidance();render(true);};
- $(".map-clear").onclick=()=>{setMapPrefs({target:"",guidance:false});render(true);};
+ $(".map-clear").onclick=()=>{if(exploration().target)setExploration({target:""});setMapPrefs({target:"",guidance:false});render(true);};
  $(".map-hints").onclick=()=>{setMapPrefs({interactionHints:!mapPrefs().interactionHints});render(true);};
  search.oninput=()=>render(true);
  const text=(el:Element,value:string)=>{if(el.textContent!==value)el.textContent=value;};
@@ -116,6 +120,7 @@ export function houseMapApp(container:HTMLElement){
   if(pref.tour==="off"){
     text(tourStatus,"A guided route and an optional discovery trail. Visit existing spaces without changing a shared game.");
     for(const mode of ["guided","discovery"] as const)actions.append(button(mode==="guided"?"Start guided tour":"Start discovery trail",()=>{
+      if(exploration().target)setExploration({target:""});
       setMapPrefs({tour:mode,completed:[],revealed:mode==="guided",target:mode==="guided"?stops[0]?.id??"":"",guidance:false});render(true);
     }));
     return;
@@ -125,10 +130,11 @@ export function houseMapApp(container:HTMLElement){
   const revealed=pref.tour==="guided"||pref.revealed;
   const arrived=current?.id===stop.id;
   text(tourStatus,`Stop ${pref.completed.length+1} of ${stops.length} · ${revealed?name+": ":""}${stop.clue}${arrived?" — You’re in the right room.":""}`);
-  if(!revealed)actions.append(button("Reveal destination",()=>{setMapPrefs({revealed:true,target:stop.id});render(true);}));
+  if(!revealed)actions.append(button("Reveal destination",()=>{if(exploration().target)setExploration({target:""});setMapPrefs({revealed:true,target:stop.id});render(true);}));
   else actions.append(button("Show this stop on map",()=>{follow=false;floor=rooms.find(r=>r.id===stop.id)?.floor??"G";pick(stop.id);}));
   const finish=button(pref.tour==="discovery"?"I found the detail":"Continue tour",()=>{
     if(!arrived)return;
+    if(exploration().target)setExploration({target:""});
     const complete=[...pref.completed,stop.id],next=stops.find(s=>!complete.includes(s.id));
     setMapPrefs({completed:complete,revealed:pref.tour==="guided",target:pref.tour==="guided"?next?.id??"":"",guidance:pref.tour==="guided"&&pref.guidance});render(true);
   });finish.disabled=!arrived;actions.append(finish,button("End tour",()=>{setMapPrefs({tour:"off",guidance:false,target:""});render(true);}));
@@ -153,7 +159,7 @@ export function houseMapApp(container:HTMLElement){
   for(const b of list.querySelectorAll<HTMLButtonElement>("button[data-id]"))b.setAttribute("aria-pressed",String(b.dataset.id===pref.target));
   if(playerMarker){const visible=location&&floorKey(location.zone,location.floor)===floor;playerMarker.style.display=visible?"":"none";if(location&&visible)playerMarker.setAttribute("transform",`translate(${location.x} ${location.z}) rotate(${-(location.yaw??0)*180/Math.PI})`);}
   if(routeMarker){const portal=route?.route.waypoint;routeMarker.style.display=portal?.floor===floor?"":"none";if(portal?.floor===floor)routeMarker.setAttribute("transform",`translate(${portal.point.x} ${portal.point.z})`);}
-  renderTour();renderCountdown();renderBirthday();puzzle.render();
+  renderTour();renderCountdown();renderBirthday();puzzle.render();explore.render();
  }
  function hide(){clearInterval(interval);interval=0;}
  function show(){hide();render(true);syncHouseGuidance();interval=window.setInterval(render,500);}

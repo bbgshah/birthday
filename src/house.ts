@@ -234,6 +234,21 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       const previous={x:entry.x,z:entry.z,y:floor+EYE};
       return findStandingExit(preferred,entry,candidate=>walkable(candidate.x,candidate.z,previous));
     },
+    // Read-only photo camera route: remain at the player's actual floor and
+    // inside the same visible room. Do not use move()/floorHeight(), which
+    // update global collision and lift state.
+    photoWalkable(zone:HouseZone,floor:number,from:{x:number;z:number},to:{x:number;z:number}) {
+      if(![floor,from.x,from.z,to.x,to.z].every(Number.isFinite)||houseZone(to.x,to.z)!==zone)return false;
+      if(zone===SERVICE_ROOM){
+        const q=cinemaLocal({...to,y:floor});
+        const surface=serviceFloor(q.x,q.z,.12,q.y);
+        if(surface===undefined||Math.abs(surface-q.y)>.22)return false;
+      }else if(zone==="auditorium"){
+        const q=cinemaLocal({...to,y:floor});
+        if(Math.abs(floorAt(q.x,q.z,q.y)-q.y)>.25)return false;
+      }else if(zone!=="L1"&&Math.abs(estateFloor(to.x,to.z,floor)-floor)>.25)return false;
+      return walkable(to.x,to.z,{...from,y:floor+EYE});
+    },
     get physicalFloor(){return activeFloor;},
     move(p: Point, oldX: number, oldZ: number) {
       const feet=activeFloor;

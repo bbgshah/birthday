@@ -1,8 +1,11 @@
+import * as THREE from "three";
+import {createPhotoMode} from "../src/rooms/photo-mode.ts";
 import {installHousePuzzle,getHousePuzzle,PUZZLE_CHANNEL} from "../src/house-puzzle.ts";
 import {puzzleBoard} from "../src/house-puzzle-model.ts";
 import {installPartyCountdown,getPartyCountdown,COUNTDOWN_KEY} from "../src/party-countdown.ts";
 import {houseMapApp} from "../src/house-map-app.ts";
 import {mapPrefs,setMapPrefs} from "../src/house-map-state.ts";
+import {exploration} from "../src/exploration.ts";
 import {interactionHintDue,updateInteractionHint} from "../src/interaction-hint.ts";
 
 export async function checkHouseMap(){
@@ -15,7 +18,7 @@ export async function checkHouseMap(){
    greenhouse:{name:"Botanical greenhouse",floor:0,x1:44,x2:54,z1:-8,z2:3,entrance:{x:44,y:0,z:-2}},
    "speaker-gallery":{entrance:{x:8,y:-14,z:12}}
  };
- host.Room={rooms:{ids:["L2","greenhouse","unmapped-extension","speaker-gallery"],current:()=>zone,floor:()=>floor,inspect:(id:string)=>fixtures[id]},camera:{position:pos,rotation:{y:0}},state:{},toggle(){}};
+ host.Room={rooms:{ids:["L2","greenhouse","unmapped-extension","speaker-gallery"],current:()=>zone,floor:()=>floor,inspect:(id:string)=>fixtures[id]},camera:{position:pos,rotation:{x:0,y:0},fov:70},partyPose:()=>({seated:false}),state:{},toggle(){}};
  document.body.innerHTML='<div id="ph"><div id="phscr"><div id="phos"></div></div></div>';
  const app=houseMapApp(document.querySelector("#phos")!);
  const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
@@ -52,6 +55,47 @@ export async function checkHouseMap(){
    assert(mapPrefs().target===""&&!mapPrefs().revealed,"Discovery clue leaked route prematurely");
    [...document.querySelectorAll<HTMLButtonElement>(".map-tour-actions button")].find(b=>b.textContent==="Reveal destination")!.click();
    assert(mapPrefs().target==="foyer","Discovery reveal did not choose destination");
+   click(".explore-favorite");assert(exploration().favoriteRooms.includes("foyer"),"Favorite room failed to persist");
+   click(".explore-photo");assert(exploration().views.some(v=>v.room==="foyer"&&v.kind==="photo"),"Native camera reference missing");
+   click(".explore-discover");assert(exploration().discovered.includes("foyer"),"Local discovery failed");
+   assert(el<HTMLButtonElement>(".explore-seat").disabled,"Favorite seat allowed without a real seat");
+   let photoRequest=0;const requested=()=>{photoRequest++};window.addEventListener("mansion:photo-request",requested);
+   click(".map-photo-mode");window.removeEventListener("mansion:photo-request",requested);
+   assert(photoRequest===1,"House Map did not request photo mode");
+   // Actual WebGL canvas export and portrait UI composition on a small
+   // deterministic scene; separate full-mansion harness covers startup and
+   // real-world player/party collision. No external content used.
+   const camera=new THREE.PerspectiveCamera(70,16/9,.1,50);
+   camera.position.set(18,1.6,8);
+   (host.Room as any).camera=camera;
+   const scene=new THREE.Scene();scene.background=new THREE.Color(0x122b44);
+   const cube=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xf2ba55}));
+   cube.position.set(18,1.6,5);cube.rotation.y=.5;scene.add(cube);
+   const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(320,180);
+   document.body.append(renderer.domElement);const abortPhoto=new AbortController();
+   const photo=createPhotoMode({signal:abortPhoto.signal,camera:()=>camera,floor:()=>0,zone:()=>"foyer",canEnter:()=>true,canTravel:()=>true,request:()=>{},onEnter:()=>{},onExit:()=>{}});
+   try{
+    assert(photo.open(),"Actual photo overlay failed to open");
+    const lens=el<HTMLSelectElement>("#photo-focal");lens.value="50";lens.dispatchEvent(new Event("change",{bubbles:true}));
+    el<HTMLButtonElement>('[data-photo-move="forward"]').click();
+    const posed=photo.state().pose!;assert(posed.z<8,"Photo position did not advance");
+    click("#photo-bookmark");assert(exploration().views.some(v=>v.kind==="photo"&&Math.abs(v.z-posed.z)<.02&&v.fov<45),"Photo composition bookmark did not use temporary pose/lens");
+    click("#photo-shutter");
+    photo.render(renderer,renderer.domElement,()=>renderer.render(scene,camera));
+    assert(camera.position.z===8&&camera.fov===70,"Actual temporary render modified native camera");
+    for(let i=0;i<400&&photo.state().busy;i++)await wait(50);
+    assert(photo.state().localCount===1,"Actual PNG not saved: "+photo.state().status);
+    click("#photo-count");const preview=el<HTMLImageElement>("#photo-preview");
+    for(let i=0;i<100&&!preview.naturalWidth;i++)await wait(50);
+    assert(preview.naturalWidth===320&&preview.naturalHeight===180,"Export did not preserve native pixels");
+    const copy=document.createElement("canvas");copy.width=320;copy.height=180;
+    const ctx=copy.getContext("2d")!;ctx.drawImage(preview,0,0);const image=ctx.getImageData(0,0,320,180).data;
+    assert(image.some((v,i)=>i%4===0&&v!==image[0]),"Actual screenshot was blank");
+    assert(text("#photo-storage").includes("Stored on this device"),"IndexedDB album unavailable");
+    click("#photo-album-back");click("#photo-exit");
+    assert(!photo.active,"Photo exit did not clear overlay");
+   }finally{abortPhoto.abort();renderer.dispose();renderer.domElement.remove();cube.geometry.dispose();(cube.material as THREE.Material).dispose();(host.Room as any).camera={position:pos,rotation:{x:0,y:0},fov:70};}
+
    click(".map-hints");
    assert(interactionHintDue(performance.now()+300),"Opt-in interaction hint not enabled");updateInteractionHint("Garden door",performance.now(),true);
    assert(text("#house-interaction-hint")==="Garden door","Accepted tap hint did not display");
@@ -75,6 +119,6 @@ export async function checkHouseMap(){
    const remoteRound=before.round+3;host.SyncShared[PUZZLE_CHANNEL].set({round:remoteRound,board:puzzleBoard(remoteRound),moves:1});
    click(".puzzle-join");assert(text(".puzzle-status").includes("Round "+remoteRound),"Rejoining did not reflect the latest shared snapshot");
    click(".puzzle-join");
-   return {nativeDirectory:true,extensionDiscovery:true,portalRouting:true,arrival:true,levelSelection:true,optionalHUD:true,tourProgress:true,optionalClues:true,contextualHints:true,sharedCountdown:true,birthdayMoment:true,cooperativePuzzle:true};
+   return {nativeDirectory:true,extensionDiscovery:true,portalRouting:true,arrival:true,levelSelection:true,optionalHUD:true,tourProgress:true,optionalClues:true,contextualHints:true,sharedCountdown:true,birthdayMoment:true,cooperativePuzzle:true,localExploration:true,photoEntry:true,actualWebGLPhoto:true,photoBookmark:true,localAlbum:true};
  }finally{app.hide();setMapPrefs({target:"",guidance:false,tour:"off",completed:[],interactionHints:false});}
 }

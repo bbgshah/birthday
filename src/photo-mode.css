@@ -1,0 +1,31 @@
+#mansion-photo-mode[hidden],#mansion-photo-mode [hidden]{display:none!important}
+#mansion-photo-mode{position:fixed;z-index:1500;inset:0;color:#fff;font:500 13px/1.35 system-ui,sans-serif;pointer-events:none;text-shadow:0 1px 3px #000}
+#photo-look{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab}
+#photo-look:active{cursor:grabbing}
+.photo-top,.photo-settings,.photo-movement,.photo-actions,#photo-album{position:absolute;pointer-events:auto;display:flex;gap:8px;background:#12181fe8;border:1px solid #ffffff2b;border-radius:12px;padding:10px;box-shadow:0 4px 18px #0005;backdrop-filter:none}
+.photo-top{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));justify-content:space-between;align-items:center}
+.photo-top strong{font-size:15px;display:block}
+.photo-top small{color:#c6cbd4}
+.photo-settings{right:max(12px,env(safe-area-inset-right));top:84px;flex-direction:column;max-width:220px}
+.photo-settings label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.photo-settings input{max-width:90px}
+#mansion-photo-mode button,#mansion-photo-mode select,#mansion-photo-mode a{min-height:38px;border:1px solid #ffffff25;border-radius:8px;background:#26313d;color:#fff;padding:6px 10px;font:inherit;text-decoration:none;cursor:pointer}
+#mansion-photo-mode button:focus-visible,#mansion-photo-mode a:focus-visible,#mansion-photo-mode select:focus-visible{outline:2px solid #9ad7ff;outline-offset:2px}
+#mansion-photo-mode button:disabled{opacity:.5;cursor:default}
+.photo-movement{left:max(12px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(42px,1fr));touch-action:none}
+.photo-movement [data-photo-move="forward"]{grid-column:2}
+.photo-movement button{touch-action:none;user-select:none}
+.photo-actions{right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));align-items:center;flex-wrap:wrap;max-width:min(52vw,440px)}
+#photo-shutter{background:#cce3ff!important;color:#101a29!important;border-color:#fff7!important;font-weight:700!important}
+#photo-status{width:100%;color:#d1d6dd}
+#photo-album{inset:72px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;overflow:auto;z-index:2}
+#photo-album h2,#photo-album p{margin:0}
+#photo-list{display:grid;gap:6px}
+#photo-list .photo-record[aria-pressed="true"]{border-color:#a8d6ff}
+#photo-preview{max-width:100%;max-height:45vh;object-fit:contain;background:#111}
+.photo-album-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+html.mansion-photo-active #tvl,html.mansion-photo-active #hint,html.mansion-photo-active #toast,
+html.mansion-photo-active #fpsm,html.mansion-photo-active #stand,html.mansion-photo-active #keep,
+html.mansion-photo-active #party-notices,html.mansion-photo-active #party-message,html.mansion-photo-active #house-route-guidance,
+html.mansion-photo-active #interaction-hint,html.mansion-photo-active #house-interaction-hint{visibility:hidden!important;pointer-events:none!important}
+@media(max-width:600px){.photo-top small{font-size:11px}.photo-settings{max-width:180px}.photo-actions{max-width:48vw}.photo-movement{grid-template-columns:repeat(3,minmax(38px,1fr));gap:4px;padding:6px}.photo-movement button{padding:5px}.photo-actions button{font-size:12px}}

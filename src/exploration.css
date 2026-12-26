@@ -1,0 +1,3 @@
+.house-map-app .map-exploration{padding:12px;background:#192a3c;border:1px solid #54788a;border-radius:14px;margin:14px 0}
+.map-exploration h2{margin-top:0}.map-exploration>button,.explore-demo-actions>button{width:100%;margin:5px 0}.explore-card{padding:9px;border:1px solid #476173;border-radius:10px;margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.explore-card strong,.explore-card p{width:100%;margin:0}.explore-card button{flex:1;min-width:90px}.explore-match:not(:empty){border-left:3px solid #ffd58b;padding:6px 9px;color:#ffe5af}
