@@ -9,6 +9,7 @@ import { validPartyPacket, sendPartyPacket,validSharedState } from "./party-wire
 import {mediaFault,readinessFaultCount,readinessFaultLabel,type ReadinessFault} from "./party-media-status.ts";
 import {physicalActionAllowed,authoritativeGameChannel,hostGameChannel} from "./party-action-policy.ts";
 import {revisionGate,fieldRevisions,coalesceDelta,phoneEpoch,mirrorInbox,partySeatKey,partySeatWinner,type SeatPoint} from "./party-revisions.ts";
+import {terracePartySource,terraceAuthorityEpoch} from "./terrace-party-source.ts";
 import {driveNetworkRecovery,freshHostHeartbeat,resumeGate,permissionProbe} from "./party-drive-recovery.ts";
 import { PRELOAD_SECONDS, guestPreload, playbackGuard, bufferPercent, groupProgress, tryMediaSeek } from "./drive-buffer";
 import { cinemaLocal } from "./rooms/mansion/basement";
@@ -220,6 +221,19 @@ const cinema = () => (window as any).Cinema as {
   selectDrive(movie:DriveMovie):boolean; readyForDrive():boolean; video: HTMLVideoElement; controls: HTMLElement; active(): boolean; transmitting(): boolean;
   output(on: boolean): void; drive(): DriveMovie | undefined; useSharedDrive(movie: DriveMovie): boolean; clearSharedDrive(): void;
 } | undefined;
+// The outdoor terrace may locally view only this already-authorized
+// active party Drive picture. Private files, previews, solo playback and
+// stale/disconnected guest sessions are excluded. No transport is invoked.
+const terraceEpoch=terraceAuthorityEpoch();
+function noteTerraceAuthority(s:Cine|null){terraceEpoch.observe(s?.transmitting?s.drive?.id:undefined);}
+window.partyTerracePicture=terracePartySource(()=>{
+  const c=cinema(),movie=c?.drive(),s=last;
+  return {video:c?.video,stream:movie,connection:peer,generation:joinGeneration+terraceEpoch.epoch,
+    connected:!!peer?.id&&!peer.destroyed&&!peer.disconnected&&conns.size>0,
+    active:!!c?.active(),transmitting:!!c?.transmitting()&&s?.transmitting===true,
+    authoritative:!!movie&&s?.drive?.id===movie.id&&(hosting||freshHostHeartbeat(s,performance.now())),
+    picture:!!movie&&movie.kind!=="audio"};
+});
 const snapshot = (): Cine => {
   const c = cinema()!, transmitting = c.transmitting();
   return { ...group, round, waiting, transmitting, drive: hosting ? c.drive() : undefined,
@@ -296,7 +310,7 @@ function publish() {
   const c = cinema();
   if (!c || (!hosting && (last?.drive || c.drive()))) return;
   // Stamp times on receipt, so differing device clocks do not matter.
-  last = snapshot();
+  last = snapshot();noteTerraceAuthority(last);
   send({ k: 'cine', s: last });
 }
 
@@ -706,7 +720,9 @@ function wire(c: DataConnection) {
     else if (m.k === 'cine') {
       if (!m.s || typeof m.s.paused !== "boolean" || !Number.isFinite(m.s.t)) return;
       if ((hosting && (m.s.drive || cinema()?.drive())) || !eventRevisions.accept("cine",m.seq)) return;
-      last = {...m.s,at:performance.now()}; apply();
+      const now=performance.now();
+      if(!hosting&&last?.drive&&!freshHostHeartbeat(last,now))terraceEpoch.invalidate();
+      last = {...m.s,at:now};noteTerraceAuthority(last);apply();
       if(hosting)send({k:"cine",s:last},c);
       return;
     }
@@ -748,7 +764,7 @@ function resetShared() {
   sharedWarningAt.clear();
   unlock.stop();waiting=blocked=false;heldPosition=undefined;hostWantsPlayback=false;cancelResume();networkRecovery.reset();reports.clear();
   if(last?.drive)cinema()?.video.pause();
-  last = null;
+  last = null;noteTerraceAuthority(null);
   cinema()?.clearSharedDrive();
 }
 

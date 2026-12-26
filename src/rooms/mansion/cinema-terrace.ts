@@ -9,6 +9,7 @@ import {wettableSurface} from "./wet-surfaces";
 import {circuitGlow,type Interact,type Kit,type Seating} from "./kit";
 import {type Point} from "./layout";
 import {createScreeningPlayer} from "./screening-player.ts";
+import {createTerraceSharedPlayer} from "./terrace-shared-player.ts";
 import {TERRACE as B,TERRACE_ENTRY as ENTRY,TERRACE_SCREEN as SCREEN,TERRACE_SEATS as SEATS,TERRACE_CONSOLE as CONSOLE,TERRACE_LIGHTS,TERRACE_PLANTERS,terraceBlocks,terraceInside} from "./terrace-layout.ts";
 
 export function buildCinemaTerrace(root:THREE.Group,kit:Kit,interact:Interact,sit?:(spot:Seating)=>void){
@@ -100,19 +101,73 @@ export function buildCinemaTerrace(root:THREE.Group,kit:Kit,interact:Interact,si
  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=THREE.LinearFilter;
  const panel=new THREE.Mesh(new THREE.PlaneGeometry(c.w-.10,.40),new THREE.MeshBasicMaterial({map,toneMapped:false}));
  panel.position.set(c.x,.75,c.z+c.d/2+.012);root.add(panel);
- let prev="";
- function status(text:string){if(text===prev)return;prev=text;ctx.fillStyle="#0f1c23";ctx.fillRect(0,0,512,160);
-  ctx.textAlign="center";ctx.font="bold 27px sans-serif";ctx.fillStyle="#d6b78f";ctx.fillText("OPEN-AIR CINEMA / LOCAL MEDIA",256,32,480);
-  ctx.font="bold 25px monospace";ctx.fillStyle="#b7e0dc";ctx.fillText(text,256,80,480);
-  ctx.font="bold 22px sans-serif";ctx.fillStyle="#c3bab0";["OPEN","PLAY","CLEAR","POWER"].forEach((s,i)=>ctx.fillText(s,64+i*128,139));map.needsUpdate=true;
+ let prev="",localStatus="NO LOCAL MEDIA",sharedStatus="SHARED PICTURE · READ ONLY";
+ let displayShared=false,runtimeLabels=false,lastPoint:Point={x:B.x,y:0,z:B.z};
+ function status(text:string,shared=false){
+  const key=String(runtimeLabels)+String(shared)+text;if(key===prev)return;prev=key;
+  // Reflection capture constructs this room but never steps/interacts.
+  // Render its exact previous kiosk typography/pixels until live use.
+  if(!runtimeLabels){
+   ctx.fillStyle="#0f1c23";ctx.fillRect(0,0,512,160);
+   ctx.textAlign="center";ctx.font="bold 27px sans-serif";ctx.fillStyle="#d6b78f";ctx.fillText("OPEN-AIR CINEMA / LOCAL MEDIA",256,32,480);
+   ctx.font="bold 25px monospace";ctx.fillStyle="#b7e0dc";ctx.fillText(text,256,80,480);
+   ctx.font="bold 22px sans-serif";ctx.fillStyle="#c3bab0";["OPEN","PLAY","CLEAR","POWER"].forEach((s,i)=>ctx.fillText(s,64+i*128,139));map.needsUpdate=true;
+   return;
+  }
+  ctx.fillStyle="#0f1c23";ctx.fillRect(0,0,512,160);
+  ctx.textAlign="center";ctx.font="bold 25px sans-serif";ctx.fillStyle="#d6b78f";
+  ctx.fillText(shared?"OPEN-AIR CINEMA / SHARED VIEW":"OPEN-AIR CINEMA / PRIVATE LOCAL",256,29,485);
+  ctx.font="bold 23px monospace";ctx.fillStyle="#b7e0dc";ctx.fillText(text,256,74,485);
+  ctx.font="600 17px sans-serif";ctx.fillStyle="#aebec0";
+  ctx.fillText(shared?"TAP PANEL TO RETURN · PICTURE ONLY":"TAP PANEL TO VIEW ACTIVE PARTY PICTURE",256,104,485);
+  ctx.font="bold 22px sans-serif";ctx.fillStyle="#c3bab0";
+  (shared?["OPEN","LOCAL","LEAVE","POWER"]:["OPEN","PLAY","CLEAR","POWER"]).forEach((s,i)=>ctx.fillText(s,64+i*128,139));map.needsUpdate=true;
  }
- const player=createScreeningPlayer(screenMat,status,{inside,powered:()=>housePower.on("terrace"),inputLabel:"Open local cinema terrace media",volume:()=>.76*audioVolume(window.AV?.mediaVol)*audioVolume(window.AV?.vol)});
- for(const [i,fn] of [player.open,player.toggle,player.clear,()=>housePower.toggle("terrace")].entries()){
+ const player=createScreeningPlayer(screenMat,text=>{localStatus=text;if(!displayShared)status(text);},{inside,powered:()=>housePower.on("terrace"),inputLabel:"Open local cinema terrace media",volume:()=>.76*audioVolume(window.AV?.mediaVol)*audioVolume(window.AV?.vol)});
+ const shared=createTerraceSharedPlayer(screenMat,text=>{
+  sharedStatus=text;if(displayShared)status(text,true);
+ },{inside,powered:()=>housePower.on("terrace")});
+ function activateRuntimeLabels(){if(!runtimeLabels){runtimeLabels=true;status(displayShared?sharedStatus:localStatus,displayShared);}}
+ function local(reason?:string){
+  activateRuntimeLabels();
+  if(displayShared){shared.leave();displayShared=false;player.resume();player.step(lastPoint);}
+  status(reason??localStatus);
+ }
+ function toggleSource(){
+  activateRuntimeLabels();
+  if(displayShared){local();return;}
+  if(!inside(lastPoint)||!housePower.on("terrace"))return;
+  // Explicit local action only. Preserve the selected private file,
+  // paused with its texture released, until the player switches back.
+  shared.step(lastPoint);
+  if(!shared.enter()){status(sharedStatus);return;}
+  player.suspend();displayShared=true;status(sharedStatus,true);
+ }
+ function localOpen(){local();player.open();}
+ function localPlay(){activateRuntimeLabels();if(displayShared)local();else player.toggle();}
+ function localClear(){activateRuntimeLabels();if(displayShared)local();else player.clear();}
+ const actions=[localOpen,localPlay,localClear,()=>{activateRuntimeLabels();housePower.toggle("terrace");}];
+ for(const [i,fn] of actions.entries()){
   const x=c.x+(i-1.5)*.31,z=c.z+c.d/2+.037,y=.91;
   box(.24,.075,.048,[x,y,z],bronze,.010);
   box(.19,.050,.023,[x,y,z+.031],i===3?glow:dark,.008);
-  interact([.26,.15,.18],{x,y,z},["Open local terrace media","Play or pause terrace","Clear terrace media","Terrace supply"][i],2.2,inside,fn);
+  const size:[number,number,number]=[.26,.15,.18],point={x,y,z};
+  if(i===1||i===2){
+   interact(size,point,i===1?"Play or pause terrace":"Clear terrace media",2.2,p=>inside(p)&&!displayShared,fn);
+   interact(size,point,"Return to private terrace media",2.2,p=>inside(p)&&displayShared,()=>local());
+  }else interact(size,point,i===0?"Open local terrace media":"Terrace supply",2.2,inside,fn);
  }
- interact([s.width,s.height,.10],{x:s.x,y:cy,z:s.z+.21},"Cinema terrace screen · play or pause",5.5,inside,player.toggle);
- return {step(p:Point){panel.visible=housePower.on("terrace");player.step(p);},update(camera:THREE.Camera){player.update(camera.position);}};
+ // Tap the existing panel below its physical keys; no new bake geometry.
+ interact([c.w-.12,.15,.12],{x:c.x,y:.64,z:c.z+c.d/2+.025},"Switch terrace source · private / shared picture",2.2,inside,toggleSource);
+ interact([s.width,s.height,.10],{x:s.x,y:cy,z:s.z+.21},"Cinema terrace screen · play or pause",5.5,p=>inside(p)&&!displayShared,localPlay);
+ function step(p:Point){
+  activateRuntimeLabels();lastPoint=p;panel.visible=housePower.on("terrace");
+  if(displayShared&&!shared.step(p)){displayShared=false;player.resume();status(sharedStatus);}
+  if(!displayShared)player.step(p);
+ }
+ return {step,update(camera:THREE.Camera){
+  step(camera.position);
+  if(displayShared){shared.update(camera.position);if(!shared.active()){displayShared=false;player.resume();status(sharedStatus);}}
+  else player.update(camera.position);
+ }};
 }

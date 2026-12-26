@@ -913,8 +913,8 @@
     },
     {
       "path": "src/rooms/mansion/cinema-terrace.ts",
-      "bytes": 7641,
-      "sha256": "31f283fe80810b5fd485e66585be22d4a5e6dc8d1aa76aba7d4b146e13300800"
+      "bytes": 10888,
+      "sha256": "5ff7b49daef7c0553ca1d89a0943aea949b6846407e76c6770e0a6d40e46fb6a"
     },
     {
       "path": "src/rooms/mansion/conservatory-layout.ts",
@@ -1388,8 +1388,8 @@
     },
     {
       "path": "src/rooms/mansion/screening-player.ts",
-      "bytes": 7373,
-      "sha256": "e789816d385b8bd300f4bc5bb33efc662e6165f68f267c10be8020ad14e4d9a4"
+      "bytes": 7563,
+      "sha256": "589cdfaeee184f2399116f0b93a646d6e606d631a1bfe8013553f3b62e5167fc"
     },
     {
       "path": "src/rooms/mansion/screening.ts",
@@ -1445,6 +1445,11 @@
       "path": "src/rooms/mansion/terrace-layout.ts",
       "bytes": 1695,
       "sha256": "67b509de0e6c75bffce10d6093866e059cddf8edd8a096be5d1a9aeb2d22d2e8"
+    },
+    {
+      "path": "src/rooms/mansion/terrace-shared-player.ts",
+      "bytes": 4096,
+      "sha256": "fee75265bcd4cc118bd9bc0be224d03aeddb9a4e178053b46d561e02dd9a89fb"
     },
     {
       "path": "src/rooms/mansion/tray-ceiling.ts",
@@ -1907,6 +1912,25 @@
       "path": "src/assets/mansion-reflections.png",
       "bytes": 2286385,
       "sha256": "dc9cceac237b0605e688c664b0c96804669dbb594d0f1b24d6ca5a6ccfc959e7"
+    }
+  ],
+  "runtimeOnlyRevalidation": [
+    {
+      "path": "src/rooms/mansion/cinema-terrace.ts",
+      "previousSha256": "31f283fe80810b5fd485e66585be22d4a5e6dc8d1aa76aba7d4b146e13300800",
+      "sha256": "5ff7b49daef7c0553ca1d89a0943aea949b6846407e76c6770e0a6d40e46fb6a",
+      "reason": "Read-only opt-in existing party picture. Actual native old/new offline builder audit verified objects, material, every mesh attribute/index, collider and fixture equality and all 327680 initial kiosk RGBA bytes; runtime text changes only after native step. All 53 baked output hashes unchanged."
+    },
+    {
+      "path": "src/rooms/mansion/screening-player.ts",
+      "previousSha256": "e789816d385b8bd300f4bc5bb33efc662e6165f68f267c10be8020ad14e4d9a4",
+      "sha256": "589cdfaeee184f2399116f0b93a646d6e606d631a1bfe8013553f3b62e5167fc",
+      "reason": "Read-only opt-in existing party picture. Actual native old/new offline builder audit verified objects, material, every mesh attribute/index, collider and fixture equality and all 327680 initial kiosk RGBA bytes; runtime text changes only after native step. All 53 baked output hashes unchanged."
+    },
+    {
+      "path": "src/rooms/mansion/terrace-shared-player.ts",
+      "sha256": "fee75265bcd4cc118bd9bc0be224d03aeddb9a4e178053b46d561e02dd9a89fb",
+      "reason": "Read-only opt-in existing party picture. Actual native old/new offline builder audit verified objects, material, every mesh attribute/index, collider and fixture equality and all 327680 initial kiosk RGBA bytes; runtime text changes only after native step. All 53 baked output hashes unchanged."
     }
   ]
 }

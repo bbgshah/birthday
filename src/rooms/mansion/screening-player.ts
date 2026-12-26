@@ -11,6 +11,7 @@ export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:st
  const compact=isMobileScreen(navigator),budget=screeningCanvasSize(compact);
  let input:HTMLInputElement|undefined,video:HTMLVideoElement|undefined,image:HTMLImageElement|undefined,url:string|undefined;
  let canvas:HTMLCanvasElement|undefined,ctx:CanvasRenderingContext2D|undefined,texture:CanvasTexture|undefined;
+ let suspended=false;
  let selected=0,lastFrame=-1,lastDraw=-Infinity,dirty=false,activated=false,inside=false,label="",imageReady=false,videoReady=false;
  const black=()=>{material.color.setHex(0x000000);material.map=null;material.needsUpdate=true;};
  const full=options.powered??(()=>housePower.on("master"));
@@ -47,13 +48,13 @@ export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:st
   return input;
  }
  async function play(){
-  if(!video||!videoReady||!full()||!inside)return;
+  if(suspended||!video||!videoReady||!full()||!inside)return;
   const source=video,token=selected;
-  try{await source.play();if(token!==selected||source!==video||!inside||!full()){source.pause();return;}report("PLAYING LOCAL VIDEO");}
+  try{await source.play();if(suspended||token!==selected||source!==video||!inside||!full()){source.pause();return;}report("PLAYING LOCAL VIDEO");}
   catch{if(source===video&&token===selected)report("TAP SCREEN TO PLAY");}
  }
  async function openFile(file:File){
-  if(!inside||!full())return;
+  if(suspended||!inside||!full())return;
   const kind=screeningFileKind(file);if(!kind||kind==="image"&&compact&&file.size>16*1024*1024){report("UNSUPPORTED OR LARGE FILE");return;}
   clear();const token=selected;label=file.name;
   url=URL.createObjectURL(file);
@@ -84,9 +85,9 @@ export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:st
   element.src=url;report("OPENING VIDEO");element.load();
   // Do not start an unbounded decoder before metadata and explicit play.
  }
- function open(){if(full()&&inside)ensureInput().click();else report("SCREENING SUPPLY OFF");}
+ function open(){if(!suspended&&full()&&inside)ensureInput().click();else report("SCREENING SUPPLY OFF");}
  function toggle(){
-  if(!full()||!inside){report("SCREENING SUPPLY OFF");return;}
+  if(suspended||!full()||!inside){report("SCREENING SUPPLY OFF");return;}
   if(video){if(!video.paused)pause();else if(videoReady&&video.readyState>=1){if(video.ended)video.currentTime=0;void play();}else report("VIDEO IS LOADING");}
   else if(image){dirty=true;report("LOCAL IMAGE READY");}
   else open();
@@ -94,10 +95,10 @@ export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:st
  function step(point:{x:number;y:number;z:number}){
   inside=(options.inside??screeningInside)(point);
   if(video&&options.volume){const value=volume();if(video.volume!==value)video.volume=value;}
-  if(!inside||!full()||document.hidden){pause();releaseTexture();}
+  if(suspended||!inside||!full()||document.hidden){pause();releaseTexture();}
  }
  function update(point:{x:number;y:number;z:number}){
-  step(point);if(!inside||!full()||document.hidden)return;
+  step(point);if(suspended||!inside||!full()||document.hidden)return;
   const source=videoReady&&video&&video.readyState>=2?video:imageReady&&image?.complete&&image.naturalWidth?image:undefined;
   if(!source)return;
   const now=performance.now(),time=video?.currentTime??0;
@@ -116,5 +117,5 @@ export function createScreeningPlayer(material:MeshBasicMaterial,report:(text:st
   }catch{fail("DISPLAY COULD NOT DECODE FRAME");}
  }
  black();report("NO LOCAL MEDIA");
- return {open,toggle,clear,step,update,get title(){return label;}};
+ return {open,toggle,clear,step,update,suspend(){suspended=true;pause();releaseTexture();},resume(){suspended=false;dirty=true;},get title(){return label;}};
 }
