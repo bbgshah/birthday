@@ -350,6 +350,10 @@ export const AU = function() {
         want = "stereo" === LY ? !1 : "5.1" === LY || "7.1" === LY ? mx >= 6 : surr && mx >= 6,
         n = want ? "5.1" === LY ? 6 : "7.1" === LY ? (mx >= 8 ? 8 : 6) : ("dd" === fmtK || mx < 8 ? 6 : 8) : 2;
       if (want === mc && n === (mc ? NCH : 2)) return;
+      // Long-lived ambience must not retain panners connected to the old
+      // discrete-channel bus after switching output formats.
+      var resumeAmbience=amb&&amb.on;
+      if(amb)disposeAmbience();
       try {
         cp.disconnect()
       } catch (e) {}
@@ -390,9 +394,10 @@ export const AU = function() {
         dry.connect(master);
         wet.connect(master)
       }
+      if(resumeAmbience)A.amb(true);
     }
   }
-  /* Garden ambience */
+  /* Garden and positional environment ambience */
   function layer(pos, roll) {
     var inp = ac.createGain(),
       oc = ac.createBiquadFilter(),
@@ -415,8 +420,12 @@ export const AU = function() {
 
   function setOcc(Ly, fc, g) {
     var t = ac.currentTime;
-    Ly.occ.frequency.setTargetAtTime(fc, t, .12);
-    Ly.og.gain.setTargetAtTime(g, t, .12)
+    if(Ly.lastCutoff===undefined||Math.abs(Ly.lastCutoff-fc)>1){
+      Ly.occ.frequency.setTargetAtTime(fc,t,.12);Ly.lastCutoff=fc;
+    }
+    if(Ly.lastGain===undefined||Math.abs(Ly.lastGain-g)>.001||g===0&&Ly.lastGain!==0){
+      Ly.og.gain.setTargetAtTime(g,t,.12);Ly.lastGain=g;
+    }
   }
 
   function nsrc(buf, ty, f, q, g, dst) {
@@ -435,9 +444,47 @@ export const AU = function() {
     fl.connect(gn);
     gn.connect(dst);
     s.start(0, .05 + Math.random() * (buf.duration - .2));
-    return {
-      gn: gn,
-      fl: fl
+    return {source:s,gn:gn,fl:fl}
+  }
+  function disposeEnvironment(entry){
+    for(var n of entry.sources){
+      try{n.source.stop();}catch(e){}
+      try{n.source.disconnect();n.fl.disconnect();n.gn.disconnect();}catch(e){}
+    }
+    try{entry.layer.inp.disconnect();entry.layer.occ.disconnect();entry.layer.og.disconnect();}catch(e){}
+    rel(entry.layer.v);
+  }
+  function disposeAmbience(){
+    if(!amb)return;
+    disposeEnvironment({layer:amb.garden,sources:amb.gardenSources});
+    for(var entry of amb.environmental.values())disposeEnvironment(entry);
+    amb=null;
+  }
+  function updateEnvironmentalSources(targets){
+    var active=new Set(),now=ac.currentTime;
+    for(var target of targets){
+      if(!(target.gain>.001))continue;
+      active.add(target.id);
+      var entry=amb.environmental.get(target.id);
+      if(!entry){
+        var wetLayer=layer(target.position,target.roll);
+        entry={layer:wetLayer,position:target.position,lastAudible:now,sources:[
+          nsrc(bufP,"bandpass",target.lowHz,.75,target.lowGain,wetLayer.inp),
+          nsrc(nb,"bandpass",target.highHz,.72,target.highGain,wetLayer.inp)
+        ]};
+        amb.environmental.set(target.id,entry);
+      }
+      entry.lastAudible=now;
+      setOcc(entry.layer,target.cutoff,target.gain);
+    }
+    for(var [id,entry] of amb.environmental){
+      if(active.has(id))continue;
+      setOcc(entry.layer,500,0);
+      // Release inaudible loops after the short fade instead of leaving
+      // permanent hidden panners and buffer sources running on mobile.
+      if(now-entry.lastAudible>1.5){
+        disposeEnvironment(entry);amb.environmental.delete(id);
+      }
     }
   }
   var A = {
@@ -575,23 +622,32 @@ export const AU = function() {
       if (!ac) return;
       if (on && !amb) {
         var garden = layer(null, 0);
-        nsrc(bufP, "bandpass", 540, .65, .035, garden.inp);
         amb = {
           garden: garden,
+          gardenSources:[nsrc(bufP,"bandpass",540,.65,.035,garden.inp)],
+          environmental:new Map(),
           on: false
         };
       }
       if (amb) {
         amb.on = !!on;
-        if (!on) setOcc(amb.garden, 300, 0)
+        if (!on){setOcc(amb.garden,300,0);updateEnvironmentalSources([]);}
       }
     },
-    env: function(outside, dt, underground = false) {
-      if (!ac || !amb || !amb.on) return;
-      envAcc += dt;
-      if (envAcc < .1) return;
-      envAcc = 0;
-      setOcc(amb.garden, outside ? 2800 : 360, underground ? 0 : outside ? .8 : .045);
+    env: function(outside,dt,underground=false,targets=[]){
+      if(!ac||!amb)return;
+      envAcc+=dt;
+      if(envAcc<.1)return;
+      envAcc=0;
+      if(!amb.on){updateEnvironmentalSources([]);return;}
+      var air=Math.max(0,Math.min(1,Number(outside)||0));
+      setOcc(amb.garden,360+2440*air,underground?0:.045+.755*air);
+      updateEnvironmentalSources(underground?[]:targets);
+    },
+    environmentState:function(){
+      return amb?{on:amb.on,gardenGain:amb.garden.lastGain||0,sources:Array.from(amb.environmental,([id,entry])=>({
+        id,position:entry.position,gain:entry.layer.lastGain||0,cutoff:entry.layer.lastCutoff
+      }))}:null;
     },
     step: function(k, p, v) {
       v = v || 1;

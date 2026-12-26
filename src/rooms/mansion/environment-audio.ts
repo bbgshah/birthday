@@ -1,0 +1,49 @@
+import { WELLNESS_POOL } from "./wellness-layout.ts";
+
+type Point={x:number;y:number;z:number};
+type Channel={get():unknown};
+type Channels=Record<string,Channel>|undefined;
+export type EnvironmentalSource={
+  id:string;position:Point;range:number;roll:number;lowHz:number;highHz:number;lowGain:number;highGain:number;
+};
+export type EnvironmentalTarget=EnvironmentalSource&{gain:number;cutoff:number};
+export const ENVIRONMENTAL_SOURCES:readonly EnvironmentalSource[]=[
+  {id:"garden-fountain",position:{x:18,y:.72,z:30},range:22,roll:.85,lowHz:650,highHz:2050,lowGain:.047,highGain:.027},
+  {id:"wellness-jets",position:{x:WELLNESS_POOL.x,y:WELLNESS_POOL.height,z:WELLNESS_POOL.z},range:15,roll:1.05,lowHz:420,highHz:1850,lowGain:.043,highGain:.021},
+  {id:"bath-tap",position:{x:30.675,y:1.05,z:-6.5},range:5,roll:1.4,lowHz:850,highHz:2400,lowGain:.018,highGain:.032},
+];
+const smooth=(a:number,b:number,v:number)=>{
+  const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);
+};
+function state(channels:Channels,key:string){
+  try{
+    const v=channels?.[key]?.get();
+    return v&&typeof v==="object"?v as Record<string,unknown>:{};
+  }catch{return {};}
+}
+
+export function sampleRoomEnvironment(zone:string|null,listener:Point,channels:Channels){
+  const underground=zone==="auditorium"||zone==="speaker-gallery"||listener.y< -1;
+  const open=zone==="grounds"||zone==="observatory";
+  // An open terrace is outdoors, glazing attenuates garden wind, and
+  // the isolated basement must not inherit exterior noise.
+  const outdoor=underground?0:open?1:zone==="conservatory" ? .32 : zone==="wellness" ? .12 : 0;
+  const power=state(channels,"housePower");
+  const powered=(branch:string)=>power.master!==false&&power[branch]!==false;
+  const enabled=[
+    powered("grounds")&&state(channels,"tap:garden-fountain").open===true,
+    powered("wellness")&&state(channels,"tap:wellness-jets").open===true,
+    // The basin tap is mechanical, not an electric pump.
+    state(channels,"tap:bath").open===true,
+  ];
+  const water=ENVIRONMENTAL_SOURCES.map((source,i):EnvironmentalTarget=>{
+    const distance=Math.hypot(listener.x-source.position.x,listener.y-source.position.y,listener.z-source.position.z);
+    const nearRoom=i===0?open:i===1?zone==="wellness":
+      zone==="foyer"&&listener.x>25.2&&listener.z< -3;
+    const transmission=nearRoom ? 1 : i===0 ? .22 : i===1 ? (open ? .30 : .13) : .16;
+    const distanceFade=Number.isFinite(distance)?1-smooth(source.range*.68,source.range,distance):0;
+    const gain=enabled[i]&&!underground?transmission*distanceFade*.78:0;
+    return {...source,gain,cutoff:nearRoom?4200:i===0?820:i===1?1150:700};
+  });
+  return {outdoor,underground,water};
+}
