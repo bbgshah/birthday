@@ -20,12 +20,15 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
 
   function sofa(x: number, z: number, y: number, w: number, face: number, material: THREE.Material) {
     const f = batch.frame(x, y, z, face);
-    shadow(x, y, z, w + .55, 1.37, face);
+    shadow(x, y, z, w + .42, 1.24, face);
     f.add(rboxG(w, .23, .91, .09), m.walnut, [0, .24, 0]);
     f.add(rboxG(w - .22, .48, .19, .075), material, [0, .63, .38], [.12, 0, 0]);
     for (const side of [-1, 1]) {
       f.add(rboxG(.19, .44, .98, .085), material, [side * (w / 2 - .1), .49, 0]);
-      for (const z of [-.33, .33]) f.add(cylG(.024, .035, .19, 12), m.brass, [side * (w / 2 - .14), .095, z]);
+      for (const dz of [-.33, .33]) {
+        f.add(cylG(.024, .035, .19, 12), m.brass, [side * (w / 2 - .14), .095, dz]);
+        shadow.foot(x,y,z,face,side*(w/2-.14),dz,.23);
+      }
     }
     const count = w > 2.4 ? 3 : 2;
     for (let i = 0; i < count; i++) {
@@ -48,6 +51,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
       f.rod([a * w * .38, .02, b * d * .34], [a * w * .34, h - .08, b * d * .31], .032, m.iron, 10);
       f.add(cylG(.034, .028, .055, 10), m.brass, [a * w * .38, .0275, b * d * .34]);
+      shadow.foot(x,y,z,0,a*w*.38,b*d*.34,.20);
     }
     f.add(new THREE.LatheGeometry([
       new THREE.Vector2(.04, 0), new THREE.Vector2(.1, .02), new THREE.Vector2(.11, .1),
@@ -63,12 +67,12 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
 
   // Games lounge, dining room and upper suites.
   // Shared soft footprints for the island and the two games tables.
-  shadow(7.5,0,-7.48,1.88,2.86);
+  shadow(7.5,0,-7.48,1.88,2.86,0,"base");
   shadow(7.55,0,4.8,2.35,3.62);
   shadow(28.55,0,5.75,2.05,3.22);
   for (const a of [-1,1]) for (const b of [-1,1]) {
-    shadow(7.55+a*.58,0,4.8+b*1.07,.55,.55);
-    shadow(28.55+a*.56,0,5.75+b*1.04,.34,.34);
+    shadow(7.55+a*.58,0,4.8+b*1.07,.55,.55,0,"foot");
+    shadow(28.55+a*.56,0,5.75+b*1.04,.34,.34,0,"foot");
   }
   const darkLinen = m.linen.clone(); darkLinen.color.setHex(0x9b9d99);
   sofa(6.1, 15.4, 0, 2.65, -Math.PI / 2, darkLinen);
@@ -103,7 +107,10 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     const f = batch.frame(x, 0, z, yaw);
     f.add(rboxG(.51, .14, .52, .058), m.linen, [0, .46, 0]);
     f.add(rboxG(.49, .49, .13, .058), m.linen, [0, .73, .21], [.12, 0, 0]);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) f.rod([a * .22, 0, b * .22], [a * .19, .42, b * .19], .025, m.walnut);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      f.rod([a * .22, 0, b * .22], [a * .19, .42, b * .19], .025, m.walnut);
+      shadow.foot(x,0,z,yaw,a*.22,b*.22,.15);
+    }
     block(x, z, .52, .52, 0, 1);
     // Step behind the chair and into the outer aisle, clear of the tabletop collision margin.
     sitAt("Sit at dining table", x, 0, z, .49, yaw, .67, { x: x + Math.sin(yaw) * .82, z });
@@ -115,7 +122,8 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     const color = m.linen.clone();
     color.color.setHex(suite.tint);
     const f = batch.frame(x, UPPER, z, rear ? Math.PI : 0);
-    shadow(x, UPPER, z, 3.45, 3.32);
+    shadow(x, UPPER, z, 2.95, 2.83);
+    shadow(x,UPPER,z,2.45,2.36,0,"base");
     f.add(rboxG(2.21,.12,2.13,.022),m.iron,[0,.06,0]);
     f.add(rboxG(2.25,.014,2.17,.005),m.brass,[0,.085,0]);
     f.add(rboxG(2.43, .34, 2.35, .1), m.walnut, [0, .27, 0]);
@@ -124,7 +132,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     for (let i = 0; i < 9; i++) f.add(rboxG(.254, 1.07, .115, .048), color, [(i - 4) * .258, .9, .955]);
     for (const side of [-1, 1]) {
       f.add(rboxG(.91, .16, .54, .07), m.linen, [side * .52, .72, .64], [.12, 0, side * .06]);
-      shadow(x+side*1.67,UPPER,z+(rear?-.55:.55),1.04,.98);
+      shadow(x+side*1.67,UPPER,z+(rear?-.55:.55),.82,.77,0,"base");
       f.add(rboxG(.53,.066,.49,.015),m.iron,[side*1.67,.033,.55]);
       f.add(rboxG(.61, .55, .56, .045), m.walnut, [side * 1.67, .33, .55]);
       block(x + side * 1.67, z + (rear ? -.55 : .55), .61, .56, UPPER, UPPER + .7);
@@ -154,6 +162,7 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     const cabinetZ = rear ? -3.65 : 11.8;
     const cabinetYaw = onWest ? -Math.PI / 2 : Math.PI / 2;
     const cabinet = batch.frame(cabinetX, UPPER, cabinetZ, cabinetYaw);
+    shadow(cabinetX,UPPER,cabinetZ,1.85,.66,cabinetYaw,"base");
     cabinet.add(rboxG(1.65, .93, .48, .045), m.walnut, [0, .49, 0]);
     cabinet.add(rboxG(1.74, .065, .56, .025), m.stone, [0, .98, 0]);
     for (const y of [.28, .52, .76]) {

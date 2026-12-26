@@ -49,6 +49,7 @@ export function dressBirthdayBalcony(
   const wood = m.walnut;
   const table = batch.frame(tx, 0, tz);
   shadow(tx, 0, tz, 1.42, 1.42);
+  shadow(tx,0,tz,.77,.77,0,"foot");
   table.add(cylG(.24, .32, .065, 24), wood, [0, .034, 0]);
   table.add(cylG(.055, .08, .67, 20), wood, [0, .36, 0]);
   table.add(cylG(.58, .58, .045, 48), wood, [0, .72, 0]);
@@ -134,6 +135,7 @@ export function dressBirthdayBalcony(
     for (const leg of [-1, 1]) {
       chair.rod([leg * .195, .46, -.18], [leg * .225, .02, -.22], .022, wood);
       chair.rod([leg * .196, .97, .23], [leg * .225, .02, .22], .025, wood);
+      for(const dz of [-.22,.22])shadow.foot(tx,0,chairZ,yaw,leg*.225,dz,.14);
     }
     chair.add(rboxG(.44, .075, .053, .02), wood, [0, .951, .229]);
     for (const h of [.61, .72, .83]) chair.add(rboxG(.4, .036, .036, .013), wood, [0, h, .223]);

@@ -141,12 +141,12 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
     frame.add(rboxG(.5, .4, .16, .07), material, [px, .79, -3.82], [0, 0, -.12 * px]);
   }
   solid(0, -3.7, 3.6, .6, .8);
-  shadow(cx, 0, cz - 3.65, 4, 1.05);
+  shadow(cx, 0, cz - 3.65, 4, 1.05,0,"base");
 
   for (const [px, pz, material] of [[-1.5, -.1, pink], [-1.45, 1.05, violet]] as const) {
     frame.add(beanGeometry(), material, [px, .22, pz]);
     solid(px, pz, .76, .76, .6);
-    shadow(cx + px, 0, cz + pz, 1.11, .95);
+    shadow(cx + px, 0, cz + pz, 1.11, .95,0,"base");
     if (sit) interact([.89, .5, .9], { x: cx + px, y: .27, z: cz + pz }, "Bean bag", 2.8, inRoom,
       () => sit({ k: "bean", n: "bean bag", x: cx + px, y: .82, z: cz + pz, yaw: Math.PI / 2, pitch: .12,
         out: { x: cx + px + .95, z: cz + pz, yaw: Math.PI / 2 } }));
@@ -173,7 +173,7 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   box(.49,.185,.035,2.06,.425,3.382,walnut,.014);
   box(.125,.019,.028,2.06,.427,3.353,m.brass,.008);
   solid(3.2, 2.95, 1.6, 2.12, 1.27);
-  shadow(cx + 3.2, 0, cz + 2.95, 1.85, 2.35);
+  shadow(cx + 3.2, 0, cz + 2.95, 1.85, 2.35,0,"base");
   box(.56, .59, .54, 2.06, .295, 3.66, walnut, .05);
   solid(2.06, 3.66, .56, .54, .65);
 
