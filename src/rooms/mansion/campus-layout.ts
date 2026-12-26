@@ -1,3 +1,4 @@
+import {CHEF,chefGround,chefSeam,chefPath} from "./chef-layout.ts";
 // A separate southern leisure campus. Original estate bounds, lawn UV
 // phase, buildings, trees and path geometry remain authored as before.
 export const CAMPUS_ROOM="campus" as const;
@@ -29,13 +30,13 @@ export function campusPlotEntrance(id:CampusPlot,width=2.6){
  return {x,z:doorZ,width,path:{x,z:(doorZ+edge)/2,width,depth:Math.abs(doorZ-edge)+.02},axis:"x" as const,sign:north?1:-1};
 }
 export function campusWithin(x:number,z:number,margin=0){
- const b=CAMPUS_GROUNDS;return x>=b.x1+margin&&x<=b.x2-margin&&z>=b.z1+margin&&z<=b.z2-margin;
+ const b=CAMPUS_GROUNDS;return (x>=b.x1+margin&&x<=b.x2-margin&&z>=b.z1+margin&&z<=b.z2-margin)||chefGround(x,z,margin)||chefSeam(x,z,margin);
 }
 // Treat the seam between two contiguous grounds rectangles as traversable;
 // keep the player margin solely at the new outer boundary. The original
 // boundary geometry remains a collision wall everywhere except the gate.
 export function withinEstateCampus(original:Bounds,x:number,z:number,margin=0){
- return x>=original.x1+margin&&x<=original.x2-margin&&z>=original.z1+margin&&z<=CAMPUS_GROUNDS.z2-margin;
+ return (x>=original.x1+margin&&x<=original.x2-margin&&z>=original.z1+margin&&z<=CAMPUS_GROUNDS.z2-margin)||chefGround(x,z,margin)||chefSeam(x,z,margin);
 }
 export function campusGateAllowed(x:number,margin=.28){
  return Math.abs(x-CAMPUS_GATE.x)<=CAMPUS_GATE.width/2-margin;
@@ -61,14 +62,14 @@ export function campusDriveEdgeZ(x:number) {
 const contains=(b:Bounds,x:number,z:number,m=0)=>x>=b.x1-m&&x<=b.x2+m&&z>=b.z1-m&&z<=b.z2+m;
 export function campusPathAt(x:number,z:number,margin=0){
  const main=Math.abs(x-18)<=CAMPUS_GATE.width/2+margin&&z>=CAMPUS_GATE.z-margin&&z<=CAMPUS_PROMENADE.z2+margin;
- return main||CAMPUS_CROSS_PATHS.some(b=>contains(b,x,z,margin))||CAMPUS_SIDE_PATHS.some(b=>contains(b,x,z,margin))
+ return chefPath(x,z,margin)||main||CAMPUS_CROSS_PATHS.some(b=>contains(b,x,z,margin))||CAMPUS_SIDE_PATHS.some(b=>contains(b,x,z,margin))
    ||Object.keys(CAMPUS_PLOTS).some(id=>{
      const p=campusPlotEntrance(id as CampusPlot).path;
      return Math.abs(x-p.x)<=p.width/2+margin&&Math.abs(z-p.z)<=p.depth/2+margin;
    });
 }
 export function campusLawnDetailAllowed(x:number,z:number){
- return campusWithin(x,z,.3)&&!campusPathAt(x,z,.13)&&!Object.values(CAMPUS_PLOTS).some(b=>contains(b,x,z,.35));
+ return campusWithin(x,z,.3)&&!contains(CHEF,x,z,.35)&&!campusPathAt(x,z,.13)&&!Object.values(CAMPUS_PLOTS).some(b=>contains(b,x,z,.35));
 }
 // Preserve the original turf texture phase / physical scale across z44.
 export function campusLawnUV(x:number,z:number,original:Bounds){

@@ -651,7 +651,7 @@ var last=performance.now();function surface(){
   if(zone==="quiet")return quietDeckSurface(p.x,p.z);
   if(zone==="grounds"||zone==="campus")return groundFootstep(p.x,p.z);
   if(zone==="speaker-gallery"||zone==="elevator")return "steel";
-  if(zone==="fitness"||zone==="arcade"||zone==="terrace")return "tile";
+  if(zone==="fitness"||zone==="arcade"||zone==="terrace"||zone==="chef")return "tile";
   if(zone==="reception")return "tile";
   if(zone==="art"||zone==="workshop")return "tile";
   if(zone==="screening")return "rug";

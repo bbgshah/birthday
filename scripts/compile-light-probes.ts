@@ -1,3 +1,4 @@
+import {CHEF,chefOpaqueWalls} from "../src/rooms/mansion/chef-layout.ts";
 import {bakedTransportOwner} from "../src/rooms/mansion/power";
 import {diffuseTransport,finishReflectance,sameOwnerSeed,transportLinks,transportReceivers,type TransportGrid} from "../src/rooms/mansion/probe-transport.ts";
 import {ART,artWalls} from "../src/rooms/mansion/art-layout.ts";
@@ -23,7 +24,8 @@ const STEP = ESTATE_PROBE_SPACING, RANGE = 24;
 // Keep the original .8 m lattice origin and include the appended south
 // campus and its final interpolation guard cells.
 const ORIGIN = new Vector3(-22.0, -15.2, -61.6);
-const NX = 102, NY = 38, NZ = 180;
+// Append east guard cells for Chef grounds; the original .8 m lattice origin is unchanged.
+const NX = 123, NY = 38, NZ = 180;
 const COLORS = { fixed: 0xffe6c9, bedroom: 0xffe2c8, studioCeiling: 0xffe6c4, studioStrip: 0xffd9a8, foyerCove: 0xffe1bd, screen: 0xffffff, hallPendant: 0xffbe83 };
 const smooth = MathUtils.smoothstep;
 
@@ -224,6 +226,8 @@ function compileVolumes(roots: Group[], blocks: Block[], selected: readonly Ligh
   }
   for(const b of musicBakeOccluders())occluders.push(new Box3(new Vector3(...b.min),new Vector3(...b.max)));
   for(const b of terraceBakeOccluders())occluders.push(new Box3(new Vector3(...b.min),new Vector3(...b.max)));
+  for(const b of chefOpaqueWalls())occluders.push(new Box3(new Vector3(b.x-b.w/2,b.bottom,b.z-b.d/2),new Vector3(b.x+b.w/2,b.top,b.z+b.d/2)));
+  occluders.push(new Box3(new Vector3(CHEF.x1,CHEF.height-.21,CHEF.z1),new Vector3(CHEF.x2,CHEF.height+.09,CHEF.z2)));
   for(const b of artWalls())occluders.push(new Box3(new Vector3(b.x-b.w/2,b.bottom,b.z-b.d/2),new Vector3(b.x+b.w/2,b.top,b.z+b.d/2)));
   occluders.push(new Box3(new Vector3(ART.x1,ART.height-.16,ART.z1),new Vector3(ART.x2,ART.height+.06,ART.z2)));
   occluders.push(new Box3(new Vector3(WORKSHOP.x1,WORKSHOP.height-.19,WORKSHOP.z1),new Vector3(WORKSHOP.x2,WORKSHOP.height+.06,WORKSHOP.z2)));

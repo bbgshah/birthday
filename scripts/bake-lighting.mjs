@@ -46,7 +46,7 @@ const phasePage=phase=>{
     const {bakePlant}=await import("/scripts/bake-plant.ts");
     const source=await fetch("/__mansion_bake/gallery?token="+token);
     if(!source.ok)throw Error("Missing gallery checkpoint");
-    const plant=bakePlant(new Uint8Array(await source.arrayBuffer()));
+    const plant=await bakePlant(new Uint8Array(await source.arrayBuffer()));
     await send(JSON.stringify({plant}),"application/json");`;
  else script=`
     const {bakeReflections}=await import("/scripts/bake-reflections.ts");

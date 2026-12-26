@@ -2,8 +2,9 @@
 // from lit interiors after dusk, but do not let bright daytime windows
 // and sky dominate mirrors, metals or water under a dark night sky.
 type ReflectionCircuit="foyer"|"westGames"|"eastGames"|"kitchen"|"bath"|"westLounge"|"eastLounge"|
-  "gallery"|"L2"|"L3"|"L4"|"L5"|"grounds"|"spa"|"campus"|"conservatory"|"wellness"|"observatory"|"atelier"|"court"|"library"|"koi"|"chess"|"greenhouse"|"music"|"lift"|"screening"|"arcade"|"fitness"|"art"|"workshop"|"terrace"|"quiet";
+  "gallery"|"L2"|"L3"|"L4"|"L5"|"grounds"|"spa"|"campus"|"conservatory"|"wellness"|"observatory"|"atelier"|"court"|"library"|"koi"|"chess"|"greenhouse"|"music"|"lift"|"screening"|"arcade"|"fitness"|"art"|"workshop"|"terrace"|"quiet"|"chef";
 export function reflectionCircuit(zone:string|null,x:number,z:number):ReflectionCircuit {
+  if(zone==="chef")return "chef";
   if(zone==="art"||zone==="workshop")return zone;
   if(zone==="fitness")return "fitness";
   if(zone==="arcade")return "arcade";
@@ -26,7 +27,7 @@ export function reflectionCircuit(zone:string|null,x:number,z:number):Reflection
   return "grounds";
 }
 export function reflectionExposure(zone:string|null,dayStrength:number,powered:boolean){
-  if(zone==="art")return powered?1:.16;
+  if(zone==="art"||zone==="chef")return powered?1:.16;
   if(zone==="screening")return powered?1:.16;
   if(zone==="music")return powered?1:.16;
   const t=Math.max(0,Math.min(1,((Number.isFinite(dayStrength)?dayStrength:1)-.05)/.85));

@@ -14,7 +14,7 @@ roadmap items.
 | Cinema, gallery and virtual AV | `src/rooms/auditorium`, `src/audio.ts`, `src/net.ts` | `scripts/check-gallery-material-view.mjs`, `check-plant-pbr.mjs`, `check-studio-light.mjs`; `docs/gallery-pbr.md` |
 | Phone, touch and privacy | `src/phone.ts`, `phoneos.ts`, `phone-input.ts`, `phone-snapshot.ts`, `src/rooms/pocket.ts` | `scripts/check-phone-edge-privacy.mjs`, `check-phone-haptics.mjs`, `check-phone-capture.mjs`; public mirror and epoch tests |
 | Multiplayer and media | `src/net.ts`, `party-state.ts`, `party-drive-recovery.ts`, `party-avatars.ts`, `avatar-motion.ts` | `node scripts/check-party-mesh.mjs` (also `--mobile`); `check-avatar-actor.mjs`, `check-terrace-shared.mjs` |
-| Campus rooms | `src/rooms/mansion/campus-layout.ts`, `index.ts`, native room builders and layout modules | `docs/campus.md`; `scripts/check-{campus,fitness,spa,arcade,reception-room,art-gallery,workshop,cinema-terrace,quiet-garden}.mjs` |
+| Campus rooms | `src/rooms/mansion/campus-layout.ts`, `index.ts`, native room builders and layout modules | `docs/campus.md`, `docs/chef-kitchen.md`; `scripts/check-{campus,fitness,spa,arcade,reception-room,art-gallery,workshop,cinema-terrace,quiet-garden,chef-kitchen}.mjs` |
 | Navigation, photos and saved position | `src/house.ts`, `house-map-model.ts`, `src/rooms/{photo-mode,resume-position}.ts` | `tests/{world-verification-fixtures,save-resume,photo-mode,exploration-model}.test.mjs`; `docs/save-resume.md`, `docs/photo-mode.md` |
 | Daylight and materials | `src/rooms/mansion/{lighting,curtains,window-daylight-node,decorative-glass}.ts` | `scripts/check-window-daylight.mjs`, `check-decorative-optics.mjs`; `docs/estate-visual-bake.md` |
 

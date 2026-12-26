@@ -1,3 +1,4 @@
+import {CHEF} from "./chef-layout.ts";
 import {ART} from "./art-layout.ts";
 import {WORKSHOP} from "./workshop-layout.ts";
 import {RECEPTION} from "./reception-layout.ts";
@@ -20,7 +21,7 @@ import { CORE_BOUNDS as CORE } from "./core-bounds.ts";
 export type ShadowFocus={group:string;x:number;z:number;radius:number};
 export const DEFAULT_SHADOW_FOCUS:ShadowFocus={group:"wide",x:18,z:2,radius:56};
 const GRID=8;
-const annexes={conservatory:CONSERVATORY,wellness:WELLNESS,observatory:OBSERVATORY,atelier:ATELIER,court:COURT,library:LIBRARY,koi:KOI,spa:SPA,greenhouse:GREENHOUSE,chess:CHESS,music:MUSIC,screening:SCREENING,arcade:ARCADE,fitness:FITNESS,reception:RECEPTION,art:ART,workshop:WORKSHOP} as const;
+const annexes={chef:CHEF,conservatory:CONSERVATORY,wellness:WELLNESS,observatory:OBSERVATORY,atelier:ATELIER,court:COURT,library:LIBRARY,koi:KOI,spa:SPA,greenhouse:GREENHOUSE,chess:CHESS,music:MUSIC,screening:SCREENING,arcade:ARCADE,fitness:FITNESS,reception:RECEPTION,art:ART,workshop:WORKSHOP} as const;
 type Bounds={x1:number;x2:number;z1:number;z2:number};
 const inside=(b:Bounds,x:number,z:number,margin:number)=>x>=b.x1-margin&&x<=b.x2+margin&&z>=b.z1-margin&&z<=b.z2+margin;
 function region(group:string):Bounds|undefined{

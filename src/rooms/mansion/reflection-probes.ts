@@ -1,3 +1,4 @@
+import {CHEF} from "./chef-layout.ts";
 import {QUIET} from "./quiet-garden-layout.ts";
 import {CONTROL_ROOMS,TIER_Y,CONTROL_HEIGHT,type Point} from "../auditorium/layout.ts";
 import {ART} from "./art-layout.ts";
@@ -16,7 +17,7 @@ import { WELLNESS } from "./wellness-layout.ts";
 import { ATELIER } from "./atelier-layout.ts";
 import {LIBRARY} from "./library-layout.ts";
 
-export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library","spa","campus","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace","quiet","electrical","lift-cabin"] as const;
+export const REFLECTION_ROOMS = ["estate","upper","cinema","studio","garden","conservatory","wellness","atelier","library","spa","campus","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace","quiet","electrical","lift-cabin","chef"] as const;
 export type CompactReflectionRoom = typeof REFLECTION_ROOMS[number];
 export const DETAILED_REFLECTION_ROOMS = ["suite-l2","suite-l3","suite-l4","suite-l5","west-ground","east-ground","observatory","koi"] as const;
 export type DetailedReflectionRoom = typeof DETAILED_REFLECTION_ROOMS[number];
@@ -50,12 +51,14 @@ export function detailParent(probe: DetailedReflectionRoom): "upper" | "estate" 
 export function isDetailedProbe(probe: ReflectionRoom): probe is DetailedReflectionRoom {
   return (DETAILED_REFLECTION_ROOMS as readonly ReflectionRoom[]).includes(probe);
 }
-export type EstateProbe = "estate" | "upper" | "garden" | "conservatory" | "wellness" | "atelier" | "library" | "spa" | "campus" | "greenhouse" | "chess" | "music" | "screening" | "arcade" | "fitness" | "reception" | "art" | "workshop" | "terrace" | "quiet";
+export type EstateProbe = "estate" | "upper" | "garden" | "conservatory" | "wellness" | "atelier" | "library" | "spa" | "campus" | "greenhouse" | "chess" | "music" | "screening" | "arcade" | "fitness" | "reception" | "art" | "workshop" | "terrace" | "quiet" | "chef";
 
 export function chooseEstateProbe(
   previous: EstateProbe, eyeY: number, x: number, z: number, zone: string | null,
   core: {x1:number;x2:number;z1:number;z2:number}, upper: number,
 ): EstateProbe {
+  if(zone==="chef")return "chef";
+  if(previous==="chef"&&zone==="campus"&&x>=CHEF.x1-.45&&x<=CHEF.x2+.45&&z>=CHEF.z1-.45&&z<=CHEF.z2+.45)return "chef";
   if(zone==="fitness")return "fitness";
   if(previous==="fitness"&&(zone==="campus"||zone==="grounds")&&x>=FITNESS.x1-.45&&x<=FITNESS.x2+.45&&z>=FITNESS.z1-.45&&z<=FITNESS.z2+.45)return "fitness";
   if(zone==="arcade")return "arcade";

@@ -1,12 +1,16 @@
 import * as T from "three";
+import silverMap from "../src/assets/brushed-silver.png?url";
 import { staticCubemapCameras } from "./bake-cube-camera.ts";
 import {galleryShell} from "../src/rooms/auditorium/speaker-gallery";
 import {galleryBake,readGalleryBake} from "../src/rooms/auditorium/gallery-light";
 
-export function bakePlant(data:Uint8Array){
+export async function bakePlant(data:Uint8Array){
   T.ColorManagement.enabled=false;
   readGalleryBake(data.slice().buffer,0);
-  const {shell,movers}=galleryShell(true);
+  // Capture actual brushed conduit texture pixels, never the pending
+  // image placeholder from the runtime loader.
+  const finish=await new T.TextureLoader().loadAsync(silverMap);
+  const {shell,movers}=galleryShell(true,finish);
   const bake=galleryBake(true,shell.vertexCount(),movers.length);
   if(!bake)throw Error("Missing compact gallery lighting");
   const root=new T.Group(),scene=new T.Scene();
@@ -25,6 +29,6 @@ export function bakePlant(data:Uint8Array){
     renderer.render(scene,camera.children[i] as T.Camera);
     c.drawImage(renderer.domElement,i*size,0);
   }
-  renderer.dispose();
+  renderer.dispose();finish.dispose();
   return atlas.toDataURL("image/png").split(",")[1];
 }

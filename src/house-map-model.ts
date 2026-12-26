@@ -1,3 +1,4 @@
+import {CHEF_GATE} from "./rooms/mansion/chef-layout.ts";
 // A semantic map built from the native room registry and actual portal
 // bounds. It guides to access points rather than drawing a fictitious
 // straight-line walking path through walls or navigating the player.
@@ -76,6 +77,7 @@ export function nextRoute(from:Location,target:MapRoom,rooms:readonly MapRoom[],
    direction:waypoint.floor===floor?compassDirection(from,waypoint.point):undefined
  });
  const portal=(id:string,name:string,point:XY,floor:Floor,instruction:string)=>route({id,name,point,floor,instruction});
+ if(from.zone==="campus"&&from.x>CHEF_GATE.x+.25&&(target.floor!=="G"||target.id==="campus"||(target.entrance??(target.bounds?midpoint(target.bounds):undefined))?.x!<CHEF_GATE.x-.25))return portal("chef-gate","Chef garden gate",CHEF_GATE,"G","Follow the east crosswalk through the chef garden gate.");
  if(from.zone!=="elevator"&&current?.id===target.id)return {arrived:true,instruction:"Destination reached."};
  if(!target.bounds&&!target.entrance&&target.id!=="grounds")return {instruction:"No verified entrance is in the room registry yet. Follow the in-game signs."};
  if(from.zone==="speaker-gallery"&&target.id!=="speaker-gallery"){
@@ -121,6 +123,7 @@ export function nextRoute(from:Location,target:MapRoom,rooms:readonly MapRoom[],
      return portal("exit-annex",current.name+" exit",current.entrance,"G","Leave through the pavilion’s normal entrance, then follow the garden paths.");
    }
    const targetPoint=target.entrance??(target.bounds?midpoint(target.bounds):undefined);
+   if(from.zone==="campus"&&from.x<CHEF_GATE.x-.25&&target.id==="chef")return portal("chef-gate","Chef garden gate",CHEF_GATE,"G","Follow the central crosswalk east through the chef garden gate.");
    if(p.campusGate&&from.zone==="campus"&&targetPoint&&targetPoint.z<p.campusGate.z-.2)return portal("campus-gate","Campus gateway",p.campusGate,"G","Exit the campus through the southern gateway, then follow the estate paths.");
    if(p.campusGate&&from.zone==="grounds"&&targetPoint&&(target.id==="campus"||targetPoint.z>p.campusGate.z+.2))return portal("campus-gate","Campus gateway",p.campusGate,"G","Enter the campus through the southern gateway and follow the paved promenade.");
    if(inside&&!targetInside){

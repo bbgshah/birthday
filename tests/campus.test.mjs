@@ -23,7 +23,8 @@ test("Separate original bounds and campus seam yield a real collision-safe gatew
  assert.equal(B.x1,original.x1);assert.equal(B.x2,original.x2);
  for(let z=41.4;z<=42.6;z+=.02)assert.ok(withinEstateCampus(original,G.x,z,.28),"no union margin gap");
  assert.equal(withinEstateCampus(original,G.x,78,.28),false);
- assert.equal(withinEstateCampus(original,57,60,.28),false);
+ assert.equal(withinEstateCampus(original,57,60,.28),true); // dedicated east gate
+ assert.equal(withinEstateCampus(original,57,56,.28),false);
  // Use the actual game's broad-phase grid and exact player margin
  // on the geometry-authored gate collision blocks.
  const blocks=campusGateWallBlocks().map(b=>({...b,bottom:0,top:1.8}));

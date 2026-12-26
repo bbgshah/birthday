@@ -1,3 +1,4 @@
+import {CHEF} from "./chef-layout.ts";
 import {ART} from "./art-layout.ts";
 import {WORKSHOP} from "./workshop-layout.ts";
 import {RECEPTION} from "./reception-layout.ts";
@@ -29,6 +30,7 @@ import type { createDaylight } from "./daylight";
 type Day=ReturnType<ReturnType<typeof createDaylight>>;
 type Drop={x:number;y:number;z:number;speed:number};
 const SHELTERS:RainShelter[]=[
+  {...CHEF,roof:CHEF.height+.14},
   {...ART,roof:ART.height+.14},{...WORKSHOP,roof:WORKSHOP.height+.16},
   {...RECEPTION,roof:RECEPTION.height+.16},
   {...SPA,roof:SPA.height+.12},

@@ -1,3 +1,4 @@
+import {CHEF} from "./chef-layout.ts";
 import {QUIET} from "./quiet-garden-layout.ts";
 import {ART} from "./art-layout.ts";
 import {WORKSHOP} from "./workshop-layout.ts";
@@ -21,6 +22,7 @@ import { ATELIER } from "./atelier-layout.ts";
 import { COURT } from "./court-layout.ts";
 import { LIBRARY } from "./library-layout.ts";
 export const ANNEX_LIGHTS={
+  chef:{bounds:CHEF,roof:CHEF.height,spill:.34,falloff:2},
   quiet:{bounds:QUIET,roof:QUIET.height,spill:.26,falloff:2},
   art:{bounds:ART,roof:ART.height,spill:.15,falloff:2},
   workshop:{bounds:WORKSHOP,roof:WORKSHOP.height,spill:.40,falloff:2},

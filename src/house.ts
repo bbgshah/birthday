@@ -1,3 +1,4 @@
+import {CHEF,CHEF_ENTRY,CHEF_ROOM} from "./rooms/mansion/chef-layout.ts";
 import {QUIET,QUIET_ENTRY,QUIET_ROOM} from "./rooms/mansion/quiet-garden-layout.ts";
 import {resolveSavedPosition} from "./rooms/resume-position.ts";
 import {ART,ART_ENTRY,ART_ROOM} from "./rooms/mansion/art-layout.ts";
@@ -259,7 +260,8 @@ export function createHouse({ root, interact, interactInside = interact, sit,cul
     get liftDestination() { return lift.destinationFloor; },
     get legacyReady() { return archive.ready; },
     bedroomLighting: archive.bedroomLighting,
-    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof SPA_ROOM | typeof CAMPUS_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM | typeof ARCADE_ROOM | typeof FITNESS_ROOM | typeof RECEPTION_ROOM | typeof ART_ROOM | typeof WORKSHOP_ROOM | typeof TERRACE_ROOM | typeof QUIET_ROOM) {
+    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof SPA_ROOM | typeof CAMPUS_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM | typeof ARCADE_ROOM | typeof FITNESS_ROOM | typeof RECEPTION_ROOM | typeof ART_ROOM | typeof WORKSHOP_ROOM | typeof TERRACE_ROOM | typeof QUIET_ROOM | typeof CHEF_ROOM) {
+      if(id===CHEF_ROOM)return {id,...CHEF,floor:0,entrance:{x:CHEF_ENTRY.x,y:0,z:CHEF_ENTRY.z}};
       if(id===QUIET_ROOM)return {id,...QUIET,floor:0,entrance:{x:QUIET_ENTRY.x,y:0,z:QUIET_ENTRY.z}};
       if(id===ART_ROOM)return {id,...ART,floor:0,entrance:{x:ART_ENTRY.x,y:0,z:ART_ENTRY.z}};
       if(id===WORKSHOP_ROOM)return {id,...WORKSHOP,floor:0,entrance:{x:WORKSHOP_ENTRY.x,y:0,z:WORKSHOP_ENTRY.z}};

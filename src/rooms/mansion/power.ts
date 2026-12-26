@@ -1,3 +1,4 @@
+import {CHEF_GROUNDS} from "./chef-layout.ts";
 import {CAMPUS_GROUNDS} from "./campus-layout.ts";
 import {LightingSceneModel,isLightingScene,lightingSceneGuestPatch,validLightingPhase,validLightingRequest,sameLightingWire,type LightingSceneId,type LightingDimmer} from "./lighting-scene-model.ts";
 import { Fn, If, positionWorld, uniform, renderGroup, vec3, float } from "three/tsl";
@@ -8,6 +9,7 @@ import { annexSupplyBounds } from "./annex-lighting.ts";
 import { ORIGINAL_BALCONY, ORIGINAL_LANDING, ORIGINAL_ROOM } from "./legacy-room/layout";
 
 const circuits = {
+  chef:"Chef’s demonstration kitchen supply",
   quiet:"Quiet meditation garden lights and water",
   art:"South campus art gallery lighting and installations",
   workshop:"South maker workshop lighting and exhibits",
@@ -182,11 +184,12 @@ const regions = [
     return region(circuit, edge(west ? CORE.x1 : 25.2, west ? 10.8 : CORE.x2, [-10, -3, 11.7][row], [-3, 11.7, 20][row]), -.23, UPPER + .015);
   }),
   region("foyer", CORE, -.23, UPPER + .015),
-  ...(["conservatory","wellness","observatory","atelier","court","library","koi","spa","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace","quiet"] as const).map(circuit=>{
+  ...(["conservatory","wellness","observatory","atelier","court","library","koi","spa","greenhouse","chess","music","screening","arcade","fitness","reception","art","workshop","terrace","quiet","chef"] as const).map(circuit=>{
     const bounds=annexSupplyBounds(circuit);
     return region(circuit,bounds,bounds.y1,bounds.y2);
   }),
   region("campus",CAMPUS_GROUNDS,-.5,7.0),
+  region("campus",CHEF_GROUNDS,-.5,7.0),
 ];
 
 // Offline probe transport reads the exact same ordered bounds as

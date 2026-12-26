@@ -1,3 +1,4 @@
+import {CHEF_GROUNDS,CHEF_GATE,CHEF_PATH} from "./chef-layout.ts";
 import {AnnexGroup} from "./annex-visibility.ts";
 import * as THREE from "three";
 import {Batch,boxG,cylG,rboxG,type V3} from "../auditorium/prop";
@@ -87,6 +88,10 @@ export function buildCampus(outer:Kit,outside:THREE.Group,interact:Interact,mate
     rect(cross.x1,MAIN.x1,cross.z1,cross.z2);rect(MAIN.x2,cross.x2,cross.z1,cross.z2);
   }
   for(const side of CAMPUS_SIDE_PATHS)rect(side.x1,side.x2,side.z1,side.z2);
+  // East spur, turf begins at existing campus lawn edge x59; exact old lawn UV phase.
+  const eastLawn=new THREE.PlaneGeometry(CHEF_GROUNDS.x2+2-right,CHEF_GROUNDS.z2-CHEF_GROUNDS.z1+4,8,14);eastLawn.rotateX(-Math.PI/2);eastLawn.translate((right+CHEF_GROUNDS.x2+2)/2,-.045,(CHEF_GROUNDS.z1+CHEF_GROUNDS.z2)/2);
+  const ep=eastLawn.attributes.position,eu=eastLawn.attributes.uv,ec:number[]=[];for(let i=0;i<ep.count;i++){const x=ep.getX(i),z=ep.getZ(i),t=lawnMacroTint(x,z);eu.setXY(i,...campusLawnUV(x,z,GROUNDS));ec.push(t,t,t);}eastLawn.setAttribute("color",new THREE.Float32BufferAttribute(ec,3));const em=new THREE.Mesh(eastLawn,materials.grass);em.name="Chef garden continuous turf";root.add(em);
+  rect(CHEF_PATH.x1,CHEF_PATH.x2,CHEF_PATH.z1,CHEF_PATH.z2);
   // Fine exposed gravel shoulders and stone inlay at the covered route.
   // The cross plazas remain open and the original circular drive untouched.
   for(const side of [-1,1])for(const [start,end] of [[45.9,59],[62,75.1]]){
@@ -203,22 +208,33 @@ export function buildCampus(outer:Kit,outside:THREE.Group,interact:Interact,mate
   // New outer fence, in the original stone-and-spear language. The
   // side extensions attach at z42 without duplicate plinth posts.
   const finial=new THREE.ConeGeometry(.048,.12,6);
-  function fence(x:number,z:number,length:number,yaw:number,skipStart=false){
+  function fence(x:number,z:number,length:number,yaw:number,skipStart=false,gate=false){
     const f=batch.frame(x,0,z,yaw);
-    f.add(rboxG(length,.44,.35,.07),m.limestone,[0,.22,0]);
-    for(const y of [.60,1.44])f.rod([-length/2,y,0],[length/2,y,0],.04,m.steel,8);
+    const left=CHEF_GATE.z-CHEF_GATE.width/2-z,right=CHEF_GATE.z+CHEF_GATE.width/2-z;
+    for(const [a,b] of gate?[[-length/2,left],[right,length/2]]:[[-length/2,length/2]]){f.add(rboxG(b-a,.44,.35,.07),m.limestone,[(a+b)/2,.22,0]);for(const y of [.60,1.44])f.rod([a,y,0],[b,y,0],.04,m.steel,8);}
     const count=Math.floor(length/.36);
     for(let i=skipStart?1:0;i<=count;i++){
       const x=(i/count-.5)*length;
+      if(gate&&x>left-.03&&x<right+.03)continue;
       f.add(cylG(.016,.02,1.18,6),m.steel,[x,1.02,0]);f.add(finial,m.steel,[x,1.67,0]);
     }
     for(let x=-length/2+(skipStart?5.45:0);x<=length/2;x+=5.45){
+      if(gate&&x>left-.26&&x<right+.26)continue;
       f.add(rboxG(.39,1.71,.39,.038),m.limestone,[x,.855,0]);
       f.add(rboxG(.49,.12,.49,.028),m.trim,[x,1.72,0]);
     }
   }
   fence(B.x,B.z2,B.x2-B.x1,0);
-  for(const x of [B.x1,B.x2])fence(x,(B.z1+B.z2)/2,B.z2-B.z1,-Math.PI/2,true);
+  for(const x of [B.x1,B.x2])fence(x,(B.z1+B.z2)/2,B.z2-B.z1,-Math.PI/2,true,x===B.x2);
+  const g=CHEF_GROUNDS,v=CHEF_GATE;
+  for(const z of [g.z1,g.z2])fence((g.x1+g.x2)/2,z,g.x2-g.x1,0,true);
+  fence(g.x2,(g.z1+g.z2)/2,g.z2-g.z1,-Math.PI/2,true);
+  for(const [a,b] of [[B.z1,v.z-v.width/2],[v.z+v.width/2,B.z2]])block(v.x,(a+b)/2,.35,b-a,0,1.8);
+  for(const z of [g.z1,g.z2])block((g.x1+g.x2)/2,z,g.x2-g.x1,.35,0,1.8);block(g.x2,(g.z1+g.z2)/2,.35,g.z2-g.z1,0,1.8);
+  for(const z of [v.z-v.width/2-.27,v.z+v.width/2+.27]){box(.45,2.28,.45,[v.x,1.14,z],m.limestone,.035);box(.55,.12,.55,[v.x,2.31,z],m.trim,.02);block(v.x,z,.45,.45,0,2.38);}
+  box(.22,.12,3.88,[v.x,2.48,v.z],frame,.018);
+  const chefSign=paint(512,96,(c,w,h)=>{c.fillStyle="#293832";c.fillRect(0,0,w,h);c.textAlign="center";c.fillStyle="#f4e7cf";c.font="600 32px system-ui";c.fillText("CHEF’S TABLE",w/2,59);});
+  batch.add(new THREE.PlaneGeometry(2.3,.43),new THREE.MeshBasicMaterial({map:chefSign}),[v.x-.125,2.76,v.z],[0,-Math.PI/2,0]);
   finial.dispose();
   batch.flush(root,"South campus architecture",16);
   return root;

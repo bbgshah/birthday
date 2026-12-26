@@ -1,3 +1,4 @@
+import {CHEF_APPLIANCES} from "./rooms/mansion/chef-layout.ts";
 import {KITCHEN_APPLIANCES} from "./rooms/mansion/rooms/kitchen-model.ts";
 import { comfort } from "./comfort";
 import {LIGHTING_SCENES,type LightingSceneId} from "./rooms/mansion/lighting-scene-model.ts";
@@ -28,6 +29,7 @@ export function instructions(container:HTMLElement) {
     <h2>Form / Field art gallery</h2><p>In the south campus gallery, tap Orbital or Interval to change the kinetic sculptures. Try the seating and read the exhibition labels.</p>
     <h2>Maker workshop</h2><p>Follow the south campus promenade to the maker room. Explore the visual motion model and Boolean logic exhibit. These are virtual demonstrations only.</p>
     <h2>Open-air cinema terrace</h2><p>At the east campus plot, the rear kiosk opens private local files by default. Tap its panel to opt into the picture from an already active party auditorium stream, or tap again to return to your paused local file. Shared view is read-only and picture-only; no change to auditorium playback or audio. Your private file stays on your device.</p>
+    <h2>Chef’s demonstration kitchen</h2><p>Beyond the east gate on the central campus promenade, open the glass entry and explore two chef islands, presentation appliances and tasting seating. Tap a virtual display or prep board for a private symbolic plating challenge. Home controls the same shared display modes. No heating or real appliance use.</p>
     <h2>Quiet meditation garden</h2><p>The southeast garden beyond the terrace has four seats beside reflecting pools. Use the physical control stand or Home to enable the quiet water spout and switch the garden lights.</p>
     <h2>South leisure campus</h2><p>Pass through the new southern gateway at the circular arrival drive. Covered and open stone promenades connect the leisure plots. Home controls the independent campus walkway lights and estate weather.</p>
     <h2>North botanical greenhouse</h2><p>Follow the observatory path to the short north-facing spur. Use the room controller for lights, irrigation and roof ventilation. Each planted bed has a readable botanical specimen card; the rear observation bench has two native seats.</p>
@@ -106,6 +108,7 @@ export function roomControls() {
     if (zone==="spa"){shared("Sauna heat","tap:spa-sauna");shared("Steam generator","tap:spa-steam");}
     if (zone==="koi"){shared("Pond circulation","tap:koi-pump");shared("Koi feeding mode","tap:koi-feeder");}
     if (zone==="art"){shared("Orbital · change pose","art:pose:orbital");shared("Interval · change pose","art:pose:interval");}
+    if(zone==="chef")for(const a of CHEF_APPLIANCES){const r=host.SyncShared?.[a.channel];if(r)items.push({name:a.label,on:()=>r.get().open&&housePower.on("chef"),pressed:()=>r.get().open,status:()=>!r.get().open?"Off":housePower.on("chef")?"On":"No supply",change:()=>r.set({open:!r.get().open})});}
     if (zone==="quiet") shared("Quiet water circulation","tap:quiet-water");
     if (zone==="atelier") shared("Sculpture turntable","tap:atelier-turntable");
     if (zone==="observatory") shared("Telescope tracking","tap:observatory-tracking");

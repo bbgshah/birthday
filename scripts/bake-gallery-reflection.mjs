@@ -48,7 +48,7 @@ const server=await createServer({
          data=new Uint8Array(await response.arrayBuffer());
        }
        const chunks=[];if(${rebuild})for(let i=0;i<data.length;i+=0x8000)chunks.push(String.fromCharCode(...data.subarray(i,i+0x8000)));
-       result={plant:bakePlant(data),gallery:${rebuild}?btoa(chunks.join("")):null};
+       result={plant:await bakePlant(data),gallery:${rebuild}?btoa(chunks.join("")):null};
      }catch(error){result={error:error.stack||String(error)};}
      await fetch("/__gallery_reflection/result",{method:"POST",body:JSON.stringify(result)});
    </script>`);

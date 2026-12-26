@@ -17,7 +17,7 @@ export function remoteSurface(p:Point):FootstepMaterial{
   if(zone==="quiet")return quietDeckSurface(p.x,p.z);
   if(zone==="grounds"||zone==="campus")return groundFootstep(p.x,p.z);
   if(zone==="screening")return "rug";
-  return ["gallery","foyer","conservatory","wellness","observatory","atelier","court","library","koi","chess","greenhouse","spa","fitness","arcade","reception","art","workshop","terrace"].includes(zone??"")?"tile":"wood";
+  return ["gallery","foyer","conservatory","wellness","observatory","atelier","court","library","koi","chess","greenhouse","spa","fitness","arcade","reception","art","workshop","terrace","chef"].includes(zone??"")?"tile":"wood";
 }
 export class RemoteFootsteps {
   private last:Point|null=null;

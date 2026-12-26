@@ -1,3 +1,4 @@
+import {CHEF} from "./chef-layout.ts";
 import {SPA} from "./spa-layout.ts";
 import {suiteSkylightNode,wellnessSkylightNode,spaPrivacyNode} from "./window-daylight-node";
 import {ART} from "./art-layout.ts";
@@ -64,7 +65,10 @@ const workshopIndoors=smoothstep(-.16,.18,min(workshopEdge.x,min(workshopEdge.y,
 const spaLow=vec3(SPA.x1,-.28,SPA.z1),spaHigh=vec3(SPA.x2,SPA.height+.14,SPA.z2);
 const spaEdge=min(positionWorld.sub(spaLow),spaHigh.sub(positionWorld));
 const spaIndoors=smoothstep(-.16,.18,min(spaEdge.x,min(spaEdge.y,spaEdge.z)));
-const indoors=mansionIndoors.max(fitnessIndoors).max(arcadeIndoors).max(wellnessIndoors).max(atelierIndoors).max(libraryIndoors).max(chessIndoors).max(musicIndoors).max(screeningIndoors).max(receptionIndoors).max(artIndoors).max(workshopIndoors).max(spaIndoors);
+const chefLow=vec3(CHEF.x1,-.1,CHEF.z1),chefHigh=vec3(CHEF.x2,CHEF.height+.14,CHEF.z2);
+const chefEdge=min(positionWorld.sub(chefLow),chefHigh.sub(positionWorld));
+const chefIndoors=smoothstep(-.16,.18,min(chefEdge.x,min(chefEdge.y,chefEdge.z)));
+const indoors=chefIndoors.max(mansionIndoors).max(fitnessIndoors).max(arcadeIndoors).max(wellnessIndoors).max(atelierIndoors).max(libraryIndoors).max(chessIndoors).max(musicIndoors).max(screeningIndoors).max(receptionIndoors).max(artIndoors).max(workshopIndoors).max(spaIndoors);
 const outdoors = smoothstep(-.28, -.08, positionWorld.y).mul(indoors.max(legacyView).oneMinus());
 // Direct interior sunlight is only enabled while the shadow-casting Ultra
 // pipeline is active; mobile, recovery and indoor unshadowed devices retain
@@ -83,7 +87,7 @@ const leafScatter=leafAngle.negate().max(0).pow(2).mul(LEAF_BACKSCATTER.back)
 const leafTransmissionNode=materialColor.rgb.mul(vec3(...LEAF_BACKSCATTER.tint)).mul(leafScatter);
 
 export const interiorSunTransmission=uniform(0).setGroup(renderGroup);
-const interiorSun=indoors.mul(spaIndoors.oneMinus()).mul(artIndoors.oneMinus()).mul(screeningIndoors.oneMinus()).mul(musicIndoors.oneMinus()).mul(legacyView.oneMinus()).mul(interiorSunTransmission);
+const interiorSun=indoors.mul(chefIndoors.oneMinus()).mul(spaIndoors.oneMinus()).mul(artIndoors.oneMinus()).mul(screeningIndoors.oneMinus()).mul(musicIndoors.oneMinus()).mul(legacyView.oneMinus()).mul(interiorSunTransmission);
 
 export class EstateSun extends DirectionalLight {}
 class EstateSunNode extends DirectionalLightNode {

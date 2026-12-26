@@ -150,7 +150,7 @@ export function bakeReflections(selected?:readonly ReflectionRoom[]) {
       key.position.set(35,37,26);
       for(const light of lights)light.visible=reflectionFixtureForRow(names[row],light.userData);
     }
-    if(names[row]==="music"||names[row]==="screening"){
+    if(names[row]==="music"||names[row]==="screening"||names[row]==="chef"){
       ambient.color.setHex(0xffe0bf);ambient.intensity=1.05;key.intensity=.20;
     }
     if(detail&&!outdoorDetail){

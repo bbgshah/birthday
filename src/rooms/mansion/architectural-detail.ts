@@ -29,12 +29,32 @@ export function gasketFrame(width:number,height:number,depth:number,band:number)
 }
 
 // Project the whole building's marble to one 28 x 30 m atlas reference.
-// Top/bottom faces use aligned metric slab joints independent of mesh bounds.
+// Fold the top pattern continuously down the vertical fascia rather than
+// stretching one whole atlas over every .2 m edge. Co-located side vertices
+// use the average local outside direction, so curved rotunda segments and
+// ninety-degree corners share the precise same edge UV at seam vertices.
 export function floorAtlasUV(g:BufferGeometry,worldX:number,worldZ:number,originX:number,originZ:number){
   const p=g.getAttribute("position"),n=g.getAttribute("normal"),uv=g.getAttribute("uv");
   if(!p||!n||!uv)return g;
-  for(let i=0;i<uv.count;i++)if(Math.abs(n.getY(i))>.97)
-    uv.setXY(i,(worldX+p.getX(i)-originX)/28,(originZ-worldZ-p.getZ(i))/30);
+  let top=-Infinity;
+  const edge=new Map<string,[number,number]>();
+  const key=(i:number)=>p.getX(i).toFixed(5)+":"+p.getZ(i).toFixed(5);
+  for(let i=0;i<p.count;i++){
+    top=Math.max(top,p.getY(i));
+    if(Math.abs(n.getY(i))>.97)continue;
+    const k=key(i),value=edge.get(k)??[0,0];
+    value[0]+=n.getX(i);value[1]+=n.getZ(i);edge.set(k,value);
+  }
+  for(let i=0;i<uv.count;i++){
+    const x=worldX+p.getX(i)-originX,z=originZ-worldZ-p.getZ(i);
+    // Existing top/bottom slab atlas remains exactly untouched.
+    if(Math.abs(n.getY(i))>.97){uv.setXY(i,x/28,z/30);continue;}
+    const d=top-p.getY(i),average=edge.get(key(i))??[n.getX(i),n.getZ(i)],length=Math.hypot(...average);
+    const nx=length>1e-6?average[0]/length:n.getX(i),nz=length>1e-6?average[1]/length:n.getZ(i);
+    // One metre of edge depth travels one metre into the same planar
+    // mineral pattern, including the identical joint at the upper lip.
+    uv.setXY(i,(x-d*nx)/28,(z+d*nz)/30);
+  }
   uv.needsUpdate=true;return g;
 }
 // Slab seam aligned with original atlas: avoid a synthetic hard

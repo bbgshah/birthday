@@ -20,6 +20,7 @@ const finishByRegion:Record<string,Mix>={
  foyer:{plaster:.52,trim:.18,marble:.22,walnut:.08},
  gallery:{plaster:.52,trim:.18,marble:.22,walnut:.08},
  kitchen:{plaster:.38,marble:.24,walnut:.27,iron:.11},
+ chef:{plaster:.40,stone:.30,walnut:.20,iron:.10},
  westGames:{plaster:.44,walnut:.32,carpet:.15,trim:.09},
  eastGames:{plaster:.50,walnut:.26,marble:.14,iron:.10},
  westLounge:{plaster:.45,walnut:.26,linen:.18,carpet:.11},

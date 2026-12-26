@@ -38,10 +38,10 @@ function cut(r: Rect, h: Rect): Rect[] {
 }
 const subtract = (r: Rect, holes: Rect[]) => holes.reduce<Rect[]>((list, h) => list.flatMap(x => cut(x, h)), [r]);
 
-export function galleryShell(small:boolean) {
+export function galleryShell(small:boolean,brushedFinish?:T.Texture) {
   const t = tex(), shell = new Shell();
   const timber = shell.material(t.wood), plateSteel = shell.material(t.deck), metal = shell.material(t.steel), plain = shell.material();
-  const finish=new T.TextureLoader().load(silverMap);
+  const finish=brushedFinish??new T.TextureLoader().load(silverMap);
   finish.wrapT=T.RepeatWrapping;
   const hardware=shell.material(finish);
   hardware.userData.brushed=true;

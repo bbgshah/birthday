@@ -1,3 +1,4 @@
+import {CHEF,CHEF_CAPTURE} from "./chef-layout.ts";
 import {QUIET_CAPTURE} from "./quiet-garden-layout.ts";
 import {LIFT_CABIN_CAPTURE,LIFT_CABIN_PROXY} from "./lift-reflection-model.ts";
 import {ART,ART_CAPTURE} from "./art-layout.ts";
@@ -31,6 +32,7 @@ const studioRoom=CONTROL_ROOMS[0],studio=cinemaWorld({x:(studioRoom.x1+studioRoo
 const electricalRoom=CONTROL_ROOMS[1],electrical=cinemaWorld({x:(electricalRoom.x1+electricalRoom.x2)/2,y:TIER_Y+1.55,z:(electricalRoom.z1+electricalRoom.z2)/2});
 const suite=(i:number):V3=>[(SUITES[i].x1+SUITES[i].x2)/2,UPPER+1.65,(SUITES[i].z1+SUITES[i].z2)/2];
 export const REFLECTION_CAPTURE_POINTS:Record<ReflectionRoom,V3>={
+ chef:[...CHEF_CAPTURE],
  quiet:[...QUIET_CAPTURE],
  "lift-cabin":LIFT_CABIN_CAPTURE,
  art:[...ART_CAPTURE],
@@ -57,6 +59,7 @@ function cinemaProxy(room:"cinema"|"studio"|"electrical",b:{x1:number;x2:number;
 }
 const suiteKeys=["suite-l2","suite-l3","suite-l4","suite-l5"] as const;
 const proxies:Partial<Record<ReflectionRoom,ReflectionProxy>>={
+ chef:enclosed("chef",CHEF,0,CHEF.height,.94),
  "lift-cabin":LIFT_CABIN_PROXY,
  art:enclosed("art",ART,0,ART.height,.94),
  workshop:enclosed("workshop",WORKSHOP,0,WORKSHOP.height,.94),
