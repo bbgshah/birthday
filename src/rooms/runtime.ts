@@ -26,7 +26,7 @@ import { createTVOS } from "../tvos";
 import { appleRenderScale, createDrawWatchdog, protectOverlay, createFrameMeter, createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "../video-render";
 import { ClippingGroup } from "three/webgpu";
 import { applyTextureFiltering, openRoomRenderer, roomEffects } from "./renderer";
-import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics, wantsRoomPostFX } from "../graphics-settings";
+import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics, wantsRoomPostFX, wantsSunShadows } from "../graphics-settings";
 
 import { createResolution } from "./resolution";
 import { batchRoomGeometry } from "./scene-batching";
@@ -433,6 +433,18 @@ scene.userData.prepareGallery=function(root){
 function applyAniso(root=scene){
   applyTextureFiltering(root,renderer,Math.min(output.apple?8:16,Number(G.an)));
 }
+var sunShadowsFailed=false;
+function applySunShadows(refresh=false){
+  var enabled=!sunShadowsFailed&&wantsSunShadows(G.q,mobileVideoBudget,output.apple);
+  renderer.shadowMap.enabled=enabled;
+  home.setSunShadows(enabled,refresh);
+  glEl.dataset.sunShadows=enabled?"cached":"off";
+}
+function dropSunShadows(){
+  if(!renderer.shadowMap.enabled)return;
+  sunShadowsFailed=true;
+  applySunShadows();
+}
 function setGfx(k,v){
   var reset=k==="q"||k==="res"||k==="drs";
   if(k==="fps"||k==="reflections")resolution.clearSamples();
@@ -441,6 +453,7 @@ function setGfx(k,v){
   if(reset)resolution.reset(performance.now());
   if(k==="q"||k==="an")applyAniso();
   if(k==="q"||k==="md")applyDetail();
+  if(k==="q")applySunShadows();
   if(k==="q"||k==="reflections"){
     roomReflections.setMode(G.reflections);
     setGalleryReflections?.(G.reflections);
@@ -649,7 +662,7 @@ if(stalled(now,canDraw&&output.native&&!output.lost&&!output.backlog.ready)){
   output.lost=true;
   console.warn("GPU queue stopped completing room frames");
 }
-if(output.lost)recoverRenderer();
+if(output.lost){dropSunShadows();recoverRenderer();}
 var gpuAge=output.backlog.oldestAge(now);
 if(canDraw)frameMeter.observeQueue(gpuAge);
 if(canDraw&&G.drs&&!videoBudget&&gpuAge>Math.max(150,2.5*1000/(limit||60))){
@@ -683,6 +696,7 @@ try{
 }catch(error){
   output.lost=true;
   console.error("Room rendering failed",error);
+  dropSunShadows();
   recoverRenderer();
 }
 }
@@ -741,7 +755,7 @@ function recoverRenderer(){
       glEl.replaceWith(canvas);
       glEl=canvas;output=next;renderer=next.renderer;
       resolution.reset(performance.now());frameMeter.reset();
-      resize();applyAniso();attachEffects();
+      resize();applyAniso();attachEffects();applySunShadows(true);
       hint.textContent=next.native?"WebGPU restored.":"Using WebGL 2 compatibility mode.";
       setTimeout(()=>{if(!output.lost)hint.style.opacity=0},2500);
     }).catch(error=>{
@@ -751,7 +765,7 @@ function recoverRenderer(){
     }).finally(()=>{recovery=null;});
 }
 attachEffects();
-applyAniso();applyDetail();fpsEl.style.display=G.meter?"block":"none";
+applyAniso();applyDetail();applySunShadows(true);fpsEl.style.display=G.meter?"block":"none";
 requestAnimationFrame(tick);
 var svT=0;
 var lastRoomSave="",lastStoredSave="";

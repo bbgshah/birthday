@@ -11,6 +11,7 @@ import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from ".
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
 import { legacyView, shareHousePower } from "./rooms/mansion/power";
 import { EstateSun, EstateSkyLight } from "./rooms/mansion/lighting";
+import { createEstateSunShadows } from "./rooms/mansion/sun-shadows";
 import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
@@ -100,7 +101,11 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   const daylight = new EstateSun(0xffdec2, 0);
   const skylight = new EstateSkyLight(0xc9ddff,0);
   const skyWhite = new THREE.Color(0xffffff);
-  root.add(daylight,skylight);
+  // Center the sun's projection over the estate while keeping its direction
+  // aligned with the sky shader. The target is part of the scene.
+  daylight.target.position.set(18,0,2);
+  const sunShadows = createEstateSunShadows(daylight,estate);
+  root.add(daylight,skylight,daylight.target);
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; sky?: THREE.Color; strength: number; angle: number }) {
     const atB = zone === "elevator" && lift.height === BASEMENT_Y;
     aud.cinema.remote.atLanding = atB;
@@ -123,12 +128,17 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       aud.update(camera, zone ?? "");
     }
     if (!inCinema) aud.cinema.pause();
-    daylight.intensity = (day?.strength ?? 1) * .48;
-    skylight.intensity = THREE.MathUtils.smoothstep(day?.strength ?? 1,.055,.9)*2.4;
+    const sunStrength = day?.strength ?? 1;
+    const daylightFactor = THREE.MathUtils.smoothstep(sunStrength,.055,.9);
+    // In daylight the sun is the strong directional key and the sky is
+    // the softer fill. Retain the much dimmer original night contribution.
+    daylight.intensity = sunStrength * (.48 + .92 * daylightFactor);
+    skylight.intensity = daylightFactor * 2.4;
     if (day) {
       skylight.color.copy(day.sky ?? day.sun).lerp(skyWhite,.38);
       daylight.color.copy(day.sun);
-      daylight.position.set(35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 26);
+      daylight.position.set(18 + 35 * Math.cos(day.angle), 8 + 34 * Math.sin(day.angle), 28);
+      sunShadows.update(estate.visible,day.angle);
     }
   }
 
@@ -171,6 +181,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
 
   return {
     groups: [cinema, estate, liftShaft, archive.landing], estate, cinema, liftShaft, view,
+    setSunShadows: sunShadows.setEnabled,
     bakeOccluders: mansion.bakeOccluders,
     get inWing() { return wingAccess; },
     restoreWing(x: number, z: number, floor: number, saved: boolean) {

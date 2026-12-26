@@ -39,7 +39,7 @@ class EstateSkyLightNode extends AmbientLightNode {
     // Upper suites have curtains, privacy glass and smaller apertures.
     const upper = smoothstep(4.12,4.42,positionWorld.y).mul(.48).oneMinus();
     const interior = wallLight.mul(.66).clamp(.06,.82).mul(indoors).mul(upper);
-    const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors);
+    const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors).mul(.58);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
     context.irradiance.addAssign(colorNode.mul(interior.add(exterior)).mul(legacyView.oneMinus()));

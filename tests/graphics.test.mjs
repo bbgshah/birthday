@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { BoxGeometry, DirectionalLight, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from "three";
+import { createEstateSunShadows } from "../src/rooms/mansion/sun-shadows.ts";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { loadGraphics, presetForDevice, wantsRoomPostFX } from "../src/graphics-settings.ts";
+import { loadGraphics, presetForDevice, wantsRoomPostFX, wantsSunShadows } from "../src/graphics-settings.ts";
 import { GALLERY_FORMAT, TRACK_SAMPLES, readGalleryBake, galleryBake } from "../src/rooms/auditorium/gallery-light.ts";
 import { createResolution, pixelRatio } from "../src/rooms/resolution.ts";
 
@@ -152,4 +154,52 @@ test("desktop high includes contact shading while protected mobile paths stay le
   assert.equal(wantsRoomPostFX("high","baked",true,false),false);
   assert.equal(wantsRoomPostFX("ultra","high",true,false),true);
   assert.equal(wantsRoomPostFX("ultra","high",true,true),false);
+});
+
+
+test("cached estate sunlight shadows are desktop Ultra only", () => {
+  assert.equal(wantsSunShadows("ultra",false,false),true);
+  assert.equal(wantsSunShadows("high",false,false),false);
+  assert.equal(wantsSunShadows("ultra",true,false),false);
+  assert.equal(wantsSunShadows("ultra",true,true),false);
+});
+
+
+test("sun shadow map caches static estate casters and refreshes only on demand", () => {
+  const estate = new Group(), garden = new Group(), sun = new DirectionalLight();
+  garden.name = "Garden";
+  estate.add(garden);
+  const solid = new MeshStandardMaterial();
+  const lawn = new Mesh(new PlaneGeometry(5,5),solid);
+  lawn.rotation.x = -Math.PI/2;
+  const tree = new Mesh(new BoxGeometry(1,3,1),solid);
+  const glass = new Mesh(new BoxGeometry(1,2,.1),new MeshStandardMaterial({transparent:true,opacity:.3}));
+  const furniture = new Mesh(new BoxGeometry(1,1,1),solid);
+  garden.add(lawn,tree,glass);
+  estate.add(furniture);
+  const shadows = createEstateSunShadows(sun,estate);
+  shadows.setEnabled(true);
+  assert.equal(sun.castShadow,true);
+  assert.equal(sun.shadow.autoUpdate,false);
+  assert.equal(lawn.castShadow,false);
+  assert.equal(lawn.receiveShadow,true);
+  assert.equal(tree.castShadow,true);
+  assert.equal(glass.castShadow,false);
+  assert.equal(furniture.castShadow,false);
+  shadows.update(true,.6);
+  assert.equal(sun.shadow.needsUpdate,true);
+  sun.shadow.needsUpdate=false;
+  shadows.update(true,.602);
+  assert.equal(sun.shadow.needsUpdate,false);
+  shadows.update(true,.61);
+  assert.equal(sun.shadow.needsUpdate,true);
+  sun.shadow.needsUpdate=false;
+  shadows.update(false,.61);
+  assert.equal(sun.shadow.needsUpdate,false);
+  shadows.update(true,.61);
+  assert.equal(sun.shadow.needsUpdate,true);
+  shadows.setEnabled(false);
+  assert.equal(sun.castShadow,false);
+  assert.equal(tree.castShadow,false);
+  assert.equal(lawn.receiveShadow,false);
 });
