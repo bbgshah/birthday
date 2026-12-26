@@ -4,41 +4,35 @@ import { silverSteel } from "../auditorium/silver";
 import * as THREE from "three";
 import { Batch, boxG, cylG, rboxG, type V3 } from "../auditorium/prop";
 import { paint, rng, woodTexture } from "../auditorium/tex";
+import { generateMarbleMaps, marbleTextureSizes } from "./marble-surface.ts";
+import { isMobileScreen } from "../../video-render";
 import type { Bounds, Point } from "./layout";
 
 export type Interact = (size: V3, point: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
 export type Seating = { k: string; n: string; x: number; y: number; z: number; yaw: number; pitch: number; out: { x: number; z: number; yaw: number } };
 
 export function finishes() {
-  const stone = paint(1024, 1024, (c, w, h) => {
-    c.fillStyle = "#f2e8d8"; c.fillRect(0, 0, w, h);
-    const random = rng(158);
-    for (let i = 0; i < 30; i++) {
-      const y = random() * h, phase = random() * Math.PI * 2;
-      c.strokeStyle = i % 4 ? "rgba(96,86,81,.11)" : "rgba(160,130,97,.12)";
-      c.lineWidth = .38 + random() * 1.65;
-      c.beginPath();
-      for (let x = 0; x <= w; x += 3) {
-        const yy = y + x * .26 + Math.sin(x * .011 + phase) * 24 + Math.sin(x * .042 + phase) * (4 + i % 6);
-        if (x === 0) c.moveTo(x, yy); else c.lineTo(x, yy);
-      }
-      c.save();
-      c.shadowBlur = 9; c.shadowColor = "rgba(120,98,79,.45)";
-      c.stroke();
-      c.restore();
+  function marbleTextures(size: number, slabs: number) {
+    const maps=generateMarbleMaps(size,slabs);
+    const texture=(data: Uint8ClampedArray,srgb: boolean) => paint(size,size,(c,w,h)=>{
+      const image=c.createImageData(w,h);
+      image.data.set(data);
+      c.putImageData(image,0,0);
+    },srgb);
+    const color=texture(maps.pixels,true), relief=texture(maps.linear,false);
+    for(const map of [color,relief]){
+      map.wrapS=map.wrapT=THREE.RepeatWrapping;
+      map.repeat.set(8/slabs,8/slabs);
     }
-    for (let i = 0; i < 36500; i++) {
-      c.fillStyle = i % 2 ? "rgba(71,61,52,.045)" : "rgba(255,255,244,.26)";
-      c.fillRect(random() * w, random() * h, 1 + random() * 1.6, 1);
-    }
-    c.fillStyle = "rgba(94,78,66,.12)";
-    c.fillRect(0, 0, w, 1);
-    c.fillRect(0, 0, 1, h);
-  });
-  const tile = stone.clone();
-  tile.wrapS = tile.wrapT = THREE.RepeatWrapping;
-  tile.repeat.set(8, 8);
-  tile.needsUpdate = true;
+    return {color,relief};
+  }
+  // Four distinct marble slabs in each floor tile atlas avoid the repeated
+  // identical vein pattern while keeping the original slab dimensions.
+  const sizes=marbleTextureSizes(isMobileScreen(navigator));
+  const tiles=marbleTextures(sizes.tile,2);
+  const counters=marbleTextures(sizes.stone,1);
+  for(const map of [counters.color,counters.relief])map.repeat.set(1,1);
+  const stone=counters.color, tile=tiles.color;
   const fabric = paint(128, 128, (c, w, h) => {
     c.fillStyle = "#ddd4c7"; c.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 3) { c.fillStyle = "rgba(71,61,52,.16)"; c.fillRect(x, 0, 1, h); }
@@ -84,10 +78,10 @@ export function finishes() {
       c.putImageData(pixels, 0, 0);
     }, false);
   };
-  const mineral = grain(21, (x, y) => 188 + 29 * Math.sin(.09 * x + .26 * y + Math.sin(.09 * y)));
-  mineral.wrapS = mineral.wrapT = THREE.RepeatWrapping;
-  mineral.repeat.copy(tile.repeat);
-  palette.marble.roughnessMap = mineral;
+  palette.marble.roughnessMap = palette.marble.bumpMap = tiles.relief;
+  palette.marble.bumpScale = .002;
+  palette.stone.roughnessMap = palette.stone.bumpMap = counters.relief;
+  palette.stone.bumpScale = .003;
   palette.walnut.roughnessMap = grain(22, (x, y) => 196 + 38 * Math.sin(.65 * x + .25 * Math.sin(y * .18)));
   palette.linen.roughnessMap = grain(23, (x, y) => 212 + 20 * ((x % 3 === 0 || y % 3 === 0) ? 1 : 0));
   palette.steel.roughnessMap = grain(24, (_x, y) => 177 + 57 * ((y % 5) / 5));
